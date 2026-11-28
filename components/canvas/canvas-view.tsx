@@ -14,6 +14,10 @@ import { CanvasRulers, RULER_SIZE } from "@/components/canvas/canvas-rulers";
 import { clampZoom } from "@/components/canvas/zoom-controls";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsPhone } from "@/hooks/use-is-phone";
+import { dropImagesOnCanvas } from "@/lib/canvas/drop-image";
+import { imageDragSource } from "@/lib/canvas/image-drag";
+import { messages } from "@/lib/messages";
+import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
 function SlideSkeleton({ className }: { className?: string }) {
@@ -641,10 +645,8 @@ export function CanvasView({
 
   const addSlideAtEnd = () => {
     if (!slidesController) return;
-    slidesController.saveCurrent();
     const lastId = useCanvasStore.getState().slides.at(-1)?.id;
-    const newId = useCanvasStore.getState().addSlide(lastId);
-    void slidesController.switchTo(newId);
+    void slidesController.addAfter(lastId);
   };
 
   return (
@@ -751,13 +753,22 @@ export function CanvasView({
                 : { visibility: "hidden" }
             }
             onDragOver={(event) => {
-              if ([...event.dataTransfer.types].includes("Files")) event.preventDefault();
+              const types = [...event.dataTransfer.types];
+              if (!types.includes("Files") && !imageDragSource()) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
             }}
             onDrop={(event) => {
-              const file = event.dataTransfer.files?.[0];
-              if (!file || !manager) return;
+              if (!manager) return;
+              const types = [...event.dataTransfer.types];
+              if (!types.includes("Files") && !imageDragSource()) return;
               event.preventDefault();
-              manager.objects.fillSplitFromFile(file);
+              void dropImagesOnCanvas(
+                manager,
+                event.dataTransfer,
+                event.clientX,
+                event.clientY,
+              ).catch((err) => reportError(err, messages.errors.addImage));
             }}
           >
             <canvas ref={canvasElementRef} />

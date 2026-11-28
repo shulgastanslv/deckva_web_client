@@ -30,6 +30,7 @@ import {
 } from "./text-fit";
 import { clampTextContent, TEXT_CONTENT_MAX } from "./text-refactor";
 import { HoverManager } from "./hover";
+import { DeckHistory } from "./deck-history";
 
 const DEFAULT_BACKGROUND = "#ffffff";
 
@@ -63,6 +64,8 @@ export class CanvasManager {
   readonly crop: ImageCropSession;
   readonly eraser: ImageEraserSession;
   readonly hover: HoverManager;
+  /** Undo/redo across every slide, not only the one currently open. */
+  readonly deck = new DeckHistory();
   private readonly history = new HistoryStack<CanvasState>();
   private readonly events = new Emitter<CanvasManagerEvents>();
   private silentDepth = 0;
@@ -173,21 +176,19 @@ export class CanvasManager {
   }
 
   async undo(): Promise<void> {
-    const state = this.history.undo();
-    if (state) await this.restoreFromHistory(state);
+    await this.deck.undo();
   }
 
   async redo(): Promise<void> {
-    const state = this.history.redo();
-    if (state) await this.restoreFromHistory(state);
+    await this.deck.redo();
   }
 
   get canUndo(): boolean {
-    return this.history.canUndo;
+    return this.deck.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.history.canRedo;
+    return this.deck.canRedo;
   }
 
   getActiveObject(): FabricObject | null {
@@ -395,7 +396,9 @@ export class CanvasManager {
 
     const state = this.getState();
     this.history.rewrite((snap) => fitCanvasJSON(snap, from, to), state);
+    this.deck.rewriteFrames(from, to);
     this.events.emit("change", state);
+    this.deck.adoptLive();
     this.events.emit("selection", this.getActiveObject());
   }
 

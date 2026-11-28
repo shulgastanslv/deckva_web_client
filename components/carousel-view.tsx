@@ -51,26 +51,13 @@ export function ViewHeader() {
   );
 }
 
-function SlideGlow({ src }: { src: string | null }) {
+function SlideStage() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute -inset-10 md:-inset-16"
-      style={{
-        maskImage: "radial-gradient(closest-side, #000 18%, transparent 72%)",
-        WebkitMaskImage: "radial-gradient(closest-side, #000 18%, transparent 72%)",
-      }}
+      className="pointer-events-none absolute -inset-6 md:-inset-10"
     >
-      <div className="absolute inset-2 rounded-full bg-primary/10 blur-3xl dark:bg-primary/15" />
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt=""
-          draggable={false}
-          className="absolute inset-0 size-full scale-110 rounded-3xl object-cover opacity-30 blur-3xl dark:opacity-40"
-        />
-      ) : null}
+      <div className="absolute inset-4 rounded-xl bg-muted/50 dark:bg-muted/25" />
     </div>
   );
 }
@@ -139,8 +126,8 @@ function SlideFrame({
         drag.current = null;
       }}
     >
-      <SlideGlow src={status === "error" ? null : src} />
-      <div className="relative z-10 h-full w-full overflow-hidden rounded-3xl bg-muted/30">
+      <SlideStage />
+      <div className="relative z-10 h-full w-full overflow-hidden rounded-xl border border-border/50 bg-muted/20 shadow-none">
         {src && status !== "error" ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -295,10 +282,10 @@ export function CarouselView({
                   aria-current={slideIndex === index ? "true" : undefined}
                   onClick={() => setIndex(slideIndex)}
                   className={cn(
-                    "size-2 shrink-0 rounded-full transition-colors",
+                    "h-1.5 shrink-0 rounded-md transition-all",
                     slideIndex === index
-                      ? "bg-primary"
-                      : "bg-muted-foreground/25 hover:bg-muted-foreground/45",
+                      ? "w-5 bg-foreground"
+                      : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50",
                   )}
                 />
               ))}
@@ -313,8 +300,8 @@ export function CarouselView({
           </div>
         ) : null}
 
-        <p className="sr-only" aria-live="polite">
-          {`Slide ${Math.min(index, count - 1) + 1} of ${count}`}
+        <p className="text-[13px] font-normal tabular-nums text-muted-foreground" aria-live="polite">
+          {`${Math.min(index, count - 1) + 1} / ${count}`}
         </p>
 
         <div className="flex w-full max-w-md flex-col items-center gap-2 md:max-w-sm">

@@ -22,6 +22,7 @@ import { useCanvasStore } from "@/store/useCanvasStore";
 import { messages } from "@/lib/messages";
 import { signalNotificationsChanged } from "@/lib/notifications/client";
 import { reportError } from "@/lib/report-error";
+import { playCompletionSound } from "@/lib/ui/completion-sound";
 
 /**
  * Editor bootstrap:
@@ -111,6 +112,8 @@ export function StudioIntentBootstrap() {
 
           // Cover-fit photos + preload Google faces before reveal / thumbs.
           const preparedSlides = await prepareCanvasSlides(result.slides);
+
+          playCompletionSound();
 
           // Drop skeleton chrome; keep project-loading so autosave stays off until save.
           useCanvasStore.setState({

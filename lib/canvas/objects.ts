@@ -388,7 +388,7 @@ export class ObjectFactory {
 
   async addImage(
     url: string,
-    options?: { maxSize?: number; dx?: number; dy?: number },
+    options?: { maxSize?: number; dx?: number; dy?: number; x?: number; y?: number },
   ): Promise<void> {
     const isRemote = /^https?:\/\//i.test(url);
     const img = await Image.fromURL(
@@ -408,9 +408,11 @@ export class ObjectFactory {
           (height * 0.8) / (img.height || 1),
           1,
         );
+    const left = (options?.x ?? center.x) + (options?.dx ?? 0);
+    const top = (options?.y ?? center.y) + (options?.dy ?? 0);
     img.set({
-      left: center.x + (options?.dx ?? 0),
-      top: center.y + (options?.dy ?? 0),
+      left,
+      top,
       originX: "center",
       originY: "center",
       scaleX: scale,
@@ -779,7 +781,11 @@ export class ObjectFactory {
     const frame = frameSizeOf(target);
     const index = this.canvas.getObjects().indexOf(target);
 
-    const img = await Image.fromURL(source);
+    const isRemote = /^https?:\/\//i.test(source);
+    const img = await Image.fromURL(
+      source,
+      isRemote ? { crossOrigin: "anonymous" } : undefined,
+    );
     img.set({
       left: center.x,
       top: center.y,

@@ -16,14 +16,14 @@ const SYSTEM_FONTS = [
 
 /** Curated faces with Cyrillic, offered as one-click carousel fonts. */
 export const SUGGESTED_FONTS = [
-  "Inter",
+  "Poppins",
+  "Nunito",
   "Manrope",
   "Montserrat",
+  "Rubik",
+  "Inter",
   "Unbounded",
-  "Oswald",
   "Playfair Display",
-  "PT Serif",
-  "Comfortaa",
 ] as const;
 
 const POPULAR_GOOGLE_FONTS = [
@@ -116,7 +116,7 @@ export async function loadGoogleFont(family: string): Promise<void> {
     link.id = id;
     link.rel = "stylesheet";
     const familyParam = encodeURIComponent(family).replace(/%20/g, "+");
-    link.href = `https://fonts.googleapis.com/css2?family=${familyParam}:ital,wght@0,400;0,700;1,400;1,700&display=swap`;
+    link.href = `https://fonts.googleapis.com/css2?family=${familyParam}:wght@400;500;600;700&display=swap`;
     const ready = new Promise<void>((resolve) => {
       link?.addEventListener("load", () => resolve(), { once: true });
       link?.addEventListener("error", () => resolve(), { once: true });
@@ -127,9 +127,9 @@ export async function loadGoogleFont(family: string): Promise<void> {
 
   await Promise.all([
     document.fonts.load(`400 16px ${quoted}`),
+    document.fonts.load(`500 16px ${quoted}`),
+    document.fonts.load(`600 16px ${quoted}`),
     document.fonts.load(`700 16px ${quoted}`),
-    document.fonts.load(`italic 400 16px ${quoted}`),
-    document.fonts.load(`italic 700 16px ${quoted}`),
   ]).catch(() => undefined);
   await document.fonts.ready;
   if (document.fonts.check(`16px ${quoted}`)) loadedFamilies.add(family);

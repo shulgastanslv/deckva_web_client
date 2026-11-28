@@ -1,16 +1,24 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Image as ImageIcon,
   Link as Link2,
+  Plus,
   SpinnerGap as Loader2,
   MagnifyingGlass as Search,
 } from "@phosphor-icons/react";
+import type { DragEvent, ReactNode } from "react";
 import type { Group } from "fabric";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   useElementLibrary,
   type ElementItem,
@@ -18,8 +26,7 @@ import {
 import type { FrameKind } from "@/lib/canvas/frames";
 import { FramesPicker } from "@/components/canvas/sidebar/frames-picker";
 import { CodeBlockSettings } from "@/components/canvas/code-block-inspector";
-import { GalleryCard, GallerySection } from "@/components/canvas/sidebar/gallery-card";
-import { UploadOrDrop } from "@/components/canvas/sidebar/upload-or-drop";
+import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
 import {
   sidebarFieldInput,
   sidebarPanel,
@@ -34,40 +41,98 @@ import {
   type RecentPhoto,
 } from "@/lib/canvas/recent-photos";
 
-type Category = "photos" | "text" | "shapes" | "frames" | "code";
+type Category = "general" | "frames" | "code";
 
 const SEARCH_PLACEHOLDER: Record<
   Category,
-  "searchPhotos" | "searchText" | "searchShapes" | "searchDevices" | "searchThemes"
+  "search" | "searchDevices" | "searchThemes"
 > = {
-  photos: "searchPhotos",
-  text: "searchText",
-  shapes: "searchShapes",
+  general: "search",
   frames: "searchDevices",
   code: "searchThemes",
 };
 
-const TEXT_PREVIEW: Record<
+const NAME_KEY = {
+  heading: "heading",
+  subtitle: "subtitle",
+  paragraph: "paragraph",
+  quote: "quote",
+  rectangle: "rectangle",
+  circle: "circle",
+  triangle: "triangle",
+  diamond: "diamond",
+  star: "star",
+  hexagon: "hexagon",
+  ellipse: "ellipse",
+  line: "line",
+  divider: "divider",
+} as const;
+
+const TEXT_STYLE: Record<
   string,
-  { sample: string; className: string }
+  {
+    label: "addHeading" | "addSubheading" | "addBodyText" | "addQuote";
+    className: string;
+  }
 > = {
   heading: {
-    sample: "Add a heading",
+    label: "addHeading",
     className: "text-[26px] font-bold leading-tight tracking-tight",
   },
   subtitle: {
-    sample: "Add a subheading",
+    label: "addSubheading",
     className: "text-[18px] font-semibold leading-snug",
   },
   paragraph: {
-    sample: "Add a little bit of body text",
-    className: "text-[15px] font-normal leading-relaxed text-muted-foreground",
+    label: "addBodyText",
+    className: "text-[14px] font-normal leading-snug",
   },
   quote: {
-    sample: "“Add a quote”",
-    className: "text-[17px] font-medium italic leading-snug",
+    label: "addQuote",
+    className: "text-[16px] font-medium leading-snug",
   },
 };
+
+const sectionLabel = "px-1 text-[12px] font-normal text-muted-foreground";
+
+function itemName(
+  label: string,
+  t: (key: (typeof NAME_KEY)[keyof typeof NAME_KEY]) => string,
+) {
+  const key = NAME_KEY[label.toLowerCase() as keyof typeof NAME_KEY];
+  return key ? t(key) : label;
+}
+
+function ElementTile({
+  name,
+  disabled,
+  onClick,
+  children,
+}: {
+  name: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={name}
+          disabled={disabled}
+          onClick={onClick}
+          className="flex aspect-square min-w-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60 disabled:opacity-40"
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6}>
+        {name}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function filterItems(items: ElementItem[], search: string) {
   const q = search.trim().toLowerCase();
@@ -99,6 +164,8 @@ export function SidebarElements({ category }: { category: Category }) {
 
   const { selectedObject } = useSelectedObject();
   const [search, setSearch] = useState("");
+  const [photoDrag, setPhotoDrag] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSearch("");
@@ -137,7 +204,13 @@ export function SidebarElements({ category }: { category: Category }) {
     return filterItems(section?.items ?? [], search);
   }, [sections, search]);
 
+  const query = search.trim();
+  const showText = !query || textItems.length > 0;
+  const showPhotos = !query || filteredRecent.length > 0;
+  const showShapes = !query || shapeItems.length > 0;
+
   return (
+    <TooltipProvider delayDuration={300}>
     <div className={cn(sidebarPanel, "w-full max-w-full overflow-x-hidden")}>
       <input
         type="file"
@@ -161,141 +234,189 @@ export function SidebarElements({ category }: { category: Category }) {
         </div>
       </div>
 
-      <div aria-label={t(category)} className="w-full min-w-0">
-        {category === "photos" ? (
-          <div className="space-y-2.5">
-            <UploadOrDrop
-              disabled={!manager}
-              title={t("uploadOrDrop")}
-              hint={t("pasteHint")}
-              minHeightClass="min-h-32"
-              onFiles={(files) => {
-                const file = files instanceof FileList ? files[0] : files[0];
-                if (file) addImageFromFile(file);
-              }}
-            />
-
-            <div className="flex items-center gap-1.5">
-              <div className="relative min-w-0 flex-1">
-                <Link2 className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="url"
-                  placeholder={t("pasteImageUrl")}
-                  value={imageUrl}
-                  disabled={!manager}
-                  onChange={(e) => {
-                    setImageUrl(e.target.value);
-                    setUrlError(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void addImageFromUrl();
-                    }
-                  }}
-                  className="rounded-md border-0 bg-muted/60 pl-10 text-[13px] shadow-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-muted/25 dark:hover:bg-muted/40"
-                />
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={!manager || urlLoading || !imageUrl.trim()}
-                onClick={() => void addImageFromUrl()}
-                className="shrink-0 rounded-md px-3.5 text-[13px]"
-              >
-                {urlLoading ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  tc("add")
-                )}
-              </Button>
-            </div>
-            {urlError ? (
-              <p className="text-[13px] text-destructive">{urlError}</p>
-            ) : null}
-
+      <div aria-label={category === "general" ? t("text") : t(category)} className="w-full min-w-0 space-y-7">
+        {category === "general" && showPhotos ? (
+          <section className="space-y-2">
+            <h3 className={sectionLabel}>{t("photos")}</h3>
             {filteredRecent.length > 0 ? (
-              <GallerySection
-                title={t("recentlyUsed")}
-                action={tc("clear")}
-                onAction={() => clearRecentPhotos()}
-              >
-                {filteredRecent.map((item, index) => (
-                  <GalleryCard
-                    key={item.id}
-                    title={`Photo ${index + 1}`}
-                    previewUrl={item.src}
-                    onClick={() => {
-                      if (!manager) return;
-                      placeRecentPhoto(resolveRecentPlaceSrc(item));
-                    }}
-                  />
-                ))}
-              </GallerySection>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span className="text-[12px] font-normal text-muted-foreground">{t("recentlyUsed")}</span>
+                  <button
+                    type="button"
+                    onClick={() => clearRecentPhotos()}
+                    className="text-[12px] font-normal text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {tc("clear")}
+                  </button>
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                  {filteredRecent.map((item, index) => {
+                    const src = resolveRecentPlaceSrc(item);
+                    const label = `${t("photos")} ${index + 1}`;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-label={label}
+                        draggable={Boolean(src)}
+                        onDragStart={(event: DragEvent<HTMLButtonElement>) => {
+                          if (!src) return;
+                          beginImageDrag(src);
+                          event.dataTransfer.effectAllowed = "copy";
+                          event.dataTransfer.setData("text/plain", "deckva-image");
+                        }}
+                        onDragEnd={() => endImageDrag()}
+                        onClick={() => {
+                          if (!manager || !src) return;
+                          placeRecentPhoto(src);
+                        }}
+                        className="size-16 shrink-0 overflow-hidden rounded-md bg-muted/40"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={item.src} alt="" draggable={false} className="size-full object-cover" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             ) : null}
-          </div>
+            {query ? null : (
+              <div className="space-y-1.5">
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={!manager}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) addImageFromFile(file);
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={!manager}
+                  onClick={() => photoInputRef.current?.click()}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    if (manager) setPhotoDrag(true);
+                  }}
+                  onDragLeave={() => setPhotoDrag(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setPhotoDrag(false);
+                    const file = event.dataTransfer.files?.[0];
+                    if (file && manager) addImageFromFile(file);
+                  }}
+                  className={cn(
+                    "flex min-h-36 w-full flex-col items-center justify-center gap-1.5 rounded-md border-none bg-muted/40 px-4 text-center shadow-none transition-colors hover:bg-muted/60 disabled:opacity-40",
+                    photoDrag && "bg-muted/60",
+                  )}
+                >
+                  <ImageIcon className="size-5 shrink-0 text-muted-foreground" weight="regular" />
+                  <span className="text-[13px] font-normal text-foreground">{t("uploadOrDrop")}</span>
+                  <span className="text-[12px] font-normal text-muted-foreground">{t("pasteHint")}</span>
+                </button>
+                <div className="relative">
+                  <Link2 className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="url"
+                    placeholder={t("pasteImageUrl")}
+                    value={imageUrl}
+                    disabled={!manager}
+                    onChange={(e) => {
+                      setImageUrl(e.target.value);
+                      setUrlError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void addImageFromUrl();
+                      }
+                    }}
+                    className="pr-10 pl-9"
+                  />
+                  <button
+                    type="button"
+                    aria-label={tc("add")}
+                    disabled={!manager || urlLoading || !imageUrl.trim()}
+                    onClick={() => void addImageFromUrl()}
+                    className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-0"
+                  >
+                    {urlLoading ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="size-4" weight="bold" />
+                    )}
+                  </button>
+                </div>
+                {urlError ? (
+                  <p className="px-1 text-[13px] text-destructive">{urlError}</p>
+                ) : null}
+              </div>
+            )}
+          </section>
         ) : null}
 
-        {category === "text" ? (
-          <div className="space-y-2">
-            {textItems.map((item) => {
-              const key = item.label.toLowerCase();
-              const preview = TEXT_PREVIEW[key] ?? {
-                sample: item.label,
-                className: "text-[16px] font-medium",
-              };
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  title={item.title ?? item.label}
-                  disabled={!manager}
-                  onClick={item.action}
-                  className="flex w-full min-w-0 items-center overflow-hidden rounded-2xl bg-muted/50 px-4 py-4 text-left transition-colors hover:bg-muted disabled:opacity-40 dark:bg-muted/25 dark:hover:bg-muted/40"
-                >
-                  <span className={cn("w-full truncate", preview.className)}>
-                    {preview.sample}
-                  </span>
-                </button>
-              );
-            })}
+        {category === "general" && showText ? (
+          <section className="space-y-2">
+            <h3 className={sectionLabel}>{t("text")}</h3>
             {textItems.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-muted-foreground">
+              <p className="py-6 text-center text-[13px] text-muted-foreground">
                 {t("noTextStyles")}
               </p>
-            ) : null}
-          </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {textItems.map((item) => {
+                  const style = TEXT_STYLE[item.label.toLowerCase()] ?? {
+                    label: "addBodyText" as const,
+                    className: "text-[15px] font-medium leading-snug",
+                  };
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      disabled={!manager}
+                      onClick={item.action}
+                      className="flex w-full min-w-0 items-center overflow-hidden rounded-md bg-muted/40 px-3.5 py-3 text-left text-foreground transition-colors hover:bg-muted/60 disabled:opacity-40"
+                    >
+                      <span className={cn("truncate", style.className)}>{t(style.label)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         ) : null}
 
-        {category === "shapes" ? (
-          <div className="grid w-full grid-cols-3 gap-2">
-            {shapeItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  title={item.title ?? item.label}
-                  disabled={!manager}
-                  onClick={item.action}
-                  className="flex min-w-0 flex-col items-center gap-2 overflow-hidden rounded-2xl bg-muted/50 px-1.5 py-3 text-center transition-colors hover:bg-muted/70 disabled:opacity-40 dark:bg-muted/30 dark:hover:bg-muted/45"
-                >
-                  <span className="flex h-14 w-full items-center justify-center text-foreground">
-                    <Icon size={24} weight="thin" className="stroke-[1]" />
-                  </span>
-                  <span className="w-full truncate text-[12px] font-medium text-foreground">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
+        {category === "general" && showShapes ? (
+          <section className="space-y-1.5">
+            <h3 className={sectionLabel}>{t("shapes")}</h3>
             {shapeItems.length === 0 ? (
-              <p className="col-span-3 py-10 text-center text-[13px] text-muted-foreground">
+              <p className="py-6 text-center text-[13px] text-muted-foreground">
                 {t("noShapes")}
               </p>
-            ) : null}
-          </div>
+            ) : (
+              <div className="grid w-full grid-cols-4 gap-1.5">
+                {shapeItems.map((item) => {
+                  const Icon = item.icon;
+                  const name = itemName(item.label, t);
+                  return (
+                    <ElementTile
+                      key={item.label}
+                      name={name}
+                      disabled={!manager}
+                      onClick={item.action}
+                    >
+                      <Icon size={22} />
+                    </ElementTile>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         ) : null}
 
         {category === "frames" ? (
@@ -326,5 +447,6 @@ export function SidebarElements({ category }: { category: Category }) {
         ) : null}
       </div>
     </div>
+    </TooltipProvider>
   );
 }

@@ -8,12 +8,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Newspaper, WarningCircle, X } from "@phosphor-icons/react";
+import { WarningCircle, X } from "@phosphor-icons/react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { FaTelegram, FaThreads } from "react-icons/fa6";
 
-import { listPublishedNews, type NewsItem } from "@/actions/admin";
 import { getGenerationStatus } from "@/actions/ai";
 import {
   Tooltip,
@@ -26,8 +25,6 @@ import { cn } from "@/lib/utils";
 
 const SOCIAL_DISMISS_KEY = "studio:social-banner-dismissed";
 const LIMIT_DISMISS_KEY = "studio:daily-limit-banner-dismissed";
-const NEWS_DISMISS_KEY = "studio:news-banner-dismissed";
-const NEWS_PAGE_LIMIT = 4;
 
 type Slide = {
   id: string;
@@ -35,27 +32,6 @@ type Slide = {
   body: ReactNode;
   detail?: string;
 };
-
-function plainNews(body: string) {
-  return body
-    .replace(/!\[[^\]]*]\([^)]*\)/g, "")
-    .replace(/\[[^\]]*]\([^)]*\)/g, "$1")
-    .replace(/[*_`>#-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function readDismissedNews() {
-  try {
-    const raw = sessionStorage.getItem(NEWS_DISMISS_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((id): id is string => typeof id === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 export function StudioUpgradeBanner({ className }: { className?: string }) {
   const t = useTranslations("studio.upgrade");
@@ -66,8 +42,6 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   const [exhausted, setExhausted] = useState(false);
   const [socialDismissed, setSocialDismissed] = useState(false);
   const [limitDismissed, setLimitDismissed] = useState(false);
-  const [dismissedNews, setDismissedNews] = useState<string[]>([]);
-  const [news, setNews] = useState<NewsItem[]>([]);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -76,7 +50,6 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
     setMounted(true);
     setSocialDismissed(sessionStorage.getItem(SOCIAL_DISMISS_KEY) === "1");
     setLimitDismissed(sessionStorage.getItem(LIMIT_DISMISS_KEY) === "1");
-    setDismissedNews(readDismissedNews());
   }, []);
 
   useEffect(() => {
@@ -109,45 +82,11 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
     };
   }, [signedIn]);
 
-  useEffect(() => {
-    if (!signedIn) return;
-    let cancelled = false;
-    void listPublishedNews().then((res) => {
-      if (!cancelled && res.success) setNews(res.news.slice(0, NEWS_PAGE_LIMIT));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [signedIn]);
-
   const showSocial = mounted && !socialDismissed;
   const showLimit = mounted && exhausted && !limitDismissed;
 
   const slides = useMemo<Slide[]>(() => {
     const next: Slide[] = [];
-    const hidden = new Set(dismissedNews);
-    for (const item of news) {
-      if (hidden.has(item.id)) continue;
-      const preview = plainNews(item.body);
-      next.push({
-        id: `news:${item.id}`,
-        icon: (
-          <Newspaper
-            className="size-5 shrink-0 stroke-[1.5] text-foreground/85"
-            aria-hidden
-          />
-        ),
-        body: (
-          <>
-            <span className="font-medium text-foreground">{item.title}</span>
-            {preview ? (
-              <span className="text-muted-foreground"> — {preview}</span>
-            ) : null}
-          </>
-        ),
-        detail: preview ? `${item.title}. ${preview}` : item.title,
-      });
-    }
     if (showSocial) {
       next.push({
         id: "social",
@@ -194,7 +133,7 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
       });
     }
     return next;
-  }, [news, dismissedNews, showSocial, showLimit, t]);
+  }, [showSocial, showLimit, t]);
 
   useEffect(() => {
     if (!showLimit) return;
@@ -239,13 +178,6 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
     if (slide.id === "social") {
       sessionStorage.setItem(SOCIAL_DISMISS_KEY, "1");
       setSocialDismissed(true);
-      return;
-    }
-    if (slide.id.startsWith("news:")) {
-      const id = slide.id.slice("news:".length);
-      const next = [...dismissedNews, id];
-      sessionStorage.setItem(NEWS_DISMISS_KEY, JSON.stringify(next));
-      setDismissedNews(next);
       return;
     }
     sessionStorage.setItem(LIMIT_DISMISS_KEY, "1");

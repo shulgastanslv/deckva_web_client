@@ -22,8 +22,8 @@ const cormorantGaramond = Cormorant_Garamond({
   variable: "--font-studio-serif",
 });
 
-/** Server Actions used by studio (AI / image tools) may run up to 3 minutes. */
-export const maxDuration = 180;
+/** Server Actions used by studio (AI / image tools). Thinking models may use most of this. */
+export const maxDuration = 420;
 
 export const metadata: Metadata = {
   title: "Studio",

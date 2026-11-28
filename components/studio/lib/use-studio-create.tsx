@@ -29,6 +29,7 @@ import { stashPendingCover } from "@/lib/studio/pending-cover";
 import { stashPendingMedia } from "@/lib/studio/pending-attachments";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { seedGeneratingDeck } from "@/lib/studio/generating-deck";
+import { primeCompletionSound } from "@/lib/ui/completion-sound";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
 import { useCanvasStore } from "@/store/useCanvasStore";
@@ -184,6 +185,7 @@ export function StudioCreateProvider({
       images?: string[];
       attachments?: StudioPromptSubmit["attachments"];
     }) => {
+      primeCompletionSound();
       setGenerateError(null);
       if (!(await canGenerate())) return;
 

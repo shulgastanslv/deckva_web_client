@@ -1,3 +1,4 @@
+"use server";
 import { aiBaseUrl, fetchAiJson } from "@/lib/ai/client";
 import { parseCoraCarouselPayload } from "@/lib/ai/parse-cora";
 import { inferPromptLanguage, normalizeHandle } from "@/lib/ai/prompt";
@@ -9,7 +10,7 @@ import type {
 export { aiBaseUrl };
 export type { GenerateCarouselInput, GenerateCarouselResult };
 
-const TIMEOUT_MS = 180_000;
+const TIMEOUT_MS = 420_000;
 
 /** Call CORA only — daily generation limit lives in `actions/ai.ts`. */
 export async function generateCarouselUpstream(

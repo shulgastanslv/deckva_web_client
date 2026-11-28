@@ -8,11 +8,13 @@ import {
   sidebarSelectTrigger,
   sidebarTextarea,
 } from "@/components/canvas/sidebar/sidebar-ui";
+import { AiModelIcon } from "@/components/studio/brand-icon";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -79,6 +81,8 @@ type Props = {
   onHandleChange: (value: string) => void;
   showHandle: boolean;
   onShowHandleChange: (value: boolean) => void;
+  modelId?: string;
+  modelName?: string;
   onConfirm: () => void;
 };
 
@@ -98,6 +102,8 @@ export function GenerateOptionsDialog({
   onHandleChange,
   showHandle,
   onShowHandleChange,
+  modelId,
+  modelName,
   onConfirm,
 }: Props) {
   const t = useTranslations("studio.prompt");
@@ -112,9 +118,20 @@ export function GenerateOptionsDialog({
           <DialogTitle className="text-base font-semibold tracking-tight">
             {t("generateDialogTitle")}
           </DialogTitle>
+          <DialogDescription>{t("generateDialogSubtitle")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 px-5 pt-4 pb-5">
+          <div className="space-y-1.5">
+            <FieldLabel>{t("model")}</FieldLabel>
+            <div className="flex h-10 min-w-0 items-center gap-2.5 rounded-md bg-muted/40 px-3.5">
+              {modelId ? <AiModelIcon modelId={modelId} /> : null}
+              <span className="truncate text-[13px] font-normal text-foreground">
+                {modelName || t("model")}
+              </span>
+            </div>
+          </div>
+
           <textarea
             value={topic}
             disabled={locked}
@@ -204,15 +221,12 @@ export function GenerateOptionsDialog({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <FieldLabel>{t("slidesCount")}</FieldLabel>
-            <SlideCountPicker
-              value={slidesCount}
-              disabled={locked}
-              ariaLabel={t("slidesCount")}
-              onChange={onSlidesCountChange}
-            />
-          </div>
+          <SlideCountPicker
+            value={slidesCount}
+            disabled={locked}
+            ariaLabel={t("slidesCount")}
+            onChange={onSlidesCountChange}
+          />
 
           <div className="flex gap-2 pt-1">
             <Button

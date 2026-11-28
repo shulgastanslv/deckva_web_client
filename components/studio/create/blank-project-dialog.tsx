@@ -145,17 +145,12 @@ export function BlankProjectDialog({
             </p>
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {t("slidesCount")}
-            </span>
-            <SlideCountPicker
-              value={slidesCount}
-              disabled={locked}
-              ariaLabel={t("slidesCount")}
-              onChange={setSlidesCount}
-            />
-          </div>
+          <SlideCountPicker
+            value={slidesCount}
+            disabled={locked}
+            ariaLabel={t("slidesCount")}
+            onChange={setSlidesCount}
+          />
 
           <div className="flex gap-2 pt-1">
             <Button

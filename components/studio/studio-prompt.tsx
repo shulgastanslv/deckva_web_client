@@ -1310,6 +1310,8 @@ export function StudioPrompt({
         onHandleChange={setHandle}
         showHandle={showHandle}
         onShowHandleChange={setShowHandle}
+        modelId={selected?.modelId}
+        modelName={selected?.displayName}
         onConfirm={confirmGenerate}
       />
     </div>

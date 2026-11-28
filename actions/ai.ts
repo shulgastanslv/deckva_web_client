@@ -16,6 +16,7 @@ import {
 import { listAiModelsUpstream } from "@/lib/ai/models";
 import { messages } from "@/lib/messages";
 
+
 /** Full model catalog — daily generation cap is enforced below. */
 export async function listAiModels() {
   const userId = await requireUserId();

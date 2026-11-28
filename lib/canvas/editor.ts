@@ -32,6 +32,44 @@ export function createEditor(
   if (viewport) manager.setViewportScale(viewport.scale, viewport.nativeW, viewport.nativeH);
   const slides = new SlidesController(manager, store);
 
+  const deck = manager.deck;
+  deck.capture = () => {
+    const snap = useCanvasStore.getState();
+    return {
+      currentSlideId: snap.currentSlideId,
+      slides: snap.slides.map((slide) => ({
+        id: slide.id,
+        canvasJSON: slide.canvasJSON,
+        thumbnail: slide.thumbnail ?? null,
+      })),
+    };
+  };
+  deck.apply = async (snapshot) => {
+    const store = useCanvasStore.getState();
+    const sameSlide = store.currentSlideId === snapshot.currentSlideId;
+    const live = store.slides.find((slide) => slide.id === store.currentSlideId);
+    const next = snapshot.slides.find((slide) => slide.id === snapshot.currentSlideId);
+    const sameJson = sameSlide && live?.canvasJSON === next?.canvasJSON;
+    store.setSlides(
+      snapshot.slides.map((slide) => ({
+        id: slide.id,
+        canvasJSON: slide.canvasJSON,
+        thumbnail: slide.thumbnail,
+      })),
+    );
+    store.setCurrentSlideId(snapshot.currentSlideId);
+    if (!sameJson) await slides.loadCurrent();
+  };
+  deck.isBusy = () => slides.isBusy();
+  deck.isSuspended = () => {
+    const snap = useCanvasStore.getState();
+    return snap.isLoadingProject || snap.isGeneratingCarousel;
+  };
+  slides.setOnSettled(() => deck.settle());
+
+  let suspended = deck.isSuspended();
+  if (!suspended) deck.reset(deck.capture());
+
   const unsubscribers = [
     manager.on("change", (state) => {
       const snap = useCanvasStore.getState();
@@ -60,6 +98,16 @@ export function createEditor(
 
   let structure = slideStructure(useCanvasStore.getState());
   const unsubStore = useCanvasStore.subscribe((state) => {
+    const loading = state.isLoadingProject || state.isGeneratingCarousel;
+    if (loading) {
+      suspended = true;
+    } else if (suspended) {
+      suspended = false;
+      deck.reset(deck.capture());
+    } else {
+      deck.schedule();
+    }
+
     const next = slideStructure(state);
     if (next === structure) return;
     structure = next;
@@ -73,6 +121,7 @@ export function createEditor(
     manager,
     slides,
     dispose: () => {
+      slides.setOnSettled(null);
       slides.dispose();
       unsubStore();
       unsubscribers.forEach((unsubscribe) => unsubscribe());

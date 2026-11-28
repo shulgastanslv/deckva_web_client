@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { DragEvent, ReactNode } from "react";
 import {
   SpinnerGap as Loader2,
 } from "@phosphor-icons/react";
 
+import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
 import { cn } from "@/lib/utils";
 
 const RECENT_COUNT = 6;
@@ -63,6 +64,9 @@ export function GalleryCard({
   onClick,
   badge,
   menu,
+  dragSrc,
+  showTitle = true,
+  dense = false,
 }: {
   title: string;
   previewUrl?: string | null;
@@ -72,16 +76,35 @@ export function GalleryCard({
   onClick: () => void;
   badge?: ReactNode;
   menu?: ReactNode;
+  /** When set, the card can be dragged onto the canvas. */
+  dragSrc?: string | null;
+  /** Caption under the thumb. Off for dense palettes. */
+  showTitle?: boolean;
+  /** Square thumb, no tilt — for sidebar palettes. */
+  dense?: boolean;
 }) {
+  const onDragStart = (event: DragEvent<HTMLButtonElement>) => {
+    if (!dragSrc) return;
+    beginImageDrag(dragSrc);
+    event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setData("text/plain", "deckva-image");
+  };
   return (
     <div className="group flex flex-col gap-1.5">
       <div className="relative">
         <button
           type="button"
+          aria-label={title}
           disabled={busy}
+          draggable={Boolean(dragSrc) && !busy}
+          onDragStart={onDragStart}
+          onDragEnd={() => endImageDrag()}
           onClick={onClick}
           className={cn(
-            "relative block aspect-4/5 w-full hover:opacity-80 cursor-pointer hover:rotate-2 duration-300 border border-border/50 overflow-hidden rounded-md bg-muted/50  disabled:opacity-60",
+            "relative block w-full cursor-pointer overflow-hidden rounded-md bg-muted/40 duration-300 disabled:opacity-60",
+            dense
+              ? "aspect-square hover:opacity-90"
+              : "aspect-4/5 border border-border/50 hover:rotate-2 hover:opacity-80",
             active && "ring-foreground",
           )}
         >
@@ -102,15 +125,17 @@ export function GalleryCard({
         {menu ? <div className="absolute top-1 right-1 z-10">{menu}</div> : null}
         {badge ? <div className="absolute right-1 bottom-1 z-10">{badge}</div> : null}
       </div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onClick}
-        className="flex min-w-0 flex-col px-0.5 text-left disabled:opacity-60"
-      >
-        <span className="truncate text-[13px] font-medium text-foreground">{title}</span>
-        {meta ? <span className="truncate text-[10px] text-muted-foreground">{meta}</span> : null}
-      </button>
+      {showTitle ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onClick}
+          className="flex min-w-0 flex-col px-0.5 text-left disabled:opacity-60"
+        >
+          <span className="truncate text-[13px] font-medium text-foreground">{title}</span>
+          {meta ? <span className="truncate text-[10px] text-muted-foreground">{meta}</span> : null}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -4,8 +4,6 @@ import React, { ReactNode, useState } from "react";
 import {
   Code,
   FrameCorners,
-  Image as ImageIcon,
-  ImagesSquare,
   Stack as LayersIcon,
   SidebarSimple as PanelLeftClose,
   Sidebar as PanelLeftOpen,
@@ -17,6 +15,9 @@ import {
   TextT,
   ArrowCounterClockwise as Undo2,
   Triangle,
+  DeviceMobileCameraIcon,
+  SelectionAllIcon,
+  CardsIcon,
 } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Logo from "@/components/logo/logo";
@@ -44,20 +45,18 @@ import {
 } from "@/components/ui/tooltip";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { cn } from "@/lib/utils";
-import { Shapes } from "lucide-react";
+import { AsteriskIcon } from "lucide-react";
 
 export type NavId =
+  | "general"
   | "frames"
-  | "text"
-  | "shapes"
   | "code"
-  | "photos"
   | "layers"
   | "settings"
   | "assets"
   | "background";
 
-export const ELEMENT_PAGES = ["text", "photos", "shapes", "frames", "code"] as const;
+export const ELEMENT_PAGES = ["general", "frames", "code"] as const;
 export type ElementPage = (typeof ELEMENT_PAGES)[number];
 
 export function isElementPage(id: NavId): id is ElementPage {
@@ -65,9 +64,7 @@ export function isElementPage(id: NavId): id is ElementPage {
 }
 
 export const RAIL_SHORTCUTS: NavId[] = [
-  "text",
-  "photos",
-  "shapes",
+  "general",
   "frames",
   "code",
   "layers",
@@ -120,11 +117,9 @@ export function LeftSidebar({
   const tc = useTranslations("common");
 
   const panelTitles: Record<NavId, string> = {
+    general: te("text"),
     frames: te("frames"),
-    text: te("text"),
-    shapes: te("shapes"),
     code: te("code"),
-    photos: te("photos"),
     layers: t("layers"),
     settings: t("settings"),
     assets: t("assets"),
@@ -132,13 +127,11 @@ export function LeftSidebar({
   };
 
   const navItems: { id: NavId; icon: ReactNode; label: string }[] = [
-    { id: "text", icon: <TextT className={navIconClass} />, label: te("text") },
-    { id: "photos", icon: <ImagesSquare className={navIconClass} />, label: te("photos") },
-    { id: "shapes", icon: <Shapes className={navIconClass} />, label: te("shapes") },
-    { id: "frames", icon: <FrameCorners className={navIconClass} />, label: te("frames") },
-    { id: "code", icon: <Code className={navIconClass} />, label: te("code") },
+    { id: "general", icon: <AsteriskIcon className={navIconClass} />, label: te("text") },
     { id: "layers", icon: <LayersIcon className={navIconClass} />, label: t("layers") },
     { id: "background", icon: <Palette className={navIconClass} />, label: t("background") },
+    { id: "frames", icon: <DeviceMobileCameraIcon className={navIconClass} />, label: te("frames") },
+    { id: "code", icon: <Code className={navIconClass} />, label: te("code") },
     { id: "assets", icon: <Package className={navIconClass} />, label: t("assets") },
   ];
 
@@ -228,7 +221,7 @@ export function LeftSidebar({
                 </Button>
               </RailTooltip>
             </div>
-            <RailTooltip label={`${t("settings")} (9)`}>
+            <RailTooltip label={`${t("settings")} (${RAIL_SHORTCUTS.indexOf("settings") + 1})`}>
               <Button
                 variant="ghost"
                 size="icon"

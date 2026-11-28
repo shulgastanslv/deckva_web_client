@@ -25,6 +25,7 @@ import {
 import { CollapsibleGroup } from "@/components/ui/collapsible-group";
 import { Button } from "@/components/ui/button";
 import { useCanvasManager } from "@/context/canvas-manager";
+import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import { replaceImageCover } from "@/lib/canvas/image-cover";
 import { messages } from "@/lib/messages";
@@ -278,6 +279,13 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
                           : `${t("addToCanvas")} ${asset.name}`
                       }
                       disabled={busyId !== null}
+                      draggable={busyId === null}
+                      onDragStart={(event) => {
+                        beginImageDrag(asset.dataUrl);
+                        event.dataTransfer.effectAllowed = "copy";
+                        event.dataTransfer.setData("text/plain", "deckva-image");
+                      }}
+                      onDragEnd={() => endImageDrag()}
                       onClick={() => void applyAsset(asset)}
                       className={cn(
                         "aspect-square w-full overflow-hidden rounded-xl bg-muted/60 dark:bg-muted/25 transition-colors",

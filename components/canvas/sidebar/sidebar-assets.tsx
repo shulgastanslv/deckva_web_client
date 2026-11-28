@@ -57,6 +57,7 @@ import {
   ASSETS_STORAGE_KEY,
   readUserAssets,
 } from "@/lib/canvas/user-assets";
+import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
@@ -700,6 +701,13 @@ function AssetTile({
         type="button"
         title={name}
         disabled={disabled}
+        draggable={!disabled && !busy}
+        onDragStart={(event) => {
+          beginImageDrag(dataUrl);
+          event.dataTransfer.effectAllowed = "copy";
+          event.dataTransfer.setData("text/plain", "deckva-image");
+        }}
+        onDragEnd={() => endImageDrag()}
         onClick={onAdd}
         className={cn(
           "flex aspect-square min-w-0 w-full items-center justify-center rounded-xl bg-muted/50 p-2 transition-colors dark:bg-muted/30",

@@ -175,6 +175,18 @@ export async function replaceImageCover(
   const originX = img.originX;
   const originY = img.originY;
 
+  // Shape clips live in crop-window space. setSrc replaces width with the
+  // natural bitmap, and scaling the clip by that ratio collapses it into a
+  // strip on the next insert. Detach, cover-fit, then fit the clip to the
+  // new window (also heals a clip that was already squeezed).
+  const shapeClip = img.clipPath as FabricObject | undefined;
+  const keepShapeClip =
+    !!shapeClip &&
+    !shapeClip.absolutePositioned &&
+    maskKind(img as FabricObject & { swibpMask?: unknown }) === "none" &&
+    !(Number(asCrop(img).rx) > 0);
+  if (keepShapeClip) img.clipPath = undefined;
+
   await img.setSrc(source, {
     crossOrigin: options?.crossOrigin ?? "anonymous",
   });
@@ -193,6 +205,24 @@ export async function replaceImageCover(
   });
 
   applyCoverFit(img, frame.w, frame.h);
+
+  if (keepShapeClip && shapeClip) {
+    const nextW = Math.max(1, img.width || 1);
+    const nextH = Math.max(1, img.height || 1);
+    const clipW = Math.max(1, shapeClip.getScaledWidth());
+    const clipH = Math.max(1, shapeClip.getScaledHeight());
+    shapeClip.set({
+      scaleX: (shapeClip.scaleX || 1) * (nextW / clipW),
+      scaleY: (shapeClip.scaleY || 1) * (nextH / clipH),
+      originX: "center",
+      originY: "center",
+      left: 0,
+      top: 0,
+      dirty: true,
+    });
+    img.clipPath = shapeClip;
+    img.dirty = true;
+  }
 
   // Restore caller's origin if it wasn't center (place still at same center).
   if (originX !== "center" || originY !== "center") {

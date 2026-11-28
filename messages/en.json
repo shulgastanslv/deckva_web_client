@@ -756,7 +756,7 @@
         "unknown": "Another voice, same structure"
       },
       "generateDialogTitle": "Generate carousel",
-      "generateDialogSubtitle": "Confirm topic, language, ratio, handle, and slides.",
+      "generateDialogSubtitle": "Confirm the model, topic, language, ratio, handle, and slides.",
       "generateConfirm": "Generate",
       "generating": "Generating…",
       "topic": "Topic",
@@ -1612,7 +1612,8 @@
       "smallerTitleUnder": "Smaller title under the heading",
       "addHeading": "Add a heading",
       "addSubheading": "Add a subheading",
-      "addBodyText": "Add a little bit of body text"
+      "addBodyText": "Add a little bit of body text",
+      "addQuote": "Add a quote"
     },
     "layers": {
       "empty": "No objects yet. Add elements from the Elements tab.",

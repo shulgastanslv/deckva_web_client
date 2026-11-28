@@ -82,31 +82,36 @@ export async function moveSelectionToSlide(input: {
   // Clone while sources are still mounted (images stay warm).
   const clones = await Promise.all(targets.map((obj) => obj.clone()));
 
-  // One undo step on the source: drop the moved objects.
-  await manager.runBatched(() => {
-    manager.canvas.discardActiveObject();
-    for (const obj of targets) manager.canvas.remove(obj);
-  });
+  // Drop on the source and place on the neighbor as a single undo step.
+  const release = manager.deck.hold();
+  try {
+    await manager.runBatched(() => {
+      manager.canvas.discardActiveObject();
+      for (const obj of targets) manager.canvas.remove(obj);
+    });
 
-  // Switch without re-capturing a JPEG thumb mid-flight.
-  await slides.switchTo(targetId, { thumbnail: false });
+    // Switch without re-capturing a JPEG thumb mid-flight.
+    await slides.switchTo(targetId, { thumbnail: false });
 
-  // One undo step on the target: place with continuous coords.
-  await manager.runBatched(() => {
-    for (let i = 0; i < clones.length; i++) {
-      const cloned = clones[i]!;
-      const rect = placements[i]!;
-      enterContinuous(cloned, width, fromSide, rect);
-      manager.canvas.add(cloned);
-    }
+    await manager.runBatched(() => {
+      for (let i = 0; i < clones.length; i++) {
+        const cloned = clones[i]!;
+        const rect = placements[i]!;
+        enterContinuous(cloned, width, fromSide, rect);
+        manager.canvas.add(cloned);
+      }
 
-    if (clones.length === 1) {
-      manager.canvas.setActiveObject(clones[0]!);
-    } else if (clones.length > 1) {
-      const selection = new ActiveSelection(clones, { canvas: manager.canvas });
-      manager.canvas.setActiveObject(selection);
-    }
-  });
+      if (clones.length === 1) {
+        manager.canvas.setActiveObject(clones[0]!);
+      } else if (clones.length > 1) {
+        const selection = new ActiveSelection(clones, { canvas: manager.canvas });
+        manager.canvas.setActiveObject(selection);
+      }
+    });
+  } finally {
+    release();
+  }
+  manager.deck.schedule();
 
   // Neighbor strip thumbs only — current slide is refreshed by navigator.
   scheduleSlideThumbnailHydration([sourceId]);

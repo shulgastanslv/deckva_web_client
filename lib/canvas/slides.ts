@@ -34,15 +34,30 @@ export interface SlidesStore {
  * Every operation is queued: `loadFromJSON` is async, and two overlapping switches
  * would otherwise save one slide's content into another.
  */
+function sameCanvasJson(a: CanvasState, b: CanvasState): boolean {
+  if (a === b) return true;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
 export class SlidesController {
   private queue: Promise<void> = Promise.resolve();
   private disposed = false;
   private depth = 0;
+  private onSettled: (() => void) | null = null;
 
   constructor(
     private readonly canvas: SlideCanvas,
     private readonly store: SlidesStore,
   ) {}
+
+  /** Fires when a queued slide load finishes (including the one undo was waiting on). */
+  setOnSettled(listener: (() => void) | null): void {
+    this.onSettled = listener;
+  }
 
   dispose(): void {
     this.disposed = true;
@@ -55,8 +70,14 @@ export class SlidesController {
 
   saveCurrent(options?: { thumbnail?: boolean }): void {
     if (this.disposed || this.canvas.isDisposed) return;
-    const { currentSlideId, updateSlideJSONById, updateSlideThumbnail } = this.store.getState();
-    updateSlideJSONById(currentSlideId, this.canvas.getState(), { dirty: false });
+    const { slides, currentSlideId, updateSlideJSONById, updateSlideThumbnail } = this.store.getState();
+    const json = this.canvas.getState();
+    const current = slides.find((slide) => slide.id === currentSlideId);
+    // Switching slides serializes the live canvas. Skip when nothing changed so
+    // navigation does not look like an edit.
+    if (!current || !sameCanvasJson(current.canvasJSON, json)) {
+      updateSlideJSONById(currentSlideId, json, { dirty: false });
+    }
     if (options?.thumbnail === false) return;
     const thumbnail = this.canvas.captureThumbnail?.();
     if (thumbnail) updateSlideThumbnail(currentSlideId, thumbnail);
@@ -83,6 +104,16 @@ export class SlidesController {
       this.saveCurrent();
       const state = this.store.getState();
       const newId = state.addSlide(state.currentSlideId);
+      await this.load(newId);
+    });
+  }
+
+  /** Inserts an empty slide after `afterId` (or the current slide) and opens it. */
+  addAfter(afterId?: number): Promise<void> {
+    return this.enqueue(async () => {
+      this.saveCurrent();
+      const state = this.store.getState();
+      const newId = state.addSlide(afterId ?? state.currentSlideId);
       await this.load(newId);
     });
   }
@@ -159,6 +190,7 @@ export class SlidesController {
         await task();
       } finally {
         this.depth -= 1;
+        if (this.depth === 0) this.onSettled?.();
       }
     });
     this.queue = run.catch((error) => {
