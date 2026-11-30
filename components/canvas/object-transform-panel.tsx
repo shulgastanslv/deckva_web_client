@@ -11,6 +11,7 @@ import {
 } from "@/lib/canvas/auto-flow";
 import { cn } from "@/lib/utils";
 import { controlH } from "@/components/ui/control";
+import { SidebarTip } from "@/components/canvas/sidebar-tip";
 
 function normalizeAngle(deg: number): number {
   let n = ((deg % 360) + 360) % 360;
@@ -350,29 +351,32 @@ export function ObjectTransformPanel({
               { id: "tilt" as const, label: t("tilt") },
             ] as const
           ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setTab(opt.id)}
-              className={cn(
-                "flex h-full flex-1 items-center justify-center rounded-md text-[13px] font-normal transition-colors",
-                tab === opt.id
-                  ? "bg-background text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {opt.label}
-            </button>
+            <SidebarTip key={opt.id} label={opt.label} className="h-full min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setTab(opt.id)}
+                className={cn(
+                  "flex h-full w-full items-center justify-center rounded-md text-[13px] font-normal transition-colors",
+                  tab === opt.id
+                    ? "bg-background text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {opt.label}
+              </button>
+            </SidebarTip>
           ))}
         </div>
-        <button
-          type="button"
-          title={t("reset")}
-          onClick={resetTransform}
-          className="flex size-9 shrink-0 items-center justify-center rounded-md border-none text-muted-foreground shadow-none transition-colors hover:bg-muted/60 hover:text-foreground"
-        >
-          <RotateCcw className="size-5" />
-        </button>
+        <SidebarTip label={t("reset")}>
+          <button
+            type="button"
+            aria-label={t("reset")}
+            onClick={resetTransform}
+            className="flex size-9 shrink-0 items-center justify-center rounded-md border-none text-muted-foreground shadow-none transition-colors hover:bg-muted/60 hover:text-foreground"
+          >
+            <RotateCcw className="size-5" />
+          </button>
+        </SidebarTip>
       </div>
 
       {/* CapCut-style regulation pad — same for Position & Tilt */}

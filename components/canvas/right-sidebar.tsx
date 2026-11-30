@@ -139,6 +139,7 @@ import { ObjectTransformPanel } from "@/components/canvas/object-transform-panel
 import { FiltersControls } from "@/components/canvas/filters-controls";
 import { EditorPanelActions } from "@/components/canvas/editor-panel-actions";
 import { TextRefactorMenu } from "@/components/canvas/text-refactor-menu";
+import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { isCodeBlock } from "@/lib/canvas/code-block";
 
 type TextAlign = "left" | "center" | "right" | "justify";
@@ -239,10 +240,9 @@ function ArrangeChip({
   disabled?: boolean;
   title?: string;
 }) {
-  return (
+  const button = (
     <button
       type="button"
-      title={title}
       disabled={disabled}
       onClick={onClick}
       className={cn(
@@ -252,6 +252,12 @@ function ArrangeChip({
     >
       {children}
     </button>
+  );
+  if (!title) return button;
+  return (
+    <SidebarTip label={title} className="w-full">
+      {button}
+    </SidebarTip>
   );
 }
 
@@ -265,17 +271,19 @@ function ArrangeIconChip({
   title: string;
 }) {
   return (
-    <button
-      type="button"
-      title={title}
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground",
-        controlH,
-      )}
-    >
-      <Icon className="size-5" />
-    </button>
+    <SidebarTip label={title} className="min-w-0 flex-1">
+      <button
+        type="button"
+        aria-label={title}
+        onClick={onClick}
+        className={cn(
+          "flex h-full w-full items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground",
+          controlH,
+        )}
+      >
+        <Icon className="size-5" />
+      </button>
+    </SidebarTip>
   );
 }
 
@@ -301,22 +309,24 @@ function Segmented<T extends string>({
       {options.map((opt) => {
         const Icon = opt.icon;
         const active = value === opt.id;
+        const label = opt.title ?? opt.label ?? opt.id;
         return (
-          <button
-            key={opt.id}
-            type="button"
-            title={opt.title ?? opt.label}
-            onClick={() => onChange(opt.id)}
-            className={cn(
-              "flex h-full flex-1 items-center justify-center gap-1.5 rounded-md text-[13px] font-normal transition-colors",
-              active
-                ? "bg-background text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {Icon ? <Icon className="size-5" /> : null}
-            {opt.label ? <span>{opt.label}</span> : null}
-          </button>
+          <SidebarTip key={opt.id} label={label} className="h-full min-w-0 flex-1">
+            <button
+              type="button"
+              aria-label={label}
+              onClick={() => onChange(opt.id)}
+              className={cn(
+                "flex h-full w-full items-center justify-center gap-1.5 rounded-md text-[13px] font-normal transition-colors",
+                active
+                  ? "bg-background text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {Icon ? <Icon className="size-5" /> : null}
+              {opt.label ? <span>{opt.label}</span> : null}
+            </button>
+          </SidebarTip>
         );
       })}
     </div>
@@ -1047,6 +1057,7 @@ export function RightSidebar({
   const showCollapsedRail = isRightCollapsed;
 
   return (
+    <TooltipProvider delayDuration={300}>
     <div
       data-tour="editorInspector"
       className={cn(
@@ -1057,15 +1068,17 @@ export function RightSidebar({
     >
       {showCollapsedRail ? (
         <aside className="hidden h-full w-12 shrink-0 flex-col items-center gap-2 bg-background py-3 md:flex">
-          <Button
-            variant="ghost"
-            size="icon"
-            className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
-            onClick={toggleRightCollapsed}
-            title={t("expandPanel")}
-          >
-            <PanelRightOpen className="size-5" />
-          </Button>
+          <SidebarTip label={t("expandPanel")} side="left">
+            <Button
+              variant="ghost"
+              size="icon"
+              className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+              onClick={toggleRightCollapsed}
+              aria-label={t("expandPanel")}
+            >
+              <PanelRightOpen className="size-5" />
+            </Button>
+          </SidebarTip>
         </aside>
       ) : null}
 
@@ -1083,16 +1096,18 @@ export function RightSidebar({
             onPreview={onPreview}
             onPhonePreview={onPhonePreview}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={`hidden size-9 shrink-0 text-muted-foreground hover:text-foreground md:inline-flex ${btnRound}`}
-            onClick={toggleRightCollapsed}
-            title={t("collapsePanel")}
-          >
-            <PanelRightClose className="size-5" />
-          </Button>
+          <SidebarTip label={t("collapsePanel")} side="bottom" className="hidden shrink-0 md:inline-flex">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+              onClick={toggleRightCollapsed}
+              aria-label={t("collapsePanel")}
+            >
+              <PanelRightClose className="size-5" />
+            </Button>
+          </SidebarTip>
         </div>
 
         {!selectedObject ? (
@@ -1120,64 +1135,77 @@ export function RightSidebar({
           <div className="flex shrink-0 items-center gap-0.5">
             {!isMulti ? (
               <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
-                  onClick={handleBringForward}
-                  title={t("bringForward")}
-                >
-                  <ArrowBendUpRightIcon className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
-                  onClick={handleSendBackwards}
-                  title={t("sendBack")}
-                >
-                  <ArrowBendDownLeftIcon className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
-                  onClick={copyStyle}
-                  title={t("copyStyle")}
-                >
-                  <Copy className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
-                  onClick={pasteStyle}
-                  disabled={!copiedStyle}
-                  title={t("pasteStyle")}
-                >
-                  <ClipboardPaste className="size-4" />
-                </Button>
+                <SidebarTip label={t("bringForward")} side="bottom">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+                    onClick={handleBringForward}
+                    aria-label={t("bringForward")}
+                  >
+                    <ArrowBendUpRightIcon className="size-4" />
+                  </Button>
+                </SidebarTip>
+                <SidebarTip label={t("sendBack")} side="bottom">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+                    onClick={handleSendBackwards}
+                    aria-label={t("sendBack")}
+                  >
+                    <ArrowBendDownLeftIcon className="size-4" />
+                  </Button>
+                </SidebarTip>
+                <SidebarTip label={t("copyStyle")} side="bottom">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+                    onClick={copyStyle}
+                    aria-label={t("copyStyle")}
+                  >
+                    <Copy className="size-4" />
+                  </Button>
+                </SidebarTip>
+                <SidebarTip label={t("pasteStyle")} side="bottom">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+                    onClick={pasteStyle}
+                    disabled={!copiedStyle}
+                    aria-label={t("pasteStyle")}
+                  >
+                    <ClipboardPaste className="size-4" />
+                  </Button>
+                </SidebarTip>
               </>
             ) : null}
             {formValues ? (
-              <Button
-                type="button"
-                variant={formValues.isLocked ? "secondary" : "ghost"}
-                size="icon"
-                className={`size-9 shrink-0 ${btnRound}`}
-                onClick={handleToggleLock}
-                title={formValues.isLocked ? t("unlock") : t("lock")}
+              <SidebarTip
+                label={formValues.isLocked ? t("unlock") : t("lock")}
+                side="bottom"
               >
-                {formValues.isLocked ? (
-                  <Lock className="size-3.5" />
-                ) : (
-                  <Unlock className="size-3.5" />
-                )}
-              </Button>
+                <Button
+                  type="button"
+                  variant={formValues.isLocked ? "secondary" : "ghost"}
+                  size="icon"
+                  className={`size-9 shrink-0 ${btnRound}`}
+                  onClick={handleToggleLock}
+                  aria-label={formValues.isLocked ? t("unlock") : t("lock")}
+                >
+                  {formValues.isLocked ? (
+                    <Lock className="size-3.5" />
+                  ) : (
+                    <Unlock className="size-3.5" />
+                  )}
+                </Button>
+              </SidebarTip>
             ) : null}
           </div>
         </div>
@@ -1252,10 +1280,18 @@ export function RightSidebar({
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
-                  <ArrangeChip onClick={groupSelected}>{tc("group")}</ArrangeChip>
-                  <ArrangeChip onClick={copyStyle}>{tc("copy")}</ArrangeChip>
-                  <ArrangeChip onClick={pasteStyle} disabled={!copiedStyle}>
-                    Paste
+                  <ArrangeChip onClick={groupSelected} title={tc("group")}>
+                    {tc("group")}
+                  </ArrangeChip>
+                  <ArrangeChip onClick={copyStyle} title={t("copyStyle")}>
+                    {tc("copy")}
+                  </ArrangeChip>
+                  <ArrangeChip
+                    onClick={pasteStyle}
+                    disabled={!copiedStyle}
+                    title={t("pasteStyle")}
+                  >
+                    {t("paste")}
                   </ArrangeChip>
                 </div>
               </div>
@@ -1264,33 +1300,42 @@ export function RightSidebar({
                   {sharedText && (
                     <CollapsibleGroup id="rs-multi-text" title={t("typography")} defaultOpen>
                       <ToolCluster>
-                        <Button
-                          type="button"
-                          variant={formValues.isBold ? "secondary" : "ghost"}
-                          size="icon"
-                          className={`size-9 ${btnRound}`}
-                          onClick={() => toggleTextStyle("bold")}
-                        >
-                          <Bold className="size-5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={formValues.isItalic ? "secondary" : "ghost"}
-                          size="icon"
-                          className={`size-9 ${btnRound}`}
-                          onClick={() => toggleTextStyle("italic")}
-                        >
-                          <Italic className="size-5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={formValues.isUnderline ? "secondary" : "ghost"}
-                          size="icon"
-                          className={`size-9 ${btnRound}`}
-                          onClick={() => toggleTextStyle("underline")}
-                        >
-                          <Underline className="size-5" />
-                        </Button>
+                        <SidebarTip label={t("bold")}>
+                          <Button
+                            type="button"
+                            variant={formValues.isBold ? "secondary" : "ghost"}
+                            size="icon"
+                            className={`size-9 ${btnRound}`}
+                            onClick={() => toggleTextStyle("bold")}
+                            aria-label={t("bold")}
+                          >
+                            <Bold className="size-5" />
+                          </Button>
+                        </SidebarTip>
+                        <SidebarTip label={t("italic")}>
+                          <Button
+                            type="button"
+                            variant={formValues.isItalic ? "secondary" : "ghost"}
+                            size="icon"
+                            className={`size-9 ${btnRound}`}
+                            onClick={() => toggleTextStyle("italic")}
+                            aria-label={t("italic")}
+                          >
+                            <Italic className="size-5" />
+                          </Button>
+                        </SidebarTip>
+                        <SidebarTip label={t("underline")}>
+                          <Button
+                            type="button"
+                            variant={formValues.isUnderline ? "secondary" : "ghost"}
+                            size="icon"
+                            className={`size-9 ${btnRound}`}
+                            onClick={() => toggleTextStyle("underline")}
+                            aria-label={t("underline")}
+                          >
+                            <Underline className="size-5" />
+                          </Button>
+                        </SidebarTip>
                         <TextRefactorMenu
                           compact
                           disabled={!formValues.text?.trim()}
@@ -1382,11 +1427,13 @@ export function RightSidebar({
                       )}
                     >
                       <FieldLabel>Shadow</FieldLabel>
-                      <Switch
-                        checked={formValues.hasShadow}
-                        onCheckedChange={toggleShadow}
-                        aria-label={t("enableShadow")}
-                      />
+                      <SidebarTip label={t("enableShadow")}>
+                        <Switch
+                          checked={formValues.hasShadow}
+                          onCheckedChange={toggleShadow}
+                          aria-label={t("enableShadow")}
+                        />
+                      </SidebarTip>
                     </div>
                   </CollapsibleGroup>
                 </>
@@ -1424,7 +1471,10 @@ export function RightSidebar({
               {canUngroup(selectedObject) || (canImportImage && !isImage) ? (
                 <div className="space-y-2 px-3 pb-2">
                   {canUngroup(selectedObject) ? (
-                    <ArrangeChip onClick={ungroupSelected}>
+                    <ArrangeChip
+                      onClick={ungroupSelected}
+                      title={isCode ? t("breakCodeBlock") : t("breakGroup")}
+                    >
                       {isCode ? t("breakCodeBlock") : t("breakGroup")}
                     </ArrangeChip>
                   ) : null}
@@ -1438,16 +1488,18 @@ export function RightSidebar({
                         accept="image/*"
                         className="hidden"
                       />
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className={`w-full justify-center gap-2 text-[13px] ${btnRound}`}
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Upload className="size-5" />
-                        {t("fillWithImage")}
-                      </Button>
+                      <SidebarTip label={t("fillWithImage")} className="w-full">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          className={`w-full justify-center gap-2 text-[13px] ${btnRound}`}
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Upload className="size-5" />
+                          {t("fillWithImage")}
+                        </Button>
+                      </SidebarTip>
                     </>
                   ) : null}
                 </div>
@@ -1471,11 +1523,12 @@ export function RightSidebar({
                     />
                   ) : null}
                   <div className="flex gap-1.5">
+                      <SidebarTip label={t("crop")} className="min-w-0 flex-1">
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
-                        className={`flex-1 justify-center gap-2 text-[13px] ${btnRound}`}
+                        className={`w-full justify-center gap-2 text-[13px] ${btnRound}`}
                         onClick={() => {
                           if (!selectedObject || selectedObject.type !== "image") return;
                           try {
@@ -1489,6 +1542,7 @@ export function RightSidebar({
                         <Crop className="size-5" />
                         {t("crop")}
                       </Button>
+                      </SidebarTip>
                       <input
                         type="file"
                         ref={fileInputRef}
@@ -1496,21 +1550,27 @@ export function RightSidebar({
                         accept="image/*"
                         className="hidden"
                       />
+                      <SidebarTip label={t("replace")} className="min-w-0 flex-1">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className={`flex-1 justify-center gap-2 bg-muted/40 text-[13px] ${btnRound}`}
+                        className={`w-full justify-center gap-2 bg-muted/40 text-[13px] ${btnRound}`}
                         onClick={() => fileInputRef.current?.click()}
                         disabled={imageToolBusy}
                       >
                         <Upload className="size-5" />
-                        Replace
+                        {t("replace")}
                       </Button>
+                      </SidebarTip>
                     </div>
 
                   <div className="space-y-2">
                     <FieldLabel>{t("enhance")}</FieldLabel>
+                    <SidebarTip
+                      label={enhanceBusy === "remove-bg" ? t("removingBg") : t("removeBg")}
+                      className="w-full"
+                    >
                     <Button
                       type="button"
                       variant="default"
@@ -1526,6 +1586,7 @@ export function RightSidebar({
                       )}
                       {enhanceBusy === "remove-bg" ? t("removingBg") : t("removeBg")}
                     </Button>
+                    </SidebarTip>
                     <div className="flex gap-1.5">
                       <Segmented
                         value={String(enhanceScale)}
@@ -1536,23 +1597,37 @@ export function RightSidebar({
                         onChange={(id) => setEnhanceScale(Number(id) as UpscaleScale)}
                         className="flex-1"
                       />
+                      <SidebarTip
+                        label={
+                          enhanceBusy === "upscale"
+                            ? t("upscale")
+                            : `${t("upscale")} ${enhanceScale}×`
+                        }
+                        className="shrink-0"
+                      >
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className={`shrink-0 gap-1.5 bg-muted/40 px-3 text-[13px] ${btnRound}`}
+                        className={`gap-1.5 bg-muted/40 px-3 text-[13px] ${btnRound}`}
                         onClick={() => void upscale()}
                         disabled={!canEnhance}
-                        title={`Upscale ${enhanceScale}×`}
                       >
                         {enhanceBusy === "upscale" ? (
                           <Loader2 className="size-4 animate-spin" />
                         ) : (
                           <ScanSearch className="size-5" />
                         )}
-                        Upscale
+                        {t("upscale")}
                       </Button>
+                      </SidebarTip>
                     </div>
+                    <SidebarTip
+                      label={
+                        enhanceBusy === "magic-layer" ? t("splittingLayers") : t("magicLayer")
+                      }
+                      className="w-full"
+                    >
                     <Button
                       type="button"
                       variant="ghost"
@@ -1568,6 +1643,7 @@ export function RightSidebar({
                       )}
                       {enhanceBusy === "magic-layer" ? t("splittingLayers") : t("magicLayer")}
                     </Button>
+                    </SidebarTip>
                     {enhanceError ? (
                       <p className="text-[13px] leading-snug text-destructive">
                         {enhanceError}
@@ -1613,6 +1689,7 @@ export function RightSidebar({
                     canvasDimensions.width,
                     canvasDimensions.height,
                   ) ? (
+                    <SidebarTip label={t("refactorParagraphs")} className="w-full">
                     <Button
                       type="button"
                       variant="secondary"
@@ -1622,40 +1699,47 @@ export function RightSidebar({
                       <WandSparkles className="size-5 stroke-[1.5]" />
                       {t("refactorParagraphs")}
                     </Button>
+                    </SidebarTip>
                   ) : null}
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <ToolCluster className="w-full min-w-0 [&>*]:min-w-0 [&>*]:flex-1">
+                      <SidebarTip label={t("bold")} className="h-full min-w-0 flex-1">
                       <Button
                         type="button"
                         variant={formValues.isBold ? "secondary" : "ghost"}
                         size="icon"
-                        className={`size-9 w-auto ${btnRound}`}
+                        className={`size-9 ${btnRound}`}
                         onClick={() => toggleTextStyle("bold")}
-                        title={t("bold")}
+                        aria-label={t("bold")}
                       >
                         <Bold className="size-5" />
                       </Button>
+                      </SidebarTip>
+                      <SidebarTip label={t("italic")} className="h-full min-w-0 flex-1">
                       <Button
                         type="button"
                         variant={formValues.isItalic ? "secondary" : "ghost"}
                         size="icon"
-                        className={`size-9 w-auto ${btnRound}`}
+                        className={`size-9 ${btnRound}`}
                         onClick={() => toggleTextStyle("italic")}
-                        title={t("italic")}
+                        aria-label={t("italic")}
                       >
                         <Italic className="size-5" />
                       </Button>
+                      </SidebarTip>
+                      <SidebarTip label={t("underline")} className="h-full min-w-0 flex-1">
                       <Button
                         type="button"
                         variant={formValues.isUnderline ? "secondary" : "ghost"}
                         size="icon"
-                        className={`size-9 w-auto ${btnRound}`}
+                        className={`size-9 ${btnRound}`}
                         onClick={() => toggleTextStyle("underline")}
-                        title={t("underline")}
+                        aria-label={t("underline")}
                       >
                         <Underline className="size-5" />
                       </Button>
+                      </SidebarTip>
                       <TextRefactorMenu
                         compact
                         disabled={!formValues.text?.trim()}
@@ -1671,6 +1755,7 @@ export function RightSidebar({
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5">
+                    <SidebarTip label={t("bullets")} className="w-full">
                     <Button
                       type="button"
                       variant="ghost"
@@ -1679,8 +1764,10 @@ export function RightSidebar({
                       onClick={() => applyTextList("bullet")}
                     >
                       <List className="size-5" />
-                      Bullets
+                      {t("bullets")}
                     </Button>
+                    </SidebarTip>
+                    <SidebarTip label={t("numbers")} className="w-full">
                     <Button
                       type="button"
                       variant="ghost"
@@ -1689,8 +1776,9 @@ export function RightSidebar({
                       onClick={() => applyTextList("number")}
                     >
                       <ListOrdered className="size-5" />
-                      Numbers
+                      {t("numbers")}
                     </Button>
+                    </SidebarTip>
                   </div>
 
                   <FontSelect
@@ -1713,44 +1801,50 @@ export function RightSidebar({
                         Use {fontOffer} on which slides?
                       </p>
                       <div className="flex gap-1">
+                        <SidebarTip label={t("all")} className="min-w-0 flex-1">
                         <Button
                           type="button"
                           size="sm"
-                          className={`flex-1 text-[13px] ${btnRound}`}
+                          className={`w-full text-[13px] ${btnRound}`}
                           onClick={() => {
                             applyCarouselFont(fontOffer, manager);
                             setFontOffer(null);
                           }}
                         >
-                          All
+                          {t("all")}
                         </Button>
+                        </SidebarTip>
+                        <SidebarTip
+                          label={
+                            markedSlideIds.length === 0 ? t("markHint") : t("updateMarked")
+                          }
+                          className="min-w-0 flex-1"
+                        >
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className={`flex-1 bg-background/60 text-[13px] ${btnRound}`}
+                          className={`w-full bg-background/60 text-[13px] ${btnRound}`}
                           disabled={markedSlideIds.length === 0}
-                          title={
-                            markedSlideIds.length === 0
-                              ? t("markHint")
-                              : `Use ${fontOffer} on ${markedSlideIds.length} marked slides`
-                          }
                           onClick={() => {
                             applyCarouselFont(fontOffer, manager, markedSlideIds);
                             setFontOffer(null);
                           }}
                         >
-                          Marked
+                          {t("marked")}
                         </Button>
+                        </SidebarTip>
+                        <SidebarTip label={t("this")} className="min-w-0 flex-1">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className={`flex-1 text-[13px] ${btnRound}`}
+                          className={`w-full text-[13px] ${btnRound}`}
                           onClick={() => setFontOffer(null)}
                         >
-                          This
+                          {t("this")}
                         </Button>
+                        </SidebarTip>
                       </div>
                     </div>
                   )}
@@ -1792,38 +1886,44 @@ export function RightSidebar({
                         on which slides?
                       </p>
                       <div className="flex gap-1">
+                        <SidebarTip label={t("all")} className="min-w-0 flex-1">
                         <Button
                           type="button"
                           size="sm"
-                          className={`flex-1 text-[13px] ${btnRound}`}
+                          className={`w-full text-[13px] ${btnRound}`}
                           onClick={applyStyleToCarousel}
                         >
-                          All
+                          {t("all")}
                         </Button>
+                        </SidebarTip>
+                        <SidebarTip
+                          label={
+                            markedSlideIds.length === 0 ? t("markHint") : t("updateMarked")
+                          }
+                          className="min-w-0 flex-1"
+                        >
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className={`flex-1 bg-background/60 text-[13px] ${btnRound}`}
+                          className={`w-full bg-background/60 text-[13px] ${btnRound}`}
                           disabled={markedSlideIds.length === 0}
-                          title={
-                            markedSlideIds.length === 0
-                              ? t("markHint")
-                              : t("updateMarked")
-                          }
                           onClick={() => applyStyleToSlides(markedSlideIds)}
                         >
                           {t("marked")}
                         </Button>
+                        </SidebarTip>
+                        <SidebarTip label={t("this")} className="min-w-0 flex-1">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className={`flex-1 text-[13px] ${btnRound}`}
+                          className={`w-full text-[13px] ${btnRound}`}
                           onClick={() => setStyleOffer(null)}
                         >
-                          This
+                          {t("this")}
                         </Button>
+                        </SidebarTip>
                       </div>
                     </div>
                   )}
@@ -1921,15 +2021,17 @@ export function RightSidebar({
                     }
                     onChange={(hex) => updateProp("backgroundColor", hex)}
                     trailing={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className={`px-2 text-[13px] ${btnRound}`}
-                        onClick={() => updateProp("backgroundColor", "transparent")}
-                      >
-                        Clear
-                      </Button>
+                      <SidebarTip label={t("clear")}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className={`px-2 text-[13px] ${btnRound}`}
+                          onClick={() => updateProp("backgroundColor", "transparent")}
+                        >
+                          {t("clear")}
+                        </Button>
+                      </SidebarTip>
                     }
                   />
                 )}
@@ -2003,11 +2105,13 @@ export function RightSidebar({
                 title={t("shadow")}
                 defaultOpen={false}
                 headerRight={
-                  <Switch
-                    checked={formValues.hasShadow}
-                    onCheckedChange={toggleShadow}
-                    aria-label={t("enableShadow")}
-                  />
+                  <SidebarTip label={t("enableShadow")}>
+                    <Switch
+                      checked={formValues.hasShadow}
+                      onCheckedChange={toggleShadow}
+                      aria-label={t("enableShadow")}
+                    />
+                  </SidebarTip>
                 }
               >
                 {formValues.hasShadow ? (
@@ -2067,5 +2171,6 @@ export function RightSidebar({
         }}
       />
     </div>
+    </TooltipProvider>
   );
 }

@@ -114,7 +114,7 @@ export function PlanDropdown() {
         <Button
           variant="secondary"
           className={cn(
-            "gap-1.5 rounded-md border-none bg-muted/40 px-2.5 text-[12px] font-normal text-foreground shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60 sm:px-3.5 sm:text-[13px]",
+            "gap-1.5 rounded-xl border-none bg-muted/40 px-2.5 text-[12px] font-normal text-foreground shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60 sm:px-3.5 sm:text-[13px]",
           )}
         >
           <span className="inline-flex items-center tabular-nums">{label}</span>
@@ -128,14 +128,14 @@ export function PlanDropdown() {
       >
         <div className="flex flex-col">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">
               {t("dailyLimit")}
             </h3>
-            <p className="inline-flex items-center text-[13px] font-medium tabular-nums text-foreground">
+            <p className="inline-flex items-center text-sm font-medium tabular-nums text-foreground">
               {label}
             </p>
           </div>
-          <p className="mt-1 text-[16px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             {plan.unlimited
               ? t("unlimitedDaily")
               : t("remainingDaily", {
@@ -144,7 +144,7 @@ export function PlanDropdown() {
                 })}
           </p>
           {plan.unlimited ? null : (
-            <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
               {t("resetsHint")}
             </p>
           )}

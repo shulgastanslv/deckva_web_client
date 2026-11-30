@@ -17,6 +17,7 @@ import { PillSlider } from "@/components/ui/pill-slider";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { cn } from "@/lib/utils";
 import { controlH } from "@/components/ui/control";
+import { SidebarTip } from "@/components/canvas/sidebar-tip";
 
 type ShadowKind = "none" | "spread" | "hug";
 type ShadowIntensity = "low" | "medium" | "high";
@@ -313,14 +314,16 @@ export function FiltersControls() {
         </div>
 
         <div className={cn("flex items-center gap-1.5", controlH)}>
-          <button
-            type="button"
-            aria-label={t("previous")}
-            onClick={() => stepDraft(-1)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60"
-          >
-            <ChevronLeft className="size-5" />
-          </button>
+          <SidebarTip label={t("previous")}>
+            <button
+              type="button"
+              aria-label={t("previous")}
+              onClick={() => stepDraft(-1)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60"
+            >
+              <ChevronLeft className="size-5" />
+            </button>
+          </SidebarTip>
           <div
             className={cn(
               controlH,
@@ -331,38 +334,44 @@ export function FiltersControls() {
               {t(`presets.${draftPreset.id}` as "presets.none")}
             </span>
           </div>
-          <button
-            type="button"
-            aria-label={t("next")}
-            onClick={() => stepDraft(1)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60"
-          >
-            <ChevronRight className="size-5" />
-          </button>
+          <SidebarTip label={t("next")}>
+            <button
+              type="button"
+              aria-label={t("next")}
+              onClick={() => stepDraft(1)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60"
+            >
+              <ChevronRight className="size-5" />
+            </button>
+          </SidebarTip>
         </div>
       </div>
 
       <div className="flex gap-1.5">
+        <SidebarTip label={t("apply")} className="min-w-0 flex-1">
         <button
           type="button"
           disabled={!dirty}
           onClick={applyDraft}
           className={cn(
-            "flex flex-1 items-center justify-center rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-foreground/90 disabled:pointer-events-none disabled:opacity-35",
+            "flex w-full items-center justify-center rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-foreground/90 disabled:pointer-events-none disabled:opacity-35",
             controlH,
           )}
         >
           {t("apply")}
         </button>
+        </SidebarTip>
         {(hasActive || appliedId !== "none" || shadowType !== "none") && (
-          <button
-            type="button"
-            onClick={handleReset}
-            title={tc("reset")}
-            className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-          >
-            <RotateCcw className="size-5" />
-          </button>
+          <SidebarTip label={tc("reset")}>
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label={tc("reset")}
+              className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+            >
+              <RotateCcw className="size-5" />
+            </button>
+          </SidebarTip>
         )}
       </div>
 
@@ -377,15 +386,15 @@ export function FiltersControls() {
                 { id: "hug", label: t("shadowModes.hug"), preview: "shadow-[0_3px_6px_rgba(0,0,0,0.35)]" },
               ] as const
             ).map((item) => (
+              <SidebarTip key={item.id} label={item.label} className="w-full">
               <button
-                key={item.id}
                 type="button"
                 onClick={() => {
                   setShadowType(item.id);
                   applyImageShadow(item.id, intensity, lightSourcePos);
                 }}
                 className={cn(
-                  "flex flex-col items-center justify-center rounded-md bg-muted/40 px-2 py-2.5 transition-colors",
+                  "flex w-full flex-col items-center justify-center rounded-md bg-muted/40 px-2 py-2.5 transition-colors",
                   shadowType === item.id
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -401,6 +410,7 @@ export function FiltersControls() {
                 </div>
                 <span className="text-[11px] font-medium">{item.label}</span>
               </button>
+              </SidebarTip>
             ))}
           </div>
         </div>
@@ -410,9 +420,10 @@ export function FiltersControls() {
           <div className="grid grid-cols-3 gap-1 rounded-md bg-muted/40 p-0.5">
             {(["low", "medium", "high"] as const).map((id) => {
               const active = intensity === id;
+              const label = id.charAt(0).toUpperCase() + id.slice(1);
               return (
+                <SidebarTip key={id} label={label} className="min-w-0 flex-1">
                 <button
-                  key={id}
                   type="button"
                   disabled={shadowType === "none"}
                   onClick={() => {
@@ -420,7 +431,7 @@ export function FiltersControls() {
                     applyImageShadow(shadowType, id, lightSourcePos);
                   }}
                   className={cn(
-                    "h-8 rounded-md text-[12px] font-medium capitalize transition-colors disabled:opacity-40",
+                    "h-8 w-full rounded-md text-[12px] font-medium capitalize transition-colors disabled:opacity-40",
                     active
                       ? "bg-background text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -428,6 +439,7 @@ export function FiltersControls() {
                 >
                   {id}
                 </button>
+                </SidebarTip>
               );
             })}
           </div>

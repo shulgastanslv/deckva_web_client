@@ -16,6 +16,7 @@ import { FigmaTransferModal } from "@/components/figma-transfer-modal";
 import { PublishCommunityDialog } from "@/components/publish-community-dialog";
 import { ShareModal } from "@/components/share-modal";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
+import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -82,6 +83,7 @@ export function EditorPanelActions({
         />
         <div data-tour="editorExport" className="flex items-center gap-1.5">
           <DropdownMenu>
+            <SidebarTip label={tc("share")} side="bottom">
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
@@ -92,6 +94,7 @@ export function EditorPanelActions({
                 <ChevronDown className="size-3 opacity-80" />
               </Button>
             </DropdownMenuTrigger>
+            </SidebarTip>
             <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-2xl p-1.5">
               <DropdownMenuItem
                 className={menuItem}
@@ -126,19 +129,20 @@ export function EditorPanelActions({
         </div>
         {(onPreview || onPhonePreview) && (
           <DropdownMenu>
+            <SidebarTip label={t("header.preview")} side="bottom">
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
-                size="sm" 
+                size="sm"
                 variant="ghost"
                 className="gap-1.5 rounded-md border-none px-2.5 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
-                title={t("header.preview")}
                 aria-label={t("header.preview")}
               >
                 <MonitorPlayIcon />
                 <ChevronDown className="size-5 opacity-80" />
               </Button>
             </DropdownMenuTrigger>
+            </SidebarTip>
             <DropdownMenuContent align="end" sideOffset={8} className="w-52 rounded-2xl p-1.5">
               {onPreview ? (
                 <DropdownMenuItem className={menuItem} onSelect={onPreview}>

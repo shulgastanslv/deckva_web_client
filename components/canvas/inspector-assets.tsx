@@ -20,6 +20,7 @@ import {
   type GoogleDriveImageFile,
 } from "@/actions/connectors";
 import { CollapsibleGroup } from "@/components/ui/collapsible-group";
+import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { Button } from "@/components/ui/button";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
@@ -233,28 +234,35 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
         />
 
         <div className="flex gap-1.5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
- className="flex-1 gap-1.5 rounded-md bg-muted/60 dark:bg-muted/25 text-[13px] hover:bg-muted/80 dark:hover:bg-muted/40"
-            onClick={() => fileInputRef.current?.click()}
+          <SidebarTip
+            label={isImage || canFill ? t("replace") : t("upload")}
+            className="min-w-0 flex-1"
           >
-            <ImagePlus className="size-3.5" />
-            {isImage || canFill ? t("replace") : t("upload")}
-          </Button>
-          {isImage && currentSrc ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               size="sm"
- className="flex-1 gap-1.5 rounded-md bg-muted/60 dark:bg-muted/25 text-[13px] hover:bg-muted/80 dark:hover:bg-muted/40"
-              disabled={saving}
-              onClick={() => void saveCurrent()}
+              className="w-full gap-1.5 rounded-md bg-muted/60 text-[13px] hover:bg-muted/80 dark:bg-muted/25 dark:hover:bg-muted/40"
+              onClick={() => fileInputRef.current?.click()}
             >
-              {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
-              {tc("save")}
+              <ImagePlus className="size-3.5" />
+              {isImage || canFill ? t("replace") : t("upload")}
             </Button>
+          </SidebarTip>
+          {isImage && currentSrc ? (
+            <SidebarTip label={tc("save")} className="min-w-0 flex-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full gap-1.5 rounded-md bg-muted/60 text-[13px] hover:bg-muted/80 dark:bg-muted/25 dark:hover:bg-muted/40"
+                disabled={saving}
+                onClick={() => void saveCurrent()}
+              >
+                {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
+                {tc("save")}
+              </Button>
+            </SidebarTip>
           ) : null}
         </div>
 
@@ -268,13 +276,16 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
               <div className="grid grid-cols-4 gap-1.5">
                 {assets.slice(0, 12).map((asset) => (
                   <div key={asset.id} className="group relative">
-                    <button
-                      type="button"
-                      title={
+                    <SidebarTip
+                      label={
                         isImage || canFill
                           ? `${t("replace")} ${asset.name}`
                           : `${t("addToCanvas")} ${asset.name}`
                       }
+                      className="w-full"
+                    >
+                    <button
+                      type="button"
                       disabled={busyId !== null}
                       draggable={busyId === null}
                       onDragStart={(event) => {
@@ -298,14 +309,20 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
                         <img src={asset.dataUrl} alt="" className="size-full object-cover" />
                       )}
                     </button>
+                    </SidebarTip>
+                    <SidebarTip
+                      label={t("remove")}
+                      className="absolute right-0.5 top-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+                    >
                     <button
                       type="button"
-                      title={t("remove")}
+                      aria-label={t("remove")}
                       onClick={() => void remove(asset.id)}
-                      className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+                      className="flex size-5 items-center justify-center rounded-md bg-background/90 text-muted-foreground hover:text-foreground"
                     >
                       <Trash2 className="size-2.5" />
                     </button>
+                    </SidebarTip>
                   </div>
                 ))}
               </div>
@@ -318,10 +335,13 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
                 </p>
                 <div className="grid grid-cols-4 gap-1.5">
                   {driveFiles.map((file) => (
-                    <button
+                    <SidebarTip
                       key={file.id}
+                      label={`${t("googleDrive")}: ${file.name}`}
+                      className="w-full"
+                    >
+                    <button
                       type="button"
-                      title={`${t("googleDrive")}: ${file.name}`}
                       disabled={busyId !== null}
                       onClick={() => void applyDriveFile(file)}
                       className={cn(
@@ -342,6 +362,7 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
                         />
                       )}
                     </button>
+                    </SidebarTip>
                   ))}
                 </div>
               </div>
