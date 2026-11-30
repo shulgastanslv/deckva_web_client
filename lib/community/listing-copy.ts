@@ -68,13 +68,14 @@ export function suggestListingCopy(input: {
   }
 
   const description =
-    unique.find((line) => line !== title)?.slice(0, 280) ||
-    (title
-      ? `A ${input.slides.length}-slide carousel: ${title}`
-      : "");
+    unique.find((line) => line.toLowerCase() !== title.toLowerCase())?.slice(0, 280) ??
+    unique[0]?.slice(0, 280) ??
+    "";
 
-  const keyMoments = unique
-    .filter((line) => line !== description)
+  const rest = unique.filter(
+    (line) => line.toLowerCase() !== description.toLowerCase(),
+  );
+  const keyMoments = (rest.length > 0 ? rest : unique)
     .slice(0, 5)
     .map((line) => line.slice(0, 120));
 

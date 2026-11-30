@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { PlusIcon as Plus } from "@/components/icons/plus";
@@ -19,19 +19,19 @@ import {
   isCommunityCategory,
   type CommunityCategory,
 } from "@/lib/community/categories";
+import { suggestListingCopy } from "@/lib/community/listing-copy";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CommunityCategoryDropdown } from "@/components/studio/browse/community-category-dropdown";
-import {
-  sidebarFieldInput,
-  sidebarTextarea,
-} from "@/components/canvas/sidebar/sidebar-ui";
+import { PreviewModal } from "@/components/canvas/preview-modal";
+import { sidebarTextarea } from "@/components/canvas/sidebar/sidebar-ui";
 import { messages } from "@/lib/messages";
 import { signalNotificationsChanged } from "@/lib/notifications/client";
 import { reportError } from "@/lib/report-error";
@@ -47,6 +47,11 @@ interface PublishCommunityDialogProps {
   onOpenChange: (open: boolean) => void;
   onAuthRequired?: () => void;
 }
+
+type FieldKey = "title" | "category" | "description" | "moments";
+type PendingAction = "publish" | "unpublish";
+
+const MAX_MOMENTS = 8;
 
 async function captureThumbnails(): Promise<Array<string | null>> {
   const state = useCanvasStore.getState();
@@ -79,6 +84,35 @@ function formatWhen(iso: string | null) {
   }
 }
 
+function Field({
+  label,
+  hint,
+  action,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  action?: ReactNode;
+  error?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex min-h-5 items-center justify-between gap-3">
+        <span className="text-[13px] text-muted-foreground">{label}</span>
+        {action}
+      </div>
+      {children}
+      {error ? (
+        <p className="text-[12px] leading-snug text-destructive">{error}</p>
+      ) : hint ? (
+        <p className="text-[12px] leading-snug text-muted-foreground">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function PublishCommunityDialog({
   open,
   onOpenChange,
@@ -90,71 +124,90 @@ export function PublishCommunityDialog({
   const slidesController = useSlidesController();
   const { currentProjectId, persist } = useProject();
 
-  const projectTitle = useCanvasStore((s) => s.projectTitle);
   const slides = useCanvasStore((s) => s.slides);
   const currentRatio = useCanvasStore((s) => s.currentRatio);
 
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pending, setPending] = useState<PendingAction | null>(null);
   const [done, setDone] = useState(false);
   const [doneLabel, setDoneLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<FieldKey | null>(null);
   const [meta, setMeta] = useState<CommunityProjectMeta | null>(null);
   const [category, setCategory] = useState<CommunityCategory | "">("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [keyMoments, setKeyMoments] = useState<string[]>([""]);
 
+  const touched = useRef({
+    title: false,
+    description: false,
+    moments: false,
+    category: false,
+  });
+  const momentRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const focusMoment = useRef<number | null>(null);
+
+  const loading = pending !== null;
+  const previewSlideId = slides[0]?.id ?? 0;
+
   useEffect(() => {
-    if (!open) return;
+    if (focusMoment.current == null) return;
+    const index = focusMoment.current;
+    focusMoment.current = null;
+    momentRefs.current[index]?.focus();
+  }, [keyMoments.length]);
+
+  useEffect(() => {
+    if (!open) {
+      setConfirmOpen(false);
+      return;
+    }
     setDone(false);
     setDoneLabel("");
     setError(null);
-    setLoading(false);
+    setInvalid(null);
+    setPending(null);
     setMeta(null);
+    setConfirmOpen(false);
+    touched.current = {
+      title: false,
+      description: false,
+      moments: false,
+      category: false,
+    };
 
     const live = useCanvasStore.getState();
-    setTitle(live.projectTitle.trim() || "");
-    setDescription("");
-    setKeyMoments([""]);
+    const liveTitle = live.projectTitle.trim() || "";
+    const suggested = suggestListingCopy({
+      title: liveTitle,
+      slides: live.slides,
+    });
+    setTitle(liveTitle);
+    setDescription(suggested.description);
+    setKeyMoments(suggested.keyMoments.length > 0 ? suggested.keyMoments : [""]);
     setCategory("");
-
-    let cancelled = false;
-    const fallbackThumb = live.slides[0]?.thumbnail ?? null;
-    setPreviewLoading(true);
-    setPreviewUrl(fallbackThumb);
     slidesController?.saveCurrent();
 
-    void captureThumbnails()
-      .then((thumbnails) => {
-        if (!cancelled) {
-          setPreviewUrl(
-            thumbnails[0] ??
-              useCanvasStore.getState().slides[0]?.thumbnail ??
-              null,
-          );
-        }
-      })
-      .catch((err) => {
-        reportError(err, messages.errors.templatePreview);
-      })
-      .finally(() => {
-        if (!cancelled) setPreviewLoading(false);
-      });
-
+    let cancelled = false;
     if (currentProjectId) {
       void getProjectCommunityMeta(currentProjectId).then((res) => {
         if (cancelled || !res.success) return;
         setMeta(res.meta);
-        if (res.meta.category && isCommunityCategory(res.meta.category)) {
+        if (
+          !touched.current.category &&
+          res.meta.category &&
+          isCommunityCategory(res.meta.category)
+        ) {
           setCategory(res.meta.category);
         }
-        if (res.meta.title.trim()) setTitle(res.meta.title);
-        if (res.meta.description?.trim()) {
+        if (!touched.current.title && res.meta.title.trim()) {
+          setTitle(res.meta.title);
+        }
+        if (!touched.current.description && res.meta.description?.trim()) {
           setDescription(res.meta.description);
         }
-        if (res.meta.keyMoments.length > 0) {
+        if (!touched.current.moments && res.meta.keyMoments.length > 0) {
           setKeyMoments(res.meta.keyMoments);
         }
       });
@@ -167,6 +220,74 @@ export function PublishCommunityDialog({
   }, [open]);
 
   const isRepublish = Boolean(meta?.isPublished);
+  const updatedLabel = formatWhen(meta?.communityUpdatedAt ?? meta?.publishedAt);
+
+  const touch = (field: FieldKey) => {
+    if (field === "title") touched.current.title = true;
+    if (field === "description") touched.current.description = true;
+    if (field === "moments") touched.current.moments = true;
+    if (field === "category") touched.current.category = true;
+    setInvalid((current) => (current === field ? null : current));
+    setError((current) => (invalid === field || invalid === null ? null : current));
+  };
+
+  const fillFromSlides = () => {
+    const live = useCanvasStore.getState();
+    const suggested = suggestListingCopy({
+      title: title.trim() || live.projectTitle,
+      slides: live.slides,
+    });
+    touched.current.description = true;
+    touched.current.moments = true;
+    if (suggested.description) setDescription(suggested.description);
+    setKeyMoments(suggested.keyMoments.length > 0 ? suggested.keyMoments : [""]);
+    setInvalid(null);
+    setError(null);
+  };
+
+  const validate = () => {
+    const nextTitle = title.trim();
+    const nextDescription = description.trim();
+    const nextMoments = keyMoments.map((item) => item.trim()).filter(Boolean);
+    if (!nextTitle) {
+      setInvalid("title");
+      setError(t("titleRequired"));
+      return null;
+    }
+    if (!category || !isCommunityCategory(category)) {
+      setInvalid("category");
+      setError(t("categoryRequired"));
+      return null;
+    }
+    if (!nextDescription) {
+      setInvalid("description");
+      setError(t("descriptionRequired"));
+      return null;
+    }
+    if (nextMoments.length === 0) {
+      setInvalid("moments");
+      setError(t("keyMomentsRequired"));
+      return null;
+    }
+    setInvalid(null);
+    setError(null);
+    return {
+      title: nextTitle,
+      description: nextDescription,
+      keyMoments: nextMoments,
+      category,
+    };
+  };
+
+  const openConfirm = () => {
+    if (status !== "authenticated") {
+      onAuthRequired?.();
+      return;
+    }
+    if (!validate()) return;
+    slidesController?.saveCurrent();
+    setConfirmOpen(true);
+  };
 
   const handlePublish = async () => {
     if (status !== "authenticated") {
@@ -174,27 +295,13 @@ export function PublishCommunityDialog({
       return;
     }
 
-    const nextTitle = title.trim();
-    const nextDescription = description.trim();
-    const nextMoments = keyMoments.map((item) => item.trim()).filter(Boolean);
-    if (!nextTitle) {
-      setError(t("titleRequired"));
-      return;
-    }
-    if (!category || !isCommunityCategory(category)) {
-      setError(t("categoryRequired"));
-      return;
-    }
-    if (!nextDescription) {
-      setError(t("descriptionRequired"));
-      return;
-    }
-    if (nextMoments.length === 0) {
-      setError(t("keyMomentsRequired"));
+    const payload = validate();
+    if (!payload) {
+      setConfirmOpen(false);
       return;
     }
 
-    setLoading(true);
+    setPending("publish");
     setError(null);
     slidesController?.saveCurrent();
 
@@ -204,6 +311,7 @@ export function PublishCommunityDialog({
         const saved = await persist();
         if (!saved.success || !("projectId" in saved) || !saved.projectId) {
           setError(messages.errors.saveFirst);
+          setConfirmOpen(false);
           return;
         }
         projectId = saved.projectId;
@@ -221,38 +329,42 @@ export function PublishCommunityDialog({
 
       const res = await publishProjectToCommunity({
         projectId,
-        category,
-        title: nextTitle,
-        description: nextDescription,
-        keyMoments: nextMoments,
+        category: payload.category,
+        title: payload.title,
+        description: payload.description,
+        keyMoments: payload.keyMoments,
       });
       if (!res.success) {
         setError("error" in res ? res.error : messages.errors.publishCommunity);
+        setConfirmOpen(false);
         return;
       }
 
-      if (nextTitle !== live.projectTitle) {
-        useCanvasStore.getState().setProjectTitle(nextTitle);
+      if (payload.title !== live.projectTitle) {
+        useCanvasStore.getState().setProjectTitle(payload.title);
       }
 
+      setConfirmOpen(false);
       setDoneLabel(res.republished ? t("republished") : t("submitted"));
       setDone(true);
       signalNotificationsChanged();
       window.dispatchEvent(new CustomEvent("core:community-changed"));
       window.dispatchEvent(new CustomEvent("core:projects-changed"));
-      setTimeout(() => onOpenChange(false), 700);
+      setTimeout(() => onOpenChange(false), 900);
     } catch (err) {
       reportError(err, messages.errors.publishCommunity);
       setError(messages.errors.publishCommunity);
+      setConfirmOpen(false);
     } finally {
-      setLoading(false);
+      setPending(null);
     }
   };
 
   const handleUnpublish = async () => {
     if (!currentProjectId) return;
-    setLoading(true);
+    setPending("unpublish");
     setError(null);
+    setInvalid(null);
     try {
       const res = await unpublishProject(currentProjectId);
       if (!res.success) {
@@ -263,201 +375,269 @@ export function PublishCommunityDialog({
       setDone(true);
       signalNotificationsChanged();
       window.dispatchEvent(new CustomEvent("core:community-changed"));
-      setTimeout(() => onOpenChange(false), 700);
+      setTimeout(() => onOpenChange(false), 900);
     } catch (err) {
       reportError(err, messages.errors.generic);
       setError(messages.errors.generic);
     } finally {
-      setLoading(false);
+      setPending(null);
     }
   };
 
-  const updatedLabel = formatWhen(meta?.communityUpdatedAt ?? meta?.publishedAt);
+  const fieldError = (field: FieldKey) => (invalid === field ? error : null);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[440px]">
-        <DialogHeader className="space-y-1 px-5 pt-5 text-left">
-          <DialogTitle className="text-base font-semibold tracking-tight">
-            {isRepublish ? t("updateTitle") : t("title")}
-          </DialogTitle>
-          <p className="text-[13px] text-muted-foreground">
-            {t("metaLine", {
-              title: title.trim() || projectTitle.trim() || tc("untitled"),
-              count: slides.length,
-            })}{" "}
-            · {currentRatio}
-          </p>
-          {isRepublish && updatedLabel ? (
+    <>
+      <Dialog
+        open={open && !confirmOpen}
+        onOpenChange={(next) => {
+          if (!next && loading) return;
+          if (!next) setConfirmOpen(false);
+          onOpenChange(next);
+        }}
+      >
+        <DialogContent className="flex max-h-[min(100dvh-2rem,720px)] w-[min(440px,calc(100%-2rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
+          <DialogHeader className="shrink-0 space-y-1 px-5 pt-5 pr-14 text-left">
+            <DialogTitle className="text-base font-semibold tracking-tight">
+              {isRepublish ? t("updateTitle") : t("title")}
+            </DialogTitle>
+            <DialogDescription>
+              {isRepublish ? t("republishHint") : t("description")}
+            </DialogDescription>
             <p className="text-[12px] text-muted-foreground">
-              {t("lastUpdate", { when: updatedLabel })}
-              {meta?.communityStatus === "PENDING"
+              {t("slidesCount", { count: slides.length })}
+              {" · "}
+              {currentRatio}
+              {isRepublish && meta?.communityStatus === "PENDING"
                 ? ` · ${t("pendingReview")}`
                 : ""}
             </p>
-          ) : null}
-        </DialogHeader>
-
-        {done ? (
-          <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-            <div className="flex size-10 items-center justify-center rounded-md bg-muted">
-              <Check className="size-4" />
-            </div>
-            <p className="text-[13px] font-medium">{doneLabel}</p>
-          </div>
-        ) : (
-          <div className="max-h-[min(72vh,640px)] space-y-3.5 overflow-y-auto px-5 py-4">
-            <div className="overflow-hidden rounded-xl bg-muted/40">
-              <div className="flex h-36 w-full items-center justify-center">
-                {previewLoading && !previewUrl ? (
-                  <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                ) : previewUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={previewUrl}
-                    alt={t("firstSlidePreview")}
-                    className="max-h-36 max-w-full object-contain"
-                  />
-                ) : (
-                  <p className="px-4 text-center text-[13px] text-muted-foreground">
-                    {t("previewUnavailable")}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <label className="block space-y-1.5">
-              <span className="text-[12px] font-medium text-muted-foreground">
-                {t("listingTitle")}
-              </span>
-              <Input
-                value={title}
-                disabled={loading}
-                placeholder={tc("untitledCarousel")}
-                onChange={(e) => setTitle(e.target.value)}
-                className={sidebarFieldInput}
-              />
-            </label>
-
-            <div className="space-y-1.5">
-              <span className="text-[12px] font-medium text-muted-foreground">
-                {t("category")}
-              </span>
-              <CommunityCategoryDropdown
-                value={category}
-                onChange={(next) => {
-                  if (next !== "all") setCategory(next as CommunityCategory);
-                }}
-                includeAll={false}
-                fullWidth
-                placeholder={t("category")}
-              />
-            </div>
-
-            <label className="block space-y-1.5">
-              <span className="text-[12px] font-medium text-muted-foreground">
-                {t("listingDescription")}
-              </span>
-              <textarea
-                value={description}
-                disabled={loading}
-                rows={3}
-                placeholder={t("listingDescriptionPlaceholder")}
-                className={cn(sidebarTextarea, "min-h-[88px]")}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
-
-            <div className="space-y-1.5">
-              <span className="text-[12px] font-medium text-muted-foreground">
-                {t("keyMoments")}
-              </span>
-              <p className="text-[11px] text-muted-foreground">
-                {t("keyMomentsHint")}
+            {isRepublish && updatedLabel ? (
+              <p className="text-[12px] text-muted-foreground">
+                {t("lastUpdate", { when: updatedLabel })}
               </p>
-              <div className="space-y-1.5">
-                {keyMoments.map((moment, index) => (
-                  <div key={`moment-${index}`} className="flex gap-1.5">
-                    <Input
-                      value={moment}
-                      disabled={loading}
-                      placeholder={t("keyMomentPlaceholder", {
-                        n: index + 1,
-                      })}
-                      onChange={(e) => {
-                        const next = [...keyMoments];
-                        next[index] = e.target.value;
-                        setKeyMoments(next);
-                      }}
-                      className={sidebarFieldInput}
-                    />
+            ) : null}
+          </DialogHeader>
+
+          {done ? (
+            <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
+              <div className="flex size-10 items-center justify-center rounded-md bg-muted/40">
+                <Check className="size-5" />
+              </div>
+              <p className="text-[13px] text-foreground">{doneLabel}</p>
+            </div>
+          ) : (
+            <>
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                <Field label={t("listingTitle")} error={fieldError("title")}>
+                  <Input
+                    value={title}
+                    disabled={loading}
+                    autoFocus
+                    aria-invalid={invalid === "title"}
+                    placeholder={tc("untitledCarousel")}
+                    onChange={(e) => {
+                      touch("title");
+                      setTitle(e.target.value);
+                    }}
+                  />
+                </Field>
+
+                <Field label={t("category")} error={fieldError("category")}>
+                  <CommunityCategoryDropdown
+                    value={category}
+                    onChange={(next) => {
+                      if (next === "all") return;
+                      touch("category");
+                      setCategory(next as CommunityCategory);
+                    }}
+                    includeAll={false}
+                    fullWidth
+                    placeholder={t("categoryPlaceholder")}
+                  />
+                </Field>
+
+                <Field
+                  label={t("listingDescription")}
+                  error={fieldError("description")}
+                >
+                  <textarea
+                    value={description}
+                    disabled={loading}
+                    rows={4}
+                    aria-invalid={invalid === "description"}
+                    placeholder={t("listingDescriptionPlaceholder")}
+                    className={cn(
+                      sidebarTextarea,
+                      "min-h-[104px] aria-invalid:ring-2 aria-invalid:ring-destructive/30",
+                    )}
+                    onChange={(e) => {
+                      touch("description");
+                      setDescription(e.target.value);
+                    }}
+                  />
+                </Field>
+
+                <Field
+                  label={t("keyMoments")}
+                  hint={t("keyMomentsHint")}
+                  error={fieldError("moments")}
+                  action={
                     <button
                       type="button"
-                      disabled={loading || keyMoments.length <= 1}
-                      aria-label={tc("remove")}
-                      onClick={() =>
-                        setKeyMoments((prev) =>
-                          prev.filter((_, i) => i !== index),
-                        )
-                      }
-                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:opacity-40"
+                      disabled={loading}
+                      onClick={fillFromSlides}
+                      className="text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
                     >
-                      <X className="size-3.5" />
+                      {t("fillFromSlides")}
                     </button>
+                  }
+                >
+                  <div className="space-y-1.5">
+                    {keyMoments.map((moment, index) => (
+                      <div key={`moment-${index}`} className="flex gap-1.5">
+                        <Input
+                          ref={(node) => {
+                            momentRefs.current[index] = node;
+                          }}
+                          value={moment}
+                          disabled={loading}
+                          aria-invalid={invalid === "moments"}
+                          placeholder={t("keyMomentPlaceholder", {
+                            n: index + 1,
+                          })}
+                          onChange={(e) => {
+                            touch("moments");
+                            const next = [...keyMoments];
+                            next[index] = e.target.value;
+                            setKeyMoments(next);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              if (index < keyMoments.length - 1) {
+                                momentRefs.current[index + 1]?.focus();
+                                return;
+                              }
+                              if (
+                                keyMoments.length >= MAX_MOMENTS ||
+                                !moment.trim()
+                              ) {
+                                return;
+                              }
+                              focusMoment.current = keyMoments.length;
+                              setKeyMoments((prev) => [...prev, ""]);
+                              return;
+                            }
+                            if (
+                              e.key === "Backspace" &&
+                              moment === "" &&
+                              keyMoments.length > 1
+                            ) {
+                              e.preventDefault();
+                              focusMoment.current = Math.max(0, index - 1);
+                              touch("moments");
+                              setKeyMoments((prev) =>
+                                prev.filter((_, i) => i !== index),
+                              );
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="icon"
+                          disabled={loading || keyMoments.length <= 1}
+                          aria-label={tc("remove")}
+                          onClick={() => {
+                            focusMoment.current = Math.max(0, index - 1);
+                            touch("moments");
+                            setKeyMoments((prev) =>
+                              prev.filter((_, i) => i !== index),
+                            );
+                          }}
+                        >
+                          <X />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                  {keyMoments.length < MAX_MOMENTS ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={loading}
+                      className="px-2.5 text-muted-foreground"
+                      onClick={() => {
+                        focusMoment.current = keyMoments.length;
+                        setKeyMoments((prev) => [...prev, ""]);
+                      }}
+                    >
+                      <Plus />
+                      {t("addKeyMoment")}
+                    </Button>
+                  ) : null}
+                </Field>
               </div>
-              {keyMoments.length < 8 ? (
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setKeyMoments((prev) => [...prev, ""])}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-[12px] font-normal text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
-                >
-                  <Plus className="size-3.5" />
-                  {t("addKeyMoment")}
-                </button>
-              ) : null}
-            </div>
 
-            <p className="text-[13px] leading-snug text-muted-foreground">
-              {isRepublish ? t("republishHint") : t("description")}
-            </p>
+              <div className="flex shrink-0 flex-col gap-2 border-t border-border/50 px-5 py-3.5">
+                {error && !invalid ? (
+                  <p className="text-[13px] text-destructive">{error}</p>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  {isRepublish ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={loading}
+                      onClick={() => void handleUnpublish()}
+                    >
+                      {pending === "unpublish" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : null}
+                      {t("remove")}
+                    </Button>
+                  ) : null}
+                  <div className="ml-auto flex gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={loading}
+                      onClick={() => onOpenChange(false)}
+                    >
+                      {tc("cancel")}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={loading || slides.length === 0}
+                      onClick={openConfirm}
+                    >
+                      {isRepublish ? t("republish") : tc("publish")}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
-            {error ? (
-              <p className="text-[13px] text-destructive">{error}</p>
-            ) : null}
-
-            <div className="flex flex-col gap-2 pt-1">
-              <Button
-                type="button"
-                className="w-full gap-2 rounded-md shadow-none"
-                disabled={loading || slides.length === 0}
-                onClick={() => void handlePublish()}
-              >
-                {loading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : isRepublish ? (
-                  t("republish")
-                ) : (
-                  tc("publish")
-                )}
-              </Button>
-              {isRepublish ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full rounded-md border-none bg-muted/40 shadow-none hover:bg-muted/60"
-                  disabled={loading}
-                  onClick={() => void handleUnpublish()}
-                >
-                  {t("remove")}
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+      <PreviewModal
+        open={open && confirmOpen}
+        initialSlideId={previewSlideId}
+        className="z-[70]"
+        onClose={() => {
+          if (pending === "publish") return;
+          setConfirmOpen(false);
+        }}
+        confirm={{
+          cancelLabel: tc("cancel"),
+          confirmLabel: tc("ok"),
+          confirming: pending === "publish",
+          disabled: slides.length === 0,
+          onConfirm: () => void handlePublish(),
+        }}
+      />
+    </>
   );
 }

@@ -66,19 +66,26 @@ export function CommunityCategoryDropdown({
         <Button
           variant="ghost"
  className={cn(
-            "rounded-md border-none bg-muted/40 px-3 text-[13px] shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60",
+            "rounded-md border-none bg-muted/40 px-3 text-[13px] font-normal shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60",
             fullWidth ? "w-full justify-between" : "max-w-[200px]",
             className,
           )}
         >
-          <span className="truncate">{label}</span>
+          <span className={cn("truncate", !value && "text-muted-foreground")}>
+            {label}
+          </span>
           <ChevronDown className="ml-1 size-3.5 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl p-0"
+        className={cn(
+          "overflow-hidden rounded-2xl p-0",
+          fullWidth
+            ? "w-[var(--radix-popover-trigger-width)]"
+            : "w-[min(18rem,calc(100vw-2rem))]",
+        )}
       >
         <div className="border-b border-border/40 px-3.5 py-2.5">
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground">

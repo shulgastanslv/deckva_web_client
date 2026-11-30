@@ -26,6 +26,16 @@ interface PreviewModalProps {
   /** Opens on slides (carousel) or phone mockup. */
   initialView?: "slides" | "phone";
   onClose: () => void;
+  /** Extra classes for the fullscreen shell (e.g. z-index above dialogs). */
+  className?: string;
+  /** Optional OK / Cancel bar for confirm flows (e.g. publish). */
+  confirm?: {
+    onConfirm: () => void;
+    confirmLabel: string;
+    cancelLabel: string;
+    confirming?: boolean;
+    disabled?: boolean;
+  };
 }
 
 interface SlideSnapshot {
@@ -46,6 +56,8 @@ export function PreviewModal({
   initialSlideId,
   initialView = "slides",
   onClose,
+  className,
+  confirm,
 }: PreviewModalProps) {
   const t = useTranslations("editor.preview");
   const slides = useCanvasStore((s) => s.slides);
@@ -264,7 +276,10 @@ export function PreviewModal({
       aria-modal="true"
       data-state="open"
       data-slot="preview-modal"
-      className="fixed inset-0 z-50 flex animate-in fade-in-0 flex-col bg-background/95 backdrop-blur-md duration-200 select-none"
+      className={cn(
+        "fixed inset-0 z-50 flex animate-in fade-in-0 flex-col bg-background/95 backdrop-blur-md duration-200 select-none",
+        className,
+      )}
     >
       <div className="grid shrink-0 grid-cols-3 items-center px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
         <div className="flex items-center gap-3">
@@ -301,14 +316,37 @@ export function PreviewModal({
           <span className="font-mono text-[12px] text-muted-foreground sm:text-[13px]">
             {activeIdx + 1} / {slides.length}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            className="size-9 rounded-md text-muted-foreground hover:text-foreground"
-          >
-            <X className="size-5" />
-          </Button>
+          {confirm ? (
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={confirm.confirming}
+                onClick={onClose}
+              >
+                {confirm.cancelLabel}
+              </Button>
+              <Button
+                type="button"
+                disabled={confirm.disabled || confirm.confirming || slides.length === 0}
+                onClick={confirm.onConfirm}
+              >
+                {confirm.confirming ? (
+                  <Loader2 className="animate-spin" />
+                ) : null}
+                {confirm.confirmLabel}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="size-9 rounded-md text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-5" />
+            </Button>
+          )}
         </div>
       </div>
 
