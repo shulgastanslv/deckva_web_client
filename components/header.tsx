@@ -2,16 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  ArrowUp,
-  CaretDown as ChevronDown,
-  Globe,
-  Play,
-  ArrowClockwise as Redo2,
-  ShareNetwork as Share,
-  DeviceMobile as Smartphone,
-  ArrowCounterClockwise as Undo2,
-} from "@phosphor-icons/react";
+import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { PlayIcon as Play } from "@/components/icons/play";
+import { ArrowRedoIcon as Redo2 } from "@/components/icons/arrow-redo";
+import { ShareIcon as Share } from "@/components/icons/share";
+import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
+import { ArrowUndoIcon as Undo2 } from "@/components/icons/arrow-undo";
 import Logo from "@/components/logo/logo";
 import { useSession } from "next-auth/react";
 import { AuthModal } from "@/components/auth";

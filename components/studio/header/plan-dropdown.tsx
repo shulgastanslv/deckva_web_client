@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Infinity as InfinityIcon } from "@phosphor-icons/react";
+import { InfinityIcon } from "@/components/icons/infinity";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
@@ -103,7 +103,7 @@ export function PlanDropdown() {
   }, [signedIn]);
 
   const label = plan.unlimited ? (
-    <InfinityIcon className="size-4" weight="regular" aria-hidden />
+    <InfinityIcon className="size-4" aria-hidden />
   ) : (
     `${plan.remaining}/${plan.limit}`
   );

@@ -21,28 +21,26 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Check,
-  CaretDown as ChevronDown,
-  CaretUp as ChevronUp,
-  CopySimple as CopyPlus,
-  DownloadSimple as Download,
-  Eraser,
-  Eye,
-  EyeSlash as EyeOff,
-  FilePlus,
-  Hash,
-  Hand,
-  Lock,
-  MagnifyingGlass as Search,
-  Crosshair as Focus,
-  DotsThree as MoreHorizontal,
-  Cursor as MousePointer2,
-  Browser as PanelTopClose,
-  Trash as Trash2,
-  LockOpen as Unlock,
-  UploadSimple as Upload,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { ChevronUpIcon as ChevronUp } from "@/components/icons/chevron-up";
+import { CopyPlusIcon as CopyPlus } from "@/components/icons/copy-plus";
+import { DownloadIcon as Download } from "@/components/icons/download";
+import { EraserIcon as Eraser } from "@/components/icons/eraser";
+import { EyeIcon as Eye } from "@/components/icons/eye";
+import { EyeOffIcon as EyeOff } from "@/components/icons/eye-off";
+import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
+import { HashIcon as Hash } from "@/components/icons/hash";
+import { HandIcon as Hand } from "@/components/icons/hand";
+import { LockIcon as Lock } from "@/components/icons/lock";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { FocusIcon as Focus } from "@/components/icons/focus";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { MousePointerIcon as MousePointer2 } from "@/components/icons/mouse-pointer";
+import { PanelTopIcon as PanelTopClose } from "@/components/icons/panel-top";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { UnlockIcon as Unlock } from "@/components/icons/unlock";
+import { UploadIcon as Upload } from "@/components/icons/upload";
 import {
   FindReplacePanel,
   SlideNumberPanel,

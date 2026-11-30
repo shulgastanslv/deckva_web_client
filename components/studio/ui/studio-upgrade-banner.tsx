@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { WarningCircle, X } from "@phosphor-icons/react";
+import { WarningIcon as WarningCircle } from "@/components/icons/warning";
+import { XIcon as X } from "@/components/icons/x";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { FaTelegram, FaThreads } from "react-icons/fa6";

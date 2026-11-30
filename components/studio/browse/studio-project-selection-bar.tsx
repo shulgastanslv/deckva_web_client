@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  ArrowSquareOut as OpenInNew,
-  Star,
-  Trash as Trash2,
-  ArrowCounterClockwise as Restore,
-  X,
-} from "@phosphor-icons/react";
+import { ExternalLinkIcon as OpenInNew } from "@/components/icons/external-link";
+import { StarIcon as Star } from "@/components/icons/star";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { ArrowUndoIcon as Restore } from "@/components/icons/arrow-undo";
+import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";

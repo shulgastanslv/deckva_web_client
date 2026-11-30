@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight as ArrowRightIcon,
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@/components/icons/arrow-right";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useTranslations } from "next-intl";
 
 import { getProjectById } from "@/actions/projects";

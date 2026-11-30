@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><circle cx="10.55" cy="4.65" r="3.08" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M2 11 L12.75 4.65 C15.79 5.20 18 7.69 18 11 L18 15.63 A2.20 2.20 0 0 1 15.79 18 L4.20 18 A2.20 2.20 0 0 1 2 15.63 Z"/></g><path d="M2 11 L18 11 M2 14 L18 14"/><circle cx="10.55" cy="4.65" r="1.98"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><circle cx="10.55" cy="4.65" r="3.08" fill="#000"/><path d="M0.06 11 L19.93 11 M0.06 14 L19.93 14" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M2 11 L12.75 4.65 C15.79 5.20 18 7.69 18 11 L18 15.63 A2.20 2.20 0 0 1 15.79 18 L4.20 18 A2.20 2.20 0 0 1 2 15.63 Z" fill="currentColor"/></g><circle cx="10.55" cy="4.65" r="1.98" fill="currentColor"/>';
+const o16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><circle cx="8.29" cy="3.17" r="2.68" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M1.45 8.25 L10.05 3.17 C12.48 3.61 14.25 5.60 14.25 8.25 L14.25 12.47 A1.76 1.76 0 0 1 12.48 14.25 L3.21 14.25 A1.76 1.76 0 0 1 1.45 12.47 Z"/></g><path d="M1.45 8.25 L14.25 8.25 M1.45 11.25 L14.25 11.25"/><circle cx="8.29" cy="3.17" r="1.58"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><circle cx="8.29" cy="3.17" r="2.68" fill="#000"/><path d="M-0.09 8.25 L15.79 8.25 M-0.09 11.25 L15.79 11.25" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M1.45 8.25 L10.05 3.17 C12.48 3.61 14.25 5.60 14.25 8.25 L14.25 12.47 A1.76 1.76 0 0 1 12.48 14.25 L3.21 14.25 A1.76 1.76 0 0 1 1.45 12.47 Z" fill="currentColor"/></g><circle cx="8.29" cy="3.17" r="1.58" fill="currentColor"/>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Cake slice (Objects). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function CakeSliceIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

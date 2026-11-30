@@ -1,11 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Check,
-  CaretDown as ChevronDown,
-  MagnifyingGlass as Search,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { SearchIcon as Search } from "@/components/icons/search";
 import { useTranslations } from "next-intl";
 
 import { COMMUNITY_CATEGORIES } from "@/lib/community/categories";

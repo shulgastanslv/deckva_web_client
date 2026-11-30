@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Group } from "fabric";
-import { FileCodeIcon } from "lucide-react";
+import { FileCodeIcon } from "@/components/icons/file-code";
 import { useTranslations } from "next-intl";
 
 import { useCanvasManager } from "@/context/canvas-manager";

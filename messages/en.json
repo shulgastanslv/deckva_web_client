@@ -1633,6 +1633,15 @@
       "lock": "Lock",
       "actionsAria": "Layer actions"
     },
+    "contextMenu": {
+      "moveForward": "Move forward",
+      "moveBack": "Move back",
+      "hide": "Hide element",
+      "show": "Show element",
+      "rename": "Rename layer",
+      "moveToNextSlide": "Move to next slide",
+      "layerName": "Layer name"
+    },
     "background": {
       "apply": "Apply",
       "change": "Change background",

@@ -3,10 +3,8 @@
 import * as React from "react"
 import { cn } from "cn"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
-import {
-  Check as CheckIcon,
-  CaretRight as ChevronRightIcon,
-} from "@phosphor-icons/react"
+import { CheckIcon } from "@/components/icons/check";
+import { ChevronRightIcon } from "@/components/icons/chevron-right";
 
 function DropdownMenu({
   ...props

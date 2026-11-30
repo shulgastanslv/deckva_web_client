@@ -3,13 +3,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FabricObject, Image as FabricImage } from "fabric";
-import {
-  Image as ImagePlus,
-  SpinnerGap as Loader2,
-  ArrowsLeftRight as Replace,
-  FloppyDisk as Save,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { ReplaceIcon as Replace } from "@/components/icons/replace";
+import { SaveIcon as Save } from "@/components/icons/save";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import {
   createMediaAsset,
   deleteMediaAsset,

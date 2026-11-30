@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  ArrowSquareOut as ExternalLink,
-  SpinnerGap as Loader2,
-  MagnifyingGlass as Search,
-} from "@phosphor-icons/react";
+import { ExternalLinkIcon as ExternalLink } from "@/components/icons/external-link";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { SearchIcon as Search } from "@/components/icons/search";
 import Link from "next/link";
 
 import {

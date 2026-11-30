@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M17.63 13.68 L13.68 17.63 A1.25 1.25 0 0 1 12.79 18 L7.20 18 A1.25 1.25 0 0 1 6.31 17.63 L2.36 13.68 A1.25 1.25 0 0 1 2 12.79 L2 7.20 A1.25 1.25 0 0 1 2.36 6.31 L6.31 2.36 A1.25 1.25 0 0 1 7.20 2 L12.79 2 A1.25 1.25 0 0 1 13.68 2.36 L17.63 6.31 A1.25 1.25 0 0 1 18 7.20 L18 12.79 A1.25 1.25 0 0 1 17.63 13.68 Z"/><path d="M7.43 7.43 L12.56 12.56 M12.56 7.43 L7.43 12.56"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M7.43 7.43 L12.56 12.56 M12.56 7.43 L7.43 12.56" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M17.63 13.68 L13.68 17.63 A1.25 1.25 0 0 1 12.79 18 L7.20 18 A1.25 1.25 0 0 1 6.31 17.63 L2.36 13.68 A1.25 1.25 0 0 1 2 12.79 L2 7.20 A1.25 1.25 0 0 1 2.36 6.31 L6.31 2.36 A1.25 1.25 0 0 1 7.20 2 L12.79 2 A1.25 1.25 0 0 1 13.68 2.36 L17.63 6.31 A1.25 1.25 0 0 1 18 7.20 L18 12.79 A1.25 1.25 0 0 1 17.63 13.68 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M13.96 10.87 L10.87 13.96 A1.00 1.00 0 0 1 10.18 14.25 L5.81 14.25 A1.00 1.00 0 0 1 5.12 13.96 L2.03 10.87 A1.00 1.00 0 0 1 1.75 10.18 L1.75 5.81 A1.00 1.00 0 0 1 2.03 5.12 L5.12 2.03 A1.00 1.00 0 0 1 5.81 1.75 L10.18 1.75 A1.00 1.00 0 0 1 10.87 2.03 L13.96 5.12 A1.00 1.00 0 0 1 14.25 5.81 L14.25 10.18 A1.00 1.00 0 0 1 13.96 10.87 Z"/><path d="M5.99 5.99 L10.00 10.00 M10.00 5.99 L5.99 10.00"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M5.99 5.99 L10.00 10.00 M10.00 5.99 L5.99 10.00" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M13.96 10.87 L10.87 13.96 A1.00 1.00 0 0 1 10.18 14.25 L5.81 14.25 A1.00 1.00 0 0 1 5.12 13.96 L2.03 10.87 A1.00 1.00 0 0 1 1.75 10.18 L1.75 5.81 A1.00 1.00 0 0 1 2.03 5.12 L5.12 2.03 A1.00 1.00 0 0 1 5.81 1.75 L10.18 1.75 A1.00 1.00 0 0 1 10.87 2.03 L13.96 5.12 A1.00 1.00 0 0 1 14.25 5.81 L14.25 10.18 A1.00 1.00 0 0 1 13.96 10.87 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Octagon x (Status). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function OctagonXIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

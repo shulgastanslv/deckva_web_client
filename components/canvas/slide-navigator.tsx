@@ -2,12 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  Check,
-  Plus,
-} from "@phosphor-icons/react";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { PlusIcon as Plus } from "@/components/icons/plus";
 import { useSlides } from "@/hooks/use-slides";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { captureCanvasThumbnail } from "@/lib/canvas/thumbnail";

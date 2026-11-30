@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M17.64 9.48 C18 9.79 18 10.20 17.64 10.51 C15.33 14.87 11.23 16.15 8.15 14.10 C6.87 13.17 6.10 12.05 5.59 11.12 L3.07 14.20 C2.46 14.87 2 14.41 2 13.48 L2 6.51 C2 5.59 2.46 5.12 3.07 5.79 L5.59 8.87 C6.10 7.94 6.87 6.82 8.15 5.89 C11.23 3.84 15.33 5.12 17.64 9.48 Z"/><path d="M11.23 7.17 C10.05 8.82 10.05 11.17 11.23 12.82"/><circle cx="13.79" cy="9.23" r="1.07" fill="currentColor" stroke="none"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M11.23 7.17 C10.05 8.82 10.05 11.17 11.23 12.82" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="13.79" cy="9.23" r="1.12" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M17.64 9.48 C18 9.79 18 10.20 17.64 10.51 C15.33 14.87 11.23 16.15 8.15 14.10 C6.87 13.17 6.10 12.05 5.59 11.12 L3.07 14.20 C2.46 14.87 2 14.41 2 13.48 L2 6.51 C2 5.59 2.46 5.12 3.07 5.79 L5.59 8.87 C6.10 7.94 6.87 6.82 8.15 5.89 C11.23 3.84 15.33 5.12 17.64 9.48 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M14.26 7.59 C14.55 7.83 14.55 8.16 14.26 8.41 C12.41 11.89 9.13 12.92 6.67 11.28 C5.64 10.54 5.03 9.64 4.62 8.90 L2.61 11.36 C2.11 11.89 1.75 11.52 1.75 10.79 L1.75 5.21 C1.75 4.47 2.11 4.10 2.61 4.63 L4.62 7.09 C5.03 6.35 5.64 5.45 6.67 4.71 C9.13 3.07 12.41 4.10 14.26 7.59 Z"/><path d="M9.13 5.74 C8.19 7.05 8.19 8.94 9.13 10.25"/><circle cx="11.18" cy="7.38" r="1" fill="currentColor" stroke="none"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M9.13 5.74 C8.19 7.05 8.19 8.94 9.13 10.25" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="11.18" cy="7.38" r="1" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M14.26 7.59 C14.55 7.83 14.55 8.16 14.26 8.41 C12.41 11.89 9.13 12.92 6.67 11.28 C5.64 10.54 5.03 9.64 4.62 8.90 L2.61 11.36 C2.11 11.89 1.75 11.52 1.75 10.79 L1.75 5.21 C1.75 4.47 2.11 4.10 2.61 4.63 L4.62 7.09 C5.03 6.35 5.64 5.45 6.67 4.71 C9.13 3.07 12.41 4.10 14.26 7.59 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Fish (Nature). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function FishIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

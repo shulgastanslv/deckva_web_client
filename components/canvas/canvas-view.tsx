@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useRef, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import {
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  Plus,
-} from "@phosphor-icons/react";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { PlusIcon as Plus } from "@/components/icons/plus";
 import { useTranslations } from "next-intl";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { useAttachCanvas, useCanvasManager, useSlidesController } from "@/context/canvas-manager";
+import { CanvasContextMenu } from "@/components/canvas/canvas-context-menu";
 import { CodeBlockEditDialog } from "@/components/canvas/code-block-edit-dialog";
 import { CanvasRulers, RULER_SIZE } from "@/components/canvas/canvas-rulers";
 import { clampZoom } from "@/components/canvas/zoom-controls";
@@ -873,6 +872,7 @@ export function CanvasView({
           ) : null}
         </div>
         <CodeBlockEditDialog />
+        <CanvasContextMenu />
       </div>
     </div>
   );

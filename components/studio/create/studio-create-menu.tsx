@@ -1,13 +1,11 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import {
-  CaretDown as ChevronDown,
-  Compass,
-  FilePlus,
-  Palette,
-  UploadSimple as Upload,
-} from "@phosphor-icons/react";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { CompassIcon as Compass } from "@/components/icons/compass";
+import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
+import { PaletteIcon as Palette } from "@/components/icons/palette";
+import { UploadIcon as Upload } from "@/components/icons/upload";
 import { useTranslations } from "next-intl";
 
 import { useStudioCreate } from "@/components/studio/lib/use-studio-create";

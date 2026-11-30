@@ -3,9 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import {
-  Translate as Languages,
-} from "@phosphor-icons/react";
+import { LanguagesIcon as Languages } from "@/components/icons/languages";
 
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import {

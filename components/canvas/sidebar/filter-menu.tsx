@@ -1,13 +1,11 @@
 "use client";
 
+import type { IconProps } from "@/components/icons/icon-base";
 import type { ReactNode } from "react";
-import {
-  type Icon as LucideIcon,
-} from "@phosphor-icons/react";
-import {
-  Check,
-  FunnelSimpleIcon as Funnel,
-} from "@phosphor-icons/react";
+
+type LucideIcon = React.ComponentType<IconProps>;
+import { CheckIcon as Check } from "@/components/icons/check";
+import { FilterIcon as Funnel } from "@/components/icons/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,

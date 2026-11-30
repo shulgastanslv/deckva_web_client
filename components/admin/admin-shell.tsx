@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Bell,
-  Layout as LayoutTemplate,
-  ChatTeardropText as MessageSquareText,
-  Newspaper,
-  UserCircle,
-  Users,
-} from "@phosphor-icons/react";
+import { ArrowLeftIcon as ArrowLeft } from "@/components/icons/arrow-left";
+import { BellIcon as Bell } from "@/components/icons/bell";
+import { LayoutTemplateIcon as LayoutTemplate } from "@/components/icons/layout-template";
+import { MessageSquareTextIcon as MessageSquareText } from "@/components/icons/message-square-text";
+import { NewspaperIcon as Newspaper } from "@/components/icons/newspaper";
+import { CircleUserIcon as UserCircle } from "@/components/icons/circle-user";
+import { UsersIcon as Users } from "@/components/icons/users";
 
 import Logo from "@/components/logo/logo";
 import { cn } from "@/lib/utils";
@@ -69,7 +67,7 @@ export function AdminShell({
               >
                 <Icon
                   className="size-5 shrink-0 text-current"
-                  weight="regular"
+                 
                 />
                 {label}
               </button>
@@ -82,7 +80,7 @@ export function AdminShell({
             href="/studio"
             className="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground dark:hover:bg-muted/50"
           >
-            <ArrowLeft className="size-5 shrink-0 text-current" weight="regular" />
+            <ArrowLeft className="size-5 shrink-0 text-current" />
             Back to studio
           </Link>
         </div>

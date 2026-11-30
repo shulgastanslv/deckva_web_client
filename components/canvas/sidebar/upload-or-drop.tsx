@@ -1,10 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import {
-  Image as ImagePlus,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 

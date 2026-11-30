@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  MagnifyingGlass as Search,
-  X,
-} from "@phosphor-icons/react";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import { FilterMenu } from "@/components/canvas/sidebar/filter-menu";

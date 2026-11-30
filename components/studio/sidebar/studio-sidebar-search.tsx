@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  Plus,
-  MagnifyingGlass as SearchIcon,
-} from "@phosphor-icons/react";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { SearchIcon } from "@/components/icons/search";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";

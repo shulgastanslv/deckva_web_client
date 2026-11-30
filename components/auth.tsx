@@ -11,7 +11,8 @@ import {
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { CaretRight, SpinnerGap as Loader2 } from "@phosphor-icons/react";
+import { ChevronRightIcon as CaretRight } from "@/components/icons/chevron-right";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 import { AuthProviderIcon } from "@/components/auth/oauth-icons";
 import { controlSize } from "@/components/ui/control";

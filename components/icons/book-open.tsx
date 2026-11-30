@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M7.54 5.07 L6 4.66 C2.56 3.75 2 4.18 2 7.74 L2 11.39 C2 14.77 2.54 15.46 5.83 16.22 L6 16.26 C9.43 17.06 10 16.61 10 13.09 L10 8.27 C10 6.09 9.65 5.64 7.54 5.07 Z"/><path d="M12.45 5.07 L14 4.66 C17.43 3.75 18 4.18 18 7.74 L18 11.39 C18 14.77 17.45 15.46 14.16 16.22 L14 16.26 C10.56 17.06 10 16.61 10 13.09 L10 8.27 C10 6.09 10.34 5.64 12.45 5.07 Z"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M10 3.6 L10 18.53" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M7.54 5.07 L6 4.66 C2.56 3.75 2 4.18 2 7.74 L2 11.39 C2 14.77 2.54 15.46 5.83 16.22 L6 16.26 C9.43 17.06 10 16.61 10 13.09 L10 8.27 C10 6.09 9.65 5.64 7.54 5.07 Z" fill="currentColor"/><path d="M12.45 5.07 L14 4.66 C17.43 3.75 18 4.18 18 7.74 L18 11.39 C18 14.77 17.45 15.46 14.16 16.22 L14 16.26 C10.56 17.06 10 16.61 10 13.09 L10 8.27 C10 6.09 10.34 5.64 12.45 5.07 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M6.25 4.06 L5 3.73 C2.21 3.00 1.75 3.35 1.75 6.19 L1.75 9.11 C1.75 11.82 2.19 12.36 4.86 12.98 L5 13.01 C7.78 13.65 8.25 13.29 8.25 10.47 L8.25 6.61 C8.25 4.87 7.96 4.51 6.25 4.06 Z"/><path d="M10.09 4.06 L11.25 3.73 C13.82 3.00 14.25 3.35 14.25 6.19 L14.25 9.11 C14.25 11.82 13.84 12.36 11.37 12.98 L11.25 13.01 C8.67 13.65 8.25 13.29 8.25 10.47 L8.25 6.61 C8.25 4.87 8.51 4.51 10.09 4.06 Z"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M8.25 2.88 L8.25 14.82" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M6.25 4.06 L5 3.73 C2.21 3.00 1.75 3.35 1.75 6.19 L1.75 9.11 C1.75 11.82 2.19 12.36 4.86 12.98 L5 13.01 C7.78 13.65 8.25 13.29 8.25 10.47 L8.25 6.61 C8.25 4.87 7.96 4.51 6.25 4.06 Z" fill="currentColor"/><path d="M10.09 4.06 L11.25 3.73 C13.82 3.00 14.25 3.35 14.25 6.19 L14.25 9.11 C14.25 11.82 13.84 12.36 11.37 12.98 L11.25 13.01 C8.67 13.65 8.25 13.29 8.25 10.47 L8.25 6.61 C8.25 4.87 8.51 4.51 10.09 4.06 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Book open (Objects). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function BookOpenIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

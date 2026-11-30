@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import {
-  CaretDown as ChevronDown,
-  Plus,
-  DotsThree as MoreHorizontal,
-  Palette,
-  Users,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PaletteIcon as Palette } from "@/components/icons/palette";
+import { UsersIcon as Users } from "@/components/icons/users";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";

@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  Check,
-  Crop,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { CropIcon as Crop } from "@/components/icons/crop";
 
 import { Button } from "@/components/ui/button";
 import {

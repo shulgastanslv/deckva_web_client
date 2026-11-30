@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SpinnerGap as Loader2 } from "@phosphor-icons/react";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useTranslations } from "next-intl";
 
 import {

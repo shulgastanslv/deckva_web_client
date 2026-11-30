@@ -4,11 +4,9 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Check,
-  SpinnerGap as Loader2,
-  DotsThree as MoreHorizontal,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 
 import {
   deleteOrganization,

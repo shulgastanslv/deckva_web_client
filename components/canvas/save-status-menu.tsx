@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Cloud,
-  CloudSlash as CloudOff,
-  FloppyDisk as Save,
-} from "@phosphor-icons/react";
+import { CloudIcon as Cloud } from "@/components/icons/cloud";
+import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
+import { SaveIcon as Save } from "@/components/icons/save";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {

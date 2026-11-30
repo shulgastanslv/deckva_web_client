@@ -8,16 +8,14 @@ import {
   useState,
   useTransition,
 } from "react";
-import {
-  Eye,
-  Images,
-  SpinnerGap as Loader2,
-  PencilSimple as Pencil,
-  Plus,
-  MagnifyingGlass as Search,
-  Trash as Trash2,
-  X,
-} from "@phosphor-icons/react";
+import { EyeIcon as Eye } from "@/components/icons/eye";
+import { ImagesIcon as Images } from "@/components/icons/images";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { PencilIcon as Pencil } from "@/components/icons/pencil";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { XIcon as X } from "@/components/icons/x";
 
 import {
   createMediaAsset,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ export function PricingSection() {
             <ul className="mt-8 flex-1 space-y-3 text-[15px] text-[#050038]/70 dark:text-muted-foreground">
               {freeFeatures.map((feature) => (
                 <li key={feature} className="flex items-start gap-2.5">
-                  <Check className="mt-0.5 size-4 shrink-0" weight="bold" />
+                  <Check className="mt-0.5 size-4 shrink-0" />
                   {feature}
                 </li>
               ))}

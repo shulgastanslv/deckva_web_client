@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  Keyboard,
-} from "@phosphor-icons/react";
+import { KeyboardIcon as Keyboard } from "@/components/icons/keyboard";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenu,

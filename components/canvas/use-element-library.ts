@@ -1,17 +1,15 @@
 "use client";
 
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
-import {
-  Circle ,
-  Diamond,
-  Hexagon,
-  LineSegment,
-  Minus,
-  Square,
-  Star,
-  Triangle,
-  type IconProps as PhosphorIconProps,
-} from "@phosphor-icons/react";
+import { CircleIcon as Circle } from "@/components/icons/circle";
+import { DiamondIcon as Diamond } from "@/components/icons/diamond";
+import { HexagonIcon as Hexagon } from "@/components/icons/hexagon";
+import { SeparatorHorizontalIcon as LineSegment } from "@/components/icons/separator-horizontal";
+import { MinusIcon as Minus } from "@/components/icons/minus";
+import { SquareIcon as Square } from "@/components/icons/square";
+import { StarIcon as Star } from "@/components/icons/star";
+import { TriangleIcon as Triangle } from "@/components/icons/triangle";
+import type { IconProps as PhosphorIconProps } from "@/components/icons/icon-base";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import { rememberRecentPhoto } from "@/lib/canvas/recent-photos";
 import { useCanvasManager } from "@/context/canvas-manager";

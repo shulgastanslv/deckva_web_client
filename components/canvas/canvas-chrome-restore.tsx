@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  Browser as PanelTop,
-} from "@phosphor-icons/react";
+import { PanelTopIcon as PanelTop } from "@/components/icons/panel-top";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 

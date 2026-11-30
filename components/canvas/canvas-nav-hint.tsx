@@ -1,13 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  Command,
-  Control,
-  Info,
-  Keyboard,
-  MouseScroll,
-} from "@phosphor-icons/react";
+import { CommandIcon as Command } from "@/components/icons/command";
+import { CommandIcon as Control } from "@/components/icons/command";
+import { InfoIcon as Info } from "@/components/icons/info";
+import { KeyboardIcon as Keyboard } from "@/components/icons/keyboard";
+import { MouseIcon as MouseScroll } from "@/components/icons/mouse";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {

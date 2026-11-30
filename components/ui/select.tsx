@@ -3,11 +3,9 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"
-import {
-  CaretDown as ChevronDownIcon,
-  Check as CheckIcon,
-  CaretUp as ChevronUpIcon,
-} from "@phosphor-icons/react"
+import { ChevronDownIcon } from "@/components/icons/chevron-down";
+import { CheckIcon } from "@/components/icons/check";
+import { ChevronUpIcon } from "@/components/icons/chevron-up";
 import {
   controlField,
   controlHSelectDefault,

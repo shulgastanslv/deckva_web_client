@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useSession } from "next-auth/react";
 
 import {

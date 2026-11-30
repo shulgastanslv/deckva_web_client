@@ -11,9 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import {
-  Command,
-} from "@phosphor-icons/react";
+import { CommandIcon as Command } from "@/components/icons/command";
 import { useTranslations } from "next-intl";
 
 type Shortcut = { label: string; keys: string; mod?: boolean };

@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
-import {
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";

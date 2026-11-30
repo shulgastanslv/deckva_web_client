@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
-import {
-  Moon,
-  Sun,
-} from "@phosphor-icons/react";
+import { MoonIcon as Moon } from "@/components/icons/moon";
+import { SunIcon as Sun } from "@/components/icons/sun";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

@@ -1,5 +1,5 @@
 "use client";
-import { IconArrowNarrowRight } from "@tabler/icons-react";
+import { ArrowRightIcon as IconArrowNarrowRight } from "@/components/icons/arrow-right";
 import { useState, useRef, useId, useEffect } from "react";
 
 export interface SlideData {

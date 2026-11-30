@@ -3,18 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Check,
-  CaretDown as ChevronDown,
-  Copy,
-  Crop,
-  DownloadSimple as Download,
-  Question as HelpCircle,
-  Plus,
-  FloppyDisk as Save,
-  ShareNetwork as Share2,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { CopyIcon as Copy } from "@/components/icons/copy";
+import { CropIcon as Crop } from "@/components/icons/crop";
+import { DownloadIcon as Download } from "@/components/icons/download";
+import { HelpIcon as HelpCircle } from "@/components/icons/help";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { SaveIcon as Save } from "@/components/icons/save";
+import { ShareIcon as Share2 } from "@/components/icons/share";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

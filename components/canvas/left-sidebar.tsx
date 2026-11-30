@@ -1,24 +1,16 @@
 "use client";
 
 import React, { ReactNode, useState } from "react";
-import {
-  Code,
-  FrameCorners,
-  Stack as LayersIcon,
-  SidebarSimple as PanelLeftClose,
-  Sidebar as PanelLeftOpen,
-  Parallelogram,
-  ArrowClockwise as Redo2,
-  Gear as Settings,
-  Package,
-  PaletteIcon as Palette,
-  TextT,
-  ArrowCounterClockwise as Undo2,
-  Triangle,
-  DeviceMobileCameraIcon,
-  SelectionAllIcon,
-  CardsIcon,
-} from "@phosphor-icons/react";
+import { CodeIcon as Code } from "@/components/icons/code";
+import { LayersIcon } from "@/components/icons/layers";
+import { PanelLeftCloseIcon as PanelLeftClose } from "@/components/icons/panel-left-close";
+import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
+import { ArrowRedoIcon as Redo2 } from "@/components/icons/arrow-redo";
+import { SettingsIcon as Settings } from "@/components/icons/settings";
+import { PackageIcon as Package } from "@/components/icons/package";
+import { PaletteIcon as Palette } from "@/components/icons/palette";
+import { ArrowUndoIcon as Undo2 } from "@/components/icons/arrow-undo";
+import { SmartphoneIcon as DeviceMobileCameraIcon } from "@/components/icons/smartphone";
 import { useTranslations } from "next-intl";
 import Logo from "@/components/logo/logo";
 import { Button } from "@/components/ui/button";
@@ -45,7 +37,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { cn } from "@/lib/utils";
-import { AsteriskIcon } from "lucide-react";
+import { AsteriskIcon } from "@/components/icons/asterisk";
 
 export type NavId =
   | "general"

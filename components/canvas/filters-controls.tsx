@@ -9,11 +9,9 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import {
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  ArrowCounterClockwise as RotateCcw,
-} from "@phosphor-icons/react";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { ArrowUndoIcon as RotateCcw } from "@/components/icons/arrow-undo";
 import { Image as FabricImage, Shadow as FabricShadow, filters as fabricFilters } from "fabric";
 import { PillSlider } from "@/components/ui/pill-slider";
 import { useCanvasManager } from "@/context/canvas-manager";

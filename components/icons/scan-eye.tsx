@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M2 5.86 L2 4.75 A2.75 2.75 0 0 1 4.75 2 L5.86 2 M14.13 2 L15.24 2 A2.75 2.75 0 0 1 18 4.75 L18 5.86 M18 14.13 L18 15.24 A2.75 2.75 0 0 1 15.24 18 L14.13 18 M5.86 18 L4.75 18 A2.75 2.75 0 0 1 2 15.24 L2 14.13"/><path d="M4.75 10 C6.13 7.57 8.01 6.41 10 6.41 C11.98 6.41 13.86 7.57 15.24 10 C13.86 12.42 11.98 13.58 10 13.58 C8.01 13.58 6.13 12.42 4.75 10 Z"/><circle cx="10" cy="10" r="1.49" fill="currentColor" stroke="none"/>';
+const s20 = '<path d="M2 5.86 L2 4.75 A2.75 2.75 0 0 1 4.75 2 L5.86 2 M14.13 2 L15.24 2 A2.75 2.75 0 0 1 18 4.75 L18 5.86 M18 14.13 L18 15.24 A2.75 2.75 0 0 1 15.24 18 L14.13 18 M5.86 18 L4.75 18 A2.75 2.75 0 0 1 2 15.24 L2 14.13"/><mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><circle cx="10" cy="10" r="1.65" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M4.75 10 C6.13 7.57 8.01 6.41 10 6.41 C11.98 6.41 13.86 7.57 15.24 10 C13.86 12.42 11.98 13.58 10 13.58 C8.01 13.58 6.13 12.42 4.75 10 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M1.75 4.76 L1.75 3.90 A2.20 2.20 0 0 1 3.90 1.75 L4.76 1.75 M11.23 1.75 L12.09 1.75 A2.20 2.20 0 0 1 14.25 3.90 L14.25 4.76 M14.25 11.23 L14.25 12.09 A2.20 2.20 0 0 1 12.09 14.25 L11.23 14.25 M4.76 14.25 L3.90 14.25 A2.20 2.20 0 0 1 1.75 12.09 L1.75 11.23"/><path d="M3.90 8 C4.98 6.10 6.44 5.19 8 5.19 C9.55 5.19 11.01 6.10 12.09 8 C11.01 9.89 9.55 10.80 8 10.80 C6.44 10.80 4.98 9.89 3.90 8 Z"/><circle cx="8" cy="8" r="1.19" fill="currentColor" stroke="none"/>';
+const s16 = '<path d="M1.75 4.76 L1.75 3.90 A2.20 2.20 0 0 1 3.90 1.75 L4.76 1.75 M11.23 1.75 L12.09 1.75 A2.20 2.20 0 0 1 14.25 3.90 L14.25 4.76 M14.25 11.23 L14.25 12.09 A2.20 2.20 0 0 1 12.09 14.25 L11.23 14.25 M4.76 14.25 L3.90 14.25 A2.20 2.20 0 0 1 1.75 12.09 L1.75 11.23"/><mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><circle cx="8" cy="8" r="1.32" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M3.90 8 C4.98 6.10 6.44 5.19 8 5.19 C9.55 5.19 11.01 6.10 12.09 8 C11.01 9.89 9.55 10.80 8 10.80 C6.44 10.80 4.98 9.89 3.90 8 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Scan eye (Security). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function ScanEyeIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

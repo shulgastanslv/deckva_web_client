@@ -3,9 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  X,
-} from "@phosphor-icons/react";
+import { XIcon as X } from "@/components/icons/x";
 
 import { AuthModal } from "@/components/auth";
 import { StudioHeader } from "@/components/studio/header/studio-header";

@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><circle cx="16" cy="4" r="4.08" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M8.42 3 L11.57 3 C16.23 3 17 3.77 17 8.42 L17 9.25 C17 13.32 16.32 14 12.25 14 L8.01 14 A1.54 1.54 0 0 0 7.09 14.32 L5.25 15.80 A1.43 1.43 0 0 1 3 14.67 L3 8.42 C3 3.77 3.77 3 8.42 3 Z"/></g><circle cx="16" cy="4" r="2.58" fill="currentColor" stroke="none"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><circle cx="16" cy="4" r="4.08" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M8.42 3 L11.57 3 C16.23 3 17 3.77 17 8.42 L17 9.25 C17 13.32 16.32 14 12.25 14 L8.01 14 A1.54 1.54 0 0 0 7.09 14.32 L5.25 15.80 A1.43 1.43 0 0 1 3 14.67 L3 8.42 C3 3.77 3.77 3 8.42 3 Z" fill="currentColor"/></g><circle cx="16" cy="4" r="2.58" fill="currentColor" stroke="none"/>';
+const o16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><circle cx="12.92" cy="3.06" r="3.56" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M6.70 2.25 L9.29 2.25 C13.11 2.25 13.75 2.88 13.75 6.68 L13.75 7.36 C13.75 10.69 13.19 11.25 9.84 11.25 L6.36 11.25 A1.23 1.23 0 0 0 5.61 11.51 L4.09 12.69 A1.15 1.15 0 0 1 2.25 11.78 L2.25 6.68 C2.25 2.88 2.88 2.25 6.70 2.25 Z"/></g><circle cx="12.92" cy="3.06" r="2.06" fill="currentColor" stroke="none"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><circle cx="12.92" cy="3.06" r="3.56" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M6.70 2.25 L9.29 2.25 C13.11 2.25 13.75 2.88 13.75 6.68 L13.75 7.36 C13.75 10.69 13.19 11.25 9.84 11.25 L6.36 11.25 A1.23 1.23 0 0 0 5.61 11.51 L4.09 12.69 A1.15 1.15 0 0 1 2.25 11.78 L2.25 6.68 C2.25 2.88 2.88 2.25 6.70 2.25 Z" fill="currentColor"/></g><circle cx="12.92" cy="3.06" r="2.06" fill="currentColor" stroke="none"/>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Message square dot (Communication). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function MessageSquareDotIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

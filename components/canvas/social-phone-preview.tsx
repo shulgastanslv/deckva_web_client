@@ -2,18 +2,16 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
-import {
-  Bookmark,
-  Heart,
-  House as Home,
-  ChatCircle as MessageCircle,
-  DotsThree as MoreHorizontal,
-  Plus,
-  MagnifyingGlass as Search,
-  PaperPlaneTilt as Send,
-  User,
-  X as XIcon,
-} from "@phosphor-icons/react";
+import { BookmarkIcon as Bookmark } from "@/components/icons/bookmark";
+import { HeartIcon as Heart } from "@/components/icons/heart";
+import { HomeIcon as Home } from "@/components/icons/home";
+import { MessageCircleIcon as MessageCircle } from "@/components/icons/message-circle";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { SendIcon as Send } from "@/components/icons/send";
+import { UserIcon as User } from "@/components/icons/user";
+import { XIcon } from "@/components/icons/x";
 import { cn } from "@/lib/utils";
 import { PhoneFrame } from "@/components/canvas/phone-frame";
 import { ThreadsUI, type ThreadsReplyData } from "@/components/landing/threads-ui";

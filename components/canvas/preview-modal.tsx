@@ -2,12 +2,10 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  X,
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { XIcon as X } from "@/components/icons/x";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { useSlidesController } from "@/context/canvas-manager";
 import { Canvas as FabricCanvas } from "fabric";

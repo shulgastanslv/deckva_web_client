@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M8 3 L8 17" stroke="#000" stroke-width="4.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M4.72 6 L15.61 6 A2.5 2.5 0 0 1 18 8.66 L18 11.33 A2.5 2.5 0 0 1 15.61 14 L4.72 14 A2.5 2.5 0 0 1 2 11.33 L2 8.66 A2.5 2.5 0 0 1 4.72 6 Z"/></g><path d="M8 3 L8 17 M5.81 3 L9.90 3 M5.81 17 L9.90 17"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M8 3 L8 17" stroke="#000" stroke-width="4.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M4.72 6 L15.61 6 A2.5 2.5 0 0 1 18 8.66 L18 11.33 A2.5 2.5 0 0 1 15.61 14 L4.72 14 A2.5 2.5 0 0 1 2 11.33 L2 8.66 A2.5 2.5 0 0 1 4.72 6 Z" fill="currentColor"/></g><path d="M8 3 L8 17 M5.81 3 L9.90 3 M5.81 17 L9.90 17"/>';
+const o16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M6.25 2.25 L6.25 13.75" stroke="#000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M3.79 5.25 L12.34 5.25 A2 2 0 0 1 14.25 7.25 L14.25 9.25 A2 2 0 0 1 12.34 11.25 L3.79 11.25 A2 2 0 0 1 1.75 9.25 L1.75 7.25 A2 2 0 0 1 3.79 5.25 Z"/></g><path d="M6.25 2.25 L6.25 13.75 M4.61 2.25 L7.77 2.25 M4.61 13.75 L7.77 13.75"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M6.25 2.25 L6.25 13.75" stroke="#000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M3.79 5.25 L12.34 5.25 A2 2 0 0 1 14.25 7.25 L14.25 9.25 A2 2 0 0 1 12.34 11.25 L3.79 11.25 A2 2 0 0 1 1.75 9.25 L1.75 7.25 A2 2 0 0 1 3.79 5.25 Z" fill="currentColor"/></g><path d="M6.25 2.25 L6.25 13.75 M4.61 2.25 L7.77 2.25 M4.61 13.75 L7.77 13.75"/>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Text cursor input (Text). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function TextCursorInputIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

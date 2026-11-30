@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M2 10 A8 8 0 1 0 18 10 A8 8 0 1 0 2 10 Z"/><path d="M10 2 L10 7.79 C10 9.01 10.98 10 12.20 10 L18 10"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M10 0.06 L10 7.79 C10 9.01 10.98 10 12.20 10 L19.93 10" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M2 10 A8 8 0 1 0 18 10 A8 8 0 1 0 2 10 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M1.85 8.25 A6.4 6.4 0 1 0 14.65 8.25 A6.4 6.4 0 1 0 1.85 8.25 Z"/><path d="M8.25 1.85 L8.25 6.48 C8.25 7.46 9.04 8.25 10.01 8.25 L14.65 8.25"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M8.25 0.30 L8.25 6.48 C8.25 7.46 9.04 8.25 10.01 8.25 L16.19 8.25" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M1.85 8.25 A6.4 6.4 0 1 0 14.65 8.25 A6.4 6.4 0 1 0 1.85 8.25 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Pie chart (Data). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function PieChartIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

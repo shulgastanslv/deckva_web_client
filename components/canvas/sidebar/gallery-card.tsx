@@ -1,9 +1,7 @@
 "use client";
 
 import type { DragEvent, ReactNode } from "react";
-import {
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
 import { cn } from "@/lib/utils";

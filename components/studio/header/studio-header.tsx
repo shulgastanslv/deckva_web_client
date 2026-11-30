@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { List as Menu } from "@phosphor-icons/react";
+import { MenuIcon as Menu } from "@/components/icons/menu";
 import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";

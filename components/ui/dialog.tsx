@@ -5,9 +5,7 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
-import {
-  X as XIcon,
-} from "@phosphor-icons/react"
+import { XIcon } from "@/components/icons/x";
 
 function Dialog({
   ...props

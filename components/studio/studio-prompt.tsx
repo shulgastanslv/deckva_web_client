@@ -2,21 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUp,
-  Check,
-  Clock as Clock3,
-  SpinnerGap as Loader2,
-  Paperclip,
-  Plus,
-  Scroll as ScrollText,
-  MagnifyingGlass as Search,
-  Shapes,
-  PlugsIcon,
-  X,
-  CardsThreeIcon,
-  CardsIcon,
-} from "@phosphor-icons/react";
+import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ClockIcon as Clock3 } from "@/components/icons/clock";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { ScrollTextIcon as ScrollText } from "@/components/icons/scroll-text";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { ShapesIcon as Shapes } from "@/components/icons/shapes";
+import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
+import { XIcon as X } from "@/components/icons/x";
+import { LayersIcon as CardsThreeIcon } from "@/components/icons/layers";
+import { WalletCardsIcon as CardsIcon } from "@/components/icons/wallet-cards";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -71,7 +69,7 @@ import {
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { HistoryIcon } from "lucide-react";
+import { HistoryIcon } from "@/components/icons/history";
 
 const PROMPT_LANGUAGES = ["ru", "en", "be"] as const;
 
@@ -772,7 +770,7 @@ export function StudioPrompt({
                             {active ? (
                               <Check
                                 className="size-4 shrink-0 text-foreground"
-                                weight="bold"
+                               
                               />
                             ) : null}
                           </DropdownMenuItem>
@@ -828,7 +826,7 @@ export function StudioPrompt({
                                   {active ? (
                                     <Check
                                       className="size-4 shrink-0 text-foreground"
-                                      weight="bold"
+                                     
                                     />
                                   ) : null}
                                 </DropdownMenuItem>

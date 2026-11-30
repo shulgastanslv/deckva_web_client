@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
-import {
-  ArrowUp,
-  CaretDown as ChevronDown,
-  Globe,
-  Play,
-  ShareNetwork as Share,
-  DeviceMobile as Smartphone,
-} from "@phosphor-icons/react";
+import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { PlayIcon as Play } from "@/components/icons/play";
+import { ShareIcon as Share } from "@/components/icons/share";
+import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { useTranslations } from "next-intl";
 
 import { AuthModal } from "@/components/auth";

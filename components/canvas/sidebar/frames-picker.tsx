@@ -2,10 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import {
-  CaretUpDown as ChevronsUpDown,
-  MagnifyingGlass as Search,
-} from "@phosphor-icons/react";
+import { ChevronsUpDownIcon as ChevronsUpDown } from "@/components/icons/chevrons-up-down";
+import { SearchIcon as Search } from "@/components/icons/search";
 
 import {
   Popover,

@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Broom as BrushCleaning,
-} from "@phosphor-icons/react";
+import { BrushIcon as BrushCleaning } from "@/components/icons/brush";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {

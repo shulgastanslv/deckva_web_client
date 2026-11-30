@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import {
-  Folder as FolderIcon,
-  House as HomeIcon,
-  Users as UsersIcon,
-  Palette as PaletteIcon,
-  Plus,
-} from "@phosphor-icons/react";
+import { FolderIcon } from "@/components/icons/folder";
+import { HomeIcon } from "@/components/icons/home";
+import { UsersIcon } from "@/components/icons/users";
+import { PaletteIcon } from "@/components/icons/palette";
+import { PlusIcon as Plus } from "@/components/icons/plus";
 import { useTranslations } from "next-intl";
 
 import { mobileGlassDock } from "@/components/studio/ui/mobile-glass";
@@ -83,7 +81,7 @@ function StudioMobileNavInner({
           >
             <Icon
               className="size-5 stroke-[1.5]"
-              weight={active ? "fill" : "regular"}
+              active={active}
             />
           </Link>
         ))}

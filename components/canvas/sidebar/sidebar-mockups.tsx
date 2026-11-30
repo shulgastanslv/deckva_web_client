@@ -2,11 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import {
-  SpinnerGap as Loader2,
-  DeviceMobile as Smartphone,
-  Images,
-} from "@phosphor-icons/react";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
+import { ImagesIcon as Images } from "@/components/icons/images";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { cn } from "@/lib/utils";
 import { controlH } from "@/components/ui/control";

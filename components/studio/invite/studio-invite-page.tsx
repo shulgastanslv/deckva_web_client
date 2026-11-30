@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 import {
   acceptOrganizationInvite,

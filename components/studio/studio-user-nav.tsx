@@ -2,13 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Globe,
-  SignOut as LogOut,
-  PaperPlaneTilt as FeedbackIcon,
-  Gear as Settings,
-  User,
-} from "@phosphor-icons/react";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { LogOutIcon as LogOut } from "@/components/icons/log-out";
+import { SendIcon as FeedbackIcon } from "@/components/icons/send";
+import { SettingsIcon as Settings } from "@/components/icons/settings";
+import { UserIcon as User } from "@/components/icons/user";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";

@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Bell,
-  Check,
-  CaretDown as ChevronDown,
-  Eye,
-  SpinnerGap as Loader2,
-  Envelope as Mail,
-  EnvelopeOpen as MailOpen,
-  ArrowsOut as Maximize2,
-  MagnifyingGlass as Search,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { BellIcon as Bell } from "@/components/icons/bell";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { EyeIcon as Eye } from "@/components/icons/eye";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { MailIcon as Mail } from "@/components/icons/mail";
+import { MailOpenIcon as MailOpen } from "@/components/icons/mail-open";
+import { MaximizeIcon as Maximize2 } from "@/components/icons/maximize";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";

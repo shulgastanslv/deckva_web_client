@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Link as Link2,
-  SpinnerGap as Loader2,
-  Envelope as Mail,
-  UserPlus,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
+import { LinkIcon as Link2 } from "@/components/icons/link";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { MailIcon as Mail } from "@/components/icons/mail";
+import { UserPlusIcon as UserPlus } from "@/components/icons/user-plus";
 import { useTranslations } from "next-intl";
 
 import {

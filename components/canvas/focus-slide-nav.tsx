@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-} from "@phosphor-icons/react";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { Button } from "@/components/ui/button";
 import { useSlides } from "@/hooks/use-slides";
 

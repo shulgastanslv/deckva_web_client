@@ -3,15 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import {
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  Check,
-  SpinnerGap as Loader2,
-  ArrowRight as ArrowRightIcon,
-  ShareNetwork as Share,
-  Sparkle as Sparkles,
-} from "@phosphor-icons/react";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { ArrowRightIcon } from "@/components/icons/arrow-right";
+import { ShareIcon as Share } from "@/components/icons/share";
+import { SparkleIcon as Sparkles } from "@/components/icons/sparkle";
 import { useTranslations } from "next-intl";
 
 import {

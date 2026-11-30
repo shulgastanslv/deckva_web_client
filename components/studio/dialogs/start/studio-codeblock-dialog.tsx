@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";

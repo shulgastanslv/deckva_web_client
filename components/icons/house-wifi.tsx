@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M3.63 6.83 L6.82 4.18 C9.54 1.90 10.45 1.90 13.17 4.18 L16.36 6.83 C17.76 8.00 18 8.50 18 10.32 L18 12.6 C18 16.37 17.37 17 13.6 17 L6.4 17 C2.62 17 2 16.37 2 12.6 L2 10.32 C2 8.50 2.23 8.00 3.63 6.83 Z"/><path d="M6.26 9.96 A5.33 5.33 0 0 1 13.73 9.96 M8.02 12.25 A2.82 2.82 0 0 1 11.97 12.25"/><circle cx="10" cy="14.44" r="1.01" fill="currentColor" stroke="none"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M6.26 9.96 A5.33 5.33 0 0 1 13.73 9.96 M8.02 12.25 A2.82 2.82 0 0 1 11.97 12.25" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="10" cy="14.44" r="1.01" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M3.63 6.83 L6.82 4.18 C9.54 1.90 10.45 1.90 13.17 4.18 L16.36 6.83 C17.76 8.00 18 8.50 18 10.32 L18 12.6 C18 16.37 17.37 17 13.6 17 L6.4 17 C2.62 17 2 16.37 2 12.6 L2 10.32 C2 8.50 2.23 8.00 3.63 6.83 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M3.02 5.61 L5.51 3.49 C7.64 1.67 8.35 1.67 10.48 3.49 L12.97 5.61 C14.06 6.55 14.25 6.95 14.25 8.41 L14.25 10.23 C14.25 13.25 13.76 13.75 10.81 13.75 L5.18 13.75 C2.23 13.75 1.75 13.25 1.75 10.23 L1.75 8.41 C1.75 6.95 1.93 6.55 3.02 5.61 Z"/><path d="M5.08 8.11 A4.26 4.26 0 0 1 10.91 8.11 M6.45 9.95 A2.26 2.26 0 0 1 9.54 9.95"/><circle cx="8" cy="11.70" r="1" fill="currentColor" stroke="none"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M5.08 8.11 A4.26 4.26 0 0 1 10.91 8.11 M6.45 9.95 A2.26 2.26 0 0 1 9.54 9.95" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="8" cy="11.70" r="1" fill="#000"/></mask><g mask="url(#__ID__0)"><path d="M3.02 5.61 L5.51 3.49 C7.64 1.67 8.35 1.67 10.48 3.49 L12.97 5.61 C14.06 6.55 14.25 6.95 14.25 8.41 L14.25 10.23 C14.25 13.25 13.76 13.75 10.81 13.75 L5.18 13.75 C2.23 13.75 1.75 13.25 1.75 10.23 L1.75 8.41 C1.75 6.95 1.93 6.55 3.02 5.61 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** House wifi (Navigation). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function HouseWifiIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

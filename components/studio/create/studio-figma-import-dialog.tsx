@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  ArrowSquareOut,
-  Check,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ExternalLinkIcon as ArrowSquareOut } from "@/components/icons/external-link";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -317,7 +315,7 @@ export function StudioFigmaImportDialog({
                             on ? "bg-foreground text-background" : "bg-muted/60",
                           )}
                         >
-                          {on ? <Check className="size-3" weight="bold" /> : null}
+                          {on ? <Check className="size-3" /> : null}
                         </span>
                         <span className="min-w-0 flex-1 truncate">{frame.name}</span>
                         <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">

@@ -8,13 +8,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Check,
-  Copy,
-  DownloadSimple as Download,
-  SpinnerGap as Loader2,
-  ShareNetwork as Share2,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { CopyIcon as Copy } from "@/components/icons/copy";
+import { DownloadIcon as Download } from "@/components/icons/download";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { ShareIcon as Share2 } from "@/components/icons/share";
 import { useTranslations } from "next-intl";
 import { useSlidesController } from "@/context/canvas-manager";
 import { useCanvasStore } from "@/store/useCanvasStore";

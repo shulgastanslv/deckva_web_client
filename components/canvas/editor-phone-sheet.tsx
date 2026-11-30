@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X } from "@phosphor-icons/react";
+import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import {

@@ -21,43 +21,41 @@ import {
   sidebarFloatShell,
   sidebarSelectTrigger,
 } from "@/components/canvas/sidebar/sidebar-ui";
-import {
-  TextAlignLeft as AlignLeft,
-  TextAlignCenter as AlignCenter,
-  TextAlignRight as AlignRight,
-  TextAlignJustify as AlignJustify,
-  TextB as Bold,
-  TextItalic as Italic,
-  TextUnderline as Underline,
-  AlignCenterHorizontalSimple as AlignHorizontalDistributeCenter,
-  AlignCenterVerticalSimple as AlignVerticalDistributeCenter,
-  AlignLeft as AlignHorizontalJustifyStart,
-  AlignCenterHorizontal as AlignHorizontalJustifyCenter,
-  AlignRight as AlignHorizontalJustifyEnd,
-  AlignTop as AlignVerticalJustifyStart,
-  AlignCenterVertical as AlignVerticalJustifyCenter,
-  AlignBottom as AlignVerticalJustifyEnd,
-  AlignCenterHorizontalSimple as AlignHorizontalSpaceBetween,
-  AlignCenterVerticalSimple as AlignVerticalSpaceBetween,
-  SidebarSimple as PanelRightClose,
-  Sidebar as PanelRightOpen,
-  UploadSimple as Upload,
-  Crop,
-  Stack as Layers2,
-  MagicWand as WandSparkles,
-  SpinnerGap as Loader2,
-  Lock,
-  LockOpen as Unlock,
-  List,
-  ListNumbers as ListOrdered,
-  MagnifyingGlass as ScanSearch,
-  Copy,
-  Clipboard as ClipboardPaste,
-  ArrowBendUpLeftIcon,
-  ArrowBendDownLeftIcon,
-  ArrowBendUpRightIcon,
-  SelectionBackgroundIcon,
-} from "@phosphor-icons/react";
+import { AlignLeftIcon as AlignLeft } from "@/components/icons/align-left";
+import { AlignCenterIcon as AlignCenter } from "@/components/icons/align-center";
+import { AlignRightIcon as AlignRight } from "@/components/icons/align-right";
+import { AlignJustifyIcon as AlignJustify } from "@/components/icons/align-justify";
+import { BoldIcon as Bold } from "@/components/icons/bold";
+import { ItalicIcon as Italic } from "@/components/icons/italic";
+import { UnderlineIcon as Underline } from "@/components/icons/underline";
+import { UnfoldHorizontalIcon as AlignHorizontalDistributeCenter } from "@/components/icons/unfold-horizontal";
+import { UnfoldVerticalIcon as AlignVerticalDistributeCenter } from "@/components/icons/unfold-vertical";
+import { AlignStartHorizontalIcon as AlignHorizontalJustifyStart } from "@/components/icons/align-start-horizontal";
+import { AlignCenterHorizontalIcon as AlignHorizontalJustifyCenter } from "@/components/icons/align-center-horizontal";
+import { AlignEndHorizontalIcon as AlignHorizontalJustifyEnd } from "@/components/icons/align-end-horizontal";
+import { AlignStartVerticalIcon as AlignVerticalJustifyStart } from "@/components/icons/align-start-vertical";
+import { AlignCenterVerticalIcon as AlignVerticalJustifyCenter } from "@/components/icons/align-center-vertical";
+import { AlignEndVerticalIcon as AlignVerticalJustifyEnd } from "@/components/icons/align-end-vertical";
+import { UnfoldHorizontalIcon as AlignHorizontalSpaceBetween } from "@/components/icons/unfold-horizontal";
+import { UnfoldVerticalIcon as AlignVerticalSpaceBetween } from "@/components/icons/unfold-vertical";
+import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
+import { PanelRightOpenIcon as PanelRightOpen } from "@/components/icons/panel-right-open";
+import { UploadIcon as Upload } from "@/components/icons/upload";
+import { CropIcon as Crop } from "@/components/icons/crop";
+import { LayersIcon as Layers2 } from "@/components/icons/layers";
+import { WandIcon as WandSparkles } from "@/components/icons/wand";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { LockIcon as Lock } from "@/components/icons/lock";
+import { UnlockIcon as Unlock } from "@/components/icons/unlock";
+import { ListIcon as List } from "@/components/icons/list";
+import { ListOrderedIcon as ListOrdered } from "@/components/icons/list-ordered";
+import { ScanSearchIcon as ScanSearch } from "@/components/icons/scan-search";
+import { CopyIcon as Copy } from "@/components/icons/copy";
+import { ClipboardIcon as ClipboardPaste } from "@/components/icons/clipboard";
+import { ArrowUpLeftIcon as ArrowBendUpLeftIcon } from "@/components/icons/arrow-up-left";
+import { ArrowDownLeftIcon as ArrowBendDownLeftIcon } from "@/components/icons/arrow-down-left";
+import { ArrowUpRightIcon as ArrowBendUpRightIcon } from "@/components/icons/arrow-up-right";
+import { SquareIcon as SelectionBackgroundIcon } from "@/components/icons/square";
 import { useSelectedObject } from "@/hooks/use-selected-object";
 import {
   FabricImage,

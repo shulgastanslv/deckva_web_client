@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  Folder as FolderIcon,
-  House as HomeIcon,
-  Palette as PaletteIcon,
-  PlugsConnected as PlugsIcon,
-  CaretRight as ChevronRight,
-  Trash as TrashIcon,
-} from "@phosphor-icons/react";
+import { FolderIcon } from "@/components/icons/folder";
+import { HomeIcon } from "@/components/icons/home";
+import { PaletteIcon } from "@/components/icons/palette";
+import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { TrashIcon } from "@/components/icons/trash";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -19,6 +17,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { FoldersIcon } from "@/components/icons/folders";
 
 type SubItem = {
   href: string;
@@ -50,7 +49,7 @@ export function StudioSidebarNav() {
     {
       href: "/studio/browse",
       label: t("browse"),
-      icon: FolderIcon,
+      icon: FoldersIcon,
       active: pathname.startsWith("/studio/browse"),
       subItems: [
         { href: "/studio/browse?tab=all", label: t("projects"), tabId: "all" },

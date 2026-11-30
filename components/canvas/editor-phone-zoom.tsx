@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  MagnifyingGlassPlus as ZoomIn,
-  MagnifyingGlassMinus as ZoomOut,
-} from "@phosphor-icons/react";
+import { ZoomInIcon as ZoomIn } from "@/components/icons/zoom-in";
+import { ZoomOutIcon as ZoomOut } from "@/components/icons/zoom-out";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";

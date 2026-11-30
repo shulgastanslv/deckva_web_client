@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  ArrowCounterClockwise as Restore,
-  ClockCounterClockwise as History,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { ArrowUndoIcon as Restore } from "@/components/icons/arrow-undo";
+import { HistoryIcon as History } from "@/components/icons/history";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { useTranslations } from "next-intl";
 
 import {

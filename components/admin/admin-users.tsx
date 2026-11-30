@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, SpinnerGap as Loader2, Trash as Trash2 } from "@phosphor-icons/react";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 
 import {
   deleteUser,

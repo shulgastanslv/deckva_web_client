@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  Eraser,
-  Hand,
-  Cursor as MousePointer2,
-  MagnifyingGlassPlus as ZoomIn,
-  MagnifyingGlassMinus as ZoomOut,
-} from "@phosphor-icons/react";
+import { EraserIcon as Eraser } from "@/components/icons/eraser";
+import { HandIcon as Hand } from "@/components/icons/hand";
+import { MousePointerIcon as MousePointer2 } from "@/components/icons/mouse-pointer";
+import { ZoomInIcon as ZoomIn } from "@/components/icons/zoom-in";
+import { ZoomOutIcon as ZoomOut } from "@/components/icons/zoom-out";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

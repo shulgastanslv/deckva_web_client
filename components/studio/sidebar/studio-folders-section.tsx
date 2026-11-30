@@ -3,13 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  Folder,
-  DotsThree as MoreHorizontal,
-  PencilSimple as Pencil,
-  Plus,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { FolderIcon as Folder } from "@/components/icons/folder";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PencilIcon as Pencil } from "@/components/icons/pencil";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 

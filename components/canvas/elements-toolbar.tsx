@@ -1,38 +1,35 @@
 "use client";
+import type { IconProps } from "@/components/icons/icon-base";
 
 import { useTranslations } from "next-intl";
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
-import {
-  TextAlignLeft as AlignLeft,
-  CaretDown as ChevronDown,
-  Circle,
-  Diamond,
-  Circle as Ellipse,
-  Eraser,
-  Hand,
-  TextHOne as Heading1,
-  TextHTwo as Heading2,
-  Hexagon,
-  Image as ImagePlus,
-  Stack as Layers2,
-  Link as Link2,
-  SpinnerGap as Loader2,
-  ArrowsIn as Minimize2,
-  Minus,
-  Cursor as MousePointer2,
-  Quotes as Quote,
-  MagnifyingGlass as ScanSearch,
-  Minus as SeparatorHorizontal,
-  Sparkle as Sparkles,
-  Square,
-  Star,
-  Triangle,
-  TextT as Type,
-  MagicWand as WandSparkles,
-} from "@phosphor-icons/react";
-import {
-  type Icon as LucideIcon,
-} from "@phosphor-icons/react";
+import { AlignLeftIcon as AlignLeft } from "@/components/icons/align-left";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { CircleIcon as Circle } from "@/components/icons/circle";
+import { DiamondIcon as Diamond } from "@/components/icons/diamond";
+import { CircleIcon as Ellipse } from "@/components/icons/circle";
+import { EraserIcon as Eraser } from "@/components/icons/eraser";
+import { HandIcon as Hand } from "@/components/icons/hand";
+import { Heading1Icon as Heading1 } from "@/components/icons/heading-1";
+import { Heading2Icon as Heading2 } from "@/components/icons/heading-2";
+import { HexagonIcon as Hexagon } from "@/components/icons/hexagon";
+import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
+import { LayersIcon as Layers2 } from "@/components/icons/layers";
+import { LinkIcon as Link2 } from "@/components/icons/link";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { MinimizeIcon as Minimize2 } from "@/components/icons/minimize";
+import { MinusIcon as Minus } from "@/components/icons/minus";
+import { MousePointerIcon as MousePointer2 } from "@/components/icons/mouse-pointer";
+import { QuoteIcon as Quote } from "@/components/icons/quote";
+import { ScanSearchIcon as ScanSearch } from "@/components/icons/scan-search";
+import { SeparatorHorizontalIcon as SeparatorHorizontal } from "@/components/icons/separator-horizontal";
+import { SparkleIcon as Sparkles } from "@/components/icons/sparkle";
+import { SquareIcon as Square } from "@/components/icons/square";
+import { StarIcon as Star } from "@/components/icons/star";
+import { TriangleIcon as Triangle } from "@/components/icons/triangle";
+import { TypeIcon as Type } from "@/components/icons/type";
+import { WandIcon as WandSparkles } from "@/components/icons/wand";
+type LucideIcon = React.ComponentType<IconProps>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

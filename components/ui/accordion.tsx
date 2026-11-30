@@ -3,10 +3,8 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Accordion as AccordionPrimitive } from "radix-ui"
-import {
-  CaretDown as ChevronDownIcon,
-  CaretUp as ChevronUpIcon,
-} from "@phosphor-icons/react"
+import { ChevronDownIcon } from "@/components/icons/chevron-down";
+import { ChevronUpIcon } from "@/components/icons/chevron-up";
 
 function Accordion({
   className,

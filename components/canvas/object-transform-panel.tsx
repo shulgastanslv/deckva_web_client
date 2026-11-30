@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowCounterClockwise as RotateCcw } from "@phosphor-icons/react";
+import { ArrowUndoIcon as RotateCcw } from "@/components/icons/arrow-undo";
 import type { FabricObject } from "fabric";
 import { PillSlider } from "@/components/ui/pill-slider";
 import {

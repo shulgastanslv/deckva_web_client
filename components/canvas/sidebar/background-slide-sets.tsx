@@ -1,10 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Minus,
-  Plus,
-} from "@phosphor-icons/react";
+import { MinusIcon as Minus } from "@/components/icons/minus";
+import { PlusIcon as Plus } from "@/components/icons/plus";
 
 import { Button } from "@/components/ui/button";
 import { CollapsibleGroup } from "@/components/ui/collapsible-group";

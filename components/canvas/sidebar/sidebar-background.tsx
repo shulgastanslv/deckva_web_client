@@ -2,11 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import {
-  SpinnerGap as Loader2,
-  Image as ImageIcon,
-  Palette,
-} from "@phosphor-icons/react";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { ImageIcon } from "@/components/icons/image";
+import { PaletteIcon as Palette } from "@/components/icons/palette";
 import {
   SOLID_PRESETS,
   GRADIENT_PRESETS,

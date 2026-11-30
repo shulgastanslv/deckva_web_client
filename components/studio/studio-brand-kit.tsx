@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Plus,
-  Trash as Trash2,
-  Image as ImageIcon,
-  ArrowCounterClockwise as RotateCcw,
-} from "@phosphor-icons/react";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { ImageIcon } from "@/components/icons/image";
+import { ArrowUndoIcon as RotateCcw } from "@/components/icons/arrow-undo";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 

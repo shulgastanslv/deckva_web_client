@@ -1,6 +1,6 @@
 "use client";
 
-import { Star } from "@phosphor-icons/react";
+import { StarIcon as Star } from "@/components/icons/star";
 import { useTranslations } from "next-intl";
 
 import type { ProjectListItem } from "@/actions/projects";
@@ -157,7 +157,7 @@ export function StudioProjectCard({
         {project.isSaved ? (
           <span className="absolute bottom-3 left-2 z-[4]">
             <Star
-              weight="fill"
+              variant="solid"
               className="size-5 text-amber-400 drop-shadow-sm dark:text-amber-300"
             />
           </span>

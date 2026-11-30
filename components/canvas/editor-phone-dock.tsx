@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  ArrowCounterClockwise as Undo2,
-  ArrowClockwise as Redo2,
-  House as HomeIcon,
-  Shapes,
-  Sliders as SlidersHorizontal,
-} from "@phosphor-icons/react";
+import { ArrowUndoIcon as Undo2 } from "@/components/icons/arrow-undo";
+import { ArrowRedoIcon as Redo2 } from "@/components/icons/arrow-redo";
+import { HomeIcon } from "@/components/icons/home";
+import { ShapesIcon as Shapes } from "@/components/icons/shapes";
+import { SlidersIcon as SlidersHorizontal } from "@/components/icons/sliders";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -64,7 +62,7 @@ export function EditorPhoneDock({
         >
           <Shapes
             className="size-5 stroke-[1.5]"
-            weight={libraryOpen ? "fill" : "regular"}
+            active={libraryOpen}
           />
         </button>
 
@@ -95,7 +93,7 @@ export function EditorPhoneDock({
         >
           <SlidersHorizontal
             className="size-5 stroke-[1.5]"
-            weight={styleOpen ? "fill" : "regular"}
+            active={styleOpen}
           />
         </button>
       </nav>

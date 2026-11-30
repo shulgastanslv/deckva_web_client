@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M12.14 3.07 L14.72 4.58 C16.67 5.72 17 6.29 17 8.64 L17 11.35 C17 13.70 16.67 14.27 14.72 15.41 L12.14 16.92 C10.30 18 9.69 18 7.85 16.92 L5.27 15.41 C3.32 14.27 3 13.70 3 11.35 L3 8.64 C3 6.29 3.32 5.72 5.27 4.58 L7.85 3.07 C9.69 2 10.30 2 12.14 3.07 Z"/><path d="M3.51 6.18 L8.98 9.40 C9.61 9.77 10.38 9.77 11.01 9.40 L16.48 6.18 M10 9.68 L10 17.63"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M3.51 6.18 L8.98 9.40 C9.61 9.77 10.38 9.77 11.01 9.40 L16.48 6.18 M10 9.68 L10 17.63" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M12.14 3.07 L14.72 4.58 C16.67 5.72 17 6.29 17 8.64 L17 11.35 C17 13.70 16.67 14.27 14.72 15.41 L12.14 16.92 C10.30 18 9.69 18 7.85 16.92 L5.27 15.41 C3.32 14.27 3 13.70 3 11.35 L3 8.64 C3 6.29 3.32 5.72 5.27 4.58 L7.85 3.07 C9.69 2 10.30 2 12.14 3.07 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M9.93 2.46 L11.96 3.66 C13.49 4.57 13.75 5.03 13.75 6.91 L13.75 9.08 C13.75 10.96 13.49 11.42 11.96 12.33 L9.93 13.53 C8.49 14.4 7.98 14.4 6.41 13.53 L4.19 12.33 C2.52 11.42 2.25 10.96 2.25 9.08 L2.25 6.91 C2.25 5.03 2.52 4.57 4.19 3.66 L6.41 2.46 C7.98 1.6 8.49 1.6 9.93 2.46 Z"/><path d="M2.69 4.94 L7.38 7.52 C7.92 7.81 8.55 7.81 9.04 7.52 L13.34 4.94 M8.25 7.74 L8.25 14.10"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M2.69 4.94 L7.38 7.52 C7.92 7.81 8.55 7.81 9.04 7.52 L13.34 4.94 M8.25 7.74 L8.25 14.10" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M9.93 2.46 L11.96 3.66 C13.49 4.57 13.75 5.03 13.75 6.91 L13.75 9.08 C13.75 10.96 13.49 11.42 11.96 12.33 L9.93 13.53 C8.49 14.4 7.98 14.4 6.41 13.53 L4.19 12.33 C2.52 11.42 2.25 10.96 2.25 9.08 L2.25 6.91 C2.25 5.03 2.52 4.57 4.19 3.66 L6.41 2.46 C7.98 1.6 8.49 1.6 9.93 2.46 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Package (Commerce). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function PackageIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

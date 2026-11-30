@@ -10,23 +10,21 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import {
-  TextAlignCenter as AlignCenter,
-  TextAlignJustify as AlignJustify,
-  TextAlignLeft as AlignLeft,
-  TextAlignRight as AlignRight,
-  TextB as Bold,
-  TextAa as CaseSensitive,
-  CaretDown as ChevronDown,
-  TextItalic as Italic,
-  List,
-  ListNumbers as ListOrdered,
-  Minus,
-  PaintBrush as Paintbrush,
-  Plus,
-  TextStrikethrough as Strikethrough,
-  TextUnderline as Underline,
-} from "@phosphor-icons/react";
+import { AlignCenterIcon as AlignCenter } from "@/components/icons/align-center";
+import { AlignJustifyIcon as AlignJustify } from "@/components/icons/align-justify";
+import { AlignLeftIcon as AlignLeft } from "@/components/icons/align-left";
+import { AlignRightIcon as AlignRight } from "@/components/icons/align-right";
+import { BoldIcon as Bold } from "@/components/icons/bold";
+import { CaseSensitiveIcon as CaseSensitive } from "@/components/icons/case-sensitive";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { ItalicIcon as Italic } from "@/components/icons/italic";
+import { ListIcon as List } from "@/components/icons/list";
+import { ListOrderedIcon as ListOrdered } from "@/components/icons/list-ordered";
+import { MinusIcon as Minus } from "@/components/icons/minus";
+import { PaintbrushIcon as Paintbrush } from "@/components/icons/paintbrush";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { StrikethroughIcon as Strikethrough } from "@/components/icons/strikethrough";
+import { UnderlineIcon as Underline } from "@/components/icons/underline";
 import type { FabricObject, FabricText } from "fabric";
 import { HexColorPicker } from "react-colorful";
 import { FontSelect } from "@/components/canvas/font-select";

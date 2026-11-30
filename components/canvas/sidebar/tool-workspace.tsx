@@ -2,10 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  SpinnerGap as Loader2,
-  X,
-} from "@phosphor-icons/react";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { XIcon as X } from "@/components/icons/x";
 
 import { ToolAvatar } from "@/components/canvas/sidebar/tool-avatars";
 import {

@@ -3,15 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import {
-  Check,
-  CaretDown as ChevronDown,
-  SquaresFour as LayoutGrid,
-  List,
-  SpinnerGap as Loader2,
-  MagnifyingGlass as Search,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { GridIcon as LayoutGrid } from "@/components/icons/grid";
+import { ListIcon as List } from "@/components/icons/list";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 
 import {
   listCommunityProjects,

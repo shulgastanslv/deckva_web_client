@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M10 17.44 C9.66 17.44 9.33 17.33 9.06 17.11 C5.14 14.08 2 11.32 2 7.51 C2 4.92 3.98 2.82 6.57 2.82 C8.01 2.82 9.28 3.54 10 4.64 C10.71 3.54 11.98 2.82 13.42 2.82 C16.01 2.82 18 4.92 18 7.51 C18 11.32 14.85 14.08 10.93 17.11 C10.66 17.33 10.33 17.44 10 17.44 Z"/><path d="M10 4.64 L8.39 8.00 C8.30 8.19 8.36 8.43 8.54 8.55 L11.28 10.41 C11.49 10.55 11.54 10.82 11.40 11.02 L9.22 14.19"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M10 4.64 L8.39 8.00 C8.30 8.19 8.36 8.43 8.54 8.55 L11.28 10.41 C11.49 10.55 11.54 10.82 11.40 11.02 L9.22 14.19" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M10 17.44 C9.66 17.44 9.33 17.33 9.06 17.11 C5.14 14.08 2 11.32 2 7.51 C2 4.92 3.98 2.82 6.57 2.82 C8.01 2.82 9.28 3.54 10 4.64 C10.71 3.54 11.98 2.82 13.42 2.82 C16.01 2.82 18 4.92 18 7.51 C18 11.32 14.85 14.08 10.93 17.11 C10.66 17.33 10.33 17.44 10 17.44 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M8 13.95 C7.73 13.95 7.47 13.87 7.25 13.69 C4.11 11.26 1.6 9.05 1.6 6.01 C1.6 3.93 3.18 2.26 5.26 2.26 C6.41 2.26 7.42 2.83 8 3.71 C8.57 2.83 9.58 2.26 10.73 2.26 C12.81 2.26 14.4 3.93 14.4 6.01 C14.4 9.05 11.88 11.26 8.75 13.69 C8.53 13.87 8.26 13.95 8 13.95 Z"/><path d="M8 3.71 L6.71 6.40 C6.64 6.55 6.69 6.74 6.83 6.84 L9.03 8.33 C9.19 8.44 9.23 8.66 9.12 8.82 L7.38 11.35"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M8 3.71 L6.71 6.40 C6.64 6.55 6.69 6.74 6.83 6.84 L9.03 8.33 C9.19 8.44 9.23 8.66 9.12 8.82 L7.38 11.35" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M8 13.95 C7.73 13.95 7.47 13.87 7.25 13.69 C4.11 11.26 1.6 9.05 1.6 6.01 C1.6 3.93 3.18 2.26 5.26 2.26 C6.41 2.26 7.42 2.83 8 3.71 C8.57 2.83 9.58 2.26 10.73 2.26 C12.81 2.26 14.4 3.93 14.4 6.01 C14.4 9.05 11.88 11.26 8.75 13.69 C8.53 13.87 8.26 13.95 8 13.95 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Heart crack (Objects). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function HeartCrackIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

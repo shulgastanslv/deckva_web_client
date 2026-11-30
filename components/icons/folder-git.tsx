@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M2 11.10 L2 6.75 C2 4.40 2.37 4 4.66 4 L6.01 4 C7.14 4 7.46 4.14 8.26 5 L8.26 5 C9.06 5.85 9.38 6 10.51 6 L13.6 6 C17.37 6 18 6.58 18 10.12 L18 11.10 C18 15.30 17.29 16 13.04 16 L6.96 16 C2.70 16 2 15.30 2 11.10 Z"/><path d="M5.73 11 L8.13 11 M11.86 11 L14.26 11"/><circle cx="10" cy="11" r="1.86"/>';
+const s20 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" stroke="none"><rect width="20" height="20" fill="#fff"/><path d="M5.73 11 L8.13 11 M11.86 11 L14.26 11" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M8.13 11 A1.86 1.86 0 1 0 11.86 11 A1.86 1.86 0 1 0 8.13 11 Z" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M2 11.10 L2 6.75 C2 4.40 2.37 4 4.66 4 L6.01 4 C7.14 4 7.46 4.14 8.26 5 L8.26 5 C9.06 5.85 9.38 6 10.51 6 L13.6 6 C17.37 6 18 6.58 18 10.12 L18 11.10 C18 15.30 17.29 16 13.04 16 L6.96 16 C2.70 16 2 15.30 2 11.10 Z" fill="currentColor"/></g>';
+const o16 = '<path d="M1.75 9.33 L1.75 5.42 C1.75 3.55 2.04 3.25 3.83 3.25 L4.88 3.25 C5.77 3.25 6.02 3.35 6.64 4 L6.64 4 C7.27 4.64 7.52 4.75 8.40 4.75 L10.81 4.75 C13.76 4.75 14.25 5.27 14.25 8.46 L14.25 9.33 C14.25 12.69 13.7 13.25 10.37 13.25 L5.62 13.25 C2.3 13.25 1.75 12.69 1.75 9.33 Z"/><path d="M4.66 9.25 L6.54 9.25 M9.45 9.25 L11.33 9.25"/><circle cx="8" cy="9.25" r="1.49"/>';
+const s16 = '<mask id="__ID__0" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16" stroke="none"><rect width="16" height="16" fill="#fff"/><path d="M4.66 9.25 L6.54 9.25 M9.45 9.25 L11.33 9.25" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6.54 9.25 A1.49 1.49 0 1 0 9.45 9.25 A1.49 1.49 0 1 0 6.54 9.25 Z" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></mask><g mask="url(#__ID__0)"><path d="M1.75 9.33 L1.75 5.42 C1.75 3.55 2.04 3.25 3.83 3.25 L4.88 3.25 C5.77 3.25 6.02 3.35 6.64 4 L6.64 4 C7.27 4.64 7.52 4.75 8.40 4.75 L10.81 4.75 C13.76 4.75 14.25 5.27 14.25 8.46 L14.25 9.33 C14.25 12.69 13.7 13.25 10.37 13.25 L5.62 13.25 C2.3 13.25 1.75 12.69 1.75 9.33 Z" fill="currentColor"/></g>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Folder git (Files). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function FolderGitIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

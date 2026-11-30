@@ -3,10 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { FabricObject } from "fabric";
 import { Button } from "@/components/ui/button";
-import {
-  Stack as Layers,
-  X,
-} from "@phosphor-icons/react";
+import { LayersIcon as Layers } from "@/components/icons/layers";
+import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { useCanvasStore } from "@/store/useCanvasStore";

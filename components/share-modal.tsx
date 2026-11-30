@@ -12,12 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import {
-  Check,
-  Copy,
-  SpinnerGap as Loader2,
-  Link as Link2,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { CopyIcon as Copy } from "@/components/icons/copy";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { LinkIcon as Link2 } from "@/components/icons/link";
 import { useTranslations } from "next-intl";
 import { setProjectPublic } from "@/actions/projects";
 import { trackEvent } from "@/lib/analytics";

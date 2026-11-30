@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  CaretRight as ChevronRight,
-} from "@phosphor-icons/react";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { controlH } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";

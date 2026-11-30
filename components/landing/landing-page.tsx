@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, List as Menu, X } from "@phosphor-icons/react";
+import { ArrowDownIcon as ArrowDown } from "@/components/icons/arrow-down";
+import { MenuIcon as Menu } from "@/components/icons/menu";
+import { XIcon as X } from "@/components/icons/x";
 import { FaInstagram, FaTelegram, FaThreads, FaTiktok } from "react-icons/fa6";
 
 import Logo from "@/components/logo/logo";
@@ -359,7 +361,7 @@ export function LandingPage() {
                   {t("menu.followUs")}
                   <ArrowDown
                     className="size-[0.6em] shrink-0"
-                    weight="bold"
+                   
                     aria-hidden
                   />
                 </p>

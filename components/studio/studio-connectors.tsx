@@ -3,10 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  LinkSimple as LinkIcon,
-  PlugsConnected as Plugs,
-} from "@phosphor-icons/react";
+import { LinkIcon } from "@/components/icons/link";
+import { PlugIcon as Plugs } from "@/components/icons/plug";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { TextT as TextT } from "@phosphor-icons/react";
+import { TypeIcon as TextT } from "@/components/icons/type";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {

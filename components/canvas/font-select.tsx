@@ -2,12 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Check,
-  CaretUpDown as ChevronsUpDown,
-  SpinnerGap as Loader2,
-  MagnifyingGlass as Search,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronsUpDownIcon as ChevronsUpDown } from "@/components/icons/chevrons-up-down";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { SearchIcon as Search } from "@/components/icons/search";
 import { cn } from "@/lib/utils";
 import { controlField, controlH } from "@/components/ui/control";
 import {

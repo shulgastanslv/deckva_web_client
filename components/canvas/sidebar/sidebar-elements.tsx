@@ -2,13 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Image as ImageIcon,
-  Link as Link2,
-  Plus,
-  SpinnerGap as Loader2,
-  MagnifyingGlass as Search,
-} from "@phosphor-icons/react";
+import { ImageIcon } from "@/components/icons/image";
+import { LinkIcon as Link2 } from "@/components/icons/link";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { SearchIcon as Search } from "@/components/icons/search";
 import type { DragEvent, ReactNode } from "react";
 import type { Group } from "fabric";
 import { Input } from "@/components/ui/input";
@@ -315,7 +313,7 @@ export function SidebarElements({ category }: { category: Category }) {
                     photoDrag && "bg-muted/60",
                   )}
                 >
-                  <ImageIcon className="size-5 shrink-0 text-muted-foreground" weight="regular" />
+                  <ImageIcon className="size-5 shrink-0 text-muted-foreground" />
                   <span className="text-[13px] font-normal text-foreground">{t("uploadOrDrop")}</span>
                   <span className="text-[12px] font-normal text-muted-foreground">{t("pasteHint")}</span>
                 </button>
@@ -348,7 +346,7 @@ export function SidebarElements({ category }: { category: Category }) {
                     {urlLoading ? (
                       <Loader2 className="size-3.5 animate-spin" />
                     ) : (
-                      <Plus className="size-4" weight="bold" />
+                      <Plus className="size-4" />
                     )}
                   </button>
                 </div>

@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  SquaresFour as LayoutGrid,
-  List,
-} from "@phosphor-icons/react";
+import { GridIcon as LayoutGrid } from "@/components/icons/grid";
+import { ListIcon as List } from "@/components/icons/list";
 import { useTranslations } from "next-intl";
 
 import { controlH } from "@/components/ui/control";

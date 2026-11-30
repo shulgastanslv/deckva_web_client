@@ -1,25 +1,23 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  ArrowsDownUp as ArrowUpDown,
-  BookmarkSimple as Bookmark,
-  ChartBar as ChartNoAxesColumn,
-  CaretDown as ChevronDown,
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  Heart,
-  House as Home,
-  Image as ImageIcon,
-  ArrowsOut as Maximize2,
-  ChatCircle as MessageCircle,
-  DotsThree as MoreHorizontal,
-  Plus,
-  ArrowsClockwise as Repeat2,
-  MagnifyingGlass as Search,
-  PaperPlaneTilt as Send,
-  User,
-} from "@phosphor-icons/react";
+import { ArrowUpDownIcon as ArrowUpDown } from "@/components/icons/arrow-up-down";
+import { BookmarkIcon as Bookmark } from "@/components/icons/bookmark";
+import { BarChartIcon as ChartNoAxesColumn } from "@/components/icons/bar-chart";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { HeartIcon as Heart } from "@/components/icons/heart";
+import { HomeIcon as Home } from "@/components/icons/home";
+import { ImageIcon } from "@/components/icons/image";
+import { MaximizeIcon as Maximize2 } from "@/components/icons/maximize";
+import { MessageCircleIcon as MessageCircle } from "@/components/icons/message-circle";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { RepeatIcon as Repeat2 } from "@/components/icons/repeat";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { SendIcon as Send } from "@/components/icons/send";
+import { UserIcon as User } from "@/components/icons/user";
 import { FaThreads } from "react-icons/fa6";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -206,7 +204,10 @@ function Avatar({
       </div>
       {follow ? (
         <span className="absolute -bottom-0.5 -right-0.5 flex size-2.5 items-center justify-center rounded-full bg-[#0095f6] ring-[1.5px] ring-white">
-          <Plus className="size-1.5 text-white" weight="bold" />
+          <span className="relative size-1.5" aria-hidden>
+            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white" />
+            <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white" />
+          </span>
         </span>
       ) : null}
     </div>
@@ -278,23 +279,23 @@ function ActionRow({
       >
         <Heart
           className={cn(icon, liked && "fill-[#ff3040] text-[#ff3040] opacity-100")}
-          weight={liked ? "fill" : "regular"}
+          active={liked}
         />
         {likes ? <span className={text}>{likes}</span> : null}
       </span>
       <span className="flex items-center gap-1">
-        <MessageCircle className={icon} weight="regular" />
+        <MessageCircle className={icon} />
         {replies ? <span className={text}>{replies}</span> : null}
       </span>
       <span className="flex items-center gap-1">
-        <Repeat2 className={icon} weight="regular" />
+        <Repeat2 className={icon} />
         {reposts ? <span className={text}>{reposts}</span> : null}
       </span>
-      <Send className={icon} weight="regular" />
+      <Send className={icon} />
       {trailing === "insights" ? (
-        <ChartNoAxesColumn className={cn(icon, "ml-auto")} weight="regular" />
+        <ChartNoAxesColumn className={cn(icon, "ml-auto")} />
       ) : trailing === "bookmark" ? (
-        <Bookmark className={cn(icon, "ml-auto")} weight="regular" />
+        <Bookmark className={cn(icon, "ml-auto")} />
       ) : null}
     </div>
   );
@@ -363,7 +364,7 @@ export function ThreadsPost({
             <>
               <ChevronRight
                 className="size-3 shrink-0 text-neutral-400"
-                weight="bold"
+               
               />
               <span className="max-w-[45%] truncate text-[13px] font-semibold text-neutral-950">
                 {postData.topic}
@@ -379,7 +380,7 @@ export function ThreadsPost({
             {postData.time && postData.topic ? (
               <span className="text-[12px] text-neutral-400">{postData.time}</span>
             ) : null}
-            <MoreHorizontal className="size-5 shrink-0 text-neutral-400 opacity-90" weight="regular" />
+            <MoreHorizontal className="size-5 shrink-0 text-neutral-400 opacity-90" />
           </div>
         </div>
 
@@ -441,7 +442,7 @@ function ThreadsReply({
               {item.time}
             </span>
           ) : null}
-          <MoreHorizontal className="ml-auto size-5 shrink-0 text-neutral-400 opacity-90" weight="regular" />
+          <MoreHorizontal className="ml-auto size-5 shrink-0 text-neutral-400 opacity-90" />
         </div>
         <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-[1.3] text-neutral-900">
           {item.text}
@@ -499,7 +500,7 @@ function ThreadsHeader() {
     <header className="relative isolate z-10 flex h-11 shrink-0 items-center justify-center bg-white px-4">
       <ChevronLeft
         className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-neutral-950 opacity-90"
-        weight="regular"
+       
       />
       <FaThreads className="size-5 text-neutral-950 opacity-90" aria-label="Threads" />
       <div
@@ -520,16 +521,16 @@ function ThreadsFilterBar() {
         type="button"
         className="inline-flex items-center gap-1 font-semibold text-neutral-950"
       >
-        <ArrowUpDown className="size-3.5 opacity-90" weight="regular" />
+        <ArrowUpDown className="size-3.5 opacity-90" />
         Top
-        <ChevronDown className="size-3.5 text-neutral-500" weight="bold" />
+        <ChevronDown className="size-3.5 text-neutral-500" />
       </button>
       <button
         type="button"
         className="ml-auto inline-flex items-center gap-0.5 text-neutral-400"
       >
         View activity
-        <ChevronRight className="size-3.5" weight="bold" />
+        <ChevronRight className="size-3.5" />
       </button>
     </div>
   );
@@ -543,11 +544,11 @@ function ThreadsReplyBar({ author }: { author: string }) {
         <span className="min-w-0 flex-1 truncate text-[12px] text-neutral-400">
           Reply to {author}...
         </span>
-        <ImageIcon className="size-5 shrink-0 text-neutral-500 opacity-90" weight="regular" />
+        <ImageIcon className="size-5 shrink-0 text-neutral-500 opacity-90" />
         <span className="text-[10px] font-bold tracking-wide text-neutral-500">
           GIF
         </span>
-        <Maximize2 className="size-5 shrink-0 text-neutral-500 opacity-90" weight="regular" />
+        <Maximize2 className="size-5 shrink-0 text-neutral-500 opacity-90" />
       </div>
     </div>
   );
@@ -557,13 +558,13 @@ function ThreadsReplyBar({ author }: { author: string }) {
 function ThreadsTabBar() {
   return (
     <nav className="grid h-14 shrink-0 grid-cols-5 items-center justify-items-center bg-white px-4 pb-3 pt-1.5">
-      <Home className="size-5 text-neutral-950 opacity-90" weight="regular" />
-      <Search className="size-5 text-neutral-950 opacity-90" weight="regular" />
+      <Home className="size-5 text-neutral-950 opacity-90" />
+      <Search className="size-5 text-neutral-950 opacity-90" />
       <div className="flex size-8 items-center justify-center rounded-full bg-neutral-100">
-        <Plus className="size-5 text-neutral-800 opacity-90" weight="regular" />
+        <Plus className="size-5 text-neutral-800 opacity-90" />
       </div>
-      <Heart className="size-5 text-neutral-950 opacity-90" weight="regular" />
-      <User className="size-5 text-neutral-950 opacity-90" weight="regular" />
+      <Heart className="size-5 text-neutral-950 opacity-90" />
+      <User className="size-5 text-neutral-950 opacity-90" />
     </nav>
   );
 }

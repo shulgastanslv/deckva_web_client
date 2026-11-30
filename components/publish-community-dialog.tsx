@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import {
-  Check,
-  Plus,
-  SpinnerGap as Loader2,
-  X,
-} from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import {

@@ -1,10 +1,8 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
-import {
-  Image as ImagePlus,
-  SpinnerGap as Loader2,
-} from "@phosphor-icons/react";
+import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { sidebarActionBtn } from "@/components/canvas/sidebar/sidebar-ui";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
@@ -59,7 +57,7 @@ function SplitPreview({ split }: { split: CanvasSplit }) {
             "opacity-80",
             split.imageTracks === 1 && split.count === 3 ? "size-3" : "size-3.5",
           )}
-          weight="regular"
+         
         />
       </span>
     </span>

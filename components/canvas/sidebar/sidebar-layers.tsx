@@ -2,22 +2,20 @@
 
 import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  CaretRight as ChevronRight,
-  Copy,
-  Eye,
-  EyeSlash as EyeOff,
-  Folder,
-  Image as ImageIcon,
-  Lock,
-  DotsThree as MoreHorizontal,
-  PencilSimple as Pencil,
-  Square,
-  Trash as Trash2,
-  TextT as Type,
-  LockOpen as Unlock,
-  SelectionInverse as Ungroup,
-} from "@phosphor-icons/react";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { CopyIcon as Copy } from "@/components/icons/copy";
+import { EyeIcon as Eye } from "@/components/icons/eye";
+import { EyeOffIcon as EyeOff } from "@/components/icons/eye-off";
+import { FolderIcon as Folder } from "@/components/icons/folder";
+import { ImageIcon } from "@/components/icons/image";
+import { LockIcon as Lock } from "@/components/icons/lock";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PencilIcon as Pencil } from "@/components/icons/pencil";
+import { SquareIcon as Square } from "@/components/icons/square";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { TypeIcon as Type } from "@/components/icons/type";
+import { UnlockIcon as Unlock } from "@/components/icons/unlock";
+import { UngroupIcon as Ungroup } from "@/components/icons/ungroup";
 import { ActiveSelection, type FabricObject } from "fabric";
 import {
   DropdownMenu,

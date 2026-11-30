@@ -1,0 +1,12 @@
+import { HairlineIcon, type IconProps } from './icon-base';
+
+const o20 = '<path d="M10 10.51 C12.65 10.51 15.09 13.05 15.09 15.09 C15.09 16.52 14.07 17.38 12.80 17.38 C11.78 17.38 11.01 16.87 10 16.87 C8.98 16.87 8.21 17.38 7.19 17.38 C5.92 17.38 4.90 16.52 4.90 15.09 C4.90 13.05 7.35 10.51 10 10.51 Z"/><circle cx="3.63" cy="9.23" r="1.63" fill="currentColor" stroke="none"/><circle cx="7.19" cy="4.90" r="1.78" fill="currentColor" stroke="none"/><circle cx="12.80" cy="4.90" r="1.78" fill="currentColor" stroke="none"/><circle cx="16.36" cy="9.23" r="1.63" fill="currentColor" stroke="none"/>';
+const s20 = '<path d="M10 10.51 C12.65 10.51 15.09 13.05 15.09 15.09 C15.09 16.52 14.07 17.38 12.80 17.38 C11.78 17.38 11.01 16.87 10 16.87 C8.98 16.87 8.21 17.38 7.19 17.38 C5.92 17.38 4.90 16.52 4.90 15.09 C4.90 13.05 7.35 10.51 10 10.51 Z" fill="currentColor"/><circle cx="3.63" cy="9.23" r="1.63" fill="currentColor" stroke="none"/><circle cx="7.19" cy="4.90" r="1.78" fill="currentColor" stroke="none"/><circle cx="12.80" cy="4.90" r="1.78" fill="currentColor" stroke="none"/><circle cx="16.36" cy="9.23" r="1.63" fill="currentColor" stroke="none"/>';
+const o16 = '<path d="M8 8.40 C10.12 8.40 12.07 10.44 12.07 12.07 C12.07 13.21 11.26 13.91 10.24 13.91 C9.42 13.91 8.81 13.50 8 13.50 C7.18 13.50 6.57 13.91 5.75 13.91 C4.73 13.91 3.92 13.21 3.92 12.07 C3.92 10.44 5.88 8.40 8 8.40 Z"/><circle cx="2.90" cy="7.38" r="1.30" fill="currentColor" stroke="none"/><circle cx="5.75" cy="3.92" r="1.42" fill="currentColor" stroke="none"/><circle cx="10.24" cy="3.92" r="1.42" fill="currentColor" stroke="none"/><circle cx="13.09" cy="7.38" r="1.30" fill="currentColor" stroke="none"/>';
+const s16 = '<path d="M8 8.40 C10.12 8.40 12.07 10.44 12.07 12.07 C12.07 13.21 11.26 13.91 10.24 13.91 C9.42 13.91 8.81 13.50 8 13.50 C7.18 13.50 6.57 13.91 5.75 13.91 C4.73 13.91 3.92 13.21 3.92 12.07 C3.92 10.44 5.88 8.40 8 8.40 Z" fill="currentColor"/><circle cx="2.90" cy="7.38" r="1.30" fill="currentColor" stroke="none"/><circle cx="5.75" cy="3.92" r="1.42" fill="currentColor" stroke="none"/><circle cx="10.24" cy="3.92" r="1.42" fill="currentColor" stroke="none"/><circle cx="13.09" cy="7.38" r="1.30" fill="currentColor" stroke="none"/>';
+const data = { o20, s20: s20, o16, s16: s16 };
+
+/** Paw print (Objects). Outline and Solid, drawn at 20 px and fitted to 16. */
+export function PawPrintIcon(props: IconProps) {
+  return <HairlineIcon {...props} data={data} />;
+}

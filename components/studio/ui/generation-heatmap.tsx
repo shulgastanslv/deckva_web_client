@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Infinity as InfinityIcon } from "@phosphor-icons/react";
+import { InfinityIcon } from "@/components/icons/infinity";
 import { useLocale, useTranslations } from "next-intl";
 
 import type {
@@ -138,7 +138,7 @@ export function GenerationHeatmap({
           <p className="text-[12px] text-muted-foreground">{t("dailyLimit")}</p>
           <p className="mt-0.5 inline-flex items-center justify-end text-[15px] font-medium tabular-nums text-foreground">
             {unlimited ? (
-              <InfinityIcon className="size-4" weight="regular" aria-hidden />
+              <InfinityIcon className="size-4" aria-hidden />
             ) : (
               `${remaining}/${limit}`
             )}

@@ -1,20 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import {
-  Bell,
-  Camera as CameraIcon,
-  ChartLineUp,
-  Check,
-  Translate as Languages,
-  SpinnerGap as Loader2,
-  SignOut as LogOut,
-  Monitor,
-  Moon,
-  Sun,
-  Trash as Trash2,
-  User as UserRound,
-} from "@phosphor-icons/react";
+import { BellIcon as Bell } from "@/components/icons/bell";
+import { CameraIcon } from "@/components/icons/camera";
+import { LineChartIcon as ChartLineUp } from "@/components/icons/line-chart";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { LanguagesIcon as Languages } from "@/components/icons/languages";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { LogOutIcon as LogOut } from "@/components/icons/log-out";
+import { MonitorIcon as Monitor } from "@/components/icons/monitor";
+import { MoonIcon as Moon } from "@/components/icons/moon";
+import { SunIcon as Sun } from "@/components/icons/sun";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { UserRoundIcon as UserRound } from "@/components/icons/user-round";
 import { signOut, useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";

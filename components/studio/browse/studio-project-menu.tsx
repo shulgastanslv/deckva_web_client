@@ -1,19 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowSquareOut as OpenInNew,
-  ArrowCounterClockwise as Restore,
-  Check,
-  Copy,
-  DownloadSimple as Download,
-  FolderSimple as FolderInput,
-  DotsThree as MoreHorizontal,
-  PencilSimple as Pencil,
-  SpinnerGap as Loader2,
-  Star,
-  Trash as Trash2,
-} from "@phosphor-icons/react";
+import { ExternalLinkIcon as OpenInNew } from "@/components/icons/external-link";
+import { ArrowUndoIcon as Restore } from "@/components/icons/arrow-undo";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { CopyIcon as Copy } from "@/components/icons/copy";
+import { DownloadIcon as Download } from "@/components/icons/download";
+import { FolderInputIcon as FolderInput } from "@/components/icons/folder-input";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PencilIcon as Pencil } from "@/components/icons/pencil";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { StarIcon as Star } from "@/components/icons/star";
+import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { useTranslations } from "next-intl";
 
 import { moveProjectToFolder } from "@/actions/folders";
