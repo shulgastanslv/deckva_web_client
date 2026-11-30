@@ -308,7 +308,7 @@ export function StudioBrowse() {
 
         <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
           <div className="relative w-full sm:w-64 sm:flex-none">
-            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -317,7 +317,7 @@ export function StudioBrowse() {
                   ? t("searchCommunity")
                   : t("searchProjects")
               }
-              className="w-full rounded-md border-none bg-muted/40 pr-4 pl-9 text-[13px] shadow-none placeholder:text-muted-foreground/70 focus:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/20"
+              className="w-full rounded-md border-none bg-muted/40 pr-4 pl-10 text-[13px] shadow-none placeholder:text-muted-foreground/70 focus:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/20"
             />
           </div>
 

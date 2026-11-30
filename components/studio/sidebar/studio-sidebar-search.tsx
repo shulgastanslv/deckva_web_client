@@ -38,7 +38,7 @@ export function StudioSidebarSearch({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={tc("search")}
-          className="rounded-md border-none bg-muted/40 pl-9 text-[13px] shadow-none placeholder:text-muted-foreground hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+          className="rounded-md border-none bg-muted/40 pl-10 text-[13px] shadow-none placeholder:text-muted-foreground hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/20"
         />
       </div>
       <DropdownMenu>

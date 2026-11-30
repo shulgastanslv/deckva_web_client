@@ -167,7 +167,7 @@ export function InviteMembersDialog() {
 
         <div className="space-y-4 px-5 pb-5">
           <div className="relative">
-            <Mail className="pointer-events-none absolute top-3.5 left-3.5 size-4 text-muted-foreground" />
+            <Mail className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground" />
             <textarea
               value={emails}
               onChange={(e) => setEmails(e.target.value)}

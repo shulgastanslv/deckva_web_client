@@ -178,13 +178,13 @@ export function SidebarTools() {
     <div className={sidebarPanel}>
       <div className="flex items-center gap-1.5">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("searchAll")}
             aria-label={t("search")}
-            className={cn(sidebarFieldInput, "pl-9")}
+            className={cn(sidebarFieldInput, "pl-10")}
           />
         </div>
         <FilterMenu

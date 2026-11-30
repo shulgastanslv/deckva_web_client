@@ -23,7 +23,6 @@ import { LegalDialog, type LegalKind } from "@/components/legal-dialog";
 import { CanvasNavHint } from "@/components/canvas/canvas-nav-hint";
 import { ProjectFileMenu } from "@/components/canvas/project-file-menu";
 import { SaveStatusMenu } from "@/components/canvas/save-status-menu";
-import { ChangeHistoryMenu } from "@/components/canvas/change-history-menu";
 import { SidebarAssets } from "./sidebar/sidebar-assets";
 import {
   navIconClass,
@@ -144,7 +143,7 @@ export function LeftSidebar({
         className="flex w-14 shrink-0 flex-col items-center justify-between bg-transparent py-3 max-md:py-2 md:bg-background md:py-4"
       >
         <TooltipProvider delayDuration={300}>
-          <div className="flex flex-col items-center gap-1.5">
+          <div className="flex flex-col items-center gap-2">
             <Logo
               width={36}
               height={36}
@@ -246,8 +245,6 @@ export function LeftSidebar({
           </h2>
           <div className="flex items-center gap-1">
             <ProjectFileMenu />
-          
-            <ChangeHistoryMenu />
             <SaveStatusMenu />
           </div>
         </div>

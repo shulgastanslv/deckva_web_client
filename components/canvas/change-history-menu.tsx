@@ -37,7 +37,6 @@ export function ChangeHistoryPanel({
 }) {
   const t = useTranslations("editor.history");
   const projectId = useCanvasStore((s) => s.currentProjectId);
-  const showHistoryHint = useCanvasStore((s) => s.showHistoryHint);
   const slidesController = useSlidesController();
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -159,12 +158,6 @@ export function ChangeHistoryPanel({
           })
         )}
       </div>
-
-      {showHistoryHint ? (
-        <p className="px-4 pb-3.5 text-[12px] leading-snug text-muted-foreground">
-          {t("saveHint")}
-        </p>
-      ) : null}
     </div>
   );
 }

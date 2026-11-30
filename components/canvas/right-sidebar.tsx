@@ -55,7 +55,7 @@ import { ClipboardIcon as ClipboardPaste } from "@/components/icons/clipboard";
 import { ArrowUpLeftIcon as ArrowBendUpLeftIcon } from "@/components/icons/arrow-up-left";
 import { ArrowDownLeftIcon as ArrowBendDownLeftIcon } from "@/components/icons/arrow-down-left";
 import { ArrowUpRightIcon as ArrowBendUpRightIcon } from "@/components/icons/arrow-up-right";
-import { SquareIcon as SelectionBackgroundIcon } from "@/components/icons/square";
+import { CopyMinusIcon } from "@/components/icons/copy-minus";
 import { useSelectedObject } from "@/hooks/use-selected-object";
 import {
   FabricImage,
@@ -125,6 +125,12 @@ import {
 import { isTextbox, setTextResizeMode } from "@/lib/canvas/text-fit";
 import { isObjectOutOfBounds } from "@/lib/canvas/auto-flow";
 import { ColorPicker } from "@/components/ui/color-picker";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { InspectorAssets } from "@/components/canvas/inspector-assets";
 import { ObjectTransformPanel } from "@/components/canvas/object-transform-panel";
 import { FiltersControls } from "@/components/canvas/filters-controls";
@@ -1545,7 +1551,7 @@ export function RightSidebar({
                       {enhanceBusy === "remove-bg" ? (
                         <Loader2 className="size-4 animate-spin" />
                       ) : (
-                        <SelectionBackgroundIcon className="size-5" />
+                        <CopyMinusIcon className="size-5" />
                       )}
                       {enhanceBusy === "remove-bg" ? t("removingBg") : t("removeBg")}
                     </Button>
@@ -1860,28 +1866,35 @@ export function RightSidebar({
               >
                 {!isImage ? (
                   <>
-                    <div className="grid grid-cols-4 gap-1 rounded-md bg-muted/40 p-1">
-                      {PALETTE_SLOTS.map((slot) => (
-                        <button
-                          key={slot.id}
-                          type="button"
-                          title={slot.label}
-                          onClick={() => assignFillSlot(slot.id)}
-                          className={cn(
-                            "flex flex-col items-center gap-1 rounded-md px-1 py-1.5 text-[11px] transition-colors",
-                            boundSlot === slot.id
-                              ? "bg-background text-foreground"
-                              : "text-muted-foreground hover:bg-muted/60",
-                          )}
-                        >
-                          <span
-                            className="size-4 rounded-md ring-1 ring-border/50"
-                            style={{ backgroundColor: palette[slot.id] }}
-                          />
-                          {slot.label}
-                        </button>
-                      ))}
-                    </div>
+                    <TooltipProvider delayDuration={300}>
+                      <div className="grid grid-cols-4 gap-1 rounded-md bg-muted/40 p-1.5">
+                        {PALETTE_SLOTS.map((slot) => (
+                          <Tooltip key={slot.id}>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label={slot.label}
+                                onClick={() => assignFillSlot(slot.id)}
+                                className={cn(
+                                  "flex items-center justify-center rounded-md py-1.5 transition-colors",
+                                  boundSlot === slot.id
+                                    ? "bg-background"
+                                    : "hover:bg-muted/60",
+                                )}
+                              >
+                                <span
+                                  className="size-8 rounded-full ring-1 ring-border/50"
+                                  style={{ backgroundColor: palette[slot.id] }}
+                                />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" sideOffset={6}>
+                              {slot.label}
+                            </TooltipContent>
+                          </Tooltip>
+                        ))}
+                      </div>
+                    </TooltipProvider>
                     <Segmented
                       value={formValues.gradientFrom ? "gradient" : "solid"}
                       options={[

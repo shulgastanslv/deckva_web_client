@@ -28,7 +28,7 @@ import { SquareIcon as Square } from "@/components/icons/square";
 import { StarIcon as Star } from "@/components/icons/star";
 import { TriangleIcon as Triangle } from "@/components/icons/triangle";
 import { TypeIcon as Type } from "@/components/icons/type";
-import { WandIcon as WandSparkles } from "@/components/icons/wand";
+import { CopyMinusIcon } from "@/components/icons/copy-minus";
 type LucideIcon = React.ComponentType<IconProps>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -506,7 +506,7 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
                   </p>
                   <div className="flex items-center gap-1.5">
                     <div className="relative min-w-0 flex-1">
-                      <Link2 className="pointer-events-none absolute left-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+                      <Link2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         type="url"
                         placeholder={t("tools.imageUrl")}
@@ -523,7 +523,7 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
                             void addImageFromUrl().then(() => setImageOpen(false));
                           }
                         }}
-                        className="h-9 rounded-md border-0 bg-muted/40 pl-7 text-[13px] shadow-none"
+                        className="h-9 rounded-md border-0 bg-muted/40 pl-10 text-[13px] shadow-none"
                       />
                     </div>
                     <Button
@@ -577,7 +577,7 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
                   }}
                   className="flex h-9 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
                 >
-                  <WandSparkles className="size-5" />
+                  <CopyMinusIcon className="size-5" />
                   {t("tools.removeBg")}
                 </button>
                 <p className="px-3 pt-1.5 pb-1 text-[12px] font-medium text-muted-foreground">

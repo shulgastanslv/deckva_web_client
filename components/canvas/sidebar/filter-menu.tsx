@@ -35,6 +35,7 @@ export function FilterMenu({
   defaultValue = "all",
   groups,
   onChange,
+  onOpenChange,
   ariaLabel = "Filter",
   className,
 }: {
@@ -44,13 +45,14 @@ export function FilterMenu({
   defaultValue?: string;
   groups: FilterGroup[];
   onChange: (id: string) => void;
+  onOpenChange?: (open: boolean) => void;
   ariaLabel?: string;
   className?: string;
 }) {
   const active = value !== defaultValue;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"

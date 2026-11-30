@@ -220,7 +220,7 @@ export function FontSelect({
           }}
         >
           <div className="relative shrink-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               ref={searchRef}
               value={query}
@@ -228,7 +228,7 @@ export function FontSelect({
               placeholder={t("searchGoogleFonts")}
               className={cn(
                 controlH,
-                "w-full rounded-md border-none bg-muted/40 pl-9 pr-3 text-[13px] text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:bg-muted/60",
+                "w-full rounded-md border-none bg-muted/40 pl-10 pr-3 text-[13px] text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:bg-muted/60",
               )}
             />
           </div>

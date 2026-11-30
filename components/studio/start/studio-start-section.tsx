@@ -39,6 +39,7 @@ export function StudioStartSection({
   onBlank,
   onTemplates,
   onBrandKit,
+  onConnectors,
   onImportJson,
   onGenerate,
   onStarter,
@@ -50,6 +51,7 @@ export function StudioStartSection({
   onBlank: () => void;
   onTemplates: () => void;
   onBrandKit?: () => void;
+  onConnectors?: () => void;
   onImportJson?: (file: File) => void | Promise<void>;
   onGenerate: (input: StudioPromptSubmit) => void | Promise<void>;
   onStarter?: (topic: string, starterId: string) => void | Promise<void>;
@@ -111,6 +113,7 @@ export function StudioStartSection({
             onBlank={onBlank}
             onTemplates={onTemplates}
             onBrandKit={onBrandKit}
+            onConnectors={onConnectors}
             onImportJson={onImportJson}
             label={t("otherWays")}
             align="end"

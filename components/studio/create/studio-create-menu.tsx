@@ -5,6 +5,7 @@ import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down"
 import { CompassIcon as Compass } from "@/components/icons/compass";
 import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
 import { PaletteIcon as Palette } from "@/components/icons/palette";
+import { PlugIcon } from "@/components/icons/plug";
 import { UploadIcon as Upload } from "@/components/icons/upload";
 import { useTranslations } from "next-intl";
 
@@ -38,6 +39,7 @@ export function StudioCreateMenu({
   onBlank,
   onTemplates,
   onBrandKit,
+  onConnectors,
   onImportJson,
   onImportFigma,
   className,
@@ -49,6 +51,7 @@ export function StudioCreateMenu({
   onBlank?: () => void;
   onTemplates: () => void;
   onBrandKit?: () => void;
+  onConnectors?: () => void;
   onImportJson?: (file: File) => void | Promise<void>;
   onImportFigma?: () => void;
   className?: string;
@@ -110,6 +113,13 @@ export function StudioCreateMenu({
             <DropdownMenuItem className={itemClass} onClick={onBrandKit}>
               <Palette className="size-4 text-muted-foreground" />
               {t("brandKit")}
+            </DropdownMenuItem>
+          ) : null}
+
+          {onConnectors ? (
+            <DropdownMenuItem className={itemClass} onClick={onConnectors}>
+              <PlugIcon className="size-4 text-muted-foreground" />
+              {t("connectors")}
             </DropdownMenuItem>
           ) : null}
 

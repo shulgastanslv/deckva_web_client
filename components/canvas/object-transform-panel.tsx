@@ -112,7 +112,7 @@ function DimField({
         controlH,
       )}
     >
-      <span className="shrink-0 px-3 text-[13px] font-normal text-muted-foreground">
+      <span className="shrink-0 px-2 text-[13px] font-normal text-muted-foreground">
         {label}
       </span>
       <span className="h-4 w-px shrink-0 bg-border/40" aria-hidden />
@@ -125,7 +125,7 @@ function DimField({
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3.5 pr-8 text-right text-[13px] font-normal tabular-nums outline-none focus-visible:ring-0"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent pl-2 pr-1 text-right text-[13px] font-normal tabular-nums outline-none focus-visible:ring-0 [&::-webkit-inner-spin-button]:ml-2.5 [&::-webkit-inner-spin-button]:mr-1.5"
       />
       {suffix ? (
         <span className="pr-3 text-[12px] text-muted-foreground">{suffix}</span>

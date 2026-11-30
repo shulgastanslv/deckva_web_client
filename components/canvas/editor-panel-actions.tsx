@@ -6,7 +6,7 @@ import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
 import { PlayIcon as Play, PlayIcon } from "@/components/icons/play";
-import { ShareIcon as Share } from "@/components/icons/share";
+import { ExternalLinkIcon } from "@/components/icons/external-link";
 import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { useTranslations } from "next-intl";
 
@@ -97,7 +97,7 @@ export function EditorPanelActions({
                 className={menuItem}
                 onSelect={() => requireAuth(() => setShareOpen(true))}
               >
-                <Share className="size-5" />
+                <ExternalLinkIcon className="size-5 shrink-0" />
                 {t("shareLink")}
               </DropdownMenuItem>
               <DropdownMenuItem

@@ -9,7 +9,13 @@ import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { SearchIcon as Search } from "@/components/icons/search";
 import type { DragEvent, ReactNode } from "react";
 import type { Group } from "fabric";
+import { FilterMenu } from "@/components/canvas/sidebar/filter-menu";
 import { Input } from "@/components/ui/input";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -92,6 +98,146 @@ const TEXT_STYLE: Record<
 };
 
 const sectionLabel = "px-1 text-[12px] font-normal text-muted-foreground";
+
+const iconField =
+  "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground";
+
+type RecentFilter = "all" | "uploads" | "links" | "today";
+
+function isLinkSrc(src: string) {
+  return /^https?:\/\//i.test(src);
+}
+
+function RecentPhotosHover({
+  photos,
+  children,
+  onPlace,
+  onClear,
+}: {
+  photos: RecentPhoto[];
+  children: ReactNode;
+  onPlace: (src: string) => void;
+  onClear: () => void;
+}) {
+  const t = useTranslations("editor.elements");
+  const tc = useTranslations("common");
+  const [open, setOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<RecentFilter>("all");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const today = start.getTime();
+    return photos.filter((item) => {
+      const src = item.placeSrc || item.src;
+      const link = isLinkSrc(src);
+      if (filter === "uploads" && link) return false;
+      if (filter === "links" && !link) return false;
+      if (filter === "today" && item.addedAt < today) return false;
+      if (q && !src.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [photos, query, filter]);
+
+  return (
+    <HoverCard
+      open={photos.length > 0 && (open || filterOpen)}
+      onOpenChange={(next) => {
+        if (!next && filterOpen) return;
+        setOpen(next);
+      }}
+      openDelay={160}
+      closeDelay={180}
+    >
+      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      {photos.length > 0 ? (
+        <HoverCardContent
+          align="start"
+          side="bottom"
+          sideOffset={8}
+          className="w-(--radix-hover-card-trigger-width) rounded-2xl border-0 bg-popover p-2 shadow-sm ring-0 dark:border dark:border-border/50"
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <div className="flex items-center gap-1.5">
+            <div className="relative min-w-0 flex-1">
+              <Search className={iconField} />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("recentSearch")}
+                aria-label={t("recentSearch")}
+                className="h-10 w-full rounded-md border-none bg-muted/40 pl-10 text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+            <FilterMenu
+              value={filter}
+              ariaLabel={t("recentFilter")}
+              className="size-10 bg-muted/40"
+              onOpenChange={setFilterOpen}
+              onChange={(id) => setFilter(id as RecentFilter)}
+              groups={[
+                {
+                  options: [
+                    { id: "all", label: t("recentAll") },
+                    { id: "uploads", label: t("recentUploads") },
+                    { id: "links", label: t("recentLinks") },
+                    { id: "today", label: t("recentToday") },
+                  ],
+                },
+              ]}
+            />
+          </div>
+          <div className="mt-2 flex items-center justify-between px-1">
+            <span className="text-[12px] text-muted-foreground">{t("recentlyUsed")}</span>
+            <button
+              type="button"
+              onClick={onClear}
+              className="text-[12px] text-muted-foreground hover:text-foreground"
+            >
+              {tc("clear")}
+            </button>
+          </div>
+          {visible.length === 0 ? (
+            <p className="px-1 py-4 text-[13px] text-muted-foreground">{t("recentEmpty")}</p>
+          ) : (
+            <div className="mt-1.5 grid max-h-48 grid-cols-4 gap-1.5 overflow-y-auto">
+              {visible.map((item, index) => {
+                const src = resolveRecentPlaceSrc(item);
+                const label = `${t("photos")} ${index + 1}`;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={label}
+                    draggable={Boolean(src)}
+                    onDragStart={(event: DragEvent<HTMLButtonElement>) => {
+                      if (!src) return;
+                      beginImageDrag(src);
+                      event.dataTransfer.effectAllowed = "copy";
+                      event.dataTransfer.setData("text/plain", "deckva-image");
+                    }}
+                    onDragEnd={() => endImageDrag()}
+                    onClick={() => {
+                      if (!src) return;
+                      onPlace(src);
+                    }}
+                    className="aspect-square overflow-hidden rounded-md bg-muted/40"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={item.src} alt="" draggable={false} className="size-full object-cover" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </HoverCardContent>
+      ) : null}
+    </HoverCard>
+  );
+}
 
 function itemName(
   label: string,
@@ -177,16 +323,6 @@ export function SidebarElements({ category }: { category: Category }) {
     return () => window.removeEventListener(RECENT_PHOTOS_CHANGED, sync);
   }, []);
 
-  const filteredRecent = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return recentPhotos;
-    return recentPhotos.filter(
-      (item) =>
-        item.placeSrc.toLowerCase().includes(q) ||
-        item.src.toLowerCase().includes(q),
-    );
-  }, [recentPhotos, search]);
-
   const codeGroup =
     selectedObject && isCodeBlock(selectedObject)
       ? (selectedObject as Group)
@@ -204,7 +340,7 @@ export function SidebarElements({ category }: { category: Category }) {
 
   const query = search.trim();
   const showText = !query || textItems.length > 0;
-  const showPhotos = !query || filteredRecent.length > 0;
+  const showPhotos = !query;
   const showShapes = !query || shapeItems.length > 0;
 
   return (
@@ -221,13 +357,13 @@ export function SidebarElements({ category }: { category: Category }) {
 
       <div className="sticky top-0 z-10 flex w-full min-w-0 items-center gap-1.5 bg-background/95 pb-0.5 backdrop-blur-sm">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className={iconField} />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t(SEARCH_PLACEHOLDER[category])}
             aria-label={t(SEARCH_PLACEHOLDER[category])}
-            className={cn(sidebarFieldInput, "pl-9")}
+            className={cn(sidebarFieldInput, "pl-10")}
           />
         </div>
       </div>
@@ -236,49 +372,6 @@ export function SidebarElements({ category }: { category: Category }) {
         {category === "general" && showPhotos ? (
           <section className="space-y-2">
             <h3 className={sectionLabel}>{t("photos")}</h3>
-            {filteredRecent.length > 0 ? (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-[12px] font-normal text-muted-foreground">{t("recentlyUsed")}</span>
-                  <button
-                    type="button"
-                    onClick={() => clearRecentPhotos()}
-                    className="text-[12px] font-normal text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {tc("clear")}
-                  </button>
-                </div>
-                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                  {filteredRecent.map((item, index) => {
-                    const src = resolveRecentPlaceSrc(item);
-                    const label = `${t("photos")} ${index + 1}`;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-label={label}
-                        draggable={Boolean(src)}
-                        onDragStart={(event: DragEvent<HTMLButtonElement>) => {
-                          if (!src) return;
-                          beginImageDrag(src);
-                          event.dataTransfer.effectAllowed = "copy";
-                          event.dataTransfer.setData("text/plain", "deckva-image");
-                        }}
-                        onDragEnd={() => endImageDrag()}
-                        onClick={() => {
-                          if (!manager || !src) return;
-                          placeRecentPhoto(src);
-                        }}
-                        className="size-16 shrink-0 overflow-hidden rounded-md bg-muted/40"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={item.src} alt="" draggable={false} className="size-full object-cover" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
             {query ? null : (
               <div className="space-y-1.5">
                 <input
@@ -293,6 +386,14 @@ export function SidebarElements({ category }: { category: Category }) {
                     if (file) addImageFromFile(file);
                   }}
                 />
+                <RecentPhotosHover
+                  photos={recentPhotos}
+                  onPlace={(src) => {
+                    if (!manager) return;
+                    placeRecentPhoto(src);
+                  }}
+                  onClear={() => clearRecentPhotos()}
+                >
                 <button
                   type="button"
                   disabled={!manager}
@@ -317,8 +418,9 @@ export function SidebarElements({ category }: { category: Category }) {
                   <span className="text-[13px] font-normal text-foreground">{t("uploadOrDrop")}</span>
                   <span className="text-[12px] font-normal text-muted-foreground">{t("pasteHint")}</span>
                 </button>
+                </RecentPhotosHover>
                 <div className="relative">
-                  <Link2 className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Link2 className={iconField} />
                   <Input
                     type="url"
                     placeholder={t("pasteImageUrl")}
@@ -334,7 +436,7 @@ export function SidebarElements({ category }: { category: Category }) {
                         void addImageFromUrl();
                       }
                     }}
-                    className="pr-10 pl-9"
+                    className="pr-10 pl-10"
                   />
                   <button
                     type="button"

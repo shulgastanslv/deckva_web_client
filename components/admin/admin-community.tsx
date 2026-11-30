@@ -90,12 +90,12 @@ export function AdminCommunity() {
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search community"
-            className="rounded-md border-none bg-muted/40 pl-9 shadow-none"
+            className="rounded-md border-none bg-muted/40 pl-10 shadow-none"
           />
         </div>
         <Select

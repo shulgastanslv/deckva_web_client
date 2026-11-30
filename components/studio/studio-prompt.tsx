@@ -13,12 +13,11 @@ import { SearchIcon as Search } from "@/components/icons/search";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
 import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
 import { XIcon as X } from "@/components/icons/x";
-import { LayersIcon as CardsThreeIcon } from "@/components/icons/layers";
-import { WalletCardsIcon as CardsIcon } from "@/components/icons/wallet-cards";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-
+import { FilesIcon } from "../icons/files";
 import { listAiModels } from "@/actions/ai";
+
 import { listMediaAssets, type MediaAssetDTO } from "@/actions/assets";
 import {
   disconnectConnectorAction,
@@ -724,7 +723,7 @@ export function StudioPrompt({
                     fileInputRef.current?.click();
                   }}
                 >
-                  <Paperclip className={menuIconClass} />
+                  <FilesIcon className={"size-5"}/>
                   {t("prompt.addFiles")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="my-1 bg-border/50" />
@@ -1006,7 +1005,7 @@ export function StudioPrompt({
                         fileInputRef.current?.click();
                       }}
                     >
-                      <Paperclip className={menuIconClass} />
+                      <Paperclip />
                       {t("prompt.addFiles")}
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
@@ -1057,7 +1056,7 @@ export function StudioPrompt({
                     onKeyDown={(event) => event.stopPropagation()}
                   >
                     <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                       <input
                         ref={modelSearchRef}
                         value={modelQuery}
@@ -1065,7 +1064,7 @@ export function StudioPrompt({
                         placeholder={t("prompt.searchModels")}
                         className={cn(
                           controlH,
-                          "w-full rounded-md bg-muted/40 pr-3 pl-8 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/60",
+                          "w-full rounded-md bg-muted/40 pr-3 pl-10 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/60",
                         )}
                       />
                     </div>
@@ -1176,7 +1175,7 @@ export function StudioPrompt({
                     onKeyDown={(event) => event.stopPropagation()}
                   >
                     <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                       <input
                         ref={historySearchRef}
                         value={historyQuery}
@@ -1184,7 +1183,7 @@ export function StudioPrompt({
                         placeholder={t("prompt.searchHistory")}
                         className={cn(
                           controlH,
-                          "w-full rounded-md bg-muted/40 pr-3 pl-8 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/60",
+                          "w-full rounded-md bg-muted/40 pr-3 pl-10 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/60",
                         )}
                       />
                     </div>

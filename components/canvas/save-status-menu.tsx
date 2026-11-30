@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ChangeHistoryPanel } from "@/components/canvas/change-history-menu";
 import { menuIconClass } from "@/components/canvas/sidebar/sidebar-ui";
 import { useProject } from "@/hooks/use-project";
 import { useCanvasStore } from "@/store/useCanvasStore";
@@ -174,12 +175,7 @@ export function SaveStatusMenu() {
           <p className="mt-1 text-[13px] text-muted-foreground">{subtitle}</p>
         </div>
 
-        <div className="border-t border-border/50 px-4 py-3.5">
-          <p className="text-[13px] font-medium text-foreground">{t("autoSave")}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            {t("autoSaveHint")}
-          </p>
-        </div>
+        <ChangeHistoryPanel active={open} onRestored={() => setOpen(false)} />
 
         <div className="border-t border-border/50 p-3">
           <Button

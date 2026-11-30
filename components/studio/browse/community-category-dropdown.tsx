@@ -86,14 +86,14 @@ export function CommunityCategoryDropdown({
           </p>
         </div>
         <div className="relative border-b border-border/40 px-2 py-2">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("filterCategories")}
             className={cn(
               controlH,
-              "w-full rounded-md bg-muted/40 pr-3 pl-9 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus:bg-muted/50",
+              "w-full rounded-md bg-muted/40 pr-3 pl-10 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus:bg-muted/50",
             )}
           />
         </div>

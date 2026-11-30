@@ -51,7 +51,6 @@ const SOCIAL = [
   { key: "threads", name: "Threads", href: SOCIAL_LINKS.threads, Icon: FaThreads },
   { key: "telegram", name: "Telegram", href: SOCIAL_LINKS.telegram, Icon: FaTelegram },
   { key: "instagram", name: "Instagram", href: SOCIAL_LINKS.instagram, Icon: FaInstagram },
-  { key: "tiktok", name: "TikTok", href: SOCIAL_LINKS.tiktok, Icon: FaTiktok },
 ] as const;
 
 export function LandingPage() {
@@ -126,7 +125,6 @@ export function LandingPage() {
           { name: "Threads", href: SOCIAL_LINKS.threads },
           { name: "Telegram", href: SOCIAL_LINKS.telegram },
           { name: "Instagram", href: SOCIAL_LINKS.instagram },
-          { name: "TikTok", href: SOCIAL_LINKS.tiktok },
         ],
       },
     ],

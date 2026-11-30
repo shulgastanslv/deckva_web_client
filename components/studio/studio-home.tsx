@@ -142,6 +142,7 @@ export function StudioHome() {
           onBlank={create.openBlank}
           onTemplates={() => router.push("/studio/browse?tab=community")}
           onBrandKit={() => router.push("/studio/brand-kit")}
+          onConnectors={() => router.push("/studio/connectors")}
           onImportJson={async (file) => {
             create.setGenerateError(null);
             create.setGenerating(true);

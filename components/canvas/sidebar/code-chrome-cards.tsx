@@ -339,7 +339,7 @@ export function CodeAppearanceSelect({
           className="w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-[1.35rem] p-0"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <div className="flex items-center gap-2.5 border-b border-border/40 px-3.5 py-2.5">
+          <div className="flex items-center gap-3 border-b border-border/40 px-3.5 py-2.5">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={query}

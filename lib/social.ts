@@ -1,14 +1,8 @@
 export const SOCIAL_LINKS = {
   threads:
-    process.env.NEXT_PUBLIC_THREADS_URL ||
-    "https://www.threads.com/@theshulyaa",
+    "https://www.threads.com/@deckva_by",
   telegram:
-    process.env.NEXT_PUBLIC_TELEGRAM_URL ||
-    "https://t.me/+WDbWByhNA480Mjgy",
+    "https://t.me/deckva",
   instagram:
-    process.env.NEXT_PUBLIC_INSTAGRAM_URL ||
-    "https://www.instagram.com/theshulyaa",
-  tiktok:
-    process.env.NEXT_PUBLIC_TIKTOK_URL ||
-    "https://www.tiktok.com/@theshulyaa",
+    "https://www.instagram.com/deckva_by",
 } as const;
