@@ -17,7 +17,31 @@ import { dropImagesOnCanvas } from "@/lib/canvas/drop-image";
 import { imageDragSource } from "@/lib/canvas/image-drag";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
+import { ThinkingIndicator } from "@/components/thinking-indicator";
 import { cn } from "@/lib/utils";
+
+const PAN_SKIP =
+  "button, a, input, textarea, select, label, [role='button'], [role='menuitem'], [role='menu'], [role='option'], [contenteditable='true']";
+
+/** Hand pan must not swallow clicks on chrome. Large slide previews opt back in. */
+function shouldPanFrom(target: EventTarget | null) {
+  if (!(target instanceof Element)) return true;
+  if (target.closest("[data-pan-surface]")) return true;
+  return !target.closest(PAN_SKIP);
+}
+
+function GeneratingMark({ label }: { label: string }) {
+  const startedAt = useRef(Date.now()).current;
+  return (
+    <ThinkingIndicator
+      variant="orbit"
+      status="running"
+      label={label}
+      startedAt={startedAt}
+      className="rounded-md bg-background/80 px-3 py-1.5 text-foreground backdrop-blur-sm"
+    />
+  );
+}
 
 function SlideSkeleton({ className }: { className?: string }) {
   return (
@@ -403,6 +427,7 @@ export function CanvasView({
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || !panningRef.current) return;
+      if (!shouldPanFrom(event.target)) return;
       drag.active = true;
       drag.x = event.clientX;
       drag.y = event.clientY;
@@ -698,6 +723,7 @@ export function CanvasView({
                       setHoveredSlideId((id) => (id === slide.id ? null : id))
                     }
                     onClick={() => focusSlide(slide.id)}
+                    data-pan-surface=""
                     className="absolute overflow-hidden bg-white shadow-2xl ring-1 ring-border/20 will-change-[opacity,filter]"
                     style={{
                       width: frame.width,
@@ -775,9 +801,7 @@ export function CanvasView({
               <div className="pointer-events-none absolute inset-0 z-[2]">
                 <SlideSkeleton />
                 <div className="absolute inset-x-0 bottom-[10%] flex justify-center px-4">
-                  <span className="rounded-md bg-background/80 px-3 py-1.5 text-[13px] font-normal text-muted-foreground shadow-sm backdrop-blur-sm">
-                    {tCommon("generating")}
-                  </span>
+                  <GeneratingMark label={tCommon("generating")} />
                 </div>
               </div>
             ) : null}

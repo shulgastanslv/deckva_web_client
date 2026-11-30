@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { FabricObject, Image as FabricImage } from "fabric";
 import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
-import { ReplaceIcon as Replace } from "@/components/icons/replace";
 import { SaveIcon as Save } from "@/components/icons/save";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import {
@@ -349,13 +348,6 @@ export function InspectorAssets({ target, isImage, canFill }: Props) {
             ) : null}
           </div>
         )}
-
-        {(isImage || canFill) && assets.length > 0 ? (
-          <p className="flex items-center gap-1 px-1 text-[11px] text-muted-foreground">
-            <Replace className="size-3" />
-            {isImage ? t("replaceImage") : t("fillShape")}
-          </p>
-        ) : null}
       </div>
     </CollapsibleGroup>
   );

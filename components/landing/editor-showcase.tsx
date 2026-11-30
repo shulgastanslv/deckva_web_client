@@ -11,6 +11,7 @@ import {
 import { useTranslations } from "next-intl";
 
 import { landIsland, landSectionPad } from "@/components/landing/landing-shell";
+import { VideoPlayer } from "@/components/video-player";
 import { Button } from "@/components/ui/button";
 import { LANDING_SHOWCASE_YOUTUBE_ID } from "@/lib/landing-media";
 import { trackEvent } from "@/lib/analytics";
@@ -118,31 +119,30 @@ export function EditorShowcase() {
 
       <motion.div
         style={{ scale: frameScale, y: frameY }}
-        className={cn(
-          "relative min-w-0 w-full flex-1 origin-center overflow-hidden",
-          "aspect-video min-h-[min(42vh,22rem)] rounded-3xl bg-black sm:min-h-[min(48vh,26rem)]",
-        )}
+        className="relative min-w-0 w-full flex-1 origin-center"
       >
         {embedSrc ? (
-          <iframe
-            key={autoplay ? "playing" : "idle"}
-            title={t("title")}
-            src={embedSrc}
-            className="absolute inset-0 h-full w-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
+          <div className="relative aspect-video min-h-[min(42vh,22rem)] overflow-hidden rounded-3xl bg-black sm:min-h-[min(48vh,26rem)]">
+            <iframe
+              key={autoplay ? "playing" : "idle"}
+              title={t("title")}
+              src={embedSrc}
+              className="absolute inset-0 h-full w-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
         ) : (
-          <video
-            className="absolute inset-0 h-full w-full object-cover"
+          <VideoPlayer
+            key={autoplay ? "playing" : "idle"}
             src="/deckva.mp4"
-            controls
-            playsInline
-            muted={autoplay}
+            label={t("title")}
             autoPlay={autoplay}
+            muted
             loop
-            preload="metadata"
+            aspectRatio="16 / 9"
+            className="rounded-3xl border-0 shadow-none"
           />
         )}
       </motion.div>

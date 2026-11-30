@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FabricImage } from "fabric";
+
+import type { GenerationStatus } from "@/components/image-arrival";
 
 import { useCanvasManager } from "@/context/canvas-manager";
 import {
@@ -21,6 +23,15 @@ import { reportError } from "@/lib/report-error";
 
 export type ImageToolId = "remove-bg" | "upscale" | "magic-layer";
 
+export type ImageDevelop = {
+  tool: "remove-bg" | "upscale";
+  status: GenerationStatus;
+  preview?: string;
+  src?: string;
+  label?: string;
+  error?: string;
+};
+
 function isEditableImage(obj: unknown): obj is FabricImage {
   return Boolean(
     obj &&
@@ -36,22 +47,58 @@ export function useImageTools() {
   const [busy, setBusy] = useState<ImageToolId | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scale, setScale] = useState<UpscaleScale>(2);
+  const [develop, setDevelop] = useState<ImageDevelop | null>(null);
+  const [lastTool, setLastTool] = useState<"remove-bg" | "upscale" | null>(null);
 
   const image = isEditableImage(selectedObject) ? selectedObject : null;
   const canRun = Boolean(manager && image && !busy);
+  const developTarget = useRef(image);
+
+  useEffect(() => {
+    if (developTarget.current === image) return;
+    developTarget.current = image;
+    setDevelop(null);
+  }, [image]);
 
   const run = useCallback(
-    async (id: ImageToolId, action: (img: FabricImage, src: string) => Promise<void>) => {
+    async (
+      id: ImageToolId,
+      action: (img: FabricImage, src: string) => Promise<string | void>,
+      label?: string,
+    ) => {
       if (!manager || !image || busy) return;
       setBusy(id);
       setError(null);
+      const src = getActiveImageSource(image);
+      const showsDevelop = id === "remove-bg" || id === "upscale";
+      if (showsDevelop) {
+        setLastTool(id);
+        setDevelop({ tool: id, status: "generating", preview: src, label });
+      }
       try {
-        const src = getActiveImageSource(image);
-        await action(image, src);
+        const result = await action(image, src);
+        if (showsDevelop) {
+          setDevelop({
+            tool: id,
+            status: "ready",
+            preview: src,
+            src: typeof result === "string" ? result : src,
+            label,
+          });
+        }
       } catch (err) {
         const message = err instanceof Error ? err.message : messages.errors.imageTool;
         reportError(err, message);
         setError(message);
+        if (showsDevelop) {
+          setDevelop({
+            tool: id,
+            status: "error",
+            preview: src,
+            label,
+            error: message,
+          });
+        }
       } finally {
         setBusy(null);
       }
@@ -63,6 +110,7 @@ export function useImageTools() {
     return run("remove-bg", async (img, src) => {
       const result = await removeImageBackground(src);
       await replaceImageSource(manager!, img, result);
+      return result;
     });
   }, [manager, run]);
 
@@ -71,6 +119,7 @@ export function useImageTools() {
       return run("upscale", async (img, src) => {
         const result = await upscaleImage(src, nextScale);
         await replaceImageSource(manager!, img, result, { keepVisualSize: true });
+        return result;
       });
     },
     [manager, run, scale],
@@ -83,6 +132,11 @@ export function useImageTools() {
     });
   }, [manager, run]);
 
+  const retry = useCallback(() => {
+    if (lastTool === "remove-bg") return removeBackground();
+    if (lastTool === "upscale") return upscale();
+  }, [lastTool, removeBackground, upscale]);
+
   return {
     manager,
     image,
@@ -91,6 +145,8 @@ export function useImageTools() {
     error,
     scale,
     setScale,
+    develop,
+    retry,
     removeBackground,
     upscale,
     magicLayer,

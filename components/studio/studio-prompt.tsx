@@ -69,6 +69,11 @@ import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { HistoryIcon } from "@/components/icons/history";
+import {
+  AttachmentChip,
+  type AttachmentStatus,
+} from "@/components/attachment-chip";
+import { ThinkingIndicator } from "@/components/thinking-indicator";
 
 const PROMPT_LANGUAGES = ["ru", "en", "be"] as const;
 
@@ -87,6 +92,10 @@ type PromptAttachment = {
   kind: "image" | "text";
   /** Image data URL or extracted text body. */
   payload: string;
+  size: number;
+  type: string;
+  status: AttachmentStatus;
+  error?: string;
 };
 
 const CONNECTORS = [
@@ -244,6 +253,7 @@ export function StudioPrompt({
   const [plusOpen, setPlusOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
+  const [thinkStartedAt, setThinkStartedAt] = useState<number | undefined>();
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [skillId, setSkillId] = useState<PromptSkillId | null>(null);
@@ -422,11 +432,16 @@ export function StudioPrompt({
     return t("prompt.modelVoice.unknown");
   };
 
+  useEffect(() => {
+    if (!busy) return;
+    setThinkStartedAt(Date.now());
+  }, [busy]);
+
   const addFiles = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     setAttaching(true);
     try {
-      const next: PromptAttachment[] = [...attachments];
+      let next: PromptAttachment[] = [...attachments];
       let seededCover: string | null = null;
       for (const file of Array.from(files)) {
         if (next.length >= MAX_ATTACHMENTS) {
@@ -443,32 +458,57 @@ export function StudioPrompt({
           continue;
         }
 
-        if (isImage) {
-          const dataUrl = await fileToDataUrl(file, { maxEdge: 1600 });
-          next.push({
-            id: `${file.name}-${file.size}-${Date.now()}-${next.length}`,
-            name: file.name,
-            kind: "image",
-            payload: dataUrl,
-          });
-          if (!seededCover) seededCover = dataUrl;
-        } else {
-          const body = await readTextFile(file);
-          if (!body) {
-            toast.error(t("prompt.emptyFile", { name: file.name }));
-            continue;
+        const id = `${file.name}-${file.size}-${Date.now()}-${next.length}`;
+        const pending: PromptAttachment = {
+          id,
+          name: file.name,
+          kind: isImage ? "image" : "text",
+          payload: "",
+          size: file.size,
+          type: file.type || (isText ? "text/plain" : "application/octet-stream"),
+          status: "processing",
+        };
+        next = [...next, pending];
+        setAttachments(next);
+
+        try {
+          if (isImage) {
+            const dataUrl = await fileToDataUrl(file, { maxEdge: 1600 });
+            next = next.map((item) =>
+              item.id === id
+                ? { ...item, payload: dataUrl, status: "ready" }
+                : item,
+            );
+            if (!seededCover) seededCover = dataUrl;
+          } else {
+            const body = await readTextFile(file);
+            next = next.map((item) =>
+              item.id === id
+                ? body
+                  ? { ...item, payload: body, status: "ready" }
+                  : {
+                      ...item,
+                      status: "error",
+                      error: t("prompt.emptyFile", { name: file.name }),
+                    }
+                : item,
+            );
+            if (!body) toast.error(t("prompt.emptyFile", { name: file.name }));
           }
-          next.push({
-            id: `${file.name}-${file.size}-${Date.now()}-${next.length}`,
-            name: file.name,
-            kind: "text",
-            payload: body,
-          });
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : t("prompt.attachFailed");
+          next = next.map((item) =>
+            item.id === id ? { ...item, status: "error", error: message } : item,
+          );
+          toast.error(message);
         }
+        setAttachments(next);
       }
-      setAttachments(next);
       if (seededCover && !coverUrl) setCoverUrl(seededCover);
-      trackEvent("prompt_files_attached", { count: next.length });
+      trackEvent("prompt_files_attached", {
+        count: next.filter((item) => item.status === "ready").length,
+      });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : t("prompt.attachFailed"),
@@ -498,6 +538,9 @@ export function StudioPrompt({
         name: item.name,
         kind: "image",
         payload: item.dataUrl,
+        size: item.dataUrl.length,
+        type: "image/png",
+        status: "ready",
       },
     ]);
     if (!coverUrl) setCoverUrl(item.dataUrl);
@@ -560,12 +603,15 @@ export function StudioPrompt({
   const confirmGenerate = () => {
     if (!canSend) return;
 
-    const seedText = attachments
+    const readyAttachments = attachments.filter(
+      (item) => item.status === "ready" && item.payload,
+    );
+    const seedText = readyAttachments
       .filter((a) => a.kind === "text")
       .map((a) => `Attached “${a.name}”: ${a.payload}`)
       .join("\n\n")
       .slice(0, 8000);
-    const attachedImages = attachments
+    const attachedImages = readyAttachments
       .filter((a) => a.kind === "image")
       .map((a) => a.payload)
       .filter(Boolean);
@@ -582,7 +628,7 @@ export function StudioPrompt({
     setOptionsOpen(false);
     trackEvent("prompt_submitted", {
       hasCover: Boolean(cover),
-      attachments: attachments.length,
+      attachments: readyAttachments.length,
       images: images.length,
       language,
       aspectRatio,
@@ -601,7 +647,7 @@ export function StudioPrompt({
       aspectRatio,
       seedText: seedText || undefined,
       images,
-      attachments: attachments.map((a) => ({
+      attachments: readyAttachments.map((a) => ({
         name: a.name,
         kind: a.kind,
         payload: a.payload,
@@ -631,33 +677,32 @@ export function StudioPrompt({
               </span>
             ) : null}
             {attachments.map((file) => (
-              <span
+              <AttachmentChip
                 key={file.id}
-                className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md bg-muted/50 px-2 text-[12px] text-foreground"
-              >
-                {file.kind === "image" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={file.payload}
-                    alt=""
-                    className="size-4 shrink-0 rounded-sm object-cover"
-                  />
-                ) : (
-                  <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
-                )}
-                <span className="truncate">{file.name}</span>
-                <button
-                  type="button"
-                  aria-label={tc("close")}
-                  className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  onClick={() => removeAttachment(file.id)}
-                >
-                  <X className="size-3" />
-                </button>
-              </span>
+                name={file.name}
+                size={file.size}
+                type={file.type}
+                previewUrl={
+                  file.kind === "image" && file.payload ? file.payload : undefined
+                }
+                status={file.status}
+                error={file.error}
+                onRemove={() => removeAttachment(file.id)}
+              />
             ))}
           </div>
         )}
+
+        {busy ? (
+          <div className="px-3.5 pt-3">
+            <ThinkingIndicator
+              variant="orbit"
+              status="running"
+              label={t("prompt.generating")}
+              startedAt={thinkStartedAt}
+            />
+          </div>
+        ) : null}
 
         <textarea
           value={value}

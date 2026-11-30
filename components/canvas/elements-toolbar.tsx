@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useElementLibrary } from "@/components/canvas/use-element-library";
+import { ImageToolStage } from "@/components/canvas/image-tool-stage";
 import { useImageTools } from "@/components/canvas/use-image-tools";
 import type { UpscaleScale } from "@/actions/image-tools";
 import { useCanvasStore } from "@/store/useCanvasStore";
@@ -380,6 +381,8 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
     error: enhanceError,
     scale: enhanceScale,
     setScale: setEnhanceScale,
+    develop,
+    retry: retryImageTool,
     removeBackground,
     upscale,
     magicLayer,
@@ -394,13 +397,18 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
     return map;
   }, [sections]);
 
+  const releaseHand = () => {
+    setHandActive(false);
+    setEraserActive(false);
+  };
+
   const useTool = (tool: ToolDef, slot: "shape" | "text") => {
+    releaseHand();
     if (slot === "shape") setShapeId(tool.id);
     else setTextId(tool.id);
     actions.get(tool.actionKey)?.();
   };
 
-  // V / H / E / T / R / O / L are handled globally in bindKeyboardShortcuts.
 
   const onImageDragOver = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -433,10 +441,7 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
             shortcut="V"
             active={!handActive && !eraserActive}
             disabled={!manager}
-            onClick={() => {
-              setHandActive(false);
-              setEraserActive(false);
-            }}
+            onClick={releaseHand}
           >
             <MousePointer2 className="size-5" />
           </RailTool>
@@ -483,7 +488,10 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
             disabled={!manager}
             open={imageOpen}
             onOpenChange={setImageOpen}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => {
+              releaseHand();
+              fileInputRef.current?.click();
+            }}
             onDragOver={onImageDragOver}
             onDragLeave={() => setIsDragging(false)}
             onDrop={onImageDrop}
@@ -565,15 +573,29 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
             disabled={!canEnhance && !enhanceBusy}
             open={enhanceOpen}
             onOpenChange={setEnhanceOpen}
-            onClick={() => void removeBackground()}
+            onClick={() => {
+              releaseHand();
+              setEnhanceOpen(true);
+              void removeBackground();
+            }}
             panel={
-              <div className="w-52 space-y-0.5 p-1">
+              <div className="w-64 space-y-2 p-1">
+                {develop ? (
+                  <ImageToolStage
+                    develop={develop}
+                    label={
+                      develop.tool === "upscale"
+                        ? t("tools.upscale")
+                        : t("tools.removeBg")
+                    }
+                    onRetry={() => void retryImageTool()}
+                  />
+                ) : null}
                 <button
                   type="button"
                   disabled={!canEnhance}
                   onClick={() => {
                     void removeBackground();
-                    setEnhanceOpen(false);
                   }}
                   className="flex h-9 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
                 >
@@ -591,7 +613,6 @@ export function ElementsToolbar({ onExit }: ElementsToolbarProps) {
                     onClick={() => {
                       setEnhanceScale(value);
                       void upscale(value);
-                      setEnhanceOpen(false);
                     }}
                     className={cn(
                       "flex h-9 w-full items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40",

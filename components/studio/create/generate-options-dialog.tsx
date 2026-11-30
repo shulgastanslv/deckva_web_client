@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+
+import { ThinkingIndicator } from "@/components/thinking-indicator";
 
 import {
   sidebarSelectTrigger,
@@ -110,6 +111,12 @@ export function GenerateOptionsDialog({
   const tc = useTranslations("common");
   const locked = busy;
   const canConfirm = topic.trim().length > 0 && !locked;
+  const [thinkStartedAt, setThinkStartedAt] = useState<number | undefined>();
+
+  useEffect(() => {
+    if (!locked) return;
+    setThinkStartedAt(Date.now());
+  }, [locked]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -228,6 +235,15 @@ export function GenerateOptionsDialog({
             onChange={onSlidesCountChange}
           />
 
+          {locked ? (
+            <ThinkingIndicator
+              variant="orbit"
+              status="running"
+              label={t("generating")}
+              startedAt={thinkStartedAt}
+            />
+          ) : null}
+
           <div className="flex gap-2 pt-1">
             <Button
               type="button"
@@ -244,14 +260,7 @@ export function GenerateOptionsDialog({
               className="flex-1 font-normal"
               onClick={onConfirm}
             >
-              {locked ? (
-                <>
-                  <Loader2 className="size-5 animate-spin" />
-                  {t("generating")}
-                </>
-              ) : (
-                t("generateConfirm")
-              )}
+              {t("generateConfirm")}
             </Button>
           </div>
         </div>

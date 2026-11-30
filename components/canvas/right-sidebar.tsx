@@ -66,7 +66,10 @@ import {
   Shadow as FabricShadow,
 } from "fabric";
 import { useCanvasManager } from "@/context/canvas-manager";
+import { ImageCropDialog } from "@/components/canvas/image-crop-dialog";
+import { ImageToolStage } from "@/components/canvas/image-tool-stage";
 import { useImageTools } from "@/components/canvas/use-image-tools";
+import { getActiveImageSource } from "@/lib/image/apply-deckva-tools";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import { replaceImageCover } from "@/lib/canvas/image-cover";
 import { canFillShape } from "@/lib/canvas/objects";
@@ -457,6 +460,8 @@ export function RightSidebar({
     error: enhanceError,
     scale: enhanceScale,
     setScale: setEnhanceScale,
+    develop,
+    retry: retryImageTool,
     removeBackground,
     upscale,
     magicLayer,
@@ -999,18 +1004,7 @@ export function RightSidebar({
     formValues?.type === "i-text" ||
     formValues?.type === "textbox";
 
-  const [cropping, setCropping] = useState(false);
-  const [cropZoom, setCropZoom] = useState(1);
-  const [cropMax, setCropMax] = useState(4);
-
-  useEffect(() => {
-    if (!manager) return;
-    manager.crop.subscribe(() => {
-      setCropping(manager.crop.active);
-      setCropZoom(manager.crop.zoom);
-      setCropMax(manager.crop.maxZoom);
-    });
-  }, [manager]);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
 
   const isRect = formValues?.type === "rect";
   const isImage = formValues?.type === "image";
@@ -1469,53 +1463,31 @@ export function RightSidebar({
 
               {isImage && (
                 <CollapsibleGroup id="rs-image" title={t("image")} defaultOpen>
-                  {cropping ? (
-                    <div className="space-y-3 rounded-2xl bg-muted/40 p-3">
-                      <p className="text-[13px] leading-snug text-muted-foreground">
-                        {t("reframeHint")}
-                      </p>
-                      <NumberField
-                        label={t("zoom")}
-                        value={cropZoom}
-                        min={1}
-                        max={cropMax}
-                        step={0.01}
-                        decimals={2}
-                        unit="×"
-                        onChange={(value) => manager?.crop.setZoom(value)}
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className={`flex-1 bg-background/70 ${btnRound}`}
-                          onClick={() => manager?.crop.cancel()}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          className={`flex-1 ${btnRound}`}
-                          onClick={() => manager?.crop.apply()}
-                        >
-                          Done
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex gap-1.5">
+                  {develop ? (
+                    <ImageToolStage
+                      develop={develop}
+                      label={develop.tool === "upscale" ? t("upscale") : t("removeBg")}
+                      onRetry={() => void retryImageTool()}
+                    />
+                  ) : null}
+                  <div className="flex gap-1.5">
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
                         className={`flex-1 justify-center gap-2 text-[13px] ${btnRound}`}
-                        onClick={() => selectedObject && manager?.crop.start(selectedObject)}
+                        onClick={() => {
+                          if (!selectedObject || selectedObject.type !== "image") return;
+                          try {
+                            setCropSrc(getActiveImageSource(selectedObject as FabricImage));
+                          } catch (err) {
+                            reportError(err, messages.errors.imageTool);
+                          }
+                        }}
                         disabled={imageToolBusy}
                       >
                         <Crop className="size-5" />
-                        Crop
+                        {t("crop")}
                       </Button>
                       <input
                         type="file"
@@ -1536,7 +1508,6 @@ export function RightSidebar({
                         Replace
                       </Button>
                     </div>
-                  )}
 
                   <div className="space-y-2">
                     <FieldLabel>{t("enhance")}</FieldLabel>
@@ -2076,6 +2047,25 @@ export function RightSidebar({
           </>
         )}
       </div>
+      <ImageCropDialog
+        open={cropSrc !== null}
+        src={cropSrc}
+        onOpenChange={(open) => {
+          if (!open) setCropSrc(null);
+        }}
+        onApply={async (dataUrl) => {
+          if (!manager || !selectedObject || selectedObject.type !== "image") return;
+          const img = selectedObject as FabricImage;
+          await manager.runBatched(async () => {
+            const width = img.getScaledWidth();
+            await img.setSrc(dataUrl);
+            const natural = img.width || 1;
+            const next = width / natural;
+            img.set({ scaleX: next, scaleY: next });
+            img.setCoords();
+          });
+        }}
+      />
     </div>
   );
 }
