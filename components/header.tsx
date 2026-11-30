@@ -161,9 +161,9 @@ export function Header({ onPreview, onPhonePreview }: HeaderProps) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="default" className="h-9 gap-1.5 rounded-md border-none px-3.5 text-[13px] shadow-none">
-                  <Play className="size-3.5 opacity-80" />
+                  <Play size={28} className="opacity-80" />
                   {t("preview")}
-                  <ChevronDown className="size-3.5 opacity-70" />
+                  <ChevronDown className="size-5 opacity-70" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent

@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
-import { PlayIcon as Play } from "@/components/icons/play";
+import { PlayIcon as Play, PlayIcon } from "@/components/icons/play";
 import { ShareIcon as Share } from "@/components/icons/share";
 import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { useTranslations } from "next-intl";
@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { cn } from "@/lib/utils";
-
+import { SquarePlayIcon } from "../icons/square-play";
+import { MonitorPlayIcon } from "../icons/monitor-play";
 function FigmaMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 36" className={className} aria-hidden>
@@ -130,12 +131,12 @@ export function EditorPanelActions({
                 type="button"
                 size="sm" 
                 variant="ghost"
-                className="gap-0.5 rounded-md border-none px-2 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
+                className="gap-1.5 rounded-md border-none px-2.5 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
                 title={t("header.preview")}
                 aria-label={t("header.preview")}
               >
-                <Play className="size-5" />
-                <ChevronDown className="size-3 opacity-80" />
+                <MonitorPlayIcon />
+                <ChevronDown className="size-5 opacity-80" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-52 rounded-2xl p-1.5">

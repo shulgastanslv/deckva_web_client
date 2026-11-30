@@ -92,7 +92,7 @@ function RailTooltip({
 }
 
 const railBtn =
-  "size-10 rounded-md border-none text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
+  "size-10 rounded-xl border-none text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
 
 export function LeftSidebar({
   activeNav,
@@ -246,9 +246,7 @@ export function LeftSidebar({
           </h2>
           <div className="flex items-center gap-1">
             <ProjectFileMenu />
-            <span className="hidden md:contents">
-              <CanvasNavHint />
-            </span>
+          
             <ChangeHistoryMenu />
             <SaveStatusMenu />
           </div>

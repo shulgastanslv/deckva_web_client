@@ -74,7 +74,7 @@ function NumberField({
           const n = Number(e.target.value);
           if (Number.isFinite(n)) onChange(n);
         }}
-        className="w-16 rounded-md border-none bg-muted/40 px-2 text-center text-[13px] tabular-nums shadow-none"
+        className="w-[6.75rem] rounded-md border-none bg-muted/40 pl-3.5 pr-8 text-center text-[13px] tabular-nums shadow-none"
       />
     </div>
   );

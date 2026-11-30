@@ -125,7 +125,7 @@ function DimField({
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-right text-[13px] font-normal tabular-nums outline-none focus-visible:ring-0"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent pl-3.5 pr-8 text-right text-[13px] font-normal tabular-nums outline-none focus-visible:ring-0"
       />
       {suffix ? (
         <span className="pr-3 text-[12px] text-muted-foreground">{suffix}</span>

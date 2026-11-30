@@ -3,7 +3,7 @@ import { useId, type SVGProps } from 'react';
 export type IconVariant = 'outline' | 'solid';
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children' | 'dangerouslySetInnerHTML'> {
-  /** Rendered size in px. 17 and below use the drawing fitted to 16 px; above 20 the line grows slower than the icon. */
+  /** Rendered size in px. The 20px drawing is used at every size; the line stays 1.5. */
   size?: number;
   /** Outline (default) or Solid, the filled version for selected and pressed states. */
   variant?: IconVariant;
@@ -39,7 +39,7 @@ export const iconStroke = (_size?: number) => ICON_STROKE;
 const ACTIVE_CSS = ".hl-sel>.hl-o{transition:opacity 70ms linear}.hl-sel>.hl-s{opacity:0;transition:opacity 120ms cubic-bezier(.22,1,.36,1) 30ms}.hl-sel[data-active]>.hl-s{opacity:1;transition-delay:0ms}.hl-sel[data-active]>.hl-o{opacity:0;transition-delay:80ms}@media (prefers-reduced-motion:reduce){.hl-sel>g{transition:none!important}}";
 
 /** Draws one Hairline icon. Mask ids are made unique per instance, so cut-outs work wherever an icon appears twice. */
-export function HairlineIcon({ data, size: _size, variant = 'outline', active, label, className, style, ...rest }: IconProps & { data: IconData }) {
+export function HairlineIcon({ data, size = ICON_PX, variant = 'outline', active, label, className, style, ...rest }: IconProps & { data: IconData }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const outline = data.o20;
   const solid = data.s20;
@@ -63,10 +63,10 @@ export function HairlineIcon({ data, size: _size, variant = 'outline', active, l
       className={fades ? (className ? `hl-sel ${className}` : 'hl-sel') : className}
       data-active={fades && active ? '' : undefined}
       {...rest}
-      width={ICON_PX}
-      height={ICON_PX}
+      width={size}
+      height={size}
       strokeWidth={ICON_STROKE}
-      style={{ ...style, width: ICON_PX, height: ICON_PX, strokeWidth: ICON_STROKE }}
+      style={{ ...style, width: size, height: size, strokeWidth: ICON_STROKE }}
       dangerouslySetInnerHTML={{ __html: body }}
     />
   );
