@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
-import { CheckIcon as Check } from "@/components/icons/check";
+import { FlagIcon as Flag } from "@/components/icons/flag";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
-import { ArrowRightIcon } from "@/components/icons/arrow-right";
+import { MoreIcon as More } from "@/components/icons/more";
 import { ShareIcon as Share } from "@/components/icons/share";
-import { SparkleIcon as Sparkles } from "@/components/icons/sparkle";
 import { useTranslations } from "next-intl";
 
 import {
@@ -26,14 +25,18 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { trackEvent } from "@/lib/analytics";
 import {
-  communityCategoryChipClass,
-  communityCategoryTone,
-} from "@/lib/community/category-style";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { trackEvent } from "@/lib/analytics";
+import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
+import { LinkIcon } from "@/components/icons/link";
 
 const ASPECT: Record<string, string> = {
   "4:5": "4 / 5",
@@ -53,6 +56,12 @@ function formatWhen(iso: string | null) {
   } catch {
     return null;
   }
+}
+
+function formatMeta(ratio: string, category: string | null) {
+  const size = CANVAS_RATIOS[ratio as RatioKey];
+  const measure = size ? `${ratio} · ${size.width} × ${size.height}` : ratio;
+  return category ? `${category} · ${measure}` : measure;
 }
 
 function shareUrlFor(projectId: string) {
@@ -81,7 +90,6 @@ export function CommunityPreviewDialog({
   const [preview, setPreview] = useState<CommunityPreview | null>(null);
   const [related, setRelated] = useState<CommunityProjectListItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [relatedLoading, setRelatedLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -125,12 +133,11 @@ export function CommunityPreviewDialog({
     if (!open || !preview) return;
 
     let cancelled = false;
-    setRelatedLoading(true);
 
     void listRelatedCommunityProjects({
       projectId: preview.id,
       category: preview.category,
-      take: 8,
+      take: 12,
     })
       .then((res) => {
         if (cancelled) return;
@@ -139,9 +146,6 @@ export function CommunityPreviewDialog({
       })
       .catch(() => {
         if (!cancelled) setRelated([]);
-      })
-      .finally(() => {
-        if (!cancelled) setRelatedLoading(false);
       });
 
     return () => {
@@ -205,6 +209,14 @@ export function CommunityPreviewDialog({
     router.push(`/studio/editor?project=${preview.id}`);
   };
 
+  const report = () => {
+    if (!preview) return;
+    const url = shareUrlFor(preview.id);
+    const subject = encodeURIComponent(preview.title);
+    const body = encodeURIComponent(url);
+    window.location.href = `mailto:shulgastanislav@gmail.com?subject=${subject}&body=${body}`;
+  };
+
   const share = async () => {
     if (!preview) return;
     const url = shareUrlFor(preview.id);
@@ -224,34 +236,39 @@ export function CommunityPreviewDialog({
     }
   };
 
+  const meta = preview
+    ? formatMeta(preview.aspectRatio, preview.category)
+    : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className={cn(
-          "flex h-[min(92dvh,920px)] w-full max-w-[min(1100px,calc(100%-1.5rem))] flex-col gap-0 overflow-hidden rounded-[1.75rem] p-0 sm:max-w-[min(1100px,calc(100%-2rem))]",
-        )}
+        className="!flex h-[min(92dvh,860px)] w-[min(1280px,calc(100%-1.5rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
       >
         <DialogTitle className="sr-only">
           {preview?.title ?? t("title")}
         </DialogTitle>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-            <div className="relative flex min-h-0 flex-1 flex-col bg-muted/20">
-              <div className="relative flex min-h-0 flex-1 items-center justify-center gap-2 px-3 py-6 sm:gap-4 sm:px-8">
-                <button
-                  type="button"
-                  aria-label={t("prevSlide")}
-                  disabled={count <= 1}
-                  onClick={() => go(index - 1)}
-                  className="hidden size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60 disabled:opacity-30 sm:inline-flex"
-                >
-                  <ChevronLeft className="size-5" />
-                </button>
-
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col px-5 py-6 sm:px-8 lg:px-10">
+            <div className="flex min-h-0 flex-1 flex-col items-stretch gap-6 lg:flex-row lg:items-stretch lg:gap-12">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+                {count > 1 ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    aria-label={t("prevSlide")}
+                    onClick={() => go(index - 1)}
+                    className="absolute top-1/2 left-0 z-10 -translate-y-1/2 border-none bg-muted/40 shadow-none hover:bg-muted/60"
+                  >
+                    <ChevronLeft className="size-5" />
+                  </Button>
+                ) : null}
                 <div
-                  className="relative max-h-full w-full max-w-[min(100%,420px)] overflow-hidden rounded-2xl bg-muted/40"
+                  className="relative h-full max-h-full max-w-[calc(100%-6rem)] overflow-hidden rounded-md bg-muted/30"
                   style={{ aspectRatio: aspect }}
                 >
                   {loading ? (
@@ -263,7 +280,7 @@ export function CommunityPreviewDialog({
                     <img
                       src={current}
                       alt=""
-                      className="size-full object-cover"
+                      className="absolute inset-0 size-full object-contain"
                       draggable={false}
                     />
                   ) : (
@@ -272,20 +289,22 @@ export function CommunityPreviewDialog({
                     </div>
                   )}
                 </div>
-
-                <button
-                  type="button"
-                  aria-label={t("nextSlide")}
-                  disabled={count <= 1}
-                  onClick={() => go(index + 1)}
-                  className="hidden size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground transition-colors hover:bg-muted/60 disabled:opacity-30 sm:inline-flex"
-                >
-                  <ChevronRight className="size-5" />
-                </button>
+                {count > 1 ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    aria-label={t("nextSlide")}
+                    onClick={() => go(index + 1)}
+                    className="absolute top-1/2 right-0 z-10 -translate-y-1/2 border-none bg-muted/40 shadow-none hover:bg-muted/60"
+                  >
+                    <ChevronRight className="size-5" />
+                  </Button>
+                ) : null}
               </div>
 
               {count > 1 ? (
-                <div className="shrink-0 overflow-x-auto px-4 pb-5 sm:px-8">
+                <div className="mt-3 w-full shrink-0 overflow-x-auto px-1 py-1.5">
                   <div className="mx-auto flex w-max items-end gap-2">
                     {slides.map((thumb, i) => (
                       <button
@@ -293,10 +312,10 @@ export function CommunityPreviewDialog({
                         type="button"
                         onClick={() => setIndex(i)}
                         className={cn(
-                          "relative h-16 w-12 shrink-0 overflow-hidden rounded-xl bg-muted/40 transition-all sm:h-20 sm:w-14",
+                          "relative h-16 w-12 shrink-0 overflow-hidden rounded-md bg-muted/40",
                           i === index
-                            ? "ring-2 ring-foreground/80 ring-offset-2 ring-offset-background"
-                            : "opacity-60 hover:opacity-100",
+                            ? "ring-2 ring-foreground"
+                            : "opacity-55 hover:opacity-100",
                         )}
                       >
                         {thumb ? (
@@ -319,83 +338,34 @@ export function CommunityPreviewDialog({
               ) : null}
             </div>
 
-            <aside className="flex w-full shrink-0 flex-col justify-between gap-6 overflow-y-auto bg-background px-5 py-6 sm:px-6 lg:w-[320px] lg:bg-muted/10">
-              <div className="min-w-0 space-y-4">
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      communityCategoryChipClass,
-                      communityCategoryTone(
-                        preview?.category ?? tb("community"),
-                      ),
-                    )}
-                  >
-                    {preview?.category ?? tb("community")}
-                  </p>
-                  <h2 className="mt-1.5 break-words text-[22px] leading-tight font-semibold tracking-tight wrap-anywhere text-foreground">
-                    {preview?.title ?? (loading ? t("loading") : t("template"))}
-                  </h2>
-                  {preview ? (
-                    <p className="mt-2 text-[13px] text-muted-foreground">
-                      {t("slidesMeta", {
-                        count: preview.slideCount,
-                        ratio: preview.aspectRatio,
-                      })}
-                    </p>
-                  ) : null}
-                </div>
-
-                {preview?.description ? (
-                  <p className="max-w-full break-words text-[14px] leading-relaxed wrap-anywhere text-foreground/90">
-                    {preview.description}
-                  </p>
+            <aside className="flex w-full shrink-0 flex-col gap-4 lg:max-h-full lg:w-[320px] lg:overflow-y-auto lg:pr-8">
+              <div className="min-w-0">
+                <h2 className="break-words text-[22px] leading-[1.15] font-semibold tracking-tight wrap-anywhere text-foreground sm:text-[26px]">
+                  {preview?.title ?? (loading ? t("loading") : t("template"))}
+                </h2>
+                {meta ? (
+                  <p className="mt-2 text-[13px] text-muted-foreground">{meta}</p>
                 ) : null}
+              </div>
 
-                {preview && preview.keyMoments.length > 0 ? (
-                  <div className="min-w-0 space-y-2">
-                    <p className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
-                      {t("keyMoments")}
+              {preview ? (
+                <div className="flex items-center gap-2.5">
+                  <Avatar className="size-8">
+                    <AvatarImage
+                      src={preview.authorImage ?? undefined}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                    />
+                    <AvatarFallback className="text-[11px]">
+                      {(preview.authorName ?? "?").slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] text-foreground">
+                      {preview.authorName ?? tb("creator")}
                     </p>
-                    <ul className="space-y-1.5">
-                      {preview.keyMoments.map((moment) => (
-                        <li
-                          key={moment}
-                          className="flex min-w-0 gap-2 text-[13px] leading-snug text-foreground"
-                        >
-                          <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-foreground/50" />
-                          <span className="min-w-0 break-words wrap-anywhere">
-                            {moment}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {preview ? (
-                  <div className="space-y-3 rounded-2xl bg-muted/30 p-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <Avatar className="size-8">
-                        <AvatarImage
-                          src={preview.authorImage ?? undefined}
-                          alt=""
-                          referrerPolicy="no-referrer"
-                        />
-                        <AvatarFallback className="text-[11px]">
-                          {(preview.authorName ?? "?").slice(0, 1).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-foreground">
-                          {preview.authorName ?? tb("creator")}
-                        </p>
-                        <p className="text-[12px] text-muted-foreground">
-                          {t("author")}
-                        </p>
-                      </div>
-                    </div>
                     {updatedAt ? (
-                      <p className="text-[12px] leading-relaxed text-muted-foreground">
+                      <p className="truncate text-[12px] text-muted-foreground">
                         {preview.updatedByName
                           ? t("updatedBy", {
                               when: updatedAt,
@@ -403,99 +373,101 @@ export function CommunityPreviewDialog({
                             })
                           : tb("updatedWhen", { when: updatedAt })}
                       </p>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {error ? (
-                  <p className="text-[13px] text-destructive">{error}</p>
-                ) : null}
-              </div>
-
-              <div className="space-y-3">
-                {preview?.isOwner ? (
-                  <Button
-                    type="button"
-                    disabled={!preview || busy || loading}
-                    onClick={editOwn}
-                    className="w-full gap-2 rounded-md text-[14px] font-medium shadow-none"
-                  >
-                    {t("editMyTemplate")}
-                    <ArrowRightIcon className="size-5" />
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    disabled={!preview || busy || loading}
-                    onClick={() => void customize()}
-                    className="w-full gap-2 rounded-md text-[14px] font-medium shadow-none"
-                  >
-                    {t("customize")}
-                    {busy ? (
-                      <Loader2 className="size-4 animate-spin" />
                     ) : (
-                      <ArrowRightIcon className="size-5" />
+                      <p className="text-[12px] text-muted-foreground">{t("author")}</p>
                     )}
-                  </Button>
-                )}
+                  </div>
+                </div>
+              ) : null}
 
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="secondary"
-                  disabled={!preview || loading}
-                  onClick={() => void share()}
-                  className="w-full gap-2 rounded-md border-none bg-muted/40 text-[14px] font-normal shadow-none hover:bg-muted/60"
+                  disabled={!preview || busy || loading}
+                  onClick={() => {
+                    if (preview?.isOwner) editOwn();
+                    else void customize();
+                  }}
+                  className="min-w-0 flex-1 rounded-md shadow-none"
                 >
-                  {copied ? (
-                    <>
-                      <Check className="size-4 text-emerald-500" />
-                      {t("shareCopied")}
-                    </>
-                  ) : (
-                    <>
-                      <Share className="size-4" />
-                      {t("share")}
-                    </>
-                  )}
+                  {busy ? <Loader2 className="size-5 animate-spin" /> : null}
+                  {preview?.isOwner ? t("editMyTemplate") : t("customize")}
                 </Button>
-
-                <p className="text-center text-[12px] leading-relaxed text-muted-foreground">
-                  {preview?.isOwner ? t("ownerHint") : t("opensCopyHint")}
-                </p>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      disabled={!preview || loading}
+                      aria-label={t("share")}
+                      className="shrink-0 rounded-md border-none bg-muted/40 shadow-none hover:bg-muted/60"
+                    >
+                      <More className="size-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="z-[80] min-w-44">
+                    <DropdownMenuItem
+                      className="gap-2.5"
+                      onClick={() => void share()}
+                    >
+                      <LinkIcon className="size-5" />
+                      {copied ? t("shareCopied") : t("share")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="gap-2.5" onClick={report}>
+                      <Flag className="size-5" />
+                      {t("report")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
+
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                {preview?.isOwner ? t("ownerHint") : t("opensCopyHint")}
+              </p>
+
+              {preview?.description ? (
+                <p className="break-words text-[13px] leading-relaxed wrap-anywhere text-foreground/90">
+                  {preview.description}
+                </p>
+              ) : null}
+
+              {preview && preview.keyMoments.length > 0 ? (
+                <ul className="space-y-1.5">
+                  {preview.keyMoments.map((moment) => (
+                    <li
+                      key={moment}
+                      className="flex min-w-0 gap-2 text-[13px] leading-snug text-foreground"
+                    >
+                      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-foreground/50" />
+                      <span className="min-w-0 break-words wrap-anywhere">{moment}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {error ? (
+                <p className="text-[13px] text-destructive">{error}</p>
+              ) : null}
             </aside>
+            </div>
           </div>
 
-          {preview ? (
-            <div className="shrink-0 border-t border-border/40 bg-background px-4 py-4 sm:px-6">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
-                  {t("related")}
-                  {preview.category ? (
-                    <span className="ml-1.5 font-normal normal-case">
-                      · {preview.category}
-                    </span>
-                  ) : null}
-                </p>
-                {relatedLoading ? (
-                  <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-                ) : null}
-              </div>
-
-              {related.length === 0 && !relatedLoading ? (
-                <p className="text-[13px] text-muted-foreground">
-                  {t("relatedEmpty")}
-                </p>
-              ) : (
-                <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
+          {related.length > 0 ? (
+            <div className="shrink-0 px-5 pt-2 pb-5 sm:px-8 lg:px-10">
+              <p className="mb-3 text-[15px] font-semibold text-foreground">
+                {t("related")}
+              </p>
+              <div className="flex gap-3 overflow-x-auto pb-1">
                   {related.map((item) => (
                     <button
                       key={item.id}
                       type="button"
+                      aria-label={item.title}
                       onClick={() => onSelectProject?.(item.id)}
-                      className="group flex w-[112px] shrink-0 flex-col gap-1.5 text-left"
+                      className="group h-[200px] w-[160px] shrink-0 overflow-hidden rounded-xl bg-muted/40"
                     >
-                      <span className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted/40 ring-1 ring-border/30 transition-opacity group-hover:opacity-90">
+                      <span className="relative block size-full transition-opacity group-hover:opacity-90">
                         {item.thumbnail ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -510,13 +482,9 @@ export function CommunityPreviewDialog({
                           </span>
                         )}
                       </span>
-                      <span className="line-clamp-2 text-[12px] leading-snug font-medium text-foreground">
-                        {item.title}
-                      </span>
                     </button>
                   ))}
-                </div>
-              )}
+              </div>
             </div>
           ) : null}
         </div>

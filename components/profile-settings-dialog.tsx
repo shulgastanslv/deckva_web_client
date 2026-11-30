@@ -321,9 +321,9 @@ export function ProfileSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[720px]"
+        className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[820px]"
       >
-        <div className="flex min-h-[440px] w-full min-w-0 flex-col sm:flex-row">
+        <div className="flex min-h-[480px] w-full min-w-0 flex-col sm:flex-row">
           <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 bg-muted/20 px-3.5 py-3 sm:w-56">
             <div>
               <DialogTitle className="text-[14px] font-semibold tracking-tight">
