@@ -8,7 +8,6 @@ import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-rig
 import { FlagIcon as Flag } from "@/components/icons/flag";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { MoreIcon as More } from "@/components/icons/more";
-import { ShareIcon as Share } from "@/components/icons/share";
 import { useTranslations } from "next-intl";
 
 import {
@@ -56,6 +55,13 @@ function formatWhen(iso: string | null) {
   } catch {
     return null;
   }
+}
+
+function slideAspectFactor(ratio: string) {
+  const raw = ASPECT[ratio] ?? "4 / 5";
+  const [w, h] = raw.split("/").map((part) => Number(part.trim()));
+  if (!Number.isFinite(w) || !Number.isFinite(h) || !h) return 0.8;
+  return w / h;
 }
 
 function formatMeta(ratio: string, category: string | null) {
@@ -172,6 +178,7 @@ export function CommunityPreviewDialog({
   const count = Math.max(slides.length, 1);
   const current = slides[index] ?? null;
   const aspect = ASPECT[preview?.aspectRatio ?? "4:5"] ?? "4 / 5";
+  const slideAr = slideAspectFactor(preview?.aspectRatio ?? "4:5");
   const updatedAt = formatWhen(
     preview?.communityUpdatedAt ?? preview?.publishedAt ?? null,
   );
@@ -244,78 +251,79 @@ export function CommunityPreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="!flex h-[min(92dvh,860px)] w-[min(1280px,calc(100%-1.5rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="!flex max-h-[min(100dvh-0.75rem,840px)] w-[min(960px,calc(100%-1rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:w-[min(960px,calc(100%-2rem))] sm:max-w-none"
       >
         <DialogTitle className="sr-only">
           {preview?.title ?? t("title")}
         </DialogTitle>
 
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col px-5 py-6 sm:px-8 lg:px-10">
-            <div className="flex min-h-0 flex-1 flex-col items-stretch gap-6 lg:flex-row lg:items-stretch lg:gap-12">
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="flex flex-col gap-5 p-4 pt-12 sm:p-5 sm:pt-12 md:grid md:grid-cols-[minmax(0,1fr)_260px] md:items-start md:gap-8">
+            <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-5">
+              <div
+                className="relative mx-auto w-[min(100%,calc(min(40dvh,380px)*var(--slide-ar)))] overflow-hidden rounded-2xl bg-muted/30 md:w-[min(100%,calc(min(56dvh,520px)*var(--slide-ar)))]"
+                style={{
+                  aspectRatio: aspect,
+                  ["--slide-ar" as string]: String(slideAr),
+                }}
+              >
+                {loading ? (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                  </div>
+                ) : current ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={current}
+                    alt=""
+                    className="absolute inset-0 size-full object-contain"
+                    draggable={false}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-[13px] text-muted-foreground">
+                    {t("previewUnavailable")}
+                  </div>
+                )}
                 {count > 1 ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    aria-label={t("prevSlide")}
-                    onClick={() => go(index - 1)}
-                    className="absolute top-1/2 left-0 z-10 -translate-y-1/2 border-none bg-muted/40 shadow-none hover:bg-muted/60"
-                  >
-                    <ChevronLeft className="size-5" />
-                  </Button>
-                ) : null}
-                <div
-                  className="relative h-full max-h-full max-w-[calc(100%-6rem)] overflow-hidden rounded-md bg-muted/30"
-                  style={{ aspectRatio: aspect }}
-                >
-                  {loading ? (
-                    <div className="flex size-full items-center justify-center">
-                      <Loader2 className="size-5 animate-spin text-muted-foreground" />
-                    </div>
-                  ) : current ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={current}
-                      alt=""
-                      className="absolute inset-0 size-full object-contain"
-                      draggable={false}
-                    />
-                  ) : (
-                    <div className="flex size-full items-center justify-center px-6 text-center text-[13px] text-muted-foreground">
-                      {t("previewUnavailable")}
-                    </div>
-                  )}
-                </div>
-                {count > 1 ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    aria-label={t("nextSlide")}
-                    onClick={() => go(index + 1)}
-                    className="absolute top-1/2 right-0 z-10 -translate-y-1/2 border-none bg-muted/40 shadow-none hover:bg-muted/60"
-                  >
-                    <ChevronRight className="size-5" />
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      aria-label={t("prevSlide")}
+                      onClick={() => go(index - 1)}
+                      className="absolute top-1/2 left-2 z-10 -translate-y-1/2"
+                    >
+                      <ChevronLeft className="size-5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      aria-label={t("nextSlide")}
+                      onClick={() => go(index + 1)}
+                      className="absolute top-1/2 right-2 z-10 -translate-y-1/2"
+                    >
+                      <ChevronRight className="size-5" />
+                    </Button>
+                  </>
                 ) : null}
               </div>
 
               {count > 1 ? (
-                <div className="mt-3 w-full shrink-0 overflow-x-auto px-1 py-1.5">
-                  <div className="mx-auto flex w-max items-end gap-2">
+                <div className="overflow-x-auto">
+                  <div className="mx-auto flex w-max gap-1.5">
                     {slides.map((thumb, i) => (
                       <button
                         key={`${preview?.id}-${i}`}
                         type="button"
+                        aria-current={i === index ? "true" : undefined}
                         onClick={() => setIndex(i)}
                         className={cn(
-                          "relative h-16 w-12 shrink-0 overflow-hidden rounded-md bg-muted/40",
+                          "relative h-12 w-9 shrink-0 overflow-hidden rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring/20 sm:h-14 sm:w-10",
                           i === index
                             ? "ring-2 ring-foreground"
-                            : "opacity-55 hover:opacity-100",
+                            : "opacity-50 hover:opacity-100",
                         )}
                       >
                         {thumb ? (
@@ -338,13 +346,13 @@ export function CommunityPreviewDialog({
               ) : null}
             </div>
 
-            <aside className="flex w-full shrink-0 flex-col gap-4 lg:max-h-full lg:w-[320px] lg:overflow-y-auto lg:pr-8">
+            <div className="flex min-w-0 flex-col gap-4">
               <div className="min-w-0">
-                <h2 className="break-words text-[22px] leading-[1.15] font-semibold tracking-tight wrap-anywhere text-foreground sm:text-[26px]">
+                <h2 className="text-xl leading-tight font-semibold tracking-tight break-words wrap-anywhere text-foreground sm:text-2xl">
                   {preview?.title ?? (loading ? t("loading") : t("template"))}
                 </h2>
                 {meta ? (
-                  <p className="mt-2 text-[13px] text-muted-foreground">{meta}</p>
+                  <p className="mt-1.5 text-[13px] text-muted-foreground">{meta}</p>
                 ) : null}
               </div>
 
@@ -380,54 +388,12 @@ export function CommunityPreviewDialog({
                 </div>
               ) : null}
 
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  disabled={!preview || busy || loading}
-                  onClick={() => {
-                    if (preview?.isOwner) editOwn();
-                    else void customize();
-                  }}
-                  className="min-w-0 flex-1 rounded-md shadow-none"
-                >
-                  {busy ? <Loader2 className="size-5 animate-spin" /> : null}
-                  {preview?.isOwner ? t("editMyTemplate") : t("customize")}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="icon"
-                      disabled={!preview || loading}
-                      aria-label={t("share")}
-                      className="shrink-0 rounded-md border-none bg-muted/40 shadow-none hover:bg-muted/60"
-                    >
-                      <More className="size-5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="z-[80] min-w-44">
-                    <DropdownMenuItem
-                      className="gap-2.5"
-                      onClick={() => void share()}
-                    >
-                      <LinkIcon className="size-5" />
-                      {copied ? t("shareCopied") : t("share")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2.5" onClick={report}>
-                      <Flag className="size-5" />
-                      {t("report")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
               <p className="text-[12px] leading-relaxed text-muted-foreground">
                 {preview?.isOwner ? t("ownerHint") : t("opensCopyHint")}
               </p>
 
               {preview?.description ? (
-                <p className="break-words text-[13px] leading-relaxed wrap-anywhere text-foreground/90">
+                <p className="text-[13px] leading-relaxed break-words wrap-anywhere text-foreground/90">
                   {preview.description}
                 </p>
               ) : null}
@@ -446,44 +412,77 @@ export function CommunityPreviewDialog({
                 </ul>
               ) : null}
 
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  disabled={!preview || busy || loading}
+                  onClick={() => {
+                    if (preview?.isOwner) editOwn();
+                    else void customize();
+                  }}
+                  className="min-w-0 flex-1"
+                >
+                  {busy ? <Loader2 className="size-5 animate-spin" /> : null}
+                  {preview?.isOwner ? t("editMyTemplate") : t("customize")}
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      disabled={!preview || loading}
+                      aria-label={t("share")}
+                    >
+                      <More className="size-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="z-[80] min-w-44">
+                    <DropdownMenuItem className="gap-2.5" onClick={() => void share()}>
+                      <LinkIcon className="size-5" />
+                      {copied ? t("shareCopied") : t("share")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="gap-2.5" onClick={report}>
+                      <Flag className="size-5" />
+                      {t("report")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
               {error ? (
                 <p className="text-[13px] text-destructive">{error}</p>
               ) : null}
-            </aside>
             </div>
           </div>
 
           {related.length > 0 ? (
-            <div className="shrink-0 px-5 pt-2 pb-5 sm:px-8 lg:px-10">
-              <p className="mb-3 text-[15px] font-semibold text-foreground">
-                {t("related")}
-              </p>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                  {related.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-label={item.title}
-                      onClick={() => onSelectProject?.(item.id)}
-                      className="group h-[200px] w-[160px] shrink-0 overflow-hidden rounded-xl bg-muted/40"
-                    >
-                      <span className="relative block size-full transition-opacity group-hover:opacity-90">
-                        {item.thumbnail ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.thumbnail}
-                            alt=""
-                            className="size-full object-cover"
-                            draggable={false}
-                          />
-                        ) : (
-                          <span className="flex size-full items-center justify-center text-[11px] text-muted-foreground">
-                            {item.title.slice(0, 1).toUpperCase()}
-                          </span>
-                        )}
+            <div className="@container px-4 pb-4 sm:px-5 sm:pb-5">
+              <p className="mb-2.5 text-[13px] text-muted-foreground">{t("related")}</p>
+              <div className="grid grid-cols-2 gap-2.5 @min-[640px]:grid-cols-4 @min-[640px]:gap-3">
+                {related.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={item.title}
+                    onClick={() => onSelectProject?.(item.id)}
+                    className="aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                  >
+                    {item.thumbnail ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.thumbnail}
+                        alt=""
+                        className="size-full object-cover"
+                        draggable={false}
+                      />
+                    ) : (
+                      <span className="flex size-full items-center justify-center px-2 text-center text-[11px] text-muted-foreground">
+                        {item.title.slice(0, 1).toUpperCase()}
                       </span>
-                    </button>
-                  ))}
+                    )}
+                  </button>
+                ))}
               </div>
             </div>
           ) : null}
