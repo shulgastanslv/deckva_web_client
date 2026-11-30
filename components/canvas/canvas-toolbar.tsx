@@ -60,6 +60,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useSlides } from "@/hooks/use-slides";
 import { useTranslations } from "next-intl";
+import { JsonImportDialog } from "@/components/studio/json-import-dialog";
 
 const iconBtn =
   "size-9 shrink-0 rounded-md border-none text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
@@ -148,6 +149,7 @@ export function CanvasToolbar({
   const [copied, setCopied] = useState(false);
   const [pendingImport, setPendingImport] = useState<ImportedTemplate | null>(null);
   const [importing, setImporting] = useState(false);
+  const [jsonDraft, setJsonDraft] = useState<{ name: string; text: string } | null>(null);
 
   const target = selectionTarget(selectedObject);
   const targetHidden = target ? target.visible === false : false;
@@ -187,16 +189,26 @@ export function CanvasToolbar({
     if (!file || !manager || !slidesController) return;
     try {
       const text = await file.text();
-      const parsed = parseImportedTemplate(JSON.parse(text) as unknown);
+      setJsonDraft({ name: file.name, text });
+    } catch (err) {
+      reportError(err, messages.errors.importJson);
+    }
+  };
+
+  const confirmJsonImport = () => {
+    if (!jsonDraft) return;
+    try {
+      const parsed = parseImportedTemplate(JSON.parse(jsonDraft.text) as unknown);
       if (!parsed.ok || parsed.template.slides.length === 0) {
         throw new Error(parsed.ok === false ? parsed.error : messages.errors.notCanvasJson);
       }
-
+      setJsonDraft(null);
       if (parsed.template.slides.length === 1) {
-        await loadFirstIntoCurrent(parsed.template.slides[0]!);
+        void loadFirstIntoCurrent(parsed.template.slides[0]!).catch((err) => {
+          reportError(err, messages.errors.importJson);
+        });
         return;
       }
-
       setPendingImport(parsed.template);
     } catch (err) {
       reportError(err, messages.errors.importJson);
@@ -482,6 +494,16 @@ export function CanvasToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <JsonImportDialog
+        open={jsonDraft !== null}
+        fileName={jsonDraft?.name ?? ""}
+        text={jsonDraft?.text ?? ""}
+        onOpenChange={(open) => {
+          if (!open) setJsonDraft(null);
+        }}
+        onImport={confirmJsonImport}
+      />
 
       <Dialog open={pendingImport !== null} onOpenChange={(open) => !open && closeImportDialog()}>
         <DialogContent>

@@ -36,6 +36,7 @@ import { messages } from "@/lib/messages";
 import { parseImportedTemplate } from "@/lib/templates/parse";
 import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
 import { useTranslations } from "next-intl";
+import { JsonImportDialog } from "@/components/studio/json-import-dialog";
 
 type ViewMode = "list" | "grid";
 
@@ -64,6 +65,7 @@ export function StudioHome() {
   const [view, setView] = useState<ViewMode>("grid");
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [jsonDraft, setJsonDraft] = useState<{ name: string; text: string } | null>(null);
 
   useEffect(() => {
     if (!topic) return;
@@ -127,6 +129,64 @@ export function StudioHome() {
     setSelectedIds(new Set());
   }, [search]);
 
+  const importStagedJson = async () => {
+    if (!jsonDraft) return;
+    create.setGenerateError(null);
+    create.setGenerating(true);
+    try {
+      const raw = JSON.parse(jsonDraft.text) as unknown;
+      const parsed = parseImportedTemplate(raw);
+      if (!parsed.ok || parsed.template.slides.length === 0) {
+        throw new Error(
+          parsed.ok === false ? parsed.error : messages.errors.notCanvasJson,
+        );
+      }
+      const template = parsed.template;
+      const aspectRatio: RatioKey = template.aspectRatio || "4:5";
+      const dims = CANVAS_RATIOS[aspectRatio];
+      let document = normalizeDocument(null);
+      try {
+        const row =
+          raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+        if (row?.palette) {
+          document = {
+            ...document,
+            palette: aiPaletteToProjectPalette(parseAiPalette(row.palette)),
+          };
+        }
+      } catch {
+        // optional
+      }
+      const res = await saveAsNewProject({
+        title:
+          template.title ||
+          jsonDraft.name.replace(/\.json$/i, "") ||
+          t("importedTitle"),
+        aspectRatio,
+        width: dims.width,
+        height: dims.height,
+        slides: template.slides.map((canvasJSON) => ({
+          canvasJSON,
+          thumbnail: null,
+        })),
+        document,
+      });
+      if (!res.success || !("projectId" in res)) {
+        throw new Error("error" in res ? res.error : messages.errors.importJson);
+      }
+      setJsonDraft(null);
+      await refreshProjects();
+      router.push(`/studio/editor?project=${res.projectId}`);
+    } catch (err) {
+      reportError(err, messages.errors.importJson);
+      create.setGenerateError(
+        err instanceof Error ? err.message : messages.errors.importJson,
+      );
+    } finally {
+      create.setGenerating(false);
+    }
+  };
+
   const focusMode = !loadingProjects && projects.length === 0;
   const empty =
     !q && !loadingProjects && projects.length === 0
@@ -145,67 +205,8 @@ export function StudioHome() {
           onConnectors={() => router.push("/studio/connectors")}
           onImportJson={async (file) => {
             create.setGenerateError(null);
-            create.setGenerating(true);
-            try {
-              const text = await file.text();
-              const raw = JSON.parse(text) as unknown;
-              const parsed = parseImportedTemplate(raw);
-              if (!parsed.ok || parsed.template.slides.length === 0) {
-                throw new Error(
-                  parsed.ok === false
-                    ? parsed.error
-                    : messages.errors.notCanvasJson,
-                );
-              }
-              const template = parsed.template;
-              const aspectRatio: RatioKey = template.aspectRatio || "4:5";
-              const dims = CANVAS_RATIOS[aspectRatio];
-              let document = normalizeDocument(null);
-              try {
-                const row =
-                  raw && typeof raw === "object"
-                    ? (raw as Record<string, unknown>)
-                    : null;
-                if (row?.palette) {
-                  document = {
-                    ...document,
-                    palette: aiPaletteToProjectPalette(
-                      parseAiPalette(row.palette),
-                    ),
-                  };
-                }
-              } catch {
-                // optional
-              }
-              const res = await saveAsNewProject({
-                title:
-                  template.title ||
-                  file.name.replace(/\.json$/i, "") ||
-                  t("importedTitle"),
-                aspectRatio,
-                width: dims.width,
-                height: dims.height,
-                slides: template.slides.map((canvasJSON) => ({
-                  canvasJSON,
-                  thumbnail: null,
-                })),
-                document,
-              });
-              if (!res.success || !("projectId" in res)) {
-                throw new Error(
-                  "error" in res ? res.error : messages.errors.importJson,
-                );
-              }
-              await refreshProjects();
-              router.push(`/studio/editor?project=${res.projectId}`);
-            } catch (err) {
-              reportError(err, messages.errors.importJson);
-              create.setGenerateError(
-                err instanceof Error ? err.message : messages.errors.importJson,
-              );
-            } finally {
-              create.setGenerating(false);
-            }
+            const text = await file.text();
+            setJsonDraft({ name: file.name, text });
           }}
           onGenerate={create.generateFromPrompt}
           onStarter={(starterTopic) =>
@@ -287,6 +288,16 @@ export function StudioHome() {
           />
         </section>
       </StudioContentBody>
+      <JsonImportDialog
+        open={jsonDraft !== null}
+        fileName={jsonDraft?.name ?? ""}
+        text={jsonDraft?.text ?? ""}
+        busy={create.generating}
+        onOpenChange={(open) => {
+          if (!open) setJsonDraft(null);
+        }}
+        onImport={() => void importStagedJson()}
+      />
     </StudioContent>
   );
 }

@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { heroThreadsPosts } from "@/components/landing/threads-content";
 import { ThreadsUI, type ThreadsPostData } from "@/components/landing/threads-ui";
 import { IPHONE_17_PRO, PhoneFrame } from "@/components/canvas/phone-frame";
+import { landWash } from "@/components/landing/landing-shell";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
@@ -156,7 +157,8 @@ export function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative min-h-[90svh] overflow-x-clip dark:bg-background bg-land-blue text-white"
+      className="land-wash relative min-h-[90svh] overflow-x-clip text-white"
+      style={landWash(0, 1)}
     >
       <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col px-4 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-16 sm:px-6 sm:pb-20 lg:min-h-[100svh] lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:px-8 lg:pb-28 lg:pt-[calc(7rem+env(safe-area-inset-top))] xl:gap-16">
         <motion.div

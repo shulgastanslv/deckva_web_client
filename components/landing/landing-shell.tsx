@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { motion } from "motion/react";
 
 import { useSectionReveal } from "@/components/landing/reveal";
@@ -9,9 +9,16 @@ import { cn } from "@/lib/utils";
 /** Shared outer pad between landing islands */
 export const landSectionPad = "px-3 py-4 sm:px-5 sm:py-6";
 
-/** Island radius — light solid / dark glass */
-export const landIsland =
-  "rounded-4xl bg-white dark:bg-muted/80 dark:backdrop-blur-xl ";
+/** Chained section wash. `to` of one band is `from` of the next. */
+export function landWash(from: number, to: number): CSSProperties {
+  return {
+    "--from": `var(--wash-${from})`,
+    "--to": `var(--wash-${to})`,
+  } as CSSProperties;
+}
+
+/** Island radius — same liquid glass in light and dark */
+export const landIsland = "land-glass rounded-4xl";
 
 /** Section / hero-scale title — Miro-style massive, tight type */
 export const landTitle =
@@ -143,7 +150,7 @@ export function LandingLayer({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-4xl bg-white dark:bg-muted/50 dark:backdrop-blur-xl",
+        "land-glass relative overflow-hidden rounded-4xl",
         className
       )}
     >

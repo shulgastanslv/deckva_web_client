@@ -145,8 +145,7 @@ function CodeBlockVisual({ alt, className }: { alt: string; className?: string }
       role="img"
       aria-label={alt}
       className={cn(
-        "relative mx-auto w-full overflow-hidden rounded-3xl",
-        "bg-[#ebeae6] dark:bg-muted/40",
+        "land-glass relative mx-auto w-full overflow-hidden rounded-3xl",
         "aspect-[5/4] p-5 sm:p-7 lg:p-8",
         className,
       )}
@@ -232,7 +231,7 @@ export function FeatureBlocks() {
   return (
     <section
       id="features"
-      className="relative mx-auto w-full max-w-[1440px] scroll-mt-42 px-3 sm:px-5 mt-20"
+      className="relative mx-auto w-full max-w-[1440px] scroll-mt-42 px-3 sm:px-5"
     >
       {FEATURE_IDS.map((id, index) => {
         const meta = FEATURE_META[id];

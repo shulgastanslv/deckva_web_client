@@ -38,7 +38,7 @@ export function PricingSection() {
 
       <RevealStagger stagger={0.12} className="mt-12">
         <RevealItem>
-          <div className="flex h-full flex-col rounded-3xl bg-[#F5F4F0] p-7 text-[#050038] dark:bg-muted/50 dark:text-foreground dark:backdrop-blur-md">
+          <div className="land-glass flex h-full flex-col rounded-3xl p-7 text-[#050038] dark:text-foreground">
             <p className="text-sm font-medium text-[#050038]/45 dark:text-muted-foreground">
               {tp("free")}
             </p>
@@ -58,7 +58,7 @@ export function PricingSection() {
             </ul>
             <Button
               asChild
-              className="mt-10 h-11 rounded-full bg-[#050038] px-5 text-[15px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
+              className="mt-10 h-11 rounded-full  px-5 text-[15px] font-medium dark:bg-foreground dark:text-background"
             >
               <a href="/studio">{tp("startFree")}</a>
             </Button>

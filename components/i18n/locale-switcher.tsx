@@ -54,7 +54,7 @@ export function LocaleSwitcher({
           title={t("language")}
           aria-label={t("language")}
         >
-          <Languages className="size-4" />
+          <Languages size={18} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

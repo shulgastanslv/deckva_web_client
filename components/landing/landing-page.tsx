@@ -15,6 +15,7 @@ import { HeroSection } from "@/components/landing/hero-stage";
 import {
   MiroBoard,
   landSectionPad,
+  landWash,
 } from "@/components/landing/landing-shell";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -152,10 +153,10 @@ export function LandingPage() {
   }, [menuOpen]);
 
   return (
-    <div className="relative bg-[#ebeae6] dark:bg-background">
+    <div className="relative bg-[var(--wash-0)]">
       <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
 
-      <header className="fixed inset-x-0 top-0 z-[70] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-5 sm:pt-2">
+      <header className="fixed inset-x-0 top-0 z-[70] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-5 sm:pt-4">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 rounded-full bg-white/70 px-2 text-foreground backdrop-blur-xl dark:bg-muted/50 sm:gap-3 sm:px-3">
           <div className="flex min-w-0 items-center gap-1">
             <Button
@@ -266,32 +267,42 @@ export function LandingPage() {
 
       <HeroSection />
 
-      <main className="mt-20">
-        <FeatureBlocks />
+      <main>
+        <div className="land-wash pt-40" style={landWash(1, 2)}>
+          <FeatureBlocks />
+        </div>
 
-        <ExampleCarousels />
+        <div className="land-wash" style={landWash(2, 3)}>
+          <ExampleCarousels />
+        </div>
 
-        <ModelsSection />
+        <div className="land-wash" style={landWash(3, 4)}>
+          <ModelsSection />
+        </div>
 
-        <EditorShowcase />
+        <div className="land-wash" style={landWash(4, 5)}>
+          <EditorShowcase />
+        </div>
 
-        <div
-          className={cn(
-            "mx-auto flex w-full max-w-[1200px] flex-col gap-2 sm:gap-3",
-            landSectionPad,
-          )}
-        >
-          <MiroBoard id="pricing">
-            <PricingSection />
-          </MiroBoard>
+        <div className="land-wash" style={landWash(5, 6)}>
+          <div
+            className={cn(
+              "mx-auto flex w-full max-w-[1200px] flex-col gap-2 sm:gap-3",
+              landSectionPad,
+            )}
+          >
+            <MiroBoard id="pricing">
+              <PricingSection />
+            </MiroBoard>
 
-          <MiroBoard id="faq">
-            <FaqSection items={faqItems} />
-          </MiroBoard>
+            <MiroBoard id="faq">
+              <FaqSection items={faqItems} />
+            </MiroBoard>
+          </div>
         </div>
       </main>
 
-      <section className="relative" style={{ height: "140vh" }}>
+      <section className="land-wash relative" style={{ ...landWash(6, 7), height: "140vh" }}>
         <div
           className={cn(
             "sticky top-0 z-10 flex h-svh flex-col",
@@ -304,14 +315,14 @@ export function LandingPage() {
               "bg-black text-white dark:bg-muted/50 dark:backdrop-blur-xl",
             )}
           >
-            <div className="mx-auto flex h-full w-full max-w-[1440px] flex-1 flex-col justify-between px-6 pt-16 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-20 lg:px-[120px] lg:pb-10">
-              <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+            <div className="mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-y-auto px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-16 lg:justify-between lg:overflow-visible lg:px-[120px] lg:pt-20 lg:pb-10">
+              <div className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-6 sm:gap-y-6 lg:grid-cols-4 lg:gap-y-10">
                 {footerColumns.map((column) => (
-                  <div key={column.title}>
+                  <div key={column.title} className="min-w-0">
                     <p className="text-sm font-semibold text-white">
                       {column.title}
                     </p>
-                    <ul className="mt-4 space-y-3">
+                    <ul className="mt-2.5 space-y-2 lg:mt-4 lg:space-y-3">
                       {column.links.map((item) => (
                         <li key={item.name}>
                           <a
@@ -331,13 +342,13 @@ export function LandingPage() {
                     </ul>
                   </div>
                 ))}
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">
                     {t("menu.details")}
                   </p>
-                  <ul className="mt-4 space-y-3 text-sm text-white/70">
+                  <ul className="mt-2.5 space-y-2 text-sm text-white/70 lg:mt-4 lg:space-y-3">
                     <li className="text-white">{legal.fullName}</li>
-                    <li>
+                    <li className="break-words">
                       <a
                         href={`mailto:${legal.email}`}
                         className="text-white/70 hover:text-white"
@@ -349,23 +360,22 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col items-start justify-center py-10 sm:py-14 text-primary-foreground/20">
+              <div className="flex shrink-0 items-center py-5 text-primary-foreground/20 lg:min-h-0 lg:flex-1 lg:py-10">
                 <p
                   className={cn(
                     "font-[family-name:var(--font-landing-serif)]",
-                    "flex items-center gap-5 text-[clamp(3.5rem,12vw,9rem)] leading-[0.92] font-medium tracking-tight text-primary-foreground/20 sm:gap-6",
+                    "flex max-w-full items-center gap-[0.16em] text-[1.65rem] leading-[0.95] font-medium tracking-tight text-primary-foreground/20 sm:text-[clamp(2rem,6vw,3rem)] lg:text-[clamp(4.5rem,9vw,9rem)]",
                   )}
                 >
-                  {t("menu.followUs")}
-                  <ArrowDown
-                    className="size-[0.6em] shrink-0"
-                   
-                    aria-hidden
-                  />
+                  <span className="min-w-0">{t("menu.followUs")}</span>
+                  <span className="inline-flex size-[1em] shrink-0 items-center justify-center [&_svg]:!size-full">
+                    <ArrowDown aria-hidden />
+                  </span>
                 </p>
               </div>
 
-              <div>
+              <div className="shrink-0">
+              
                 <div className="flex flex-wrap items-center gap-5">
                   {SOCIAL.map(({ key, name, href, Icon }) => (
                     <a
@@ -381,7 +391,7 @@ export function LandingPage() {
                   ))}
                 </div>
 
-                <div className="mt-6 flex flex-col gap-4 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-5 flex flex-col gap-3 text-sm text-white/70 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
                     <Logo width={36} height={36} className="text-white" />
                     <span className="text-white/80">
@@ -390,7 +400,7 @@ export function LandingPage() {
                   </div>
                   <a
                     href={`mailto:${legal.email}`}
-                    className="text-white/70 hover:text-white"
+                    className="break-words text-white/70 hover:text-white"
                   >
                     {legal.email}
                   </a>

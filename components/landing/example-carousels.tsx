@@ -81,20 +81,17 @@ function ExampleBlock({
         loading={index === 0 ? "eager" : "lazy"}
         draggable={false}
       />
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent pt-28 pb-8">
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-5 pt-16 pb-10">
         <motion.div
           key={active ? item.id : `${item.id}-idle`}
           initial={false}
           animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
           transition={{ duration: 0.45, ease, delay: active ? 0.08 : 0 }}
-          className="relative mx-auto flex max-w-sm flex-col items-center px-5 text-center text-white"
+          className="relative flex justify-center"
         >
-          <p className="text-sm font-medium text-white/80 sm:text-[15px]">
-            {item.text}
-          </p>
           <Button
             asChild
-            className="mt-5 h-11 rounded-full bg-white px-6 text-[15px] font-medium text-foreground hover:bg-white/90 dark:text-background"
+            className="h-11 rounded-full bg-white px-6 text-[15px] font-medium text-foreground hover:bg-white/90 dark:text-background"
           >
             <a href={item.href} tabIndex={active ? 0 : -1}>
               {cta}
@@ -115,11 +112,11 @@ function StaticExamples({
 }) {
   return (
     <section id="examples" className={cn("scroll-mt-28", landSectionPad)}>
-      <div className="mx-auto flex w-full max-w-[36rem] flex-col gap-3 sm:max-w-[40rem]">
+      <div className="mx-auto flex w-full max-w-[min(100%,calc(min(85dvh,52rem)*3/4))] flex-col gap-3">
         {items.map((item) => (
           <article
             key={item.id}
-            className="relative aspect-[3/4] overflow-hidden rounded-4xl bg-muted/50 backdrop-blur-xl"
+            className="relative aspect-[3/4] max-h-[min(85dvh,52rem)] w-full overflow-hidden rounded-4xl bg-muted/50"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -128,16 +125,13 @@ function StaticExamples({
               className="absolute inset-0 h-full w-full object-cover object-center"
               loading="lazy"
             />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent pt-24 pb-6">
-              <div className="relative mx-auto flex max-w-sm flex-col items-center px-5 text-center text-white">
-                <p className="text-sm font-medium text-white/80">{item.text}</p>
-                <Button
-                  asChild
-                  className="mt-4 h-11 rounded-full bg-white px-6 text-[15px] font-medium text-foreground hover:bg-white/90 dark:text-background"
-                >
-                  <a href={item.href}>{cta}</a>
-                </Button>
-              </div>
+            <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/55 to-transparent px-5 pt-16 pb-8">
+              <Button
+                asChild
+                className="h-11 rounded-full bg-white px-6 text-[15px] font-medium text-foreground hover:bg-white/90 dark:text-background"
+              >
+                <a href={item.href}>{cta}</a>
+              </Button>
             </div>
           </article>
         ))}
@@ -190,13 +184,8 @@ export function ExampleCarousels() {
       style={{ height: `${count * 100}vh` }}
       aria-label={t("aria")}
     >
-      <div
-        className={cn(
-          "sticky top-0 flex h-svh items-center justify-center overflow-hidden",
-          landSectionPad,
-        )}
-      >
-        <div className="relative aspect-[3/4] mt-20 h-[min(90svh,52rem)] w-auto max-w-full overflow-hidden rounded-4xl bg-muted/50 backdrop-blur-xl">
+      <div className="sticky top-0 flex h-dvh items-center justify-center overflow-hidden px-3 pt-[max(5.25rem,calc(env(safe-area-inset-top)+4.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-[5.5rem] sm:pb-4">
+        <div className="relative aspect-[3/4] h-[min(calc(100dvh-7.25rem),calc((100vw-1.5rem)*4/3),52rem)] w-auto max-w-full overflow-hidden rounded-4xl bg-muted/50 sm:h-[min(calc(100dvh-7rem),calc((100vw-2.5rem)*4/3),52rem)]">
           {items.map((item, index) => (
             <ExampleBlock
               key={item.id}
@@ -207,7 +196,7 @@ export function ExampleCarousels() {
             />
           ))}
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 flex justify-center gap-2 sm:bottom-7">
+          <div className="pointer-events-none absolute inset-x-0 bottom-[5.75rem] z-10 flex justify-center gap-2">
             {items.map((item, index) => (
               <span
                 key={item.id}

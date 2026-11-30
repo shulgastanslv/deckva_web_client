@@ -46,11 +46,11 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       {!mounted ? (
-        <Moon className="size-4 opacity-0" />
+        <Moon size={18} opacity={0} />
       ) : dark ? (
-        <Sun className="size-4" />
+        <Sun size={18} />
       ) : (
-        <Moon className="size-4" />
+        <Moon size={18} />
       )}
     </Button>
   );

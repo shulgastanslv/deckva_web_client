@@ -63,14 +63,12 @@ function ModelCard({
     <motion.article
       style={{ opacity, y, scale }}
       className={cn(
-        "flex w-full items-center gap-4 rounded-[1.15rem] px-4 py-3.5 sm:gap-5 sm:rounded-[1.35rem] sm:px-5 sm:py-4",
-        "bg-white/70 backdrop-blur-xl dark:bg-muted/50",
+        "land-glass flex w-full items-center gap-4 rounded-[1.15rem] px-4 py-3.5 sm:gap-5 sm:rounded-[1.35rem] sm:px-5 sm:py-4",
       )}
     >
       <span
         className={cn(
-          "inline-flex size-12 shrink-0 items-center justify-center rounded-md sm:size-14",
-          "bg-white/80 dark:bg-muted/60",
+          "land-glass inline-flex size-12 shrink-0 items-center justify-center rounded-md sm:size-14",
         )}
       >
         <BrandIcon brand={brand} className="size-7 sm:size-8" />
