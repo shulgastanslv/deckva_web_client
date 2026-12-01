@@ -5,6 +5,7 @@ import {
   Gradient,
 } from "fabric";
 import type { BackgroundConfig, CanvasState, ExportOptions } from "./types";
+import { sanitizeCanvasJSON } from "./sanitize-canvas-json";
 
 export class ImportExportManager {
   private canvas: Canvas;
@@ -87,7 +88,7 @@ export class ImportExportManager {
 
 
   toJSON(): CanvasState {
-    return this.canvas.toJSON() as CanvasState;
+    return sanitizeCanvasJSON(this.canvas.toJSON() as CanvasState);
   }
   exportAsJSON(): string {
     return JSON.stringify(this.toJSON(), null, 2);

@@ -45,6 +45,8 @@ export interface ImageCropProps {
   crossOrigin?: "anonymous" | "use-credentials";
   maxZoom?: number;
   labels?: { straighten?: string; rotateLeft?: string; rotateRight?: string; reset?: string; frame?: string };
+  /** Fired after the crop UI is reset to the full original frame. */
+  onReset?: () => void;
   className?: string;
 }
 
@@ -110,7 +112,7 @@ export async function cropImage(source: string | HTMLImageElement, area: CropAre
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The crop couldn’t be encoded."))), options.type ?? "image/jpeg", options.quality ?? 0.92));
 }
 
-export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onChange, crossOrigin, maxZoom = 5, labels, className = "" }: ImageCropProps) {
+export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onChange, onReset, crossOrigin, maxZoom = 5, labels, className = "" }: ImageCropProps) {
   const stage = React.useRef<HTMLDivElement>(null);
   const photo = React.useRef<HTMLImageElement>(null);
   const dial = React.useRef<HTMLDivElement>(null);
@@ -418,12 +420,14 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
     st.current.fine = 0;
     st.current.quarter = 0;
     setQuarter(0);
+    setAspect(0);
     if (springs.current) {
       springs.current.z.set(0.0001);
       springs.current.x.set(0);
       springs.current.y.set(0);
     }
     settle();
+    onReset?.();
   };
 
   const ticks = React.useMemo(() => Array.from({ length: 91 }, (_, i) => i - 45), []);

@@ -41,6 +41,7 @@ export type InspectorApi = {
   cropSrc: string | null;
   setCropSrc: (src: string | null) => void;
   applyCrop: (dataUrl: string) => Promise<void>;
+  resetCrop: () => Promise<void>;
   canEnhance: boolean;
   enhanceBusy: ImageToolId | null;
   enhanceError: string | null;

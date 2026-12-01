@@ -46,6 +46,12 @@ import type {
   GenerationDayPoint,
   GenerationUsageStats,
 } from "@/lib/studio/generations";
+import {
+  DEFAULT_NOTIFY_PREFS,
+  readNotifyPrefs,
+  writeNotifyPrefs,
+  type NotifyPrefs,
+} from "@/lib/notify-prefs";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
 
@@ -65,12 +71,6 @@ type UsageState = {
   stats: GenerationUsageStats;
 };
 
-type NotifyPrefs = {
-  product: boolean;
-  community: boolean;
-  email: boolean;
-};
-
 const EMPTY_STATS: GenerationUsageStats = {
   total: 0,
   mostActiveMonth: null,
@@ -78,30 +78,6 @@ const EMPTY_STATS: GenerationUsageStats = {
   longestStreak: 0,
   currentStreak: 0,
 };
-
-const NOTIFY_KEY = "swibp.notifyPrefs";
-
-const DEFAULT_NOTIFY: NotifyPrefs = {
-  product: true,
-  community: true,
-  email: false,
-};
-
-function readNotifyPrefs(): NotifyPrefs {
-  if (typeof window === "undefined") return DEFAULT_NOTIFY;
-  try {
-    const raw = window.localStorage.getItem(NOTIFY_KEY);
-    if (!raw) return DEFAULT_NOTIFY;
-    const parsed = JSON.parse(raw) as Partial<NotifyPrefs>;
-    return {
-      product: parsed.product !== false,
-      community: parsed.community !== false,
-      email: parsed.email === true,
-    };
-  } catch {
-    return DEFAULT_NOTIFY;
-  }
-}
 
 const NAV_IDS: { id: Section; icon: typeof UserRound }[] = [
   { id: "profile", icon: UserRound },
@@ -141,7 +117,7 @@ export function ProfileSettingsDialog({
     days: [],
     stats: EMPTY_STATS,
   });
-  const [notify, setNotify] = useState<NotifyPrefs>(DEFAULT_NOTIFY);
+  const [notify, setNotify] = useState<NotifyPrefs>(DEFAULT_NOTIFY_PREFS);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -517,10 +493,7 @@ export function ProfileSettingsDialog({
                             onCheckedChange={(checked) => {
                               setNotify((prev) => {
                                 const next = { ...prev, [row.key]: checked };
-                                window.localStorage.setItem(
-                                  NOTIFY_KEY,
-                                  JSON.stringify(next),
-                                );
+                                writeNotifyPrefs(next);
                                 return next;
                               });
                             }}

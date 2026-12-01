@@ -26,12 +26,23 @@ const EXTRA = [
   "swibpCodeTransparent",
   "swibpBaseScaleX",
   "swibpBaseScaleY",
+  /** Pre-crop bitmap; Reset crop restores this into the nested frame. */
+  "swibpOriginalSrc",
+  /** Nested frame size (CSS px) captured before the first dialog crop. */
+  "swibpNestW",
+  "swibpNestH",
   /** Figma-like text resize: auto-width | auto-height | fixed */
   "swibpTextResize",
   /** Legacy: true ≈ auto-width. Prefer swibpTextResize. */
   "swibpFitWidth",
   /** Stable CORA object binding id from deckva_ai assemble. */
   "coraObjectId",
+  /** Slide look overlay: vignette | grain */
+  "swibpEffect",
+  /** 0–1 intensity for swibpEffect overlays. */
+  "swibpEffectAmount",
+  /** Blur amount (0–40) on slide backgroundImage. */
+  "swibpBgBlur",
 ];
 
 for (const key of EXTRA) {

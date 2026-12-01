@@ -394,8 +394,8 @@ export function JsonInspector({
             if (container) toggle(n.id);
           }}
           onFocus={() => setFocusId(n.id)}
-          className={`relative flex min-h-[24px] cursor-pointer items-start rounded-[7px] pr-2 font-mono text-[12px] leading-[24px] outline-none transition-colors duration-150 ${tint} ${
-            isFocus ? (keyed ? "bg-accent shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--ring)_45%,transparent)]" : "bg-accent") : "hover:bg-accent/60"
+          className={`relative flex min-h-[24px] cursor-pointer items-start rounded-md pr-2 font-mono text-[12px] leading-[24px] outline-none transition-colors duration-150 ${tint} ${
+            isFocus ? "bg-muted/50" : "hover:bg-muted/40"
           }`}
           style={{ paddingLeft: 6 + n.depth * INDENT }}
         >
@@ -451,7 +451,7 @@ export function JsonInspector({
                 type="button"
                 tabIndex={-1}
                 onClick={() => setChunks((m) => new Map(m).set(n.id, limit + CHUNK))}
-                className="flex h-6 w-full cursor-pointer items-center rounded-[7px] text-left font-sans text-[11.5px] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                className="flex h-6 w-full cursor-pointer items-center rounded-md text-left font-sans text-[11.5px] text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
                 style={{ paddingLeft: keyStart(n.depth + 1) }}
               >
                 Show {Math.min(CHUNK, total - kids.length)} more · {(total - kids.length).toLocaleString()} left
@@ -462,7 +462,7 @@ export function JsonInspector({
                 type="button"
                 tabIndex={-1}
                 onClick={() => setShowSame((s) => new Set(s).add(n.id))}
-                className="flex h-6 w-full cursor-pointer items-center rounded-[7px] text-left font-sans text-[11.5px] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                className="flex h-6 w-full cursor-pointer items-center rounded-md text-left font-sans text-[11.5px] text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
                 style={{ paddingLeft: keyStart(n.depth + 1) }}
               >
                 {sameHidden} unchanged
@@ -485,8 +485,8 @@ export function JsonInspector({
     const from = Math.max(1, line - 2);
     const to = Math.min(lines.length, line + 2);
     return (
-      <div className={`overflow-hidden rounded-[18px] border border-border bg-background text-foreground ${className}`} {...props}>
-        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5 text-[12.5px] text-red-600 dark:text-red-400" role="alert">
+      <div className={`overflow-hidden rounded-2xl border border-border/50 bg-background text-foreground ${className}`} {...props}>
+        <div className="flex items-center gap-2 border-b border-border/50 px-3.5 py-2.5 text-[12.5px] text-destructive" role="alert">
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5 shrink-0">
             <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
             <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
@@ -523,20 +523,20 @@ export function JsonInspector({
   /* ── The inspector ── */
 
   return (
-    <div className={`@container overflow-hidden rounded-[18px] border border-border bg-background text-foreground ${className}`} {...props}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-3 py-2">
+    <div className={`@container overflow-hidden rounded-2xl border border-border/50 bg-background text-foreground ${className}`} {...props}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border/50 bg-muted/20 px-3 py-2">
         {/* The title keeps room to be read; the search wraps onto its own line before it truncates. */}
-        {title && <div className="min-w-[min(100%,13rem)] flex-1 truncate text-[12.5px] font-medium">{title}</div>}
+        {title && <div className="min-w-[min(100%,13rem)] flex-1 truncate text-[12.5px] font-normal text-foreground">{title}</div>}
         {diff && (
           <div className="flex shrink-0 items-center gap-2 text-[11.5px] tabular-nums">
-            {counts.changed > 0 && <span className="text-amber-700 dark:text-amber-400">{counts.changed} changed</span>}
-            {counts.added > 0 && <span className="text-emerald-700 dark:text-emerald-400">{counts.added} added</span>}
-            {counts.removed > 0 && <span className="text-red-600 dark:text-red-400">{counts.removed} removed</span>}
+            {counts.changed > 0 && <span className="text-muted-foreground">{counts.changed} changed</span>}
+            {counts.added > 0 && <span className="text-muted-foreground">{counts.added} added</span>}
+            {counts.removed > 0 && <span className="text-destructive">{counts.removed} removed</span>}
             {!counts.changed && !counts.added && !counts.removed && <span className="text-muted-foreground">No changes</span>}
           </div>
         )}
-        <div className="ml-auto flex min-w-0 items-center gap-1 @max-[460px]:w-full">
-          <label className="relative flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-full px-2.5 shadow-[inset_0_0_0_1px_var(--border)] transition-shadow focus-within:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--ring)_55%,var(--border))] @min-[460px]:w-[190px] @min-[460px]:flex-none">
+        <div className="ml-auto flex min-w-0 items-center gap-1.5 @max-[460px]:w-full">
+          <label className="relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md border-none bg-muted/40 px-3 shadow-none transition-colors focus-within:bg-muted/50 @min-[460px]:w-[190px] @min-[460px]:flex-none">
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground">
               <circle cx="7" cy="7" r="4.25" stroke="currentColor" strokeWidth="1.5" />
               <path d="m10.25 10.25 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -567,7 +567,7 @@ export function JsonInspector({
               placeholder="Search keys and values"
               aria-label={`Search ${label}`}
               aria-controls={`${uid}-tree`}
-              className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
+              className="h-full min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
             />
             {/* The count and the arrows open in once there's something to step through. */}
             <span
@@ -575,7 +575,7 @@ export function JsonInspector({
               style={{ gridTemplateColumns: query ? "1fr" : "0fr", opacity: query ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 300ms ${EASE}, opacity 200ms ${EASE}` }}
             >
               <span className="flex min-w-0 items-center overflow-hidden [clip-path:inset(-4px)]">
-                <span className={`whitespace-nowrap pl-1 text-[11.5px] tabular-nums ${matches.length ? "text-muted-foreground" : "text-red-600 dark:text-red-400"}`}>
+                <span className={`whitespace-nowrap pl-1 text-[11.5px] tabular-nums ${matches.length ? "text-muted-foreground" : "text-destructive"}`}>
                   {matches.length ? (
                     <>
                       <NumberRoll value={Math.min(matchIndex, matches.length - 1) + 1} duration={500} />/<NumberRoll value={matches.length} duration={500} />
@@ -584,12 +584,12 @@ export function JsonInspector({
                     "0"
                   )}
                 </span>
-                <button type="button" tabIndex={query ? 0 : -1} aria-label="Previous match" onClick={() => step(-1)} className={`ml-1 flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}>
+                <button type="button" tabIndex={query ? 0 : -1} aria-label="Previous match" onClick={() => step(-1)} className={`ml-1 flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS}`}>
                   <svg viewBox="0 0 16 16" fill="none" className="size-3" aria-hidden="true">
                     <path d="M4.5 9.75 8 6.25l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </button>
-                <button type="button" tabIndex={query ? 0 : -1} aria-label="Next match" onClick={() => step(1)} className={`flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}>
+                <button type="button" tabIndex={query ? 0 : -1} aria-label="Next match" onClick={() => step(1)} className={`flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS}`}>
                   <svg viewBox="0 0 16 16" fill="none" className="size-3" aria-hidden="true">
                     <path d="M4.5 6.25 8 9.75l3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
@@ -602,7 +602,7 @@ export function JsonInspector({
               type="button"
               aria-pressed={!onlyChanges}
               onClick={() => setOnlyChanges((v) => !v)}
-              className={`h-7 shrink-0 cursor-pointer rounded-full px-2.5 text-[12px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+              className={`h-9 shrink-0 cursor-pointer rounded-md bg-muted/40 px-3 text-[13px] font-normal text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground ${FOCUS}`}
             >
               <TextMorph>{onlyChanges ? "Show all" : "Only changes"}</TextMorph>
             </button>
@@ -615,7 +615,7 @@ export function JsonInspector({
                 else setExpanded(new Set(all.filter((n) => isContainer(n)).slice(0, 3000).map((n) => n.id)));
                 setFocusId(root.id);
               }}
-              className={`flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+              className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-muted/40 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground ${FOCUS}`}
             >
               <svg viewBox="0 0 16 16" fill="none" className="size-3.5" aria-hidden="true">
                 <path
@@ -646,7 +646,7 @@ export function JsonInspector({
         </div>
       </div>
 
-      <div className="flex h-10 items-center gap-1 border-t border-border pl-3.5 pr-1.5">
+      <div className="flex h-10 items-center gap-1 border-t border-border/50 bg-muted/20 pl-3.5 pr-1.5">
         <code className="flex min-w-0 flex-1 justify-end overflow-hidden whitespace-nowrap font-mono text-[11.5px] text-muted-foreground [mask-image:linear-gradient(to_right,transparent,black_16px)]">
           <span className="ml-auto shrink-0">
             <TextMorph duration={360}>{focusPath}</TextMorph>

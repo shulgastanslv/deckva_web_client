@@ -55,26 +55,28 @@ export function JsonImportDialog({
         if (!busy) onOpenChange(next);
       }}
     >
-      <DialogContent className="gap-3 sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="space-y-1 px-5 pt-5 text-left">
           <DialogTitle>{t("importJson")}</DialogTitle>
           <DialogDescription>{fileName}</DialogDescription>
         </DialogHeader>
-        <JsonInspector
-          text={text}
-          title={fileName}
-          maxHeight={420}
-          label={t("importJson")}
-          className="min-w-0"
-        />
-        {ready.ok ? (
-          <p className="text-[13px] text-muted-foreground">
-            {tb("slidesCount", { n: ready.slides })}
-          </p>
-        ) : ready.error ? (
-          <p className="text-[13px] text-destructive">{ready.error}</p>
-        ) : null}
-        <DialogFooter className="-mx-4 -mb-4">
+        <div className="space-y-3 px-5 py-4">
+          <JsonInspector
+            text={text}
+            title={fileName}
+            maxHeight={420}
+            label={t("importJson")}
+            className="min-w-0"
+          />
+          {ready.ok ? (
+            <p className="text-[13px] text-muted-foreground">
+              {tb("slidesCount", { n: ready.slides })}
+            </p>
+          ) : ready.error ? (
+            <p className="text-[13px] text-destructive">{ready.error}</p>
+          ) : null}
+        </div>
+        <DialogFooter>
           <Button
             type="button"
             variant="secondary"

@@ -62,6 +62,9 @@ function readTextStyle(raw: unknown, fallback: TextStyleDef): TextStyleDef {
       typeof row.fontWeight === "string" ? row.fontWeight : fallback.fontWeight,
     lineHeight:
       typeof row.lineHeight === "number" ? row.lineHeight : fallback.lineHeight,
+    charSpacing:
+      typeof row.charSpacing === "number" ? row.charSpacing : fallback.charSpacing,
+    fill: typeof row.fill === "string" ? row.fill : fallback.fill,
   };
 }
 

@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FabricObject } from "fabric";
-import { Button } from "@/components/ui/button";
-import { LayersIcon as Layers } from "@/components/icons/layers";
+import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
 import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
@@ -24,6 +23,46 @@ import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
+type Anchor = {
+  left: number;
+  top: number;
+  below: boolean;
+};
+
+const GAP = 10;
+const BAR_H = 44;
+
+function measureAnchor(
+  canvas: { getZoom: () => number; getWidth: () => number; getHeight: () => number },
+  canvasEl: HTMLElement,
+  obj: FabricObject,
+): Anchor | null {
+  const parent = canvasEl.closest("main") ?? document.documentElement;
+  const viewport = parent.getBoundingClientRect();
+  const canvasRect = canvasEl.getBoundingClientRect();
+  const zoom = canvas.getZoom() || 1;
+  const nativeW = Math.max(1, (canvas.getWidth() || 1) / zoom);
+  const nativeH = Math.max(1, (canvas.getHeight() || 1) / zoom);
+  const scaleX = canvasRect.width / nativeW;
+  const scaleY = canvasRect.height / nativeH;
+
+  obj.setCoords();
+  const rect = obj.getBoundingRect();
+  const left = canvasRect.left + rect.left * scaleX;
+  const top = canvasRect.top + rect.top * scaleY;
+  const width = rect.width * scaleX;
+  const height = rect.height * scaleY;
+  const centerX = left + width / 2;
+  const aboveTop = top - GAP;
+  const fitsAbove = aboveTop - BAR_H > viewport.top + 8;
+
+  return {
+    left: centerX,
+    top: fitsAbove ? aboveTop : top + height + GAP,
+    below: !fitsAbove,
+  };
+}
+
 /**
  * When an object leaves the slide:
  * - left/right into an existing neighbor → move there automatically
@@ -36,12 +75,59 @@ export function AutoFlowPrompt() {
   const autoFlowEdgeTolerance = useCanvasStore((s) => s.autoFlowEdgeTolerance);
   const autoFlowPadding = useCanvasStore((s) => s.autoFlowPadding);
   const canvasDimensions = useCanvasStore((s) => s.canvasDimensions);
+  const zoom = useCanvasStore((s) => s.zoom);
   const t = useTranslations("editor.autoFlow");
   const tc = useTranslations("common");
 
   const [pending, setPending] = useState<FabricObject | null>(null);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
   const dismissedFor = useRef<WeakSet<FabricObject>>(new WeakSet());
   const busy = useRef(false);
+  const rafRef = useRef(0);
+
+  const refreshAnchor = useCallback(() => {
+    if (!manager || !pending) {
+      setAnchor(null);
+      return;
+    }
+    const canvasEl = manager.canvas.getElement() as HTMLCanvasElement | null;
+    if (!canvasEl) {
+      setAnchor(null);
+      return;
+    }
+    setAnchor(measureAnchor(manager.canvas, canvasEl, pending));
+  }, [manager, pending]);
+
+  const scheduleRefresh = useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      refreshAnchor();
+    });
+  }, [refreshAnchor]);
+
+  useLayoutEffect(() => {
+    refreshAnchor();
+  }, [refreshAnchor, zoom]);
+
+  useEffect(() => {
+    if (!manager || !pending) return;
+    const canvas = manager.canvas;
+    canvas.on("object:moving", scheduleRefresh);
+    canvas.on("object:scaling", scheduleRefresh);
+    canvas.on("object:rotating", scheduleRefresh);
+    const scroller = canvas.getElement()?.closest(".overflow-auto");
+    scroller?.addEventListener("scroll", scheduleRefresh, { passive: true });
+    window.addEventListener("resize", scheduleRefresh);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      canvas.off("object:moving", scheduleRefresh);
+      canvas.off("object:scaling", scheduleRefresh);
+      canvas.off("object:rotating", scheduleRefresh);
+      scroller?.removeEventListener("scroll", scheduleRefresh);
+      window.removeEventListener("resize", scheduleRefresh);
+    };
+  }, [manager, pending, scheduleRefresh]);
 
   useEffect(() => {
     if (!manager || !slidesController) {
@@ -99,7 +185,7 @@ export function AutoFlowPrompt() {
     canvasDimensions,
   ]);
 
-  if (!pending || !autoFlowEnabled || !manager) return null;
+  if (!pending || !autoFlowEnabled || !manager || !anchor) return null;
 
   const flowOpts = {
     edgeTolerance: autoFlowEdgeTolerance,
@@ -181,39 +267,41 @@ export function AutoFlowPrompt() {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-20 z-30 flex justify-center px-3 py-2">
+    <div
+      className="pointer-events-none fixed z-40"
+      style={{
+        left: anchor.left,
+        top: anchor.top,
+        transform: anchor.below ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+      }}
+    >
       <div
         className={cn(
-          "pointer-events-auto flex max-w-[min(440px,calc(100vw-24px))] items-center gap-2.5",
-          "rounded-2xl bg-background px-2.5 py-2 text-foreground",
+          "pointer-events-auto flex items-center gap-0.5 rounded-md bg-background p-1",
+          "border border-border/50",
         )}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 pl-1">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground">
-            <Layers className="size-4 stroke-[1.5]" />
-          </span>
-          <p className="min-w-0 truncate text-[13px] font-normal leading-snug text-foreground">
-            {continuing ? t("textOverflow") : t("objectOverflow")}
-          </p>
-        </div>
-        <Button
+        <button
           type="button"
-          size="sm"
-          className="shrink-0 rounded-md px-3.5 text-[13px] font-normal"
           onClick={() => void accept()}
+          className={cn(
+            "inline-flex h-9 min-w-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-normal",
+            "text-foreground transition-colors hover:bg-muted/60",
+          )}
         >
-          {continuing ? t("continue") : t("create")}
-        </Button>
-        <Button
+          <span className="truncate">{continuing ? t("continueOnSlide") : t("moveToSlide")}</span>
+        </button>
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="size-9 shrink-0 rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground"
           onClick={dismiss}
           title={tc("dismiss")}
+          aria-label={tc("dismiss")}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
         >
           <X className="size-4 stroke-[1.5]" />
-        </Button>
+        </button>
       </div>
     </div>
   );

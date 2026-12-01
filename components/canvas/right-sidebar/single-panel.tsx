@@ -2,21 +2,17 @@
 
 import { useTranslations } from "next-intl";
 import type { FabricObject } from "fabric";
-import { UploadIcon as Upload } from "@/components/icons/upload";
-import { Button } from "@/components/ui/button";
 import { CollapsibleGroup } from "@/components/ui/collapsible-group";
-import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { FiltersControls } from "@/components/canvas/filters-controls";
 import { InspectorAssets } from "@/components/canvas/inspector-assets";
 import { ObjectTransformPanel } from "@/components/canvas/object-transform-panel";
-import { canUngroup } from "@/lib/canvas/group";
-import { ArrangeChip } from "@/components/canvas/right-sidebar/chips";
+import { TEXT_STYLES } from "@/lib/canvas/document";
 import { FillSection } from "@/components/canvas/right-sidebar/fill-section";
 import { ImageSection } from "@/components/canvas/right-sidebar/image-section";
 import { useInspector } from "@/components/canvas/right-sidebar/inspector-context";
 import { LookSection } from "@/components/canvas/right-sidebar/look-section";
+import { SlideScope } from "@/components/canvas/right-sidebar/slide-scope";
 import { TextSection } from "@/components/canvas/right-sidebar/text-section";
-import { btnRound } from "@/components/canvas/right-sidebar/types";
 
 export function SinglePanel() {
   const t = useTranslations("editor.inspector");
@@ -44,41 +40,6 @@ export function SinglePanel() {
           }}
         />
       </div>
-      {canUngroup(api.selectedObject) || (api.canImportImage && !api.isImage) ? (
-        <div className="space-y-2 px-3 pb-2">
-          {canUngroup(api.selectedObject) ? (
-            <ArrangeChip
-              onClick={api.ungroupSelected}
-              title={api.isCode ? t("breakCodeBlock") : t("breakGroup")}
-            >
-              {api.isCode ? t("breakCodeBlock") : t("breakGroup")}
-            </ArrangeChip>
-          ) : null}
-          {api.canImportImage && !api.isImage ? (
-            <>
-              <input
-                type="file"
-                ref={api.fileInputRef}
-                onChange={api.handleFileUpload}
-                accept="image/*"
-                className="hidden"
-              />
-              <SidebarTip label={t("fillWithImage")} className="w-full">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className={`w-full justify-center gap-2 text-[13px] ${btnRound}`}
-                  onClick={() => api.fileInputRef.current?.click()}
-                >
-                  <Upload className="size-5" />
-                  {t("fillWithImage")}
-                </Button>
-              </SidebarTip>
-            </>
-          ) : null}
-        </div>
-      ) : null}
       {(api.isImage || api.canImportImage) && api.selectedObject ? (
         <InspectorAssets target={api.selectedObject} isImage={api.isImage} canFill={api.canImportImage} />
       ) : null}
@@ -90,6 +51,20 @@ export function SinglePanel() {
       ) : null}
       <TextSection />
       <FillSection />
+      {api.styleOffer && api.isText ? (
+        <div className="px-3.5 pb-2">
+          <SlideScope
+            prompt={t("styleOfferPrompt", {
+              style:
+                TEXT_STYLES.find((style) => style.id === api.styleOffer)?.label.toLowerCase() ??
+                api.styleOffer,
+            })}
+            onAll={api.applyStyleToCarousel}
+            onMarked={() => api.applyStyleToSlides(api.markedSlideIds)}
+            onThis={() => api.setStyleOffer(null)}
+          />
+        </div>
+      ) : null}
       <LookSection />
     </div>
   );

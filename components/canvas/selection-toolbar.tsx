@@ -17,6 +17,7 @@ import { AlignRightIcon as AlignRight } from "@/components/icons/align-right";
 import { BoldIcon as Bold } from "@/components/icons/bold";
 import { CaseSensitiveIcon as CaseSensitive } from "@/components/icons/case-sensitive";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { ChevronsUpDownIcon as ChevronsUpDown } from "@/components/icons/chevrons-up-down";
 import { ItalicIcon as Italic } from "@/components/icons/italic";
 import { ListIcon as List } from "@/components/icons/list";
 import { ListOrderedIcon as ListOrdered } from "@/components/icons/list-ordered";
@@ -26,8 +27,10 @@ import { PlusIcon as Plus } from "@/components/icons/plus";
 import { StrikethroughIcon as Strikethrough } from "@/components/icons/strikethrough";
 import { UnderlineIcon as Underline } from "@/components/icons/underline";
 import type { FabricObject, FabricText } from "fabric";
+import { isUserGroup } from "@/lib/canvas/group";
 import { HexColorPicker } from "react-colorful";
 import { FontSelect } from "@/components/canvas/font-select";
+import { SlideScope } from "@/components/canvas/right-sidebar/slide-scope";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -43,6 +46,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useCanvasManager } from "@/context/canvas-manager";
+import {
+  applyTextStyleAcrossSlides,
+  textStyleFromObject,
+} from "@/lib/canvas/apply-text-style";
+import { TEXT_STYLES, textStyleId, type TextStyleId } from "@/lib/canvas/document";
 import { normalizeHex, toPickerHex } from "@/lib/color/hex";
 import { refreshCanvasFonts } from "@/lib/canvas/paint-live";
 import {
@@ -331,11 +339,13 @@ function sameAnchor(a: ToolbarAnchor | null, b: ToolbarAnchor | null): boolean {
 
 export function SelectionToolbar() {
   const t = useTranslations("editor.selection");
+  const ti = useTranslations("editor.inspector");
   const manager = useCanvasManager();
   const selectedObject = useCanvasStore((s) => s.selectedObject);
   const handActive = useCanvasStore((s) => s.handActive);
   const eraserActive = useCanvasStore((s) => s.eraserActive);
   const zoom = useCanvasStore((s) => s.zoom);
+  const markedSlideIds = useCanvasStore((s) => s.markedSlideIds);
   const copiedStyle = useSyncExternalStore(
     subscribeCopiedStyle,
     hasCopiedStyle,
@@ -344,35 +354,16 @@ export function SelectionToolbar() {
 
   const [anchor, setAnchor] = useState<ToolbarAnchor | null>(null);
   const [textState, setTextState] = useState<TextState | null>(null);
+  const [styleOffer, setStyleOffer] = useState<TextStyleId | null>(null);
   const rafRef = useRef(0);
 
   const active = selectedObject;
   const textObj = textTarget(active);
   const showText = textObj != null;
-  const [cropping, setCropping] = useState(false);
-  const [cropZoom, setCropZoom] = useState(1);
-  const [cropMax, setCropMax] = useState(4);
-
-  useEffect(() => {
-    if (!manager) {
-      setCropping(false);
-      return;
-    }
-    setCropping(manager.crop.active);
-    setCropZoom(manager.crop.zoom);
-    setCropMax(manager.crop.maxZoom);
-    return manager.crop.subscribe(() => {
-      setCropping(manager.crop.active);
-      setCropZoom(manager.crop.zoom);
-      setCropMax(manager.crop.maxZoom);
-    });
-  }, [manager]);
-
-  const showDefault = Boolean(manager && active && !handActive && !eraserActive && !cropping);
-  const showCrop = Boolean(manager && cropping && !handActive && !eraserActive);
+  const showDefault = Boolean(manager && active && !handActive && !eraserActive);
 
   const refresh = useCallback(() => {
-    if (!manager || (!active && !manager.crop.active)) {
+    if (!manager || !active) {
       setAnchor(null);
       setTextState(null);
       return;
@@ -384,12 +375,7 @@ export function SelectionToolbar() {
     }
     const parent = canvasEl.closest("main") ?? document.documentElement;
     const viewport = parent.getBoundingClientRect();
-    const frame = manager.crop.frameBounds;
-    const next = frame
-      ? sceneRectToAnchor(manager.canvas, canvasEl, frame, viewport)
-      : active
-        ? measureAnchor(manager.canvas, canvasEl, active, viewport)
-        : null;
+    const next = measureAnchor(manager.canvas, canvasEl, active, viewport);
     setAnchor((prev) => (sameAnchor(prev, next) ? prev : next));
     const target = textTarget(active);
     setTextState(target ? readTextState(target) : null);
@@ -405,7 +391,11 @@ export function SelectionToolbar() {
 
   useLayoutEffect(() => {
     refresh();
-  }, [refresh, zoom, selectedObject, cropping, cropZoom]);
+  }, [refresh, zoom, selectedObject]);
+
+  useEffect(() => {
+    setStyleOffer(null);
+  }, [selectedObject]);
 
   useEffect(() => {
     if (!manager) return;
@@ -446,10 +436,18 @@ export function SelectionToolbar() {
     void loadGoogleFont(family).then(() => refreshCanvasFonts(manager.canvas));
   }, [textState?.fontFamily, manager]);
 
-  const update = (updates: Partial<FabricObject>) => {
+  const offerStyleEdit = (target?: FabricObject | null) => {
+    const style = textStyleId(
+      ((target ?? textObj) as { swibpStyle?: unknown } | null | undefined)?.swibpStyle,
+    );
+    if (style) setStyleOffer(style);
+  };
+
+  const update = (updates: Partial<FabricObject>, offer = false) => {
     manager?.updateActiveObject(updates);
     const target = textTarget(manager?.getActiveObject() ?? active);
     if (target) setTextState(readTextState(target));
+    if (offer) offerStyleEdit(target);
   };
 
   const toggleStyle = (
@@ -487,7 +485,19 @@ export function SelectionToolbar() {
   const bumpFontSize = (delta: number) => {
     if (!textState) return;
     const next = Math.min(500, Math.max(8, textState.fontSize + delta));
-    update({ fontSize: next } as unknown as Partial<FabricObject>);
+    update({ fontSize: next } as unknown as Partial<FabricObject>, true);
+  };
+
+  const applyStyleOffer = (ids: number[] | null) => {
+    if (!manager || !styleOffer || !textObj) return;
+    applyTextStyleAcrossSlides({
+      styleId: styleOffer,
+      style: textStyleFromObject(textObj),
+      slideIds: ids,
+      canvas: manager.canvas,
+      commit: () => manager.commit(),
+    });
+    setStyleOffer(null);
   };
 
   const applyTextList = (kind: ListKind) => {
@@ -542,7 +552,7 @@ export function SelectionToolbar() {
     copyStyleFromSelection(manager.canvas);
   };
 
-  if ((!showDefault && !showCrop) || !anchor || (showDefault && showText && !textState)) {
+  if (!showDefault || !anchor || (showText && !textState)) {
     return null;
   }
 
@@ -553,60 +563,7 @@ export function SelectionToolbar() {
     justify: AlignJustify,
   } as const;
   const AlignIcon = alignIcon[textState?.textAlign ?? "left"];
-
-  if (showCrop) {
-    return (
-      <TooltipProvider delayDuration={400}>
-        <div
-          className="pointer-events-none fixed z-40"
-          style={{
-            left: anchor.left,
-            top: anchor.top,
-            transform: anchor.below
-              ? "translate(-50%, 0)"
-              : "translate(-50%, -100%)",
-          }}
-        >
-          <div
-            className="pointer-events-auto flex h-12 max-w-[min(920px,calc(100vw-24px))] items-center gap-1.5 rounded-md border border-border/50 bg-background p-1 backdrop-blur-md"
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <PillSlider
-              label={t("zoom")}
-              value={cropZoom}
-              min={1}
-              max={cropMax}
-              step={0.01}
-              suffix="×"
-              onValueChange={(value) => manager?.crop.setZoom(value)}
-              className="w-40"
-            />
-            <div className="mx-1 h-7 w-px shrink-0 bg-border/60" />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="rounded-md"
-              onClick={() => manager?.crop.cancel()}
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-md"
-              onClick={() => manager?.crop.apply()}
-            >
-              {t("done")}
-            </Button>
-          </div>
-        </div>
-      </TooltipProvider>
-    );
-  }
-
-  if (!showDefault) return null;
+  const groupDragHint = active ? isUserGroup(active) : false;
 
   return (
     <TooltipProvider delayDuration={400}>
@@ -620,11 +577,31 @@ export function SelectionToolbar() {
             : "translate(-50%, -100%)",
         }}
       >
+        <div className="relative flex flex-col items-center">
         <div
           className="pointer-events-auto flex h-12 max-w-[min(920px,calc(100vw-24px))] items-center gap-1 rounded-md border border-border/50 bg-background p-1 backdrop-blur-md"
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
         >
+          {groupDragHint ? (
+            <>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    className="inline-flex h-9 cursor-grab items-center gap-1.5 rounded-md bg-muted/40 px-2.5 text-[12px] font-normal text-muted-foreground active:cursor-grabbing"
+                    title={t("groupDragHint")}
+                  >
+                    <ChevronsUpDown className="size-5 stroke-[1.5]" />
+                    <span className="max-sm:hidden">{t("groupDrag")}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={6}>
+                  {t("groupDragHint")}
+                </TooltipContent>
+              </Tooltip>
+              <BarDivider />
+            </>
+          ) : null}
           {showText && textState && (
             <>
               <FontSelect
@@ -649,7 +626,7 @@ export function SelectionToolbar() {
                     const parsed = Number(e.target.value.replace(/\D/g, ""));
                     if (!Number.isFinite(parsed)) return;
                     const next = Math.min(500, Math.max(8, parsed));
-                    update({ fontSize: next } as unknown as Partial<FabricObject>);
+                    update({ fontSize: next } as unknown as Partial<FabricObject>, true);
                   }}
                   className="h-7 w-8 border-0 bg-transparent text-center text-[13px] tabular-nums text-foreground outline-none"
                 />
@@ -661,10 +638,13 @@ export function SelectionToolbar() {
               <TextColorButton
                 value={textState.fill}
                 onChange={(hex) =>
-                  update({
-                    fill: hex,
-                    swibpSlot: "",
-                  } as unknown as Partial<FabricObject>)
+                  update(
+                    {
+                      fill: hex,
+                      swibpSlot: "",
+                    } as unknown as Partial<FabricObject>,
+                    true,
+                  )
                 }
               />
 
@@ -673,7 +653,10 @@ export function SelectionToolbar() {
               <ToolBtn
                 label="Bold"
                 active={textState.isBold}
-                onClick={() => toggleStyle("bold")}
+                onClick={() => {
+                  toggleStyle("bold");
+                  offerStyleEdit();
+                }}
               >
                 <Bold className="size-5" />
               </ToolBtn>
@@ -829,9 +812,12 @@ export function SelectionToolbar() {
                     step={0.05}
                     formatValue={(v) => v.toFixed(2)}
                     onValueChange={(v) =>
-                      update({
-                        lineHeight: v,
-                      } as unknown as Partial<FabricObject>)
+                      update(
+                        {
+                          lineHeight: v,
+                        } as unknown as Partial<FabricObject>,
+                        true,
+                      )
                     }
                   />
                   <PillSlider
@@ -842,9 +828,12 @@ export function SelectionToolbar() {
                     step={10}
                     formatValue={(v) => String(Math.round(v))}
                     onValueChange={(v) =>
-                      update({
-                        charSpacing: v,
-                      } as unknown as Partial<FabricObject>)
+                      update(
+                        {
+                          charSpacing: v,
+                        } as unknown as Partial<FabricObject>,
+                        true,
+                      )
                     }
                   />
                 </PopoverContent>
@@ -944,6 +933,29 @@ export function SelectionToolbar() {
           >
             <Paintbrush className="size-5" />
           </ToolBtn>
+        </div>
+        {styleOffer ? (
+          <div
+            className={cn(
+              "pointer-events-auto w-max",
+              anchor.below ? "mt-1.5" : "absolute bottom-full mb-1.5",
+            )}
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <SlideScope
+              compact
+              prompt={ti("styleOfferPrompt", {
+                style:
+                  TEXT_STYLES.find((style) => style.id === styleOffer)?.label.toLowerCase() ??
+                  styleOffer,
+              })}
+              onAll={() => applyStyleOffer(null)}
+              onMarked={() => applyStyleOffer(markedSlideIds)}
+              onThis={() => setStyleOffer(null)}
+            />
+          </div>
+        ) : null}
         </div>
       </div>
     </TooltipProvider>

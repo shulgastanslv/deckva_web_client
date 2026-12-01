@@ -87,6 +87,7 @@ export function FillSection() {
               onChange={(hex) => {
                 api.setFormValues((prev) => (prev ? { ...prev, fill: hex } : null));
                 api.updateSelected({ fill: hex, swibpSlot: "" } as Partial<FabricObject>);
+                if (api.isText) api.noteStyleEdit();
               }}
             />
           )}

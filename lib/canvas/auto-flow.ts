@@ -1,5 +1,6 @@
 import type { FabricObject } from "fabric";
 import { ActiveSelection } from "fabric";
+import { isEffectLayer } from "@/lib/canvas/effects";
 
 export const EDGE_TOLERANCE = 8;
 export const PLACE_PADDING = 40;
@@ -75,8 +76,8 @@ export function flowRectOntoSlide(
 }
 
 export function isAutoFlowSkippable(obj: FabricObject): boolean {
-  // @ts-expect-error custom effect flag used by EffectsManager
-  if (obj.isEffectLayer || obj.excludeFromExport) return true;
+  if (obj.excludeFromExport) return true;
+  if (isEffectLayer(obj)) return true;
   return false;
 }
 

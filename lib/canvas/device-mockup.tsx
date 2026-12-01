@@ -3,256 +3,297 @@ import type { FrameKind } from "@/lib/canvas/frames";
 /** Snapshot pixels per CSS pixel. 3× keeps the bezel sharp when the frame is scaled on the slide. */
 export const MOCKUP_SCALE = 3;
 
-interface DeviceSpec {
+/** Screen hole as fractions of the authored frame (0–1). */
+export type DeviceInsets = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
+/**
+ * How to add a device:
+ * 1. Drop the frame WebP in `public/mockups` (transparent outside + transparent screen hole).
+ * 2. Add the kind to `FRAME_KINDS` / picker.
+ * 3. Run `node scripts/measure-mockup-screens.mjs` and paste `insets` +
+ *    `screenRadius = round(radiusFracOfWidth * width)` here.
+ * 4. Phones/watch → large radius; MacBooks → ~3–5; iMac/displays → 0 (sharp).
+ */
+export interface DeviceSpec {
+  /** Authored CSS size of the frame on the canvas (before MOCKUP_SCALE). */
   width: number;
   height: number;
-  screenBox: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    radius: number;
-  };
+  /** Alpha hole of the screen, measured from the frame asset. */
+  insets: DeviceInsets;
+  /**
+   * Screen glass corner radius in CSS px at `width`×`height`.
+   * 0 = sharp corners (iMac, Pro Display). MacBooks are nearly sharp (~3–5).
+   */
+  screenRadius: number;
   frameUrl: string;
 }
 
-/**
- * Screen hole measured from each mockup PNG (alpha hole vs full image).
- * Insets are fractions of the authored box (object-fit: fill).
- * `pad` is kept for rare per-device overrides; default is flush to the screen hole.
- */
-function screenBox(
-  width: number,
-  height: number,
-  insets: { left: number; top: number; right: number; bottom: number },
-  radius: number,
-  pad = 0,
-) {
-  const left = Math.round(width * (insets.left + pad));
-  const top = Math.round(height * (insets.top + pad));
-  const right = Math.round(width * (insets.right + pad));
-  const bottom = Math.round(height * (insets.bottom + pad));
+interface ScreenBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  radius: number;
+}
+
+function screenBox(width: number, height: number, insets: DeviceInsets, radius: number): ScreenBox {
+  const left = Math.round(width * insets.left);
+  const top = Math.round(height * insets.top);
+  const right = Math.round(width * insets.right);
+  const bottom = Math.round(height * insets.bottom);
   return {
     x: left,
     y: top,
     w: Math.max(8, width - left - right),
     h: Math.max(8, height - top - bottom),
-    radius: Math.max(4, Math.round(radius - width * pad)),
+    radius: Math.max(0, Math.round(radius)),
   };
 }
 
-/** Modern iPhone / Android — nearly edge-to-edge glass. */
-const PHONE = { left: 0.054, top: 0.025, right: 0.054, bottom: 0.025 };
-const PHONE_AIR = { left: 0.044, top: 0.025, right: 0.044, bottom: 0.025 };
-const PHONE_DUO = { left: 0.056, top: 0.037, right: 0.056, bottom: 0.037 };
-const PHONE_LANDSCAPE = { left: 0.039, top: 0.054, right: 0.039, bottom: 0.054 };
-const ANDROID = { left: 0.056, top: 0.028, right: 0.056, bottom: 0.028 };
-
-const TABLET_LANDSCAPE = { left: 0.042, top: 0.052, right: 0.042, bottom: 0.052 };
-const TABLET_PORTRAIT = { left: 0.07, top: 0.05, right: 0.07, bottom: 0.048 };
-
-/** MacBooks: measured holes — top was too small (5%) and spilled over the lid. */
-const MACBOOK_AIR_13 = { left: 0.124, top: 0.129, right: 0.124, bottom: 0.129 };
-const MACBOOK_AIR_15 = { left: 0.093, top: 0.095, right: 0.094, bottom: 0.095 };
-const MACBOOK_AIR_13_GEN4 = { left: 0.103, top: 0.104, right: 0.103, bottom: 0.104 };
-const MACBOOK_NEO = { left: 0.126, top: 0.143, right: 0.126, bottom: 0.143 };
-
-const IMAC = { left: 0.041, top: 0.046, right: 0.041, bottom: 0.349 };
-const PRO_DISPLAY = { left: 0.024, top: 0.032, right: 0.024, bottom: 0.259 };
-const STUDIO_DISPLAY = { left: 0.021, top: 0.027, right: 0.021, bottom: 0.271 };
-const WATCH = { left: 0.128, top: 0.215, right: 0.128, bottom: 0.215 };
+function device(
+  width: number,
+  height: number,
+  insets: DeviceInsets,
+  screenRadius: number,
+  frameUrl: string,
+): DeviceSpec {
+  return { width, height, insets, screenRadius, frameUrl };
+}
 
 /**
- * Точные размерности и координаты экрана для каждого типа мокапа.
- * screenBox считается процентами от размера кадра — экраны ровно садятся в рамку.
+ * Insets + radii measured from each mockup WebP (`scripts/measure-mockup-screens.mjs`).
+ * screenRadius = round(radiusFracOfWidth * authoredWidth).
  */
 const DEVICE_CONFIGS: Record<FrameKind, DeviceSpec> = {
-  iphone18pro: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 48),
-    frameUrl: "/mockups/iphone_18_pro__burgundy_portrait.webp",
-  },
-  iphone18promax: {
-    width: 330,
-    height: 670,
-    screenBox: screenBox(330, 670, PHONE, 50),
-    frameUrl: "/mockups/iphone_18_pro_max__burgundy_portrait.webp",
-  },
-  iphoneDuoClose: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE_DUO, 40),
-    frameUrl: "/mockups/iphone_duo_closed__star_white_portrait.webp",
-  },
-  iphoneDuoOpen: {
-    width: 650,
-    height: 400,
-    screenBox: screenBox(650, 400, PHONE_LANDSCAPE, 26),
-    frameUrl: "/mockups/iphone_duo_open__star_white_landscape.webp",
-  },
-  iphone17pro: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 48),
-    frameUrl: "/mockups/iphone_17_pro__deep_blue_portrait.webp",
-  },
-  iphone17promax: {
-    width: 330,
-    height: 670,
-    screenBox: screenBox(330, 670, PHONE, 50),
-    frameUrl: "/mockups/iphone_17_pro_max__deep_blue_portrait.webp",
-  },
-  iphoneAir: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE_AIR, 48),
-    frameUrl: "/mockups/iphone_air__cloud_white_portrait.webp",
-  },
-  iphone17: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 48),
-    frameUrl: "/mockups/iphone_17__black_portrait.webp",
-  },
-  iphone16pro: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 47),
-    frameUrl: "/mockups/iphone_16_pro__natural_titanium_portrait.webp",
-  },
-  iphone16promax: {
-    width: 330,
-    height: 670,
-    screenBox: screenBox(330, 670, PHONE, 49),
-    frameUrl: "/mockups/iphone_16_pro_max__natural_titanium_portrait.webp",
-  },
-  iphone16: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 48),
-    frameUrl: "/mockups/iphone_16__pink_portrait.webp",
-  },
-  iphone15pro: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 47),
-    frameUrl: "/mockups/iphone_15_pro__natural_titanium_portrait.webp",
-  },
-  iphone15promax: {
-    width: 330,
-    height: 670,
-    screenBox: screenBox(330, 670, PHONE, 49),
-    frameUrl: "/mockups/iphone_15_pro_max__natural_titanium_portrait.webp",
-  },
-  iphone15: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 48),
-    frameUrl: "/mockups/iphone_15__blue_portrait.webp",
-  },
-  iphone13: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 44),
-    frameUrl: "/mockups/iphone_13__starnight_portrait.webp",
-  },
-  iphone13pro: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, PHONE, 44),
-    frameUrl: "/mockups/iphone_13_pro__blue_portrait.webp",
-  },
-  android: {
-    width: 320,
-    height: 650,
-    screenBox: screenBox(320, 650, ANDROID, 36),
-    frameUrl: "/mockups/pixel_7__hazel_portrait.webp",
-  },
-  ipadA16: {
-    width: 650,
-    height: 480,
-    screenBox: screenBox(650, 480, TABLET_LANDSCAPE, 18),
-    frameUrl: "/mockups/ipad_a16__blue_landscape.webp",
-  },
-  ipadPro13M4: {
-    width: 680,
-    height: 480,
-    screenBox: screenBox(680, 480, TABLET_LANDSCAPE, 18),
-    frameUrl: "/mockups/ipad_pro_13_m4__silver_landscape.webp",
-  },
-  ipadPro12: {
-    width: 680,
-    height: 500,
-    screenBox: screenBox(680, 500, TABLET_LANDSCAPE, 18),
-    frameUrl: "/mockups/ipad_pro_12.9__gray_landscape.webp",
-  },
-  ipadAir: {
-    width: 650,
-    height: 480,
-    screenBox: screenBox(650, 480, TABLET_LANDSCAPE, 18),
-    frameUrl: "/mockups/ipad_air__gray_landscape.webp",
-  },
-  ipadMini: {
-    width: 450,
-    height: 600,
-    screenBox: screenBox(450, 600, TABLET_PORTRAIT, 24),
-    frameUrl: "/mockups/ipad_mini__starlight_portrait.webp",
-  },
-  macbookAir13M5: {
-    width: 700,
-    height: 460,
-    screenBox: screenBox(700, 460, MACBOOK_AIR_13, 8),
-    frameUrl: "/mockups/macbook_air_13_m5__sky_blue_landscape.webp",
-  },
-  macbookAir15M5: {
-    width: 750,
-    height: 480,
-    screenBox: screenBox(750, 480, MACBOOK_AIR_15, 8),
-    frameUrl: "/mockups/macbook_air_15_m5__sky_blue_landscape.webp",
-  },
-  macbookneo: {
-    width: 700,
-    height: 460,
-    screenBox: screenBox(700, 460, MACBOOK_NEO, 8),
-    frameUrl: "/mockups/macbook_neo__citrus_landscape.webp",
-  },
-  macbookair13gen4: {
-    width: 700,
-    height: 460,
-    screenBox: screenBox(700, 460, MACBOOK_AIR_13_GEN4, 8),
-    frameUrl: "/mockups/macbook_air_13_gen_4__midnight_landscape.webp",
-  },
-  imac24: {
-    width: 750,
-    height: 520,
-    screenBox: screenBox(750, 520, IMAC, 14),
-    frameUrl: "/mockups/imac_24__silver_landscape.webp",
-  },
-  proDisplayXDR: {
-    width: 750,
-    height: 480,
-    screenBox: screenBox(750, 480, PRO_DISPLAY, 6),
-    frameUrl: "/mockups/pro_display_xdr__silver_landscape.webp",
-  },
-  studioDisplayXDR: {
-    width: 750,
-    height: 480,
-    screenBox: screenBox(750, 480, STUDIO_DISPLAY, 6),
-    frameUrl: "/mockups/studio_display__silver_landscape.webp",
-  },
-  appleWatchSeries10: {
-    width: 280,
-    height: 350,
-    screenBox: screenBox(280, 350, WATCH, 52, 0),
-    frameUrl:
-      "/mockups/apple_watch_10_42mm_aluminum_sport_band__black_portrait.webp",
-  },
+  iphone18pro: device(
+    320,
+    650,
+    { left: 0.0548, top: 0.0256, right: 0.0548, bottom: 0.0256 },
+    43,
+    "/mockups/iphone_18_pro__burgundy_portrait.webp",
+  ),
+  iphone18promax: device(
+    330,
+    670,
+    { left: 0.0524, top: 0.0222, right: 0.0524, bottom: 0.0222 },
+    41,
+    "/mockups/iphone_18_pro_max__burgundy_portrait.webp",
+  ),
+  iphoneDuoClose: device(
+    320,
+    650,
+    { left: 0.0571, top: 0.0376, right: 0.0571, bottom: 0.0376 },
+    2,
+    "/mockups/iphone_duo_closed__star_white_portrait.webp",
+  ),
+  iphoneDuoOpen: device(
+    650,
+    400,
+    { left: 0.0405, top: 0.0557, right: 0.0405, bottom: 0.0557 },
+    29,
+    "/mockups/iphone_duo_open__star_white_landscape.webp",
+  ),
+  iphone17pro: device(
+    320,
+    650,
+    { left: 0.0548, top: 0.0256, right: 0.0548, bottom: 0.0256 },
+    43,
+    "/mockups/iphone_17_pro__deep_blue_portrait.webp",
+  ),
+  iphone17promax: device(
+    330,
+    670,
+    { left: 0.0524, top: 0.0222, right: 0.0524, bottom: 0.0222 },
+    42,
+    "/mockups/iphone_17_pro_max__deep_blue_portrait.webp",
+  ),
+  iphoneAir: device(
+    320,
+    650,
+    { left: 0.0452, top: 0.0251, right: 0.0452, bottom: 0.0251 },
+    42,
+    "/mockups/iphone_air__cloud_white_portrait.webp",
+  ),
+  iphone17: device(
+    320,
+    650,
+    { left: 0.0548, top: 0.0256, right: 0.0548, bottom: 0.0256 },
+    43,
+    "/mockups/iphone_17__black_portrait.webp",
+  ),
+  iphone16pro: device(
+    320,
+    650,
+    { left: 0.0548, top: 0.0256, right: 0.0548, bottom: 0.0256 },
+    43,
+    "/mockups/iphone_16_pro__natural_titanium_portrait.webp",
+  ),
+  iphone16promax: device(
+    330,
+    670,
+    { left: 0.0524, top: 0.0222, right: 0.0524, bottom: 0.0222 },
+    41,
+    "/mockups/iphone_16_pro_max__natural_titanium_portrait.webp",
+  ),
+  iphone16: device(
+    320,
+    650,
+    { left: 0.0667, top: 0.0331, right: 0.0667, bottom: 0.0331 },
+    38,
+    "/mockups/iphone_16__pink_portrait.webp",
+  ),
+  iphone15pro: device(
+    320,
+    650,
+    { left: 0.0857, top: 0.0435, right: 0.0857, bottom: 0.0435 },
+    36,
+    "/mockups/iphone_15_pro__natural_titanium_portrait.webp",
+  ),
+  iphone15promax: device(
+    330,
+    670,
+    { left: 0.0405, top: 0.0173, right: 0.0405, bottom: 0.0173 },
+    39,
+    "/mockups/iphone_15_pro_max__natural_titanium_portrait.webp",
+  ),
+  iphone15: device(
+    320,
+    650,
+    { left: 0.0857, top: 0.0435, right: 0.0857, bottom: 0.0435 },
+    36,
+    "/mockups/iphone_15__blue_portrait.webp",
+  ),
+  iphone13: device(
+    320,
+    650,
+    { left: 0.0833, top: 0.0321, right: 0.0833, bottom: 0.0321 },
+    30,
+    "/mockups/iphone_13__starnight_portrait.webp",
+  ),
+  iphone13pro: device(
+    320,
+    650,
+    { left: 0.0548, top: 0.0236, right: 0.0524, bottom: 0.0236 },
+    32,
+    "/mockups/iphone_13_pro__blue_portrait.webp",
+  ),
+  android: device(
+    320,
+    650,
+    { left: 0.0571, top: 0.028, right: 0.0571, bottom: 0.028 },
+    13,
+    "/mockups/pixel_7__hazel_portrait.webp",
+  ),
+  ipadA16: device(
+    650,
+    480,
+    { left: 0.0738, top: 0.1, right: 0.0738, bottom: 0.1 },
+    6,
+    "/mockups/ipad_a16__blue_landscape.webp",
+  ),
+  ipadPro13M4: device(
+    680,
+    480,
+    { left: 0.0429, top: 0.0528, right: 0.0429, bottom: 0.0528 },
+    6,
+    "/mockups/ipad_pro_13_m4__silver_landscape.webp",
+  ),
+  ipadPro12: device(
+    680,
+    500,
+    { left: 0.0357, top: 0.0466, right: 0.0333, bottom: 0.0435 },
+    3,
+    "/mockups/ipad_pro_12.9__gray_landscape.webp",
+  ),
+  ipadAir: device(
+    650,
+    480,
+    { left: 0.0452, top: 0.0627, right: 0.0429, bottom: 0.0594 },
+    5,
+    "/mockups/ipad_air__gray_landscape.webp",
+  ),
+  ipadMini: device(
+    450,
+    600,
+    { left: 0.069, top: 0.05, right: 0.0714, bottom: 0.0484 },
+    11,
+    "/mockups/ipad_mini__starlight_portrait.webp",
+  ),
+  macbookAir13M5: device(
+    700,
+    460,
+    { left: 0.1238, top: 0.13, right: 0.1238, bottom: 0.13 },
+    3,
+    "/mockups/macbook_air_13_m5__sky_blue_landscape.webp",
+  ),
+  macbookAir15M5: device(
+    750,
+    480,
+    { left: 0.0929, top: 0.0952, right: 0.0952, bottom: 0.0952 },
+    5,
+    "/mockups/macbook_air_15_m5__sky_blue_landscape.webp",
+  ),
+  macbookneo: device(
+    700,
+    460,
+    { left: 0.1262, top: 0.1423, right: 0.1262, bottom: 0.1423 },
+    5,
+    "/mockups/macbook_neo__citrus_landscape.webp",
+  ),
+  macbookair13gen4: device(
+    700,
+    460,
+    { left: 0.1024, top: 0.1058, right: 0.1024, bottom: 0.1058 },
+    3,
+    "/mockups/macbook_air_13_gen_4__midnight_landscape.webp",
+  ),
+  imac24: device(
+    750,
+    520,
+    { left: 0.0405, top: 0.0475, right: 0.0405, bottom: 0.3492 },
+    0,
+    "/mockups/imac_24__silver_landscape.webp",
+  ),
+  proDisplayXDR: device(
+    750,
+    480,
+    { left: 0.0238, top: 0.0315, right: 0.0238, bottom: 0.2587 },
+    0,
+    "/mockups/pro_display_xdr__silver_landscape.webp",
+  ),
+  studioDisplayXDR: device(
+    750,
+    480,
+    { left: 0.0214, top: 0.0279, right: 0.0214, bottom: 0.2724 },
+    0,
+    "/mockups/studio_display__silver_landscape.webp",
+  ),
+  appleWatchSeries10: device(
+    280,
+    350,
+    { left: 0.1262, top: 0.2153, right: 0.1262, bottom: 0.2153 },
+    51,
+    "/mockups/apple_watch_10_42mm_aluminum_sport_band__black_portrait.webp",
+  ),
 };
+
+function resolveConfig(kind: FrameKind): DeviceSpec {
+  return DEVICE_CONFIGS[kind] ?? DEVICE_CONFIGS.iphone18pro;
+}
+
+function resolveScreenBox(kind: FrameKind): ScreenBox {
+  const config = resolveConfig(kind);
+  return screenBox(config.width, config.height, config.insets, config.screenRadius);
+}
 
 /** Logical screen size shown in the frames picker (approx CSS points). */
 export function getDeviceScreenSize(kind: FrameKind): { width: number; height: number } {
-  const config = DEVICE_CONFIGS[kind] ?? DEVICE_CONFIGS.iphone18pro;
+  const box = resolveScreenBox(kind);
   const key = kind.toLowerCase();
   const scale = key.includes("ipad")
     ? 2.6
@@ -262,8 +303,8 @@ export function getDeviceScreenSize(kind: FrameKind): { width: number; height: n
         ? 1.4
         : 1.44;
   return {
-    width: Math.round(config.screenBox.w * scale),
-    height: Math.round(config.screenBox.h * scale),
+    width: Math.round(box.w * scale),
+    height: Math.round(box.h * scale),
   };
 }
 
@@ -274,13 +315,37 @@ function loadImage(src: string) {
   return image.decode().then(() => image);
 }
 
+function traceRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+) {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  ctx.beginPath();
+  if (r < 0.5) {
+    ctx.rect(x, y, w, h);
+    return;
+  }
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 /**
  * Draws the device frame onto a canvas at MOCKUP_SCALE.
- * The screen is a square fill tucked under the bezel. The frame PNG
- * supplies the rounded hole, so a rounded clip cannot leave a gap.
+ * Screen is clipped to a rounded rect matching that device's glass
+ * (large on phones, near-zero on MacBooks, 0 on iMac/displays), then
+ * the frame PNG is drawn on top so the bezel covers any 1px AA fringe.
  */
 export async function renderDeviceMockup(kind: FrameKind, screen?: string) {
-  const config = DEVICE_CONFIGS[kind] || DEVICE_CONFIGS.iphone18pro;
+  const config = resolveConfig(kind);
+  const box = screenBox(config.width, config.height, config.insets, config.screenRadius);
   const frame = await loadImage(config.frameUrl);
   const width = Math.max(1, Math.round(config.width * MOCKUP_SCALE));
   const height = Math.max(1, Math.round(config.height * MOCKUP_SCALE));
@@ -292,12 +357,17 @@ export async function renderDeviceMockup(kind: FrameKind, screen?: string) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
-  const { x, y, w, h } = config.screenBox;
-  const bleed = 2 * MOCKUP_SCALE;
-  const sx = x * MOCKUP_SCALE - bleed;
-  const sy = y * MOCKUP_SCALE - bleed;
-  const sw = w * MOCKUP_SCALE + bleed * 2;
-  const sh = h * MOCKUP_SCALE + bleed * 2;
+  // 1 CSS px under the bezel, radius grows with the box so corners stay concentric.
+  const bleed = MOCKUP_SCALE;
+  const sx = box.x * MOCKUP_SCALE - bleed;
+  const sy = box.y * MOCKUP_SCALE - bleed;
+  const sw = box.w * MOCKUP_SCALE + bleed * 2;
+  const sh = box.h * MOCKUP_SCALE + bleed * 2;
+  const sr = box.radius * MOCKUP_SCALE + (box.radius > 0 ? bleed : 0);
+
+  ctx.save();
+  traceRoundRect(ctx, sx, sy, sw, sh, sr);
+  ctx.clip();
 
   if (screen) {
     try {
@@ -314,6 +384,7 @@ export async function renderDeviceMockup(kind: FrameKind, screen?: string) {
     ctx.fillStyle = "#e4e4e7";
     ctx.fillRect(sx, sy, sw, sh);
   }
+  ctx.restore();
 
   ctx.drawImage(frame, 0, 0, width, height);
   return canvas.toDataURL("image/png");

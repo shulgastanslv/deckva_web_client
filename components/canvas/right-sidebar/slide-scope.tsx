@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { SidebarTip } from "@/components/canvas/sidebar-tip";
-import { useInspector } from "@/components/canvas/right-sidebar/inspector-context";
+import { useCanvasStore } from "@/store/useCanvasStore";
 import { btnRound } from "@/components/canvas/right-sidebar/types";
 
 export function SlideScope({
@@ -11,18 +11,27 @@ export function SlideScope({
   onAll,
   onMarked,
   onThis,
+  compact,
 }: {
   prompt: string;
   onAll: () => void;
   onMarked: () => void;
   onThis: () => void;
+  /** Inline strip for the floating selection toolbar. */
+  compact?: boolean;
 }) {
   const t = useTranslations("editor.inspector");
-  const { markedSlideIds } = useInspector();
+  const markedSlideIds = useCanvasStore((s) => s.markedSlideIds);
   const markedLabel = markedSlideIds.length === 0 ? t("markHint") : t("updateMarked");
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-muted/40 p-2.5">
+    <div
+      className={
+        compact
+          ? "flex max-w-[min(920px,calc(100vw-24px))] flex-col gap-1.5 rounded-md border border-border/50 bg-background p-2 shadow-sm"
+          : "flex flex-col gap-2 rounded-2xl bg-muted/40 p-2.5"
+      }
+    >
       <p className="text-[13px] leading-snug text-foreground">{prompt}</p>
       <div className="flex gap-1">
         <ScopeButton label={t("all")} onClick={onAll}>

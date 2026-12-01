@@ -157,7 +157,7 @@ export function LeftSidebar({
                   size="icon"
                   className={cn(
                     railBtn,
-                    index === ELEMENT_PAGES.length && "mt-2",
+                    index === ELEMENT_PAGES.length,
                     activeNav === id &&
                       !isLeftCollapsed &&
                       "bg-muted/60 text-foreground hover:bg-muted/60",

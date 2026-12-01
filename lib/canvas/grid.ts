@@ -7,6 +7,7 @@ import {
   Point,
   util,
 } from "fabric";
+import { applyCoverFit, coverZoomOf, cropFocusOf } from "./image-cover";
 import { LayoutManager } from "./layouts";
 import { splitFrame, type CanvasSplit } from "./splits";
 
@@ -415,7 +416,8 @@ export class GridManager {
       if ((obj as FabricObject & { swibpRole?: string }).swibpRole === "split") return;
 
       const guidesActive = true;
-      const gridSnapActive = this.snapToGrid && this.isGridVisible;
+      // Snap to layout lines whenever snap is on — grid visibility is only visual.
+      const gridSnapActive = this.snapToGrid;
 
       if (!guidesActive && !gridSnapActive) {
         this.clearGuides();
@@ -426,8 +428,79 @@ export class GridManager {
       this.snapWhileMoving(obj, guidesActive, gridSnapActive);
     });
 
-    this.canvas.on("mouse:up", () => this.clearGuides());
+    this.canvas.on("mouse:up", (e) => {
+      const obj = e.target;
+      if (
+        obj &&
+        obj.type === "image" &&
+        this.snapToGrid &&
+        (obj as FabricObject & { swibpRole?: string }).swibpRole !== "split"
+      ) {
+        this.snapImageFrameToGrid(obj);
+      }
+      this.clearGuides();
+    });
     this.canvas.on("selection:cleared", () => this.clearGuides());
+  }
+
+  /** Pull image edges onto the nearest layout-grid lines (position + size). */
+  private snapImageFrameToGrid(obj: FabricObject) {
+    const { width, height, zoom } = this.getLogicalSize();
+    const threshold = Math.max(this.snapThreshold / zoom, 10 / zoom);
+    const { xs, ys } = this.getLayoutMetrics(width, height);
+    if (xs.length === 0 && ys.length === 0) return;
+
+    const bounds = this.getBounds(obj);
+    const nearest = (value: number, lines: number[]) => {
+      let best = value;
+      let bestDist = threshold;
+      for (const line of lines) {
+        const d = Math.abs(value - line);
+        if (d < bestDist) {
+          bestDist = d;
+          best = line;
+        }
+      }
+      return best;
+    };
+
+    const left = nearest(bounds.left, xs);
+    const right = nearest(bounds.right, xs);
+    const top = nearest(bounds.top, ys);
+    const bottom = nearest(bounds.bottom, ys);
+    const nextW = Math.max(8, right - left);
+    const nextH = Math.max(8, bottom - top);
+
+    if (
+      Math.abs(left - bounds.left) < 0.05 &&
+      Math.abs(top - bounds.top) < 0.05 &&
+      Math.abs(nextW - bounds.width) < 0.05 &&
+      Math.abs(nextH - bounds.height) < 0.05
+    ) {
+      return;
+    }
+
+    const originX = obj.originX;
+    const originY = obj.originY;
+    const focus = cropFocusOf(obj);
+
+    obj.set({
+      originX: "center",
+      originY: "center",
+      left: left + nextW / 2,
+      top: top + nextH / 2,
+    });
+    applyCoverFit(obj, nextW, nextH, { focus, zoom });
+    if (originX !== "center" || originY !== "center") {
+      obj.set({ originX, originY });
+      obj.setPositionByOrigin(
+        new Point(left + nextW / 2, top + nextH / 2),
+        "center",
+        "center" as const,
+      );
+      obj.setCoords();
+    }
+    this.canvas.requestRenderAll();
   }
 
   private snapWhileMoving(

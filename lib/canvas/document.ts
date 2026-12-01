@@ -13,6 +13,10 @@ export interface TextStyleDef {
   fontSize: number;
   fontWeight: string;
   lineHeight: number;
+  /** Fabric charSpacing (1/1000 em). Optional for older saved docs. */
+  charSpacing?: number;
+  /** Solid fill hex. Optional — palette-slot text keeps its slot when omitted. */
+  fill?: string;
 }
 
 export interface ProjectPalette {
@@ -90,6 +94,11 @@ export function normalizeDocument(value: unknown): DocumentMeta {
         fontSize: typeof next.fontSize === "number" ? next.fontSize : textStyles[style.id].fontSize,
         fontWeight: typeof next.fontWeight === "string" ? next.fontWeight : textStyles[style.id].fontWeight,
         lineHeight: typeof next.lineHeight === "number" ? next.lineHeight : textStyles[style.id].lineHeight,
+        charSpacing:
+          typeof next.charSpacing === "number"
+            ? next.charSpacing
+            : textStyles[style.id].charSpacing,
+        fill: typeof next.fill === "string" ? next.fill : textStyles[style.id].fill,
       };
     }
   }
@@ -184,7 +193,7 @@ function styleRecord(
   if (object.swibpStyle !== styleId) {
     return children ? { ...object, objects: children } : object;
   }
-  return {
+  const next: Record<string, unknown> = {
     ...object,
     ...(children ? { objects: children } : {}),
     fontFamily: style.fontFamily,
@@ -192,6 +201,12 @@ function styleRecord(
     fontWeight: style.fontWeight,
     lineHeight: style.lineHeight,
   };
+  if (typeof style.charSpacing === "number") next.charSpacing = style.charSpacing;
+  if (typeof style.fill === "string" && style.fill) {
+    next.fill = style.fill;
+    next.swibpSlot = "";
+  }
+  return next;
 }
 
 const TEXT_TYPES = new Set(["text", "i-text", "textbox", "itext"]);

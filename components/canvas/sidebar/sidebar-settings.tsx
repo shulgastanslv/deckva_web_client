@@ -12,10 +12,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useCanvasStore } from "@/store/useCanvasStore";
 
-const STORAGE_KEY = "swibp.autosave";
-const CANVASES_KEY = "swibp.showAllCanvases";
-const NAV_KEY = "swibp.showSlideNav";
-
 interface SidebarSettingsProps {
   showDotGrid: boolean;
   setShowDotGrid: (v: boolean) => void;
@@ -187,30 +183,21 @@ export function SidebarSettings({ showDotGrid, setShowDotGrid }: SidebarSettings
         label={t("allCanvases")}
         hint={t("allCanvasesHint")}
         checked={showAllCanvases}
-        onCheckedChange={(enabled) => {
-          setShowAllCanvases(enabled);
-          window.localStorage.setItem(CANVASES_KEY, enabled ? "1" : "0");
-        }}
+        onCheckedChange={setShowAllCanvases}
       />
 
       <SettingRow
         label={t("slideNav")}
         hint={t("slideNavHint")}
         checked={showSlideNav}
-        onCheckedChange={(enabled) => {
-          setShowSlideNav(enabled);
-          window.localStorage.setItem(NAV_KEY, enabled ? "1" : "0");
-        }}
+        onCheckedChange={setShowSlideNav}
       />
 
       <SettingRow
         label={t("autosave")}
         hint={t("autosaveHint")}
         checked={autoSave}
-        onCheckedChange={(enabled) => {
-          setAutoSave(enabled);
-          window.localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
-        }}
+        onCheckedChange={setAutoSave}
       />
     </div>
   );

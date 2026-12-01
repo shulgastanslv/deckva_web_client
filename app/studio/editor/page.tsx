@@ -23,6 +23,7 @@ import { peekStudioIntent } from "@/lib/studio/pending-intent";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { useProject } from "@/hooks/use-project";
 import { useAutoSave } from "@/hooks/use-auto-save";
+import { useEditorPrefs } from "@/hooks/use-editor-prefs";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -71,7 +72,7 @@ export default function CarouselEditor() {
   const tPanels = useTranslations("editor.panels");
   const tc = useTranslations("common");
   const [activeNav, setActiveNav] = useState<NavId>("general");
-  const [showDotGrid, setShowDotGrid] = useState(true);
+  const { showDotGrid, setShowDotGrid } = useEditorPrefs();
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
   const [isRightCollapsed, setIsRightCollapsed] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);

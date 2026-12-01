@@ -1,21 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ImageIcon } from "@/components/icons/image";
 import { LinkIcon as Link2 } from "@/components/icons/link";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { SearchIcon as Search } from "@/components/icons/search";
-import type { DragEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Group } from "fabric";
-import { FilterMenu } from "@/components/canvas/sidebar/filter-menu";
 import { Input } from "@/components/ui/input";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -30,20 +24,12 @@ import {
 import type { FrameKind } from "@/lib/canvas/frames";
 import { FramesPicker } from "@/components/canvas/sidebar/frames-picker";
 import { CodeBlockSettings } from "@/components/canvas/code-block-inspector";
-import { beginImageDrag, endImageDrag } from "@/lib/canvas/image-drag";
 import {
   sidebarFieldInput,
   sidebarPanel,
 } from "@/components/canvas/sidebar/sidebar-ui";
 import { isCodeBlock } from "@/lib/canvas/code-block";
 import { useSelectedObject } from "@/hooks/use-selected-object";
-import {
-  clearRecentPhotos,
-  readRecentPhotos,
-  resolveRecentPlaceSrc,
-  RECENT_PHOTOS_CHANGED,
-  type RecentPhoto,
-} from "@/lib/canvas/recent-photos";
 
 type Category = "general" | "frames" | "code";
 
@@ -102,142 +88,10 @@ const sectionLabel = "px-1 text-[12px] font-normal text-muted-foreground";
 const iconField =
   "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground";
 
-type RecentFilter = "all" | "uploads" | "links" | "today";
-
-function isLinkSrc(src: string) {
-  return /^https?:\/\//i.test(src);
-}
-
-function RecentPhotosHover({
-  photos,
-  children,
-  onPlace,
-  onClear,
-}: {
-  photos: RecentPhoto[];
-  children: ReactNode;
-  onPlace: (src: string) => void;
-  onClear: () => void;
-}) {
-  const t = useTranslations("editor.elements");
-  const tc = useTranslations("common");
-  const [open, setOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<RecentFilter>("all");
-
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const today = start.getTime();
-    return photos.filter((item) => {
-      const src = item.placeSrc || item.src;
-      const link = isLinkSrc(src);
-      if (filter === "uploads" && link) return false;
-      if (filter === "links" && !link) return false;
-      if (filter === "today" && item.addedAt < today) return false;
-      if (q && !src.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [photos, query, filter]);
-
-  return (
-    <HoverCard
-      open={photos.length > 0 && (open || filterOpen)}
-      onOpenChange={(next) => {
-        if (!next && filterOpen) return;
-        setOpen(next);
-      }}
-      openDelay={160}
-      closeDelay={180}
-    >
-      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
-      {photos.length > 0 ? (
-        <HoverCardContent
-          align="start"
-          side="bottom"
-          sideOffset={8}
-          className="w-(--radix-hover-card-trigger-width) rounded-2xl border-0 bg-popover p-2 shadow-sm ring-0 dark:border dark:border-border/50"
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <div className="flex items-center gap-1.5">
-            <div className="relative min-w-0 flex-1">
-              <Search className={iconField} />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t("recentSearch")}
-                aria-label={t("recentSearch")}
-                className="h-10 w-full rounded-md border-none bg-muted/40 pl-10 text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-              />
-            </div>
-            <FilterMenu
-              value={filter}
-              ariaLabel={t("recentFilter")}
-              className="size-10 bg-muted/40"
-              onOpenChange={setFilterOpen}
-              onChange={(id) => setFilter(id as RecentFilter)}
-              groups={[
-                {
-                  options: [
-                    { id: "all", label: t("recentAll") },
-                    { id: "uploads", label: t("recentUploads") },
-                    { id: "links", label: t("recentLinks") },
-                    { id: "today", label: t("recentToday") },
-                  ],
-                },
-              ]}
-            />
-          </div>
-          <div className="mt-2 flex items-center justify-between px-1">
-            <span className="text-[12px] text-muted-foreground">{t("recentlyUsed")}</span>
-            <button
-              type="button"
-              onClick={onClear}
-              className="text-[12px] text-muted-foreground hover:text-foreground"
-            >
-              {tc("clear")}
-            </button>
-          </div>
-          {visible.length === 0 ? (
-            <p className="px-1 py-4 text-[13px] text-muted-foreground">{t("recentEmpty")}</p>
-          ) : (
-            <div className="mt-1.5 grid max-h-48 grid-cols-4 gap-1.5 overflow-y-auto">
-              {visible.map((item, index) => {
-                const src = resolveRecentPlaceSrc(item);
-                const label = `${t("photos")} ${index + 1}`;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-label={label}
-                    draggable={Boolean(src)}
-                    onDragStart={(event: DragEvent<HTMLButtonElement>) => {
-                      if (!src) return;
-                      beginImageDrag(src);
-                      event.dataTransfer.effectAllowed = "copy";
-                      event.dataTransfer.setData("text/plain", "deckva-image");
-                    }}
-                    onDragEnd={() => endImageDrag()}
-                    onClick={() => {
-                      if (!src) return;
-                      onPlace(src);
-                    }}
-                    className="aspect-square overflow-hidden rounded-md bg-muted/40"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.src} alt="" draggable={false} className="size-full object-cover" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </HoverCardContent>
-      ) : null}
-    </HoverCard>
-  );
-}
+/** False on the server and the hydrating render; true after mount. */
+const subscribeNothing = () => () => {};
+const useHydrated = () =>
+  useSyncExternalStore(subscribeNothing, () => true, () => false);
 
 function itemName(
   label: string,
@@ -303,25 +157,21 @@ export function SidebarElements({ category }: { category: Category }) {
     addImageFromFile,
     handleFrameFileChange,
     addImageFromUrl,
-    placeRecentPhoto,
   } = useElementLibrary();
 
   const { selectedObject } = useSelectedObject();
   const [search, setSearch] = useState("");
   const [photoDrag, setPhotoDrag] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const hydrated = useHydrated();
+  // Omit `disabled` through SSR/hydrate (`false` → no attr). Applying
+  // `disabled={!manager}` on the server painted `null` while the client
+  // wanted `true` (canvas manager is client-only).
+  const locked = hydrated && !manager;
 
   useEffect(() => {
     setSearch("");
   }, [category]);
-  const [recentPhotos, setRecentPhotos] = useState<RecentPhoto[]>([]);
-
-  useEffect(() => {
-    const sync = () => setRecentPhotos(readRecentPhotos());
-    sync();
-    window.addEventListener(RECENT_PHOTOS_CHANGED, sync);
-    return () => window.removeEventListener(RECENT_PHOTOS_CHANGED, sync);
-  }, []);
 
   const codeGroup =
     selectedObject && isCodeBlock(selectedObject)
@@ -352,7 +202,7 @@ export function SidebarElements({ category }: { category: Category }) {
         onChange={handleFrameFileChange}
         accept="image/*"
         className="hidden"
-        disabled={!manager}
+        disabled={locked}
       />
 
       <div className="sticky top-0 z-10 flex w-full min-w-0 items-center gap-1.5 bg-background/95 pb-0.5 backdrop-blur-sm">
@@ -379,24 +229,16 @@ export function SidebarElements({ category }: { category: Category }) {
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  disabled={!manager}
+                  disabled={locked}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     event.target.value = "";
                     if (file) addImageFromFile(file);
                   }}
                 />
-                <RecentPhotosHover
-                  photos={recentPhotos}
-                  onPlace={(src) => {
-                    if (!manager) return;
-                    placeRecentPhoto(src);
-                  }}
-                  onClear={() => clearRecentPhotos()}
-                >
                 <button
                   type="button"
-                  disabled={!manager}
+                  disabled={locked}
                   onClick={() => photoInputRef.current?.click()}
                   onDragOver={(event) => {
                     event.preventDefault();
@@ -418,14 +260,13 @@ export function SidebarElements({ category }: { category: Category }) {
                   <span className="text-[13px] font-normal text-foreground">{t("uploadOrDrop")}</span>
                   <span className="text-[12px] font-normal text-muted-foreground">{t("pasteHint")}</span>
                 </button>
-                </RecentPhotosHover>
                 <div className="relative">
                   <Link2 className={iconField} />
                   <Input
                     type="url"
                     placeholder={t("pasteImageUrl")}
                     value={imageUrl}
-                    disabled={!manager}
+                    disabled={locked}
                     onChange={(e) => {
                       setImageUrl(e.target.value);
                       setUrlError(null);
@@ -441,7 +282,7 @@ export function SidebarElements({ category }: { category: Category }) {
                   <button
                     type="button"
                     aria-label={tc("add")}
-                    disabled={!manager || urlLoading || !imageUrl.trim()}
+                    disabled={locked || urlLoading || !imageUrl.trim()}
                     onClick={() => void addImageFromUrl()}
                     className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-0"
                   >
@@ -478,7 +319,7 @@ export function SidebarElements({ category }: { category: Category }) {
                     <button
                       key={item.label}
                       type="button"
-                      disabled={!manager}
+                      disabled={locked}
                       onClick={item.action}
                       className="flex w-full min-w-0 items-center overflow-hidden rounded-md bg-muted/40 px-3.5 py-3 text-left text-foreground transition-colors hover:bg-muted/60 disabled:opacity-40"
                     >
@@ -507,7 +348,7 @@ export function SidebarElements({ category }: { category: Category }) {
                     <ElementTile
                       key={item.label}
                       name={name}
-                      disabled={!manager}
+                      disabled={locked}
                       onClick={item.action}
                     >
                       <Icon size={22} />
@@ -521,7 +362,7 @@ export function SidebarElements({ category }: { category: Category }) {
 
         {category === "frames" ? (
           <FramesPicker
-            disabled={!manager}
+            disabled={locked}
             search={search}
             onPlace={(kind, layout, options) => {
               if (!manager) return;

@@ -13,7 +13,7 @@ import { btnRound } from "@/components/canvas/right-sidebar/types";
 
 export function TextStyleControls({ clusterClassName }: { clusterClassName?: string }) {
   const t = useTranslations("editor.inspector");
-  const { formValues, toggleTextStyle, applyTextRefactor } = useInspector();
+  const { formValues, toggleTextStyle, applyTextRefactor, noteStyleEdit } = useInspector();
   if (!formValues) return null;
 
   const itemClass = clusterClassName ? `size-9 ${btnRound}` : `size-9 ${btnRound}`;
@@ -26,7 +26,10 @@ export function TextStyleControls({ clusterClassName }: { clusterClassName?: str
         active={formValues.isBold}
         tipClass={tipClass}
         className={itemClass}
-        onClick={() => toggleTextStyle("bold")}
+        onClick={() => {
+          toggleTextStyle("bold");
+          noteStyleEdit();
+        }}
       >
         <Bold className="size-5" />
       </StyleButton>

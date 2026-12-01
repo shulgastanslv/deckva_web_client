@@ -96,6 +96,7 @@ export function InspectorShell({
             if (!open) api.setCropSrc(null);
           }}
           onApply={api.applyCrop}
+          onReset={api.resetCrop}
         />
       </div>
     </TooltipProvider>

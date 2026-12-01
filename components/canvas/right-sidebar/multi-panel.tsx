@@ -48,7 +48,10 @@ export function MultiPanel() {
           <NumberField
             label={t("size")}
             value={api.formValues.fontSize ?? 32}
-            onChange={(v) => api.updateProp("fontSize", v)}
+            onChange={(v) => {
+              api.updateProp("fontSize", v);
+              api.noteStyleEdit();
+            }}
             min={8}
             max={500}
             unit="px"
@@ -56,7 +59,10 @@ export function MultiPanel() {
           <NumberField
             label={t("lineHeight")}
             value={api.formValues.lineHeight ?? 1.16}
-            onChange={(v) => api.updateProp("lineHeight", v)}
+            onChange={(v) => {
+              api.updateProp("lineHeight", v);
+              api.noteStyleEdit();
+            }}
             min={0.8}
             max={2.5}
             step={0.05}

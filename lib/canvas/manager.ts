@@ -18,7 +18,12 @@ import { refreshMask } from "./object-appearance";
 import { reflowImageCover } from "./image-cover";
 import { fitCanvasJSON, fitGeometry, type FrameSize } from "./fit-frame";
 import { isAutoFlowSkippable } from "./auto-flow";
-import { stabilizeGroups } from "./group";
+import {
+  enterGroupEdit,
+  exitGroupEdit,
+  isUserGroup,
+  stabilizeGroups,
+} from "./group";
 import { clearTextFontCache, refreshCanvasFonts, relayoutText } from "./paint-live";
 import { preloadCanvasFonts } from "@/lib/fonts/slide-fonts";
 import {
@@ -31,6 +36,7 @@ import {
 import { clampTextContent, TEXT_CONTENT_MAX } from "./text-refactor";
 import { HoverManager } from "./hover";
 import { DeckHistory } from "./deck-history";
+import { sanitizeCanvasJSON } from "./sanitize-canvas-json";
 
 const DEFAULT_BACKGROUND = "#ffffff";
 
@@ -42,6 +48,8 @@ export interface CanvasManagerEvents {
   selection: FabricObject | null;
   /** Double-click asked to edit a code block (existing or just created). */
   editCode: FabricObject;
+  /** Double-click asked to crop an image in the dialog (not the in-canvas crop). */
+  cropImage: FabricObject;
 }
 
 /**
@@ -286,8 +294,41 @@ export class CanvasManager {
     this.commit();
   }
 
-  async setBackground(config: BackgroundConfig): Promise<void> {
+  async setBackground(
+    config: BackgroundConfig,
+    meta?: { originalSrc?: string },
+  ): Promise<void> {
+    let preserved: string | undefined;
+    if (config.type === "image") {
+      const prev = this.canvas.backgroundImage as
+        | (FabricObject & { swibpOriginalSrc?: string; getSrc?: () => string })
+        | undefined;
+      if (prev && prev.type === "image") {
+        preserved =
+          meta?.originalSrc ||
+          prev.swibpOriginalSrc ||
+          (typeof prev.getSrc === "function" ? prev.getSrc() : undefined);
+      } else if (meta?.originalSrc) {
+        preserved = meta.originalSrc;
+      } else if (config.url) {
+        preserved = config.url;
+      }
+    }
+
     await this.io.setBackground(config);
+
+    if (config.type === "image") {
+      const next = this.canvas.backgroundImage as
+        | (FabricObject & { swibpOriginalSrc?: string })
+        | undefined;
+      if (next && next.type === "image") {
+        next.set({
+          swibpOriginalSrc: preserved || config.url || "",
+        } as Partial<FabricObject>);
+      }
+    }
+
+    this.effects.refreshBackgroundBlur();
     this.commit();
   }
 
@@ -493,13 +534,18 @@ export class CanvasManager {
     try {
       this.canvas.discardActiveObject();
       if (state) {
-        await this.canvas.loadFromJSON(withRemoteImageCors(state), undefined, { signal: abort.signal });
+        await this.canvas.loadFromJSON(
+          withRemoteImageCors(sanitizeCanvasJSON(state)),
+          undefined,
+          { signal: abort.signal },
+        );
       } else if (this.canvas.contextTop) {
         this.canvas.clear();
       }
       if (this.disposed || abort.signal.aborted || !this.canvas.contextTop) return;
       stabilizeGroups(this.canvas.getObjects());
       configureTextboxesInTree(this.canvas.getObjects());
+      this.effects.hydrate();
       // Load Google faces before measuring — otherwise Fabric caches wrong widths.
       await preloadCanvasFonts(this.canvas);
       if (this.disposed || abort.signal.aborted || !this.canvas.contextTop) return;
@@ -535,8 +581,17 @@ export class CanvasManager {
     };
     const onSelection = () => {
       if (this.silentDepth > 0) return;
-      if (this.crop.active && this.getActiveObject() !== this.crop.image) this.crop.apply();
       const active = this.getActiveObject();
+      // Leave member-edit when the selection is no longer inside that group.
+      for (const obj of this.canvas.getObjects()) {
+        if (!isUserGroup(obj)) continue;
+        const editing = (obj as FabricObject & { swibpGroupEdit?: boolean }).swibpGroupEdit;
+        if (!editing) continue;
+        const inside =
+          active === obj ||
+          (active != null && obj.getObjects().includes(active));
+        if (!inside) exitGroupEdit(obj);
+      }
       // Heal text that was measured before its font finished loading.
       if (isTextbox(active)) {
         const family = (active as FabricObject & { fontFamily?: string }).fontFamily;
@@ -550,19 +605,22 @@ export class CanvasManager {
     this.canvas.on("mouse:dblclick", (e) => {
       const target = e.target as FabricObject & { swibpRole?: string } | undefined;
 
-      if (this.crop.active) {
-        if (target === this.crop.image) return;
-        this.crop.apply();
-        return;
-      }
-
       if (target?.swibpRole === "code") {
         this.events.emit("editCode", target);
         return;
       }
 
+      if (target && isUserGroup(target)) {
+        // Enter member edit: next clicks hit children; grip still moves the group.
+        enterGroupEdit(target);
+        this.canvas.setActiveObject(target);
+        this.canvas.requestRenderAll();
+        this.events.emit("selection", target);
+        return;
+      }
+
       if (target?.type === "image") {
-        this.crop.start(target);
+        this.events.emit("cropImage", target);
         return;
       }
 

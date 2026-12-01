@@ -10,6 +10,7 @@ import { reportError } from "@/lib/report-error";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -36,11 +37,16 @@ export function ImageCropDialog({
   src,
   onOpenChange,
   onApply,
+  onReset,
+  aspects = ASPECTS,
 }: {
   open: boolean;
   src: string | null;
   onOpenChange: (open: boolean) => void;
   onApply: (dataUrl: string) => Promise<void>;
+  /** Restore nested frame size + original bitmap on the canvas. */
+  onReset?: () => Promise<void>;
+  aspects?: CropAspect[];
 }) {
   const t = useTranslations("editor.inspector");
   const tc = useTranslations("common");
@@ -69,28 +75,47 @@ export function ImageCropDialog({
     }
   };
 
+  const reset = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onReset?.();
+      onOpenChange(false);
+    } catch (err) {
+      reportError(err, messages.errors.imageTool);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="gap-3 sm:max-w-xl">
-        <DialogHeader>
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-xl">
+        <DialogHeader className="space-y-1 px-5 pt-5 text-left">
           <DialogTitle>{t("crop")}</DialogTitle>
         </DialogHeader>
-        {src ? (
-          <ImageCrop
-            key={src}
-            src={src}
-            alt={t("image")}
-            aspects={ASPECTS}
-            onChange={(area) => {
-              areaRef.current = area;
-            }}
-          />
-        ) : null}
-        <div className="flex gap-2">
+        <div className="px-5 py-4">
+          {src ? (
+            <ImageCrop
+              key={src}
+              src={src}
+              alt={t("image")}
+              aspects={aspects}
+              labels={{ reset: tc("reset") }}
+              onChange={(area) => {
+                areaRef.current = area;
+              }}
+              onReset={() => {
+                void reset();
+              }}
+            />
+          ) : null}
+        </div>
+        <DialogFooter className="-mx-0">
           <Button
             type="button"
             variant="secondary"
-            className="flex-1 font-normal"
+            className="font-normal"
             disabled={busy}
             onClick={close}
           >
@@ -98,13 +123,13 @@ export function ImageCropDialog({
           </Button>
           <Button
             type="button"
-            className="flex-1 font-normal"
+            className="font-normal"
             disabled={!src || busy}
             onClick={() => void apply()}
           >
             {t("done")}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

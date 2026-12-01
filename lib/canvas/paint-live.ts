@@ -87,12 +87,18 @@ export function applyStyleOnCanvas(
   for (const obj of canvas.getObjects()) {
     visit(obj, (node) => {
       if (node.swibpStyle !== styleId) return;
-      node.set({
+      const patch: Record<string, unknown> = {
         fontFamily: style.fontFamily,
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,
         lineHeight: style.lineHeight,
-      });
+      };
+      if (typeof style.charSpacing === "number") patch.charSpacing = style.charSpacing;
+      if (typeof style.fill === "string" && style.fill) {
+        patch.fill = style.fill;
+        patch.swibpSlot = "";
+      }
+      node.set(patch);
       relayoutText(node);
     });
   }

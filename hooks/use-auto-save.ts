@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 
 import { useCanvasStore } from "@/store/useCanvasStore";
 
-const STORAGE_KEY = "swibp.autosave";
 const QUIET_MS = 1600;
 const RETRY_MS = 8000;
 
@@ -16,17 +15,6 @@ export function useAutoSave(persist: Persist) {
   persistRef.current = persist;
 
   useEffect(() => {
-    const store = useCanvasStore.getState();
-    if (window.localStorage.getItem(STORAGE_KEY) === "0") {
-      store.setAutoSave(false);
-    }
-    if (window.localStorage.getItem("swibp.showAllCanvases") === "1") {
-      store.setShowAllCanvases(true);
-    }
-    if (window.localStorage.getItem("swibp.showSlideNav") === "0") {
-      store.setShowSlideNav(false);
-    }
-
     let timer = 0;
     let cancelled = false;
 

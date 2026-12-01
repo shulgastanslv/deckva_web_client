@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
 import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
 import { SaveIcon as Save } from "@/components/icons/save";
@@ -38,70 +38,93 @@ function formatLastSaved(
 }
 
 function SaveStatusArt({ dirty, saving }: { dirty: boolean; saving: boolean }) {
-  const arrow = saving ? "#6366F1" : dirty ? "#F59E0B" : "#64748B";
+  const uid = useId().replace(/:/g, "");
+  const status = saving ? "var(--primary)" : dirty ? "var(--muted-foreground)" : "var(--foreground)";
+
   return (
-    <div className="relative overflow-hidden rounded-xl bg-[#EEF2F7] dark:bg-muted/35">
+    <div className="overflow-hidden rounded-md bg-muted/40 text-foreground">
       <svg
         viewBox="0 0 320 128"
-        className="h-[112px] w-full"
+        className={cn("h-[112px] w-full", saving && "animate-pulse")}
         aria-hidden
         fill="none"
       >
         <defs>
-          <linearGradient id="saveWin" x1="70" y1="18" x2="250" y2="110" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#DCEAF8" />
-            <stop offset="1" stopColor="#C5D9F0" />
-          </linearGradient>
-          <linearGradient id="saveChrome" x1="70" y1="18" x2="250" y2="42" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#B7CFE8" />
-            <stop offset="1" stopColor="#9CBADA" />
-          </linearGradient>
-          <filter id="saveSoft" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#8BA3C0" floodOpacity="0.28" />
-          </filter>
+          <pattern id={`${uid}-dots`} width="16" height="12" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.85" fill="var(--foreground)" opacity="0.06" />
+          </pattern>
         </defs>
 
-        {/* Window */}
-        <g filter="url(#saveSoft)">
-          <rect x="78" y="22" width="164" height="84" rx="14" fill="url(#saveWin)" />
-          <rect x="78" y="22" width="164" height="22" rx="14" fill="url(#saveChrome)" />
-          <rect x="78" y="34" width="164" height="10" fill="url(#saveChrome)" />
-          <circle cx="94" cy="33" r="4" fill="#FFFFFF" opacity="0.85" />
+        <rect x="12" y="10" width="296" height="108" rx="10" fill={`url(#${uid}-dots)`} />
+
+        {/* Back slide — muted ladder only, no stroke */}
+        <g opacity="0.7">
+          <rect
+            x="58"
+            y="28"
+            width="92"
+            height="72"
+            rx="8"
+            fill="var(--muted)"
+            fillOpacity="0.55"
+            transform="rotate(-8 104 64)"
+          />
+          <rect x="72" y="42" width="42" height="5" rx="2.5" fill="var(--foreground)" opacity="0.12" transform="rotate(-8 93 44.5)" />
+          <rect x="72" y="52" width="54" height="3.5" rx="1.75" fill="var(--foreground)" opacity="0.08" transform="rotate(-8 99 53.75)" />
+          <rect x="72" y="60" width="36" height="3.5" rx="1.75" fill="var(--foreground)" opacity="0.08" transform="rotate(-8 90 61.75)" />
         </g>
 
-        {/* Dashed download target */}
-        <circle
-          cx="160"
-          cy="72"
-          r="22"
-          stroke={arrow}
-          strokeWidth="2.2"
-          strokeDasharray="3.5 3.5"
-          opacity="0.85"
-        />
+        {/* Front slide */}
+        <g>
+          <rect x="78" y="30" width="100" height="76" rx="9" fill="var(--background)" />
+          <rect x="90" y="44" width="48" height="6" rx="3" fill="var(--foreground)" opacity="0.85" />
+          <rect x="90" y="56" width="64" height="4" rx="2" fill="var(--foreground)" opacity="0.14" />
+          <rect x="90" y="65" width="52" height="4" rx="2" fill="var(--foreground)" opacity="0.1" />
+          <rect x="90" y="74" width="40" height="4" rx="2" fill="var(--foreground)" opacity="0.1" />
+          <rect x="90" y="86" width="28" height="10" rx="3" fill="var(--muted)" fillOpacity="0.7" />
+          <rect x="122" y="86" width="28" height="10" rx="3" fill="var(--primary)" opacity="0.35" />
+        </g>
+
+        {/* Sync path */}
         <path
-          d="M160 60v18"
-          stroke={arrow}
-          strokeWidth="2.4"
+          d="M178 62C198 50 214 46 228 54"
+          stroke="var(--muted-foreground)"
+          strokeWidth="1.5"
           strokeLinecap="round"
+          strokeDasharray={saving ? "3.5 3.5" : undefined}
+          opacity="0.55"
         />
         <path
-          d="M152 72l8 8 8-8"
-          stroke={arrow}
-          strokeWidth="2.4"
+          d="M222 48l8 6-7 3.5"
+          stroke="var(--muted-foreground)"
+          strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
+          opacity="0.65"
         />
 
-        {/* Primary cursor (upright) */}
-        <g transform="translate(186 76)">
+        {/* Horizontal cloud — fill only */}
+        <g transform="translate(202 40) scale(3.55)">
           <path
-            d="M1 1v16l4.2-4.2 3.4 8.2 2.8-1.2-3.4-8.1H14z"
-            fill="var(--primary)"
-            stroke="var(--primary)"
-            strokeWidth="0.6"
-            strokeLinejoin="round"
+            d="M5.87 16.96C3.6 16.96 2 15.26 2 13.09C2 11.08 3.49 9.48 5.4 9.27C5.97 6.33 8.14 4.32 10.92 4.32C14.02 4.32 16.45 6.85 16.45 10V10.15C17.38 10.77 18 11.85 18 13.09C18 15.21 16.34 16.96 14.23 16.96Z"
+            fill="var(--background)"
           />
+        </g>
+        <g transform="translate(237.5 72)">
+          <circle r="9" fill={status} />
+          {saving ? (
+            <path d="M-3 0h6M0-3v6" stroke="var(--background)" strokeWidth="1.7" strokeLinecap="round" />
+          ) : dirty ? (
+            <path d="M0-4v5M0 4.5v.5" stroke="var(--background)" strokeWidth="1.8" strokeLinecap="round" />
+          ) : (
+            <path
+              d="M-3.8 0.2l2.6 2.6 5-5"
+              stroke="var(--background)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
         </g>
       </svg>
     </div>
@@ -171,8 +194,8 @@ export function SaveStatusMenu() {
         </div>
 
         <div className="px-4 py-3.5">
-          <p className="text-[15px] font-semibold text-foreground">{title}</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">{subtitle}</p>
+          <p className="text-[15px] font-medium tracking-tight text-foreground">{title}</p>
+          <p className="mt-1 text-[13px] font-normal text-muted-foreground">{subtitle}</p>
         </div>
 
         <ChangeHistoryPanel active={open} onRestored={() => setOpen(false)} />

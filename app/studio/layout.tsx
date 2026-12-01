@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Instrument_Serif, Cormorant_Garamond } from "next/font/google";
 
+import { StudioCookiesNotice } from "@/components/studio/studio-cookies-notice";
 import { StudioSessionCache } from "@/components/studio/studio-session-cache";
 import { StudioTourHost } from "@/components/studio/tour/studio-tour-host";
+import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
 
 const inter = Inter({
@@ -33,21 +35,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Deckva", url: SITE_URL }],
   creator: "Deckva",
   publisher: "Deckva",
-  icons: {
-    icon: [
-      {
-        url: "/browser.svg",
-        type: "image/svg+xml",
-      },
-    ],
-    apple: [
-      {
-        url: "/apple-touch-icon.png",
-        sizes: "180x180",
-        type: "image/png",
-      },
-    ],
-  },
+  icons: siteIcons,
   openGraph: {
     title: "AI Carousel Editor",
     description:
@@ -77,6 +65,7 @@ export default function StudioLayout({
       className={`${inter.variable} ${instrumentSerif.variable} ${cormorantGaramond.variable} ${inter.className} h-dvh antialiased`}
     >
       <StudioSessionCache />
+      <StudioCookiesNotice />
       <StudioTourHost />
       {children}
     </div>

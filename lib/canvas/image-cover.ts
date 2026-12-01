@@ -158,16 +158,42 @@ export function reflowImageCover(img: FabricObject): boolean {
   );
 }
 
+export type NestedImageMeta = {
+  swibpOriginalSrc?: string;
+  swibpNestW?: number;
+  swibpNestH?: number;
+};
+
+/** Remember the pre-crop bitmap + nested frame so Reset can restore both. */
+export function rememberNestedImageFrame(img: FabricImage, originalSrc: string) {
+  const meta = img as FabricImage & NestedImageMeta;
+  if (meta.swibpOriginalSrc) return;
+  const frame = frameSizeOf(img);
+  meta.swibpOriginalSrc = originalSrc;
+  meta.swibpNestW = frame.w;
+  meta.swibpNestH = frame.h;
+}
+
+/** Nested frame size captured before crop, or the current on-canvas size. */
+export function nestedFrameOf(img: FabricImage): { w: number; h: number } {
+  const meta = img as FabricImage & NestedImageMeta;
+  if (meta.swibpNestW && meta.swibpNestH) {
+    return { w: meta.swibpNestW, h: meta.swibpNestH };
+  }
+  return frameSizeOf(img);
+}
+
 /**
  * Replace pixels and cover-fit into the previous on-canvas frame
  * (Figma: drop a new image into the same frame).
+ * Pass `frame` to force the nested size (crop apply / reset).
  */
 export async function replaceImageCover(
   img: FabricImage,
   source: string,
-  options?: { crossOrigin?: TCrossOrigin },
+  options?: { crossOrigin?: TCrossOrigin; frame?: { w: number; h: number } },
 ): Promise<void> {
-  const frame = frameSizeOf(img);
+  const frame = options?.frame ?? frameSizeOf(img);
   const center = img.getCenterPoint();
   const angle = img.angle || 0;
   const flipX = Boolean(img.flipX);

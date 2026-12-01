@@ -3,17 +3,17 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { FabricObject } from "fabric";
 import { useCanvasManager } from "@/context/canvas-manager";
-import { useCanvasStore } from "@/store/useCanvasStore";
 import { alignSelected, type ObjectAlign } from "@/lib/canvas/align";
 import {
-  applyTextStyleToSlide,
   type PaletteSlot,
   type ProjectPalette,
-  type TextStyleDef,
   type TextStyleId,
 } from "@/lib/canvas/document";
-import { applyStyleOnCanvas, refreshCanvasFonts } from "@/lib/canvas/paint-live";
-import { scheduleSlideThumbnailHydration } from "@/lib/canvas/thumbnail";
+import {
+  applyTextStyleAcrossSlides,
+  textStyleFromObject,
+} from "@/lib/canvas/apply-text-style";
+import { refreshCanvasFonts } from "@/lib/canvas/paint-live";
 import type { InspectedProperties } from "@/components/canvas/right-sidebar/types";
 
 type SetForm = Dispatch<SetStateAction<InspectedProperties | null>>;
@@ -29,43 +29,15 @@ export function useStyleActions(
 
   const applyStyleToSlides = (ids: number[] | null) => {
     if (!manager || !boundStyle) return;
-    const active = manager.getActiveObject() as FabricObject & {
-      fontFamily?: string;
-      fontSize?: number;
-      fontWeight?: string | number;
-      lineHeight?: number;
-    };
+    const active = manager.getActiveObject();
     if (!active) return;
-    if (ids && ids.length === 0) return;
-    const next: TextStyleDef = {
-      fontFamily: typeof active.fontFamily === "string" ? active.fontFamily : "Inter",
-      fontSize: typeof active.fontSize === "number" ? active.fontSize : 32,
-      fontWeight: String(active.fontWeight ?? "400"),
-      lineHeight: typeof active.lineHeight === "number" ? active.lineHeight : 1.16,
-    };
-    const store = useCanvasStore.getState();
-    if (!ids) store.setTextStyle(boundStyle, next);
-    const chosen = ids ? new Set(ids) : null;
-    const touched = store.slides
-      .filter((slide) => !chosen || chosen.has(slide.id))
-      .map((slide) => slide.id);
-    store.setSlides(
-      store.slides.map((slide) =>
-        !chosen || chosen.has(slide.id)
-          ? {
-              ...slide,
-              canvasJSON: applyTextStyleToSlide(slide.canvasJSON, boundStyle, next),
-              thumbnail: slide.id === store.currentSlideId ? slide.thumbnail : null,
-            }
-          : slide,
-      ),
-    );
-    if (!chosen || chosen.has(store.currentSlideId)) {
-      applyStyleOnCanvas(manager.canvas, boundStyle, next);
-      manager.commit();
-    }
-    store.setDirty(true);
-    scheduleSlideThumbnailHydration(touched);
+    applyTextStyleAcrossSlides({
+      styleId: boundStyle,
+      style: textStyleFromObject(active),
+      slideIds: ids,
+      canvas: manager.canvas,
+      commit: () => manager.commit(),
+    });
     setStyleOffer(null);
   };
 

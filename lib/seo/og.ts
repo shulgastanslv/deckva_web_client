@@ -8,6 +8,6 @@ export const ogImage = {
   url: OG_IMAGE_PATH,
   width: 1200,
   height: 630,
-  alt: "Deckva — AI Carousel Editor",
+  alt: "Deckva AI carousel editor",
   type: "image/png",
 } as const;

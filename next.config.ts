@@ -26,9 +26,13 @@ const nextConfig: NextConfig = {
   compress: false,
   experimental: {
     serverActions: {
-      // Canvas saves embed image data URLs in slide JSON; 1mb default is too low.
-      bodySizeLimit: "10mb",
+      // Canvas saves embed image data URLs in slide JSON; keep headroom for
+      // multi-slide carousels + upscaled backgrounds (truncation → Unterminated string).
+      bodySizeLimit: "32mb",
     },
+    // proxy.ts clones request bodies; default is 10mb and silently truncates
+    // oversize Server Action POSTs (JSON.parse → Unterminated string ~10mb).
+    proxyClientMaxBodySize: "32mb",
   },
 };
 

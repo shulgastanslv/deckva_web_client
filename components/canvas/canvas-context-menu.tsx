@@ -8,10 +8,13 @@ import { CopyIcon as Copy } from "@/components/icons/copy";
 import { CopyPlusIcon as CopyPlus } from "@/components/icons/copy-plus";
 import { EyeIcon as Eye } from "@/components/icons/eye";
 import { EyeOffIcon as EyeOff } from "@/components/icons/eye-off";
+import { GroupIcon as Group } from "@/components/icons/group";
 import { LockIcon as Lock } from "@/components/icons/lock";
 import { UnlockIcon as Unlock } from "@/components/icons/unlock";
+import { PaintbrushIcon as Paintbrush } from "@/components/icons/paintbrush";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { UngroupIcon as Ungroup } from "@/components/icons/ungroup";
 import { ActiveSelection, type FabricObject } from "fabric";
 import { useTranslations } from "next-intl";
 import {
@@ -24,6 +27,7 @@ import {
   pasteRemembered,
   rememberSelection,
 } from "@/lib/canvas/clipboard";
+import { canUngroup, groupSelection, ungroupSelection } from "@/lib/canvas/group";
 import {
   isLayerLocked,
   isUserLayer,
@@ -36,6 +40,11 @@ import {
 } from "@/lib/canvas/layers";
 import { moveSelectionToSlide } from "@/lib/canvas/move-to-slide";
 import type { CanvasManager } from "@/lib/canvas/manager";
+import {
+  copyStyleFromSelection,
+  hasCopiedStyle,
+  pasteObjectStyle,
+} from "@/lib/canvas/style-clipboard";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { cn } from "@/lib/utils";
 
@@ -228,7 +237,11 @@ export function CanvasContextMenu() {
   const canvas = manager.canvas;
   const selected = canvas.getActiveObjects().filter(isUserLayer);
   const single = selected.length === 1 ? selected[0]! : null;
+  const active = canvas.getActiveObject();
   const hasSelection = selected.length > 0;
+  const canGroup = selected.length >= 2;
+  const canBreakGroup = canUngroup(active);
+  const styleCopied = hasCopiedStyle();
   const locked = hasSelection && selected.every((obj) => isLayerLocked(obj));
   const hidden = hasSelection && selected.every((obj) => obj.visible === false);
   const mod =
@@ -353,6 +366,44 @@ export function CanvasContextMenu() {
             }}
           >
             <CopyPlus className="size-5" />
+          </Item>
+          <div className="my-1 h-px bg-border/50" />
+          <Item
+            label={tc("group")}
+            shortcut={`${mod}G`}
+            disabled={!canGroup}
+            onSelect={() => run(() => groupSelection(manager.canvas))}
+          >
+            <Group className="size-5 stroke-[1.5]" />
+          </Item>
+          <Item
+            label={canBreakGroup && (active as { swibpRole?: string } | null)?.swibpRole === "code"
+              ? t("breakCodeBlock")
+              : tc("ungroup")}
+            shortcut={`${mod}⇧G`}
+            disabled={!canBreakGroup}
+            onSelect={() => run(() => ungroupSelection(manager.canvas))}
+          >
+            <Ungroup className="size-5 stroke-[1.5]" />
+          </Item>
+          <Item
+            label={t("copyStyle")}
+            shortcut={`${mod}⇧C`}
+            disabled={!hasSelection}
+            onSelect={() => {
+              copyStyleFromSelection(canvas);
+              close();
+            }}
+          >
+            <Paintbrush className="size-5 stroke-[1.5]" />
+          </Item>
+          <Item
+            label={t("pasteStyle")}
+            shortcut={`${mod}⇧V`}
+            disabled={!hasSelection || !styleCopied}
+            onSelect={() => run(() => pasteObjectStyle(manager.canvas))}
+          >
+            <ClipboardPaste className="size-5 stroke-[1.5]" />
           </Item>
           <div className="my-1 h-px bg-border/50" />
           <Item

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import type { FabricObject } from "fabric";
+import { FabricImage, type FabricObject } from "fabric";
 import { AlignLeftIcon as AlignLeft } from "@/components/icons/align-left";
 import { AlignCenterIcon as AlignCenter } from "@/components/icons/align-center";
 import { AlignRightIcon as AlignRight } from "@/components/icons/align-right";
@@ -11,6 +11,7 @@ import { useSelectedObject } from "@/hooks/use-selected-object";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { useImageTools } from "@/components/canvas/use-image-tools";
 import { canFillShape } from "@/lib/canvas/objects";
+import { getActiveImageSource } from "@/lib/image/apply-deckva-tools";
 import { loadGoogleFont, normalizeFontFamily } from "@/lib/fonts/google-fonts";
 import { refreshCanvasFonts } from "@/lib/canvas/paint-live";
 import { paletteSlot, textStyleId } from "@/lib/canvas/document";
@@ -20,6 +21,8 @@ import {
   subscribeCopiedStyle,
 } from "@/lib/canvas/style-clipboard";
 import { isCodeBlock } from "@/lib/canvas/code-block";
+import { messages } from "@/lib/messages";
+import { reportError } from "@/lib/report-error";
 import type { InspectorApi } from "@/components/canvas/right-sidebar/inspector-context";
 import { readInspected } from "@/components/canvas/right-sidebar/read-inspected";
 import { useAppearanceActions } from "@/components/canvas/right-sidebar/use-appearance-actions";
@@ -45,6 +48,17 @@ export function useInspectorState(): InspectorApi {
   const canvasDimensions = useCanvasStore((s) => s.canvasDimensions);
   const imageTools = useImageTools();
   const canvas = manager?.canvas ?? null;
+
+  useEffect(() => {
+    if (!manager) return;
+    return manager.on("cropImage", (target) => {
+      try {
+        setCropSrc(getActiveImageSource(target as FabricImage));
+      } catch (err) {
+        reportError(err, messages.errors.imageTool);
+      }
+    });
+  }, [manager]);
 
   useEffect(() => {
     setStyleOffer(null);
@@ -152,6 +166,7 @@ export function useInspectorState(): InspectorApi {
     cropSrc,
     setCropSrc,
     applyCrop: layers.applyCrop,
+    resetCrop: layers.resetCrop,
     canEnhance: imageTools.canRun,
     enhanceBusy: imageTools.busy,
     enhanceError: imageTools.error,

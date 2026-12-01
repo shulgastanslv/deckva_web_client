@@ -137,25 +137,6 @@ export function bindKeyboardShortcuts(
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    // Crop is modal: only Esc / Enter escape it.
-    if (manager.crop.active) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        manager.crop.cancel();
-        return;
-      }
-      if (e.key === "Enter" && !isTypingTarget(document.activeElement)) {
-        e.preventDefault();
-        manager.crop.apply();
-        return;
-      }
-      // Swallow the rest so delete / tools / undo don't leak through.
-      if (!isTypingTarget(document.activeElement)) {
-        e.preventDefault();
-      }
-      return;
-    }
-
     if (isTypingTarget(document.activeElement)) return;
     if (isEditingCanvasText(manager)) return;
     if (hasOpenOverlay()) return;

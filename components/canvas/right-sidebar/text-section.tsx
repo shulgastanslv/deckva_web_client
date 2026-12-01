@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { CollapsibleGroup } from "@/components/ui/collapsible-group";
 import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { FontSelect } from "@/components/canvas/font-select";
-import { TEXT_STYLES } from "@/lib/canvas/document";
 import { applyCarouselFont } from "@/lib/canvas/apply-carousel-font";
 import { isObjectOutOfBounds } from "@/lib/canvas/auto-flow";
 import { clampTextContent, TEXT_CONTENT_MAX } from "@/lib/canvas/text-refactor";
@@ -85,7 +84,7 @@ export function TextSection() {
       />
       {api.fontOffer ? (
         <SlideScope
-          prompt={`Use ${api.fontOffer} on which slides?`}
+          prompt={t("fontOfferPrompt", { font: api.fontOffer })}
           onAll={() => {
             applyCarouselFont(api.fontOffer!, api.manager);
             api.setFontOffer(null);
@@ -111,7 +110,10 @@ export function TextSection() {
       <NumberField
         label={t("lineHeight")}
         value={api.formValues.lineHeight ?? 1.16}
-        onChange={(value) => api.updateProp("lineHeight", value)}
+        onChange={(value) => {
+          api.updateProp("lineHeight", value);
+          api.noteStyleEdit();
+        }}
         min={0.8}
         max={2.5}
         step={0.05}
@@ -120,19 +122,14 @@ export function TextSection() {
       <NumberField
         label={t("letterSpacing")}
         value={api.formValues.charSpacing ?? 0}
-        onChange={(value) => api.updateProp("charSpacing", value)}
+        onChange={(value) => {
+          api.updateProp("charSpacing", value);
+          api.noteStyleEdit();
+        }}
         min={-200}
         max={800}
         step={10}
       />
-      {api.styleOffer ? (
-        <SlideScope
-          prompt={`Update every ${TEXT_STYLES.find((style) => style.id === api.styleOffer)?.label.toLowerCase()} on which slides?`}
-          onAll={api.applyStyleToCarousel}
-          onMarked={() => api.applyStyleToSlides(api.markedSlideIds)}
-          onThis={() => api.setStyleOffer(null)}
-        />
-      ) : null}
     </CollapsibleGroup>
   );
 }

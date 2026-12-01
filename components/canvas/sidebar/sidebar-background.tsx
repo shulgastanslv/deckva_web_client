@@ -30,6 +30,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScreenSplit } from "@/components/canvas/sidebar/screen-split";
+import { BackgroundEffects } from "@/components/canvas/sidebar/background-effects";
+import { BackgroundImageTools } from "@/components/canvas/sidebar/background-image-tools";
 import { BackgroundPattern } from "@/components/canvas/sidebar/background-pattern";
 import { UploadOrDrop } from "@/components/canvas/sidebar/upload-or-drop";
 import { CollapsibleGroup } from "@/components/ui/collapsible-group";
@@ -350,6 +352,8 @@ export function SidebarBackground() {
               </div>
               {urlError && <p className="text-[13px] text-destructive">{urlError}</p>}
             </div>
+
+            <BackgroundImageTools />
           </div>
         </TabsContent>
         </Tabs>
@@ -357,6 +361,10 @@ export function SidebarBackground() {
 
       <CollapsibleGroup id="background-split" title={t("screenSplit")} defaultOpen={false}>
         <ScreenSplit />
+      </CollapsibleGroup>
+
+      <CollapsibleGroup id="background-effects" title={t("effects")} defaultOpen={false}>
+        <BackgroundEffects />
       </CollapsibleGroup>
 
       <CollapsibleGroup id="background-pattern" title={t("pattern")} defaultOpen={false}>

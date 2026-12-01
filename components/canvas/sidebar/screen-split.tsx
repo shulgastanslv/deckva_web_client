@@ -79,14 +79,13 @@ export function ScreenSplit() {
     const rows = split.axis === "rows" ? split.count : Math.max(1, store.gridRows || 1);
     store.setGridColumns(columns);
     store.setGridRows(rows);
-    store.setGridVisible(true);
+    // Keep layout tracks for the split frame, but don't force the purple grid on.
     manager.grid.applySettings({
       columns,
       rows,
       margin: store.gridMargin,
       snapToGrid: store.snapToGrid,
     });
-    manager.grid.setVisible(true);
     manager.objects.placeSplitImage(manager.grid.splitBounds(split));
     manager.grid.redraw();
     manager.commit();

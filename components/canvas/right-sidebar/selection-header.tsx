@@ -3,8 +3,6 @@
 import { useTranslations } from "next-intl";
 import { ArrowUpRightIcon as ArrowBendUpRightIcon } from "@/components/icons/arrow-up-right";
 import { ArrowDownLeftIcon as ArrowBendDownLeftIcon } from "@/components/icons/arrow-down-left";
-import { CopyIcon as Copy } from "@/components/icons/copy";
-import { ClipboardIcon as ClipboardPaste } from "@/components/icons/clipboard";
 import { LockIcon as Lock } from "@/components/icons/lock";
 import { UnlockIcon as Unlock } from "@/components/icons/unlock";
 import { Button } from "@/components/ui/button";
@@ -37,12 +35,6 @@ export function SelectionHeader() {
             </OrderButton>
             <OrderButton label={t("sendBack")} onClick={api.sendBackward}>
               <ArrowBendDownLeftIcon className="size-4" />
-            </OrderButton>
-            <OrderButton label={t("copyStyle")} onClick={api.copyStyle}>
-              <Copy className="size-4" />
-            </OrderButton>
-            <OrderButton label={t("pasteStyle")} onClick={api.pasteStyle} disabled={!api.copiedStyle}>
-              <ClipboardPaste className="size-4" />
             </OrderButton>
           </>
         ) : null}
