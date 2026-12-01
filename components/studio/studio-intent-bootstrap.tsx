@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import { generateCarousel } from "@/actions/ai";
 import { saveProject } from "@/actions/projects";
+import { resolveGenerationError } from "@/lib/ai/generation-error";
 import { aiPaletteToProjectPalette } from "@/lib/ai/generate-palette";
 import { prepareCanvasSlides } from "@/lib/ai/prepare-slides";
 import { takePendingCover } from "@/lib/studio/pending-cover";
@@ -21,8 +22,34 @@ import { useCanvasManager, useSlidesController } from "@/context/canvas-manager"
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { messages } from "@/lib/messages";
 import { signalNotificationsChanged } from "@/lib/notifications/client";
+import { notify } from "@/lib/notify";
 import { reportError } from "@/lib/report-error";
 import { playCompletionSound } from "@/lib/ui/completion-sound";
+
+const generationCatalog = {
+  generateCarousel: messages.errors.generateCarousel,
+  emptyCarousel: messages.errors.emptyCarousel,
+  saveCarousel: messages.errors.saveCarousel,
+  signIn: messages.errors.signIn,
+  aiUnreachable: messages.errors.aiUnreachable,
+  aiTimedOut: messages.errors.aiTimedOut,
+  aiTryAnotherModel: messages.errors.aiTryAnotherModel,
+};
+
+function toastGenerationFailure(error: unknown) {
+  const resolved = resolveGenerationError(error, generationCatalog);
+  // Prefer warn: console.error(string) is promoted to a Next.js Console Error overlay.
+  console.warn("[studio-intent] generation failed", {
+    error,
+    title: resolved.title,
+    description: resolved.description,
+  });
+  notify.error({
+    title: resolved.title,
+    description: resolved.description,
+    duration: 10_000,
+  });
+}
 
 /**
  * Editor bootstrap:
@@ -91,7 +118,7 @@ export function StudioIntentBootstrap() {
               : []),
           ];
 
-          const result = await generateCarousel({
+          const generated = await generateCarousel({
             topic: intent.topic,
             aspectRatio: intent.aspectRatio,
             slidesCount: intent.slidesCount,
@@ -106,8 +133,19 @@ export function StudioIntentBootstrap() {
             projectId: intent.projectId,
           });
 
+          // Action returns { success, error } so production keeps the real reason
+          // (throwing from a Server Action collapses to React #441).
+          if (generated.success === false) {
+            toastGenerationFailure(generated.error);
+            await loadProject(intent.projectId);
+            return;
+          }
+
+          const result = generated.data;
           if (!result.slides.length) {
-            throw new Error(messages.errors.emptyCarousel);
+            toastGenerationFailure(messages.errors.emptyCarousel);
+            await loadProject(intent.projectId);
+            return;
           }
 
           // Cover-fit photos + preload Google faces before reveal / thumbs.
@@ -188,8 +226,9 @@ export function StudioIntentBootstrap() {
               chrome: snap.chrome,
             },
           });
-          if (!saved.success) {
-            throw new Error(messages.errors.saveCarousel);
+          if (saved.success === false) {
+            toastGenerationFailure(saved.error || messages.errors.saveCarousel);
+            return;
           }
 
           useCanvasStore.getState().markSaved();
@@ -203,13 +242,12 @@ export function StudioIntentBootstrap() {
             );
           }
         } catch (error) {
-          reportError(
-            error,
-            error instanceof Error
-              ? error.message
-              : messages.errors.generateCarousel,
-          );
-          await loadProject(intent.projectId);
+          toastGenerationFailure(error);
+          try {
+            await loadProject(intent.projectId);
+          } catch (loadError) {
+            reportError(loadError, messages.errors.loadProject);
+          }
         } finally {
           useCanvasStore.getState().setGeneratingCarousel(false);
         }

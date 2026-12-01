@@ -315,12 +315,12 @@
 }
 
 @keyframes logo-enter {
+    /* No opacity tween: Hairline Snowfall skips SVG shapes under 0.5 opacity,
+       so a fade-in would make snow fall as a box instead of the logo paths. */
     from {
-        opacity: 0;
         transform: rotate(-16deg) scale(0.84);
     }
     to {
-        opacity: 1;
         transform: none;
     }
 }

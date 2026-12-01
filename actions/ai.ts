@@ -16,6 +16,21 @@ import {
 import { listAiModelsUpstream } from "@/lib/ai/models";
 import { messages } from "@/lib/messages";
 
+export type GenerateCarouselActionResult =
+  | { success: true; data: GenerateCarouselResult }
+  | { success: false; error: string };
+
+function actionErrorMessage(error: unknown, fallback: string): string {
+  const raw =
+    error instanceof Error
+      ? error.message.trim()
+      : typeof error === "string"
+        ? error.trim()
+        : "";
+  if (!raw) return fallback;
+  // Strip CORA status wrapper so the toast shows the underlying reason.
+  return raw.replace(/^CORA failed\s*(?:\([^)]*\))?\s*:\s*/i, "").trim() || fallback;
+}
 
 /** Full model catalog — daily generation cap is enforced below. */
 export async function listAiModels() {
@@ -34,42 +49,64 @@ export async function getGenerationStatus() {
 /**
  * Gate on the daily generation cap, then run CORA.
  * Refunds the consume if CORA fails.
+ *
+ * Returns a result object instead of throwing so production clients get the
+ * real message (thrown Server Actions collapse to React #441).
  */
 export async function generateCarousel(
   input: Omit<GenerateCarouselInput, "userId"> & {
     projectId?: string;
   },
-): Promise<GenerateCarouselResult> {
-  const userId = await requireUserId();
-  if (!userId) throw new Error(messages.errors.signIn);
-
-  const before = await getGenerationEntitlement(userId);
-  if (!before.canGenerate) {
-    throw new Error(generationBlockedMessage());
-  }
-
-  const modelId = input.modelId?.trim() || "gemini-flash";
-  const slidesCount = input.slidesCount ?? 7;
-
-  await consumeGeneration(userId, {
-    modelId,
-    projectId: input.projectId,
-  });
-
+): Promise<GenerateCarouselActionResult> {
   try {
-    const result = await generateCarouselUpstream({
-      ...input,
-      userId,
+    const userId = await requireUserId();
+    if (!userId) {
+      return { success: false, error: messages.errors.signIn };
+    }
+
+    const before = await getGenerationEntitlement(userId);
+    if (!before.canGenerate) {
+      return { success: false, error: generationBlockedMessage() };
+    }
+
+    const modelId = input.modelId?.trim() || "gemini-flash";
+    const slidesCount = input.slidesCount ?? 7;
+
+    await consumeGeneration(userId, {
       modelId,
-      slidesCount,
+      projectId: input.projectId,
     });
 
-    return {
-      ...result,
-      entitlement: await getGenerationEntitlement(userId),
-    };
+    try {
+      const result = await generateCarouselUpstream({
+        ...input,
+        userId,
+        modelId,
+        slidesCount,
+      });
+
+      return {
+        success: true,
+        data: {
+          ...result,
+          entitlement: await getGenerationEntitlement(userId),
+        },
+      };
+    } catch (error) {
+      await refundGeneration(userId);
+      const message = actionErrorMessage(
+        error,
+        messages.errors.generateCarousel,
+      );
+      console.warn("[generateCarousel] upstream failed:", message);
+      return { success: false, error: message };
+    }
   } catch (error) {
-    await refundGeneration(userId);
-    throw error;
+    const message = actionErrorMessage(
+      error,
+      messages.errors.generateCarousel,
+    );
+    console.warn("[generateCarousel] failed:", message);
+    return { success: false, error: message };
   }
 }

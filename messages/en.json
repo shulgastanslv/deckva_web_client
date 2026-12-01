@@ -780,6 +780,8 @@
       "unsupportedFile": "Can't attach {name}. Use an image or text file.",
       "emptyFile": "{name} is empty",
       "attachFailed": "Couldn't attach that file",
+      "aestheticNeedsImages": "Aesthetic needs your photos — attach {count}–{max} images (about 1–2 per slide).",
+      "aestheticGenerateHint": "Uses your attached photos. Keep about {count}–{max} images for this slide count.",
       "skillItems": {
         "launch": {
           "label": "Product launch",
@@ -823,7 +825,7 @@
         },
         "aesthetic": {
           "label": "Aesthetic",
-          "hint": "Lifestyle, lookbook, and manifesto — style is randomized"
+          "hint": "Needs your photos — about 1–2 images per slide. Style is randomized."
         }
       }
     }
@@ -1314,6 +1316,9 @@
     "noActiveSlide": "No active slide",
     "generateCarousel": "Couldn't generate the carousel",
     "emptyCarousel": "AI returned an empty carousel",
+    "aiUnreachable": "Couldn't reach the AI server",
+    "aiTimedOut": "Generation timed out — try again",
+    "aiTryAnotherModel": "This model couldn't finish the carousel — try another",
     "saveCarousel": "Couldn't save the carousel",
     "openEditor": "Couldn't open the editor",
     "templatePreview": "Couldn't prepare the template preview",

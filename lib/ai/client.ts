@@ -7,32 +7,49 @@ export function aiBaseUrl() {
   return (process.env.DECKVA_AI_URL?.trim() || DEFAULT_AI_URL).replace(/\/$/, "");
 }
 
+function readUpstreamDetail(payload: unknown): string | null {
+  let data = payload;
+  if (typeof data === "string") {
+    const trimmed = data.trim();
+    if (!trimmed) return null;
+    try {
+      data = JSON.parse(trimmed);
+    } catch {
+      return trimmed;
+    }
+  }
+  if (!data || typeof data !== "object") return null;
+
+  const row = data as { detail?: unknown; error?: unknown; message?: unknown };
+  if (typeof row.detail === "string" && row.detail.trim()) return row.detail.trim();
+  // FastAPI validation errors: { detail: [{ loc, msg, ... }, ...] }
+  if (Array.isArray(row.detail) && row.detail.length > 0) {
+    const parts = row.detail
+      .map((item) => {
+        if (!item || typeof item !== "object") return null;
+        const entry = item as { loc?: unknown; msg?: unknown };
+        const msg = typeof entry.msg === "string" ? entry.msg.trim() : "";
+        if (!msg) return null;
+        const loc = Array.isArray(entry.loc)
+          ? entry.loc.filter((p) => typeof p === "string").join(".")
+          : "";
+        return loc ? `${loc}: ${msg}` : msg;
+      })
+      .filter((part): part is string => Boolean(part));
+    if (parts.length > 0) return parts.join("; ");
+  }
+  if (typeof row.error === "string" && row.error.trim()) return row.error.trim();
+  if (typeof row.message === "string" && row.message.trim()) return row.message.trim();
+  return null;
+}
+
 export function upstreamErrorMessage(
   payload: unknown,
   status: number,
   fallback: string,
 ): string {
-  if (payload && typeof payload === "object") {
-    const row = payload as { detail?: unknown; error?: unknown };
-    if (typeof row.detail === "string" && row.detail.trim()) return row.detail;
-    // FastAPI validation errors: { detail: [{ loc, msg, ... }, ...] }
-    if (Array.isArray(row.detail) && row.detail.length > 0) {
-      const parts = row.detail
-        .map((item) => {
-          if (!item || typeof item !== "object") return null;
-          const entry = item as { loc?: unknown; msg?: unknown };
-          const msg = typeof entry.msg === "string" ? entry.msg.trim() : "";
-          if (!msg) return null;
-          const loc = Array.isArray(entry.loc)
-            ? entry.loc.filter((p) => typeof p === "string").join(".")
-            : "";
-          return loc ? `${loc}: ${msg}` : msg;
-        })
-        .filter((part): part is string => Boolean(part));
-      if (parts.length > 0) return parts.join("; ");
-    }
-    if (typeof row.error === "string" && row.error.trim()) return row.error;
-  }
+  const detail = readUpstreamDetail(payload);
+  if (detail) return detail;
   if (status === 402) return "Daily generation limit reached";
   return `${fallback} (${status})`;
 }

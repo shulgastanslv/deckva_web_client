@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { CheckIcon as Check } from "@/components/icons/check";
@@ -81,8 +81,14 @@ const MODEL_KEY = "studio_ai_model";
 const HISTORY_KEY = "studio_prompt_recents";
 const MAX_HISTORY = 40;
 const HISTORY_DAY = 24 * 60 * 60 * 1000;
-const MAX_ATTACHMENTS = 4;
+/** Aesthetic wants ~1–2 photos per slide; keep headroom for a 10-slide run. */
+const MAX_ATTACHMENTS = 12;
 const MAX_TEXT_CHARS = 4000;
+
+/** Hard minimum for Aesthetic: one image per slide (CTA can reuse placeholders). */
+function aestheticMinImages(slides: number) {
+  return Math.max(1, Math.min(MAX_ATTACHMENTS, slides));
+}
 
 type ModelFilter = "all" | BrandKey;
 
@@ -237,6 +243,7 @@ export function StudioPrompt({
   const locale = useLocale();
   const appliedTopic = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
   const modelSearchRef = useRef<HTMLInputElement>(null);
   const historySearchRef = useRef<HTMLInputElement>(null);
 
@@ -359,6 +366,21 @@ export function StudioPrompt({
   const selected = models.find((m) => m.modelId === modelId) ?? models[0];
   const trimmed = value.trim();
   const canSend = trimmed.length >= 2 && !disabled && !busy && !attaching;
+  const readyImageCount = attachments.filter(
+    (item) => item.kind === "image" && item.status === "ready" && item.payload,
+  ).length;
+
+  const openFilePicker = () => {
+    const input = fileInputRef.current;
+    if (!input || attaching || attachments.length >= MAX_ATTACHMENTS) return;
+    // Must call click() synchronously inside the select/click handler. Deferring
+    // or preventDefault on pointerdown drops the user gesture in Safari/Firefox.
+    input.value = "";
+    input.click();
+    setPlusOpen(false);
+    setAssetsOpen(false);
+  };
+
   const connectorById = useMemo(
     () => new Map(connectors.map((c) => [c.id, c])),
     [connectors],
@@ -596,6 +618,18 @@ export function StudioPrompt({
 
   const openOptions = () => {
     if (!canSend) return;
+    if (skillId === "aesthetic") {
+      const needed = aestheticMinImages(slidesCount);
+      if (readyImageCount < needed) {
+        toast.error(
+          t("prompt.aestheticNeedsImages", {
+            count: needed,
+            max: Math.min(MAX_ATTACHMENTS, needed * 2),
+          }),
+        );
+        return;
+      }
+    }
     setHandle(pickRandomHandle());
     setOptionsOpen(true);
   };
@@ -620,6 +654,18 @@ export function StudioPrompt({
       ...(cover ? [cover] : []),
       ...attachedImages.filter((url) => url !== cover),
     ];
+    if (skillId === "aesthetic") {
+      const needed = aestheticMinImages(slidesCount);
+      if (images.length < needed) {
+        toast.error(
+          t("prompt.aestheticNeedsImages", {
+            count: needed,
+            max: Math.min(MAX_ATTACHMENTS, needed * 2),
+          }),
+        );
+        return;
+      }
+    }
     // Skill structure is applied on the AI server via skillId; slidesCount
     // comes from the dialog control (skill pick seeds the default).
     const shaped = applyPromptSkill(trimmed, skillId);
@@ -661,20 +707,31 @@ export function StudioPrompt({
         {(attachments.length > 0 || skillId) && (
           <div className="flex min-w-0 flex-wrap gap-1.5 px-2.5 pt-2">
             {skillId ? (
-              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-md bg-muted/50 px-2 text-[12px] font-medium text-foreground">
-                <ScrollText className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate">
-                  {t(`prompt.skillItems.${skillId}.label`)}
-                </span>
-                <button
-                  type="button"
-                  aria-label={tc("close")}
-                  className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  onClick={() => pickSkill(null)}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-md bg-muted/50 px-2 text-[12px] font-medium text-foreground">
+                    <ScrollText className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">
+                      {t(`prompt.skillItems.${skillId}.label`)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={tc("close")}
+                      className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                      onClick={() => pickSkill(null)}
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="top"
+                  sideOffset={6}
+                  className="max-w-64 text-left"
                 >
-                  <X className="size-3" />
-                </button>
-              </span>
+                  {t(`prompt.skillItems.${skillId}.hint`)}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
             {attachments.map((file) => (
               <AttachmentChip
@@ -707,6 +764,17 @@ export function StudioPrompt({
         <textarea
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onPaste={(e) => {
+            const files = Array.from(e.clipboardData?.files ?? []).filter(
+              (file) =>
+                file.type.startsWith("image/") ||
+                file.type.startsWith("text/") ||
+                /\.(txt|md|markdown|csv)$/i.test(file.name),
+            );
+            if (files.length === 0) return;
+            e.preventDefault();
+            void addFiles(files);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -725,11 +793,11 @@ export function StudioPrompt({
         <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
           <div className="flex min-w-0 items-center gap-1">
             <input
+              id={fileInputId}
               ref={fileInputRef}
               type="file"
               tabIndex={-1}
-              aria-hidden
-              className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
+              className="sr-only"
               multiple
               accept="image/*,.txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
               onChange={(event) => {
@@ -762,10 +830,9 @@ export function StudioPrompt({
                 <DropdownMenuItem
                   className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50"
                   disabled={attaching || attachments.length >= MAX_ATTACHMENTS}
-                  onPointerDown={(event) => {
-                    if (attaching || attachments.length >= MAX_ATTACHMENTS) return;
+                  onSelect={(event) => {
                     event.preventDefault();
-                    fileInputRef.current?.click();
+                    openFilePicker();
                   }}
                 >
                   <FilesIcon className={"size-5"}/>
@@ -809,6 +876,9 @@ export function StudioPrompt({
                             <span className="min-w-0 flex-1">
                               <span className="block text-foreground">
                                 {t(`prompt.skillItems.${skill.id}.label`)}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                {t(`prompt.skillItems.${skill.id}.hint`)}
                               </span>
                             </span>
                             {active ? (
@@ -1045,9 +1115,10 @@ export function StudioPrompt({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-normal focus:bg-muted/50"
-                      onPointerDown={(event) => {
+                      disabled={attaching || attachments.length >= MAX_ATTACHMENTS}
+                      onSelect={(event) => {
                         event.preventDefault();
-                        fileInputRef.current?.click();
+                        openFilePicker();
                       }}
                     >
                       <Paperclip />
@@ -1354,6 +1425,17 @@ export function StudioPrompt({
         onShowHandleChange={setShowHandle}
         modelId={selected?.modelId}
         modelName={selected?.displayName}
+        hint={
+          skillId === "aesthetic"
+            ? t("prompt.aestheticGenerateHint", {
+                count: aestheticMinImages(slidesCount),
+                max: Math.min(
+                  MAX_ATTACHMENTS,
+                  aestheticMinImages(slidesCount) * 2,
+                ),
+              })
+            : undefined
+        }
         onConfirm={confirmGenerate}
       />
     </div>

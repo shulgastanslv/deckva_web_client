@@ -84,6 +84,8 @@ type Props = {
   onShowHandleChange: (value: boolean) => void;
   modelId?: string;
   modelName?: string;
+  /** Optional skill/context tip shown under the topic field. */
+  hint?: string;
   onConfirm: () => void;
 };
 
@@ -105,6 +107,7 @@ export function GenerateOptionsDialog({
   onShowHandleChange,
   modelId,
   modelName,
+  hint,
   onConfirm,
 }: Props) {
   const t = useTranslations("studio.prompt");
@@ -148,6 +151,12 @@ export function GenerateOptionsDialog({
             className={cn(sidebarTextarea, "min-h-16")}
             onChange={(e) => onTopicChange(e.target.value)}
           />
+
+          {hint ? (
+            <p className="text-[12px] leading-snug text-muted-foreground">
+              {hint}
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2">
             <div className="min-w-0 space-y-1.5">
