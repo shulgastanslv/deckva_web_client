@@ -8,6 +8,7 @@ import { saveProject } from "@/actions/projects";
 import { resolveGenerationError } from "@/lib/ai/generation-error";
 import { aiPaletteToProjectPalette } from "@/lib/ai/generate-palette";
 import { prepareCanvasSlides } from "@/lib/ai/prepare-slides";
+import type { GenerateCarouselBrandKit } from "@/lib/ai/types";
 import { takePendingCover } from "@/lib/studio/pending-cover";
 import { takePendingMedia } from "@/lib/studio/pending-attachments";
 import {
@@ -15,6 +16,8 @@ import {
   takeStudioIntent,
   type StudioGenerateIntent,
 } from "@/lib/studio/pending-intent";
+import { brandKitFonts, loadBrandKit } from "@/lib/studio/brand-kit";
+import { openGenerationErrorOverlay } from "@/lib/studio/generation-error-store";
 import { seedGeneratingDeck } from "@/lib/studio/generating-deck";
 import { useApplyTemplate } from "@/hooks/use-apply-template";
 import { useProject } from "@/hooks/use-project";
@@ -26,6 +29,26 @@ import { notify } from "@/lib/notify";
 import { reportError } from "@/lib/report-error";
 import { playCompletionSound } from "@/lib/ui/completion-sound";
 
+function brandKitPayload(): GenerateCarouselBrandKit | undefined {
+  try {
+    const kit = loadBrandKit();
+    const palette = [
+      kit.palette.background,
+      kit.palette.text,
+      kit.palette.accent,
+      kit.palette.card,
+    ].filter(Boolean);
+    const fonts = brandKitFonts(kit);
+    if (palette.length === 0 && fonts.length === 0) return undefined;
+    return {
+      ...(palette.length > 0 ? { palette } : {}),
+      ...(fonts.length > 0 ? { fonts } : {}),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 const generationCatalog = {
   generateCarousel: messages.errors.generateCarousel,
   emptyCarousel: messages.errors.emptyCarousel,
@@ -36,19 +59,33 @@ const generationCatalog = {
   aiTryAnotherModel: messages.errors.aiTryAnotherModel,
 };
 
-function toastGenerationFailure(error: unknown) {
+function toastGenerationFailure(
+  error: unknown,
+  debug?: import("@/lib/ai/upstream-error").UpstreamErrorDetail,
+) {
   const resolved = resolveGenerationError(error, generationCatalog);
   // Prefer warn: console.error(string) is promoted to a Next.js Console Error overlay.
   console.warn("[studio-intent] generation failed", {
     error,
     title: resolved.title,
     description: resolved.description,
+    debug,
   });
   notify.error({
     title: resolved.title,
     description: resolved.description,
     duration: 10_000,
   });
+  if (debug?.stack || (debug?.frames && debug.frames.length > 0)) {
+    openGenerationErrorOverlay({
+      title: resolved.title,
+      description: resolved.description,
+      detail: {
+        ...debug,
+        message: debug.message || resolved.title,
+      },
+    });
+  }
 }
 
 /**
@@ -131,12 +168,13 @@ export function StudioIntentBootstrap() {
             seedText: seedText || undefined,
             attachments,
             projectId: intent.projectId,
+            brandKit: intent.useBrandKit ? brandKitPayload() : undefined,
           });
 
           // Action returns { success, error } so production keeps the real reason
           // (throwing from a Server Action collapses to React #441).
           if (generated.success === false) {
-            toastGenerationFailure(generated.error);
+            toastGenerationFailure(generated.error, generated.debug);
             await loadProject(intent.projectId);
             return;
           }

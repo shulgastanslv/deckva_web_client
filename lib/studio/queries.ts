@@ -2,16 +2,31 @@
 
 import {
   QueryClient,
+  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { listMyNotifications, type NotificationItem } from "@/actions/admin";
+import {
+  deleteNotification,
+  listMyNotifications,
+  markNotificationsRead,
+  toggleNotificationRead,
+  type NotificationItem,
+} from "@/actions/admin";
+import { getGenerationStatus, listAiModels } from "@/actions/ai";
+import { listCommunityProjects } from "@/actions/community";
+import {
+  getConnectorsAnalytics,
+  listConnectors,
+} from "@/actions/connectors";
 import { getUserFolders } from "@/actions/folders";
 import { getActiveOrganization, getUserOrganizations } from "@/actions/organizations";
 import { getUserProjects } from "@/actions/projects";
 import { getProfile } from "@/actions/user";
+import type { CommunitySortId } from "@/lib/community/categories";
 import { messages } from "@/lib/messages";
+import type { GenerationEntitlement, GenerationUsageOverview } from "@/lib/studio/generations";
 
 /** Shared TanStack Query keys for studio reads. */
 export const studioKeys = {
@@ -23,12 +38,34 @@ export const studioKeys = {
     ["studio", "projects", folderId, trashed ? "trash" : "active"] as const,
   notifications: ["studio", "notifications"] as const,
   profile: ["studio", "profile"] as const,
+  generationStatus: ["studio", "generation-status"] as const,
+  aiModels: ["studio", "ai-models"] as const,
+  connectors: ["studio", "connectors"] as const,
+  connectorsAnalytics: ["studio", "connectors", "analytics"] as const,
+  communityRoot: ["studio", "community"] as const,
+  communityList: (filters: {
+    search?: string;
+    category?: string;
+    sort?: CommunitySortId;
+  }) =>
+    [
+      "studio",
+      "community",
+      "list",
+      filters.search ?? "",
+      filters.category ?? "all",
+      filters.sort ?? "newest",
+    ] as const,
 };
 
 export const studioStaleTime = {
   stable: 30_000,
   projects: 0,
   notifications: 5_000,
+  generationStatus: 15_000,
+  aiModels: 5 * 60_000,
+  connectors: 30_000,
+  community: 20_000,
 } as const;
 
 export function createStudioQueryClient() {
@@ -136,6 +173,75 @@ export function useMyProfile(enabled: boolean) {
   });
 }
 
+/** Throws (not `{ success }`) — wrap without `readStudioResult`. */
+export function useGenerationStatus(enabled: boolean) {
+  return useQuery({
+    queryKey: studioKeys.generationStatus,
+    queryFn: () => getGenerationStatus(),
+    staleTime: studioStaleTime.generationStatus,
+    refetchOnWindowFocus: true,
+    enabled,
+  });
+}
+
+export function useAiModels(enabled = true) {
+  return useQuery({
+    queryKey: studioKeys.aiModels,
+    queryFn: () => listAiModels(),
+    staleTime: studioStaleTime.aiModels,
+    enabled,
+  });
+}
+
+export function useConnectors(enabled = true) {
+  return useQuery({
+    queryKey: studioKeys.connectors,
+    queryFn: () => readStudioResult(() => listConnectors()),
+    staleTime: studioStaleTime.connectors,
+    enabled,
+  });
+}
+
+export function useConnectorsAnalytics(enabled = true) {
+  return useQuery({
+    queryKey: studioKeys.connectorsAnalytics,
+    queryFn: () => readStudioResult(() => getConnectorsAnalytics()),
+    staleTime: studioStaleTime.connectors,
+    enabled,
+  });
+}
+
+export function useCommunityProjects(
+  filters: {
+    search?: string;
+    category?: string;
+    sort?: CommunitySortId;
+  },
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: studioKeys.communityList(filters),
+    queryFn: () =>
+      readStudioResult(() =>
+        listCommunityProjects({
+          search: filters.search || undefined,
+          category: filters.category,
+          sort: filters.sort,
+        }),
+      ),
+    staleTime: studioStaleTime.community,
+    enabled,
+  });
+}
+
+export function fetchGenerationStatus(client: QueryClient) {
+  return client.fetchQuery({
+    queryKey: studioKeys.generationStatus,
+    queryFn: () => getGenerationStatus(),
+    staleTime: studioStaleTime.generationStatus,
+  });
+}
+
 export function fetchActiveOrganization(client: QueryClient) {
   return client.fetchQuery({
     queryKey: studioKeys.activeOrganization,
@@ -205,17 +311,72 @@ export function invalidateStudioNotifications(client: QueryClient) {
   return client.invalidateQueries({ queryKey: studioKeys.notifications });
 }
 
+export function invalidateStudioGenerationStatus(client: QueryClient) {
+  return client.invalidateQueries({ queryKey: studioKeys.generationStatus });
+}
+
+export function invalidateStudioConnectors(client: QueryClient) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: studioKeys.connectors }),
+    client.invalidateQueries({ queryKey: studioKeys.connectorsAnalytics }),
+  ]);
+}
+
+export function invalidateStudioCommunity(client: QueryClient) {
+  return client.invalidateQueries({ queryKey: studioKeys.communityRoot });
+}
+
+export function patchGenerationEntitlement(
+  client: QueryClient,
+  entitlement: Partial<GenerationEntitlement>,
+) {
+  client.setQueryData<GenerationUsageOverview>(
+    studioKeys.generationStatus,
+    (current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        entitlement: {
+          ...current.entitlement,
+          ...entitlement,
+        },
+      };
+    },
+  );
+}
+
 export function useInvalidateStudioProjects() {
   const client = useQueryClient();
   return () => invalidateStudioProjects(client);
 }
 
-type NotificationCache = {
+export function useInvalidateStudioCommunity() {
+  const client = useQueryClient();
+  return () => invalidateStudioCommunity(client);
+}
+
+export type NotificationCache = {
   success: true;
   items: NotificationItem[];
   unread: number;
   nextCursor: string | null;
 };
+
+function patchNotificationCache(
+  client: QueryClient,
+  updater: (items: NotificationItem[]) => NotificationItem[],
+) {
+  client.setQueryData<NotificationCache>(studioKeys.notifications, (current) => {
+    if (!current) return current;
+    const items = updater(current.items);
+    return {
+      ...current,
+      items,
+      unread: items.filter((item) => !item.read).length,
+      nextCursor: current.nextCursor ?? null,
+    };
+  });
+}
 
 /** Keep the open panel marked read, and force the next list read to hit the server. */
 export function markNotificationCacheRead(client: QueryClient) {
@@ -231,5 +392,119 @@ export function markNotificationCacheRead(client: QueryClient) {
   void client.invalidateQueries({
     queryKey: studioKeys.notifications,
     refetchType: "none",
+  });
+}
+
+/** Optimistic inbox edits stay in the query cache (no local useEffect sync). */
+export function setNotificationInboxSnapshot(
+  client: QueryClient,
+  nextIds: Array<{ id: string; read?: boolean }>,
+) {
+  patchNotificationCache(client, (rows) => {
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const next: NotificationItem[] = [];
+    for (const row of nextIds) {
+      const prev = byId.get(row.id);
+      if (!prev) continue;
+      next.push({
+        ...prev,
+        read: row.read !== undefined ? Boolean(row.read) : prev.read,
+      });
+    }
+    return next;
+  });
+}
+
+export function useNotificationReadMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, read }: { ids: string[]; read: boolean }) => {
+      if (ids.length > 1 && read) {
+        await readStudioResult(() => markNotificationsRead());
+        return { mode: "all" as const };
+      }
+      await Promise.all(
+        ids.map((id) => readStudioResult(() => toggleNotificationRead(id, read))),
+      );
+      return { mode: "ids" as const, ids, read };
+    },
+    onMutate: async ({ ids, read }) => {
+      await client.cancelQueries({ queryKey: studioKeys.notifications });
+      const previous = client.getQueryData<NotificationCache>(
+        studioKeys.notifications,
+      );
+      patchNotificationCache(client, (rows) =>
+        rows.map((item) =>
+          ids.includes(item.id) ? { ...item, read } : item,
+        ),
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) {
+        client.setQueryData(studioKeys.notifications, context.previous);
+      }
+    },
+    onSuccess: (result) => {
+      if (result.mode === "all") {
+        markNotificationCacheRead(client);
+        return;
+      }
+    },
+    onSettled: () => {
+      void invalidateStudioNotifications(client);
+    },
+  });
+}
+
+export function useNotificationArchiveMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(
+        ids.map((id) => readStudioResult(() => deleteNotification(id))),
+      );
+    },
+    onMutate: async (ids) => {
+      await client.cancelQueries({ queryKey: studioKeys.notifications });
+      const previous = client.getQueryData<NotificationCache>(
+        studioKeys.notifications,
+      );
+      patchNotificationCache(client, (rows) =>
+        rows.filter((item) => !ids.includes(item.id)),
+      );
+      return { previous };
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.previous) {
+        client.setQueryData(studioKeys.notifications, context.previous);
+      }
+    },
+    onSettled: () => {
+      void invalidateStudioNotifications(client);
+    },
+  });
+}
+
+export function useNotificationLoadMoreMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (cursor: string) =>
+      readStudioResult(() => listMyNotifications({ cursor })),
+    onSuccess: (page) => {
+      client.setQueryData<NotificationCache>(
+        studioKeys.notifications,
+        (current) => {
+          const seen = new Set((current?.items ?? []).map((item) => item.id));
+          const appended = page.items.filter((item) => !seen.has(item.id));
+          return {
+            success: true,
+            items: [...(current?.items ?? []), ...appended],
+            unread: page.unread,
+            nextCursor: page.nextCursor,
+          };
+        },
+      );
+    },
   });
 }

@@ -372,13 +372,13 @@ export function PreviewModal({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 items-center justify-center gap-4 px-4 sm:px-8">
+      <div className="flex min-h-0 flex-1 items-center justify-center gap-2 px-2 sm:gap-4 sm:px-8">
         <Button
           variant="ghost"
           size="icon"
           onClick={goPrev}
           disabled={activeIdx === 0}
-          className="w-10 shrink-0 rounded-md disabled:opacity-20"
+          className="hidden w-10 shrink-0 rounded-md disabled:opacity-20 sm:inline-flex"
         >
           <ChevronLeft className="size-5" />
         </Button>
@@ -398,7 +398,7 @@ export function PreviewModal({
               author={author}
               onPrev={goPrev}
               onNext={goNext}
-              className="max-h-full max-w-[min(100%,22rem)]"
+              className="max-h-full max-w-[min(100%,18rem)] sm:max-w-[min(100%,22rem)]"
             />
           </div>
         ) : (
@@ -437,7 +437,7 @@ export function PreviewModal({
           size="icon"
           onClick={goNext}
           disabled={activeIdx === slides.length - 1}
-          className="w-10 shrink-0 rounded-md disabled:opacity-20"
+          className="hidden w-10 shrink-0 rounded-md disabled:opacity-20 sm:inline-flex"
         >
           <ChevronRight className="size-5" />
         </Button>

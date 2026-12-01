@@ -10,8 +10,9 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { getGenerationStatus } from "@/actions/ai";
 import { createProject, saveAsNewProject } from "@/actions/projects";
+import { fetchGenerationStatus } from "@/lib/studio/queries";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   BlankProjectDialog,
   type BlankProjectInput,
@@ -34,18 +35,6 @@ import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
 import { useCanvasStore } from "@/store/useCanvasStore";
 
-async function canGenerate(): Promise<boolean> {
-  try {
-    const status = await getGenerationStatus();
-    if (status.entitlement.canGenerate) return true;
-  } catch {
-    return true;
-  }
-  window.dispatchEvent(new CustomEvent("studio:generations-changed", {
-    detail: { entitlement: { canGenerate: false, remaining: 0 } },
-  }));
-  return false;
-}
 
 function draftTitle(topic: string): string {
   const trimmed = topic.trim().replace(/\s+/g, " ");
@@ -75,6 +64,7 @@ type StudioCreateValue = {
     seedText?: string;
     images?: string[];
     attachments?: StudioPromptSubmit["attachments"];
+    useBrandKit?: boolean;
   }) => Promise<void>;
 };
 
@@ -88,12 +78,28 @@ export function StudioCreateProvider({
   onNeedAuth?: () => void;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: session, status } = useSession();
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [blankOpen, setBlankOpen] = useState(false);
   const [figmaOpen, setFigmaOpen] = useState(false);
   const [blankBusy, setBlankBusy] = useState(false);
+
+  const canGenerate = useCallback(async () => {
+    try {
+      const statusRow = await fetchGenerationStatus(queryClient);
+      if (statusRow.entitlement.canGenerate) return true;
+    } catch {
+      return true;
+    }
+    window.dispatchEvent(
+      new CustomEvent("studio:generations-changed", {
+        detail: { entitlement: { canGenerate: false, remaining: 0 } },
+      }),
+    );
+    return false;
+  }, [queryClient]);
 
   const requireAuth = useCallback(() => {
     if (status === "authenticated") return true;
@@ -184,6 +190,7 @@ export function StudioCreateProvider({
       seedText?: string;
       images?: string[];
       attachments?: StudioPromptSubmit["attachments"];
+      useBrandKit?: boolean;
     }) => {
       primeCompletionSound();
       setGenerateError(null);
@@ -241,6 +248,7 @@ export function StudioCreateProvider({
           modelId: input.modelId,
           skillId,
           seedText: seedText || undefined,
+          useBrandKit: input.useBrandKit === true,
         });
 
         seedGeneratingDeck({
@@ -270,7 +278,7 @@ export function StudioCreateProvider({
         setGenerating(false);
       }
     },
-    [router, session?.user?.email, session?.user?.name],
+    [router, session?.user?.email, session?.user?.name, canGenerate],
   );
 
   const generateFromPrompt = useCallback(
@@ -288,6 +296,7 @@ export function StudioCreateProvider({
         seedText: input.seedText,
         images: input.images,
         attachments: input.attachments,
+        useBrandKit: input.useBrandKit,
       });
     },
     [generateCarousel],

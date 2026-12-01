@@ -8,15 +8,10 @@ import { PlugIcon as Plugs } from "@/components/icons/plug";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import {
-  disconnectConnectorAction,
-  getConnectorsAnalytics,
-  listConnectors,
-} from "@/actions/connectors";
+import { disconnectConnectorAction } from "@/actions/connectors";
 import { BrandIcon } from "@/components/studio/brand-icon";
 import { CONNECTOR_CATALOG } from "@/lib/connectors/catalog";
 import type {
-  ConnectorAnalytics,
   ConnectorProviderId,
   ConnectorPublic,
 } from "@/lib/connectors/types";
@@ -32,6 +27,12 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { trackEvent } from "@/lib/analytics";
+import {
+  invalidateStudioConnectors,
+  useConnectors,
+  useConnectorsAnalytics,
+} from "@/lib/studio/queries";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 
@@ -56,28 +57,17 @@ export function StudioConnectors() {
   const t = useTranslations("studio.connectors");
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [ready, setReady] = useState(false);
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState<ConnectorProviderId | null>(null);
-  const [connectors, setConnectors] = useState<ConnectorPublic[]>([]);
-  const [analytics, setAnalytics] = useState<ConnectorAnalytics | null>(null);
+  const connectorsQuery = useConnectors(true);
+  const analyticsQuery = useConnectorsAnalytics(true);
+  const connectors = connectorsQuery.data?.connectors ?? [];
+  const analytics = analyticsQuery.data?.analytics ?? null;
+  const ready = Boolean(connectorsQuery.data || connectorsQuery.isError);
 
   const byId = useMemo(() => {
     return new Map(connectors.map((c) => [c.id, c]));
   }, [connectors]);
-
-  const load = async () => {
-    const [listRes, analyticsRes] = await Promise.all([
-      listConnectors(),
-      getConnectorsAnalytics(),
-    ]);
-    if (listRes.success) setConnectors(listRes.connectors);
-    if (analyticsRes.success) setAnalytics(analyticsRes.analytics);
-    setReady(true);
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
 
   useEffect(() => {
     const status = searchParams.get("status");
@@ -96,7 +86,7 @@ export function StudioConnectors() {
       });
     }
     router.replace("/studio/connectors");
-    void load();
+    void invalidateStudioConnectors(queryClient);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -113,11 +103,9 @@ export function StudioConnectors() {
         toast.error(res.error);
         return;
       }
-      setConnectors(res.connectors);
+      void invalidateStudioConnectors(queryClient);
       trackEvent("connector_disconnected", { provider: id });
       toast.success(t("toastDisconnected", { name: providerLabel(id) }));
-      const analyticsRes = await getConnectorsAnalytics();
-      if (analyticsRes.success) setAnalytics(analyticsRes.analytics);
     } finally {
       setBusy(null);
     }

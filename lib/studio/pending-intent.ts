@@ -16,6 +16,8 @@ export type StudioGenerateIntent = {
   modelId?: string;
   skillId?: string;
   seedText?: string;
+  /** Forward studio brand kit to CORA when true. */
+  useBrandKit?: boolean;
 };
 
 export type StudioIntent =
@@ -60,6 +62,7 @@ function parseIntent(raw: string): StudioIntent | null {
         typeof parsed.seedText === "string" && parsed.seedText.trim()
           ? parsed.seedText.trim().slice(0, 8000)
           : undefined,
+      useBrandKit: parsed.useBrandKit === true,
     };
   } catch {
     return null;

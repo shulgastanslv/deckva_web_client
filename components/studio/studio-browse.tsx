@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { CheckIcon as Check } from "@/components/icons/check";
@@ -11,10 +11,6 @@ import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
 
-import {
-  listCommunityProjects,
-  type CommunityProjectListItem,
-} from "@/actions/community";
 import {
   emptyTrash,
   permanentlyDeleteProjects,
@@ -27,6 +23,7 @@ import {
   type CommunitySortId,
 } from "@/lib/community/categories";
 import {
+  useCommunityProjects,
   useInvalidateStudioProjects,
   useUserFolders,
   useUserProjects,
@@ -142,38 +139,22 @@ export function StudioBrowse() {
     return sorted;
   }, [projects, activeTab, search, sort, tc]);
 
-  const [community, setCommunity] = useState<CommunityProjectListItem[]>([]);
-  const [loadingCommunity, setLoadingCommunity] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
-
-  const fetchCommunity = useCallback(async () => {
-    setLoadingCommunity(true);
-    try {
-      const listRes = await listCommunityProjects({
-        search: search.trim() || undefined,
-        category: communityCategory,
-        sort: communitySort,
-      });
-      setCommunity(listRes.success ? listRes.projects : []);
-    } finally {
-      setLoadingCommunity(false);
-    }
-  }, [search, communityCategory, communitySort]);
-
-  useEffect(() => {
-    if (activeTab !== "community") return;
-    const timer = window.setTimeout(() => void fetchCommunity(), search ? 220 : 0);
-    return () => window.clearTimeout(timer);
-  }, [fetchCommunity, search, activeTab]);
-
-  useEffect(() => {
-    const onChanged = () => {
-      if (activeTab === "community") void fetchCommunity();
-    };
-    window.addEventListener("core:community-changed", onChanged);
-    return () => window.removeEventListener("core:community-changed", onChanged);
-  }, [activeTab, fetchCommunity]);
+  const deferredCommunitySearch = useDeferredValue(search.trim());
+  const communityQuery = useCommunityProjects(
+    {
+      search: deferredCommunitySearch || undefined,
+      category: communityCategory,
+      sort: communitySort,
+    },
+    activeTab === "community",
+  );
+  const community = communityQuery.data?.projects ?? [];
+  const loadingCommunity =
+    activeTab === "community" &&
+    communityQuery.isFetching &&
+    !communityQuery.data;
 
   const urlTab = searchParams.get("tab");
   useEffect(() => {
@@ -381,7 +362,7 @@ export function StudioBrowse() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCommunityView("cards")}
+                    onClick={() => setCommunityView("rows")}
                     aria-label={t("rowsView")}
                     className={cn(
                       "flex h-full aspect-square items-center justify-center rounded-md transition-colors",
@@ -454,7 +435,7 @@ export function StudioBrowse() {
                 {t("publishHint")}
               </p>
             </div>
-          ) : communityView === "rows"  ? (
+          ) : communityView === "rows" ? (
             <CommunityRows
               items={community}
               onOpen={(id) => setPreviewId(id)}

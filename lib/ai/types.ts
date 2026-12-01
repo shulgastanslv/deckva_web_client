@@ -20,6 +20,13 @@ export type GenerateCarouselAttachment = {
   role?: "cover" | "slide";
 };
 
+export type GenerateCarouselBrandKit = {
+  palette?: string[];
+  fonts?: string[];
+  voice?: string;
+  logoAssetId?: string;
+};
+
 export type GenerateCarouselInput = {
   userId: string;
   topic: string;
@@ -38,6 +45,8 @@ export type GenerateCarouselInput = {
   attachments?: GenerateCarouselAttachment[];
   modelId?: string;
   mode?: AiCoraMode;
+  /** Optional studio brand kit forwarded to CORA. */
+  brandKit?: GenerateCarouselBrandKit;
 };
 
 export type GenerateCarouselResult = {

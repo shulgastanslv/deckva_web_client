@@ -27,20 +27,35 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale: AppLocale = isAppLocale(localeRaw) ? localeRaw : "ru";
 
   const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  const title = t("titleDefault");
+  const description = t("description");
+  const ogDescription = t("ogDescription");
+  const image = { ...ogImage, alt: t("ogImageAlt") };
 
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "Deckva",
+    category: "design",
     alternates: { canonical: "/" },
-    robots: { index: true, follow: true },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     ...(googleVerification
       ? { verification: { google: googleVerification } }
       : {}),
     title: {
-      default: t("titleDefault"),
+      default: title,
       template: t("titleTemplate"),
     },
-    description: t("description"),
+    description,
     keywords: t("keywords")
       .split(",")
       .map((part) => part.trim())
@@ -48,21 +63,31 @@ export async function generateMetadata(): Promise<Metadata> {
     authors: [{ name: "Deckva", url: SITE_URL }],
     creator: "Deckva",
     publisher: "Deckva",
+    referrer: "origin-when-cross-origin",
+    formatDetection: {
+      email: false,
+      address: false,
+      telephone: false,
+    },
     icons: siteIcons,
+    manifest: "/site.webmanifest",
     openGraph: {
       type: "website",
       locale: ogLocale[locale],
       siteName: "Deckva",
       title: t("ogTitle"),
-      description: t("ogDescription"),
+      description: ogDescription,
       url: SITE_URL,
-      images: [ogImage],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: t("ogTitle"),
-      description: t("ogDescription"),
-      images: [ogImage],
+      description: ogDescription,
+      images: [image],
+    },
+    other: {
+      "theme-color": "#0a0a0a",
     },
   };
 }

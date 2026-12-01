@@ -102,12 +102,14 @@ function StatusBar({ tone = "dark" }: { tone?: "dark" | "light" }) {
   return (
     <div
       className={cn(
-        "relative z-20 flex h-11 shrink-0 items-end justify-between px-[18px] pb-1.5",
+        "relative z-20 flex h-9 shrink-0 items-end justify-between px-3 pb-1 sm:h-11 sm:px-[18px] sm:pb-1.5",
         color,
       )}
     >
-      <span className="min-w-[52px] text-[14px] font-semibold tracking-[-0.02em]">9:41</span>
-      <div className="mb-px flex items-center gap-[6px]">
+      <span className="min-w-[44px] text-[12px] font-semibold tracking-[-0.02em] sm:min-w-[52px] sm:text-[14px]">
+        9:41
+      </span>
+      <div className="mb-px flex scale-90 items-center gap-[5px] sm:scale-100 sm:gap-[6px]">
         <SignalIcon />
         <WifiIcon />
         <BatteryIcon />
@@ -276,14 +278,14 @@ function InstagramChrome(props: Props) {
   return (
     <div className="flex h-full w-full flex-col bg-white text-neutral-950">
       <StatusBar />
-      <div className="flex h-11 shrink-0 items-center gap-2.5 px-3">
+      <div className="flex h-9 shrink-0 items-center gap-2 px-2.5 sm:h-11 sm:gap-2.5 sm:px-3">
         <Avatar name={author} size="sm" ring />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold leading-none tracking-tight">
+          <p className="truncate text-[12px] font-semibold leading-none tracking-tight sm:text-[13px]">
             {author}
           </p>
         </div>
-        <MoreHorizontal className="size-5 text-neutral-950" strokeWidth={1.75} />
+        <MoreHorizontal className="size-4 text-neutral-950 sm:size-5" strokeWidth={1.75} />
       </div>
 
       <SlideImage
@@ -293,44 +295,44 @@ function InstagramChrome(props: Props) {
         badge={slideTotal > 1 ? `${slideIndex + 1}/${slideTotal}` : undefined}
       />
 
-      <div className="relative flex shrink-0 items-center px-3 pt-2.5">
-        <div className="flex items-center gap-[14px]">
-          <Heart className="size-[24px]" strokeWidth={1.6} />
-          <MessageCircle className="size-[24px]" strokeWidth={1.6} />
-          <Send className="size-[24px]" strokeWidth={1.6} />
+      <div className="relative flex shrink-0 items-center px-2.5 pt-2 sm:px-3 sm:pt-2.5">
+        <div className="flex items-center gap-3 sm:gap-[14px]">
+          <Heart className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <MessageCircle className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Send className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </div>
         {slideTotal > 1 ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <CarouselDots total={slideTotal} active={slideIndex} />
           </div>
         ) : null}
-        <Bookmark className="ml-auto size-[24px]" strokeWidth={1.6} />
+        <Bookmark className="ml-auto size-[18px] sm:size-5" strokeWidth={1.6} />
       </div>
 
-      <div className="shrink-0 space-y-1 px-3 pt-2 pb-2">
-        <p className="text-[13px] font-semibold leading-none">128 likes</p>
-        <p className="line-clamp-3 text-[13px] leading-snug whitespace-pre-wrap">
+      <div className="shrink-0 space-y-1 px-2.5 pt-1.5 pb-2 sm:px-3 sm:pt-2">
+        <p className="text-[12px] font-semibold leading-none sm:text-[13px]">128 likes</p>
+        <p className="line-clamp-3 text-[12px] leading-snug whitespace-pre-wrap sm:text-[13px]">
           <span className="font-semibold">{author}</span>{" "}
           <span className="text-neutral-800">{body}</span>
         </p>
-        <p className="text-[13px] text-neutral-500">{t("viewAllComments")}</p>
+        <p className="text-[12px] text-neutral-500 sm:text-[13px]">{t("viewAllComments")}</p>
       </div>
 
-      <nav className="flex h-12 shrink-0 items-center justify-around border-t border-neutral-200/80 px-1">
+      <nav className="flex h-10 shrink-0 items-center justify-around border-t border-neutral-200/80 px-1 sm:h-12">
         <TabIcon active>
-          <Home className="size-[24px]" strokeWidth={1.6} />
+          <Home className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </TabIcon>
         <TabIcon>
-          <Search className="size-[24px]" strokeWidth={1.6} />
+          <Search className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </TabIcon>
         <TabIcon>
-          <Plus className="size-[24px]" strokeWidth={1.6} />
+          <Plus className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </TabIcon>
         <TabIcon>
-          <Heart className="size-[24px]" strokeWidth={1.6} />
+          <Heart className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </TabIcon>
         <TabIcon>
-          <User className="size-[24px]" strokeWidth={1.6} />
+          <User className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </TabIcon>
       </nav>
       <HomeIndicator />
@@ -538,23 +540,23 @@ function StoriesChrome(props: Props) {
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-2 px-3 pt-3">
+        <div className="flex items-center gap-2 px-2.5 pt-2 sm:px-3 sm:pt-3">
           <Avatar name={author} size="sm" />
-          <span className="text-[13px] font-semibold tracking-tight">{author}</span>
-          <span className="text-[12px] text-white/65">2h</span>
+          <span className="text-[12px] font-semibold tracking-tight sm:text-[13px]">{author}</span>
+          <span className="text-[11px] text-white/65 sm:text-[12px]">2h</span>
           <button type="button" className="ml-auto" aria-label={t("close")}>
-            <XIcon className="size-5" strokeWidth={2} />
+            <XIcon className="size-4 sm:size-5" strokeWidth={2} />
           </button>
         </div>
       </div>
 
-      <div className="relative z-10 mt-auto px-3 pb-2 pt-8">
+      <div className="relative z-10 mt-auto px-2.5 pb-2 pt-6 sm:px-3 sm:pt-8">
         <div className="flex items-center gap-2">
-          <div className="flex h-10 min-w-0 flex-1 items-center rounded-md border border-white/35 px-4 text-[13px] text-white/70">
+          <div className="flex h-9 min-w-0 flex-1 items-center rounded-md border border-white/35 px-3 text-[12px] text-white/70 sm:h-10 sm:px-4 sm:text-[13px]">
             Send message
           </div>
-          <Heart className="size-6" strokeWidth={1.6} />
-          <Send className="size-6" strokeWidth={1.6} />
+          <Heart className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Send className="size-[18px] sm:size-5" strokeWidth={1.6} />
         </div>
         <HomeIndicator tone="light" />
       </div>

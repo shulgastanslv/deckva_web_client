@@ -120,12 +120,13 @@
     "cookiesPreferencesLabel": "Preferences"
   },
   "meta": {
-    "titleDefault": "Free Instagram carousel maker online",
+    "titleDefault": "Free carousel generation for Instagram/Threads",
     "titleTemplate": "%s · Deckva",
-    "description": "Turn one topic into carousels for Instagram, Pinterest, and Threads. Edit slides on the canvas and download PNG or ZIP with no watermark. Start free with Deckva.",
-    "keywords": "free instagram carousel maker, online carousel generator, create instagram carousel, carousel from text, 1080x1350 slides, pinterest carousel, threads carousel, no canva, no watermark, Deckva",
-    "ogTitle": "Free Instagram carousel maker online",
-    "ogDescription": "Turn one topic into carousels for Instagram, Pinterest, and Threads. Edit slides on the canvas and download PNG or ZIP with no watermark. Start free with Deckva."
+    "description": "Create Instagram and Threads carousels for free.\nDescribe a topic — get ready slides.\nEdit on the canvas and download PNG or ZIP with no watermark.",
+    "keywords": "free carousel generation, Instagram carousel maker, Threads carousel, online carousel generator, create Instagram carousel free, 1080x1350 slides, carousel from text, Pinterest carousel, AI carousel, Deckva",
+    "ogTitle": "Free carousel generation for Instagram/Threads",
+    "ogDescription": "Create Instagram and Threads carousels for free.\nDescribe a topic — get ready slides.\nEdit on the canvas and download PNG or ZIP with no watermark.",
+    "ogImageAlt": "Deckva — free carousel generation for Instagram and Threads"
   },
   "studio": {
     "makeCarousel": "Make a carousel",
@@ -420,6 +421,14 @@
       "title": "Brand kit",
       "subtitle": "Set up your brand kit for your projects — colors, type, and logos reuse across carousels.",
       "reset": "Reset",
+      "applyAll": "Apply to all projects",
+      "undoApply": "Undo apply",
+      "applyAllSuccess": "Applied to {count} projects",
+      "applyAllEmpty": "No projects to update",
+      "undoApplySuccess": "Restored {count} projects",
+      "applyFailed": "Couldn't apply brand kit",
+      "undoFailed": "Couldn't undo brand kit apply",
+      "signInToApply": "Sign in to apply the brand kit to your projects",
       "colors": "Colors",
       "colorsHint": "Background, text, accent, and card slots for new slides.",
       "typography": "Typography",
@@ -774,6 +783,8 @@
       "handle": "Handle",
       "showHandle": "Show handle",
       "handlePlaceholder": "@coach",
+      "useBrandKit": "Use brand kit",
+      "useBrandKitHint": "Apply your studio palette and fonts to this generation.",
       "slidesCount": "Slides",
       "slidesOption": "{n} slides",
       "cover": "Cover",
@@ -1667,7 +1678,12 @@
       "layerName": "Layer name",
       "copyStyle": "Copy style",
       "pasteStyle": "Paste style",
-      "breakCodeBlock": "Break code block"
+      "breakCodeBlock": "Break code block",
+      "groupArrange": "Arrange",
+      "groupClipboard": "Clipboard",
+      "groupObjects": "Group",
+      "groupStyle": "Style",
+      "groupLayer": "Layer"
     },
     "background": {
       "apply": "Apply",

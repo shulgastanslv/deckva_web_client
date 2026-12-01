@@ -7,13 +7,7 @@ import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import {
-  deleteNotification,
-  listMyNotifications,
-  markNotificationsRead,
-  toggleNotificationRead,
-  type NotificationItem,
-} from "@/actions/admin";
+import type { NotificationItem } from "@/actions/admin";
 import {
   NotificationInbox,
   type InboxItem,
@@ -29,9 +23,11 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   invalidateStudioNotifications,
-  markNotificationCacheRead,
-  studioKeys,
+  setNotificationInboxSnapshot,
   useMyNotifications,
+  useNotificationArchiveMutation,
+  useNotificationLoadMoreMutation,
+  useNotificationReadMutation,
 } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
 
@@ -184,16 +180,25 @@ export function StudioNotifications({
   const signedIn = status === "authenticated";
 
   const notifications = useMyNotifications(signedIn);
-  const sourceItems = notifications.data?.items ?? [];
+  const readMutation = useNotificationReadMutation();
+  const archiveMutation = useNotificationArchiveMutation();
+  const loadMoreMutation = useNotificationLoadMoreMutation();
+
+  const serverItems = notifications.data?.items;
   const nextCursor = notifications.data?.nextCursor ?? null;
+
+  const inboxItems = useMemo(
+    () => (serverItems ?? []).map(toInboxItem),
+    [serverItems],
+  );
+
+  const byId = useMemo(() => {
+    const map = new Map((serverItems ?? []).map((item) => [item.id, item]));
+    return map;
+  }, [serverItems]);
 
   const [readingItem, setReadingItem] = useState<NotificationItem | null>(null);
   const [previewProjectId, setPreviewProjectId] = useState<string | null>(null);
-  const [inboxItems, setInboxItems] = useState<InboxItem[]>([]);
-
-  useEffect(() => {
-    setInboxItems(sourceItems.map(toInboxItem));
-  }, [sourceItems]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -204,37 +209,6 @@ export function StudioNotifications({
     return () =>
       window.removeEventListener("studio:notifications-changed", onChanged);
   }, [signedIn, queryClient]);
-
-  const byId = useMemo(() => {
-    const map = new Map(sourceItems.map((item) => [item.id, item]));
-    return map;
-  }, [sourceItems]);
-
-  const patchCache = (
-    updater: (items: NotificationItem[]) => NotificationItem[],
-  ) => {
-    queryClient.setQueryData(
-      studioKeys.notifications,
-      (
-        old:
-          | {
-              items: NotificationItem[];
-              unread: number;
-              nextCursor?: string | null;
-            }
-          | undefined,
-      ) => {
-        if (!old) return old;
-        const nextItems = updater(old.items);
-        return {
-          ...old,
-          items: nextItems,
-          unread: nextItems.filter((item) => !item.read).length,
-          nextCursor: old.nextCursor ?? null,
-        };
-      },
-    );
-  };
 
   const handleOpen = (item: InboxItem) => {
     const source = byId.get(item.id);
@@ -252,62 +226,16 @@ export function StudioNotifications({
   };
 
   const handleRead = async (ids: string[], read: boolean) => {
-    patchCache((rows) =>
-      rows.map((item) =>
-        ids.includes(item.id) ? { ...item, read } : item,
-      ),
-    );
-    if (ids.length > 1 && read) {
-      const marked = await markNotificationsRead();
-      if (!marked.success) throw new Error("Failed to mark notifications read");
-      markNotificationCacheRead(queryClient);
-      return;
-    }
-    await Promise.all(
-      ids.map(async (id) => {
-        const res = await toggleNotificationRead(id, read);
-        if (!res.success) throw new Error("Failed to update notification");
-      }),
-    );
-    await invalidateStudioNotifications(queryClient);
+    await readMutation.mutateAsync({ ids, read });
   };
 
   const handleArchive = async (ids: string[]) => {
-    patchCache((rows) => rows.filter((item) => !ids.includes(item.id)));
-    await Promise.all(
-      ids.map(async (id) => {
-        const res = await deleteNotification(id);
-        if (!res.success) throw new Error("Failed to delete notification");
-      }),
-    );
-    await invalidateStudioNotifications(queryClient);
+    await archiveMutation.mutateAsync(ids);
   };
 
   const handleLoadMore = async (before: InboxItem): Promise<InboxItem[]> => {
     if (!nextCursor) return [];
-    const page = await listMyNotifications({ cursor: nextCursor });
-    if (!page.success) return [];
-    queryClient.setQueryData(
-      studioKeys.notifications,
-      (
-        old:
-          | {
-              items: NotificationItem[];
-              unread: number;
-              nextCursor?: string | null;
-            }
-          | undefined,
-      ) => {
-        const seen = new Set((old?.items ?? []).map((item) => item.id));
-        const appended = page.items.filter((item) => !seen.has(item.id));
-        return {
-          success: true as const,
-          items: [...(old?.items ?? []), ...appended],
-          unread: page.unread,
-          nextCursor: page.nextCursor,
-        };
-      },
-    );
+    const page = await loadMoreMutation.mutateAsync(nextCursor);
     return page.items
       .filter((item) => item.id !== before.id)
       .map(toInboxItem);
@@ -320,7 +248,12 @@ export function StudioNotifications({
       <NotificationInbox
         className={cn(className)}
         value={inboxItems}
-        onValueChange={setInboxItems}
+        onValueChange={(next) => {
+          setNotificationInboxSnapshot(
+            queryClient,
+            next.map((item) => ({ id: item.id, read: item.read })),
+          );
+        }}
         onRead={handleRead}
         onArchive={handleArchive}
         onOpen={handleOpen}

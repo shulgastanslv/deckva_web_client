@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon as Check } from "@/components/icons/check";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
-import { ImageIcon } from "@/components/icons/image";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { ArrowUndoIcon as RotateCcw } from "@/components/icons/arrow-undo";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
+import {
+  applyBrandKitToAllProjects,
+  undoBrandKitApplyToProjects,
+} from "@/actions/brand-kit";
 import { AuthModal } from "@/components/auth";
 import { FontSelect } from "@/components/canvas/font-select";
-import { StudioCreateMenu } from "@/components/studio/create/studio-create-menu";
-import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import {
   StudioContent,
   StudioContentBody,
@@ -26,14 +31,20 @@ import {
   type TextStyleId,
 } from "@/lib/canvas/document";
 import {
+  BRAND_KIT_APPLY_BACKUP_CHANGED,
   BRAND_KIT_STORAGE_KEY,
+  brandKitDocument,
   defaultBrandKit,
+  loadBrandKitApplyBackup,
   readBrandKit,
   updateBrandTextStyle,
   writeBrandKit,
+  writeBrandKitApplyBackup,
   type BrandKit,
+  type BrandKitApplyBackup,
   type BrandKitLogo,
 } from "@/lib/studio/brand-kit";
+import { invalidateStudioProjects } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
 
 function Section({
@@ -95,20 +106,87 @@ function ItemCard({
 export function StudioBrandKit() {
   const t = useTranslations("studio.brandKit");
   const { status } = useSession();
-  const create = useStudioCreate();
+  const queryClient = useQueryClient();
   const [authOpen, setAuthOpen] = useState(false);
   const [kit, setKit] = useState<BrandKit>(() => defaultBrandKit());
   const [ready, setReady] = useState(false);
+  const [applyBackup, setApplyBackup] = useState<BrandKitApplyBackup | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [undoing, setUndoing] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setKit(readBrandKit(window.localStorage.getItem(BRAND_KIT_STORAGE_KEY)));
+    setApplyBackup(loadBrandKitApplyBackup());
     setReady(true);
+
+    const onBackupChanged = () => setApplyBackup(loadBrandKitApplyBackup());
+    window.addEventListener(BRAND_KIT_APPLY_BACKUP_CHANGED, onBackupChanged);
+    return () => {
+      window.removeEventListener(BRAND_KIT_APPLY_BACKUP_CHANGED, onBackupChanged);
+    };
   }, []);
 
   const persist = (next: BrandKit) => {
     setKit(next);
     writeBrandKit(next);
+  };
+
+  const requireAuth = () => {
+    if (status === "authenticated") return true;
+    setAuthOpen(true);
+    toast.message(t("signInToApply"));
+    return false;
+  };
+
+  const onApplyAll = async () => {
+    if (!requireAuth() || applying || undoing) return;
+    setApplying(true);
+    try {
+      const result = await applyBrandKitToAllProjects(brandKitDocument(kit));
+      if (result.success === false) {
+        toast.error(result.error || t("applyFailed"));
+        return;
+      }
+      if (result.count === 0) {
+        writeBrandKitApplyBackup(null);
+        setApplyBackup(null);
+        toast.message(t("applyAllEmpty"));
+        return;
+      }
+      const backup: BrandKitApplyBackup = {
+        at: new Date().toISOString(),
+        items: result.backup,
+      };
+      writeBrandKitApplyBackup(backup);
+      setApplyBackup(backup);
+      void invalidateStudioProjects(queryClient);
+      toast.success(t("applyAllSuccess", { count: result.count }));
+    } catch {
+      toast.error(t("applyFailed"));
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const onUndoApply = async () => {
+    if (!requireAuth() || applying || undoing || !applyBackup) return;
+    setUndoing(true);
+    try {
+      const result = await undoBrandKitApplyToProjects(applyBackup.items);
+      if (result.success === false) {
+        toast.error(result.error || t("undoFailed"));
+        return;
+      }
+      writeBrandKitApplyBackup(null);
+      setApplyBackup(null);
+      void invalidateStudioProjects(queryClient);
+      toast.success(t("undoApplySuccess", { count: result.count }));
+    } catch {
+      toast.error(t("undoFailed"));
+    } finally {
+      setUndoing(false);
+    }
   };
 
   const setPaletteSlot = (slot: PaletteSlot, hex: string) => {
@@ -184,21 +262,45 @@ export function StudioBrandKit() {
                 {t("subtitle")}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="ghost"
- className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
+                className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
                 onClick={() => persist(defaultBrandKit())}
+                disabled={applying || undoing}
               >
                 <RotateCcw className="mr-2 size-3.5 opacity-70" />
                 {t("reset")}
               </Button>
-              <StudioCreateMenu
-                onBlank={create.openBlank}
-                onTemplates={create.openCommunity}
-                align="end"
-              />
+              <Button
+                type="button"
+                variant="ghost"
+                className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
+                onClick={() => void onUndoApply()}
+                disabled={!applyBackup || applying || undoing}
+              >
+                {undoing ? (
+                  <Loader2 className="mr-2 size-3.5 animate-spin opacity-70" />
+                ) : (
+                  <RotateCcw className="mr-2 size-3.5 opacity-70" />
+                )}
+                {t("undoApply")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
+                onClick={() => void onApplyAll()}
+                disabled={applying || undoing}
+              >
+                {applying ? (
+                  <Loader2 className="mr-2 size-3.5 animate-spin opacity-70" />
+                ) : (
+                  <Check className="mr-2 size-3.5 opacity-70" />
+                )}
+                {t("applyAll")}
+              </Button>
             </div>
           </div>
 

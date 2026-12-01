@@ -7,6 +7,8 @@ import { SITE_URL } from "@/lib/seo/og";
 export default async function Landing() {
   const t = await getTranslations("meta");
   const locale = await getLocale();
+  const title = t("titleDefault");
+  const description = t("description");
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -14,8 +16,9 @@ export default async function Landing() {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
         name: "Deckva",
+        alternateName: title,
         url: `${SITE_URL}/`,
-        description: t("description"),
+        description,
         inLanguage: locale,
         publisher: { "@id": `${SITE_URL}/#organization` },
       },
@@ -25,17 +28,39 @@ export default async function Landing() {
         name: "Deckva",
         url: `${SITE_URL}/`,
         email: "shulgastanislav@gmail.com",
+        logo: {
+          "@type": "ImageObject",
+          url: `${SITE_URL}/favicon-192.png`,
+          width: 192,
+          height: 192,
+        },
       },
       {
         "@type": "WebApplication",
         "@id": `${SITE_URL}/#app`,
-        name: "Deckva",
+        name: title,
+        alternateName: "Deckva",
         applicationCategory: "DesignApplication",
         operatingSystem: "Web",
         url: `${SITE_URL}/`,
         inLanguage: locale,
-        description: t("description"),
+        description,
+        image: `${SITE_URL}/presentation.png`,
         publisher: { "@id": `${SITE_URL}/#organization` },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "BYN",
+        },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${SITE_URL}/#software`,
+        name: title,
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: "Web",
+        url: `${SITE_URL}/`,
+        description,
         offers: {
           "@type": "Offer",
           price: "0",

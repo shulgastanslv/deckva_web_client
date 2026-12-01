@@ -85,7 +85,7 @@ function Segmented<T extends string | number>({
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+    <span className="text-[12px] font-normal text-muted-foreground">
       {children}
     </span>
   );

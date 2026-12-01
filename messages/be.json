@@ -120,12 +120,13 @@
     "cookiesPreferencesLabel": "Налады"
   },
   "meta": {
-    "titleDefault": "Карусель для Instagram анлайн бясплатна | генератар слайдаў",
+    "titleDefault": "Бясплатная генерацыя каруселяў для Instagram/Threads",
     "titleTemplate": "%s · Deckva",
-    "description": "Зрабіце карусель для Instagram, Pinterest і Threads з адной тэмы: праўце слайды на палатне і спампуйце PNG ці ZIP без вадзяных знакаў. Бясплатны старт у Deckva.",
-    "keywords": "карусель для instagram анлайн бясплатна, стварыць карусель instagram, генератар каруселяў, карусель з тэксту, слайды 1080x1350, карусель pinterest, карусель threads, без canva, без вадзяных знакаў, Deckva",
-    "ogTitle": "Карусель для Instagram анлайн бясплатна",
-    "ogDescription": "Зрабіце карусель для Instagram, Pinterest і Threads з адной тэмы: праўце слайды на палатне і спампуйце PNG ці ZIP без вадзяных знакаў. Бясплатны старт у Deckva."
+    "description": "Бясплатна стварайце каруселі для Instagram і Threads.\nАпішыце тэму — атрымайце гатовыя слайды.\nАдрэдагуйце на палатне і спампуйце PNG ці ZIP без вадзяных знакаў.",
+    "keywords": "бясплатная генерацыя каруселяў, карусель для Instagram, карусель для Threads, генератар каруселяў анлайн, стварыць карусель Instagram бясплатна, слайды 1080x1350, карусель з тэксту, Pinterest карусель, AI карусель, Deckva",
+    "ogTitle": "Бясплатная генерацыя каруселяў для Instagram/Threads",
+    "ogDescription": "Бясплатна стварайце каруселі для Instagram і Threads.\nАпішыце тэму — атрымайце гатовыя слайды.\nАдрэдагуйце на палатне і спампуйце PNG ці ZIP без вадзяных знакаў.",
+    "ogImageAlt": "Deckva — бясплатная генерацыя каруселяў для Instagram і Threads"
   },
   "studio": {
     "makeCarousel": "Зрабіце карусель",
@@ -420,6 +421,14 @@
       "title": "Брэнд-кіт",
       "subtitle": "Наладзьце брэнд-кіт для праектаў — колеры, шрыфты і лагатыпы паўторна выкарыстоўваюцца ў каруселях.",
       "reset": "Скінуць",
+      "applyAll": "Ужыць да ўсіх праектаў",
+      "undoApply": "Адмяніць ужыванне",
+      "applyAllSuccess": "Ужыта да {count} праектаў",
+      "applyAllEmpty": "Няма праектаў для абнаўлення",
+      "undoApplySuccess": "Адноўлена праектаў: {count}",
+      "applyFailed": "Не ўдалося ўжыць брэнд-кіт",
+      "undoFailed": "Не ўдалося адмяніць ужыванне",
+      "signInToApply": "Увайдзіце, каб ужыць брэнд-кіт да ўсіх праектаў",
       "colors": "Колеры",
       "colorsHint": "Фон, тэкст, акцэнт і картка для новых слайдаў.",
       "typography": "Тыпаграфіка",
@@ -774,6 +783,8 @@
       "handle": "Нік",
       "showHandle": "Паказваць нік",
       "handlePlaceholder": "@coach",
+      "useBrandKit": "Свой бренд-кіт",
+      "useBrandKitHint": "Падцягнуць палітру і шрыфты з бренд-кіта студыі.",
       "slidesCount": "Слайды",
       "slidesOption": "{n} слайдаў",
       "cover": "Вокладка",
@@ -1667,7 +1678,12 @@
       "layerName": "Імя слоя",
       "copyStyle": "Капіяваць стыль",
       "pasteStyle": "Уставіць стыль",
-      "breakCodeBlock": "Разбіць код-блок"
+      "breakCodeBlock": "Разбіць код-блок",
+      "groupArrange": "Парадак",
+      "groupClipboard": "Буфер",
+      "groupObjects": "Група",
+      "groupStyle": "Стыль",
+      "groupLayer": "Слой"
     },
     "background": {
       "apply": "Прымяніць",

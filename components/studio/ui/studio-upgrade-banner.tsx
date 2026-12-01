@@ -14,13 +14,13 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { FaTelegram, FaThreads } from "react-icons/fa6";
 
-import { getGenerationStatus } from "@/actions/ai";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
+import { useGenerationStatus } from "@/lib/studio/queries";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
@@ -40,48 +40,21 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   const signedIn = status === "authenticated";
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  const [exhausted, setExhausted] = useState(false);
   const [socialDismissed, setSocialDismissed] = useState(false);
   const [limitDismissed, setLimitDismissed] = useState(false);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const generation = useGenerationStatus(signedIn);
+  const exhausted = generation.data
+    ? !generation.data.entitlement.canGenerate
+    : false;
 
   useEffect(() => {
     setMounted(true);
     setSocialDismissed(sessionStorage.getItem(SOCIAL_DISMISS_KEY) === "1");
     setLimitDismissed(sessionStorage.getItem(LIMIT_DISMISS_KEY) === "1");
   }, []);
-
-  useEffect(() => {
-    if (!signedIn) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const row = await getGenerationStatus();
-        if (!cancelled) {
-          setExhausted(!row.entitlement.canGenerate);
-        }
-      } catch {
-        // ignore
-      }
-    })();
-    const onChanged = (event: Event) => {
-      const entitlement = (
-        event as CustomEvent<{
-          entitlement?: { remaining?: number; canGenerate?: boolean };
-        }>
-      ).detail?.entitlement;
-      if (entitlement && typeof entitlement.canGenerate === "boolean") {
-        setExhausted(!entitlement.canGenerate);
-      }
-    };
-    window.addEventListener("studio:generations-changed", onChanged);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("studio:generations-changed", onChanged);
-    };
-  }, [signedIn]);
 
   const showSocial = mounted && !socialDismissed;
   const showLimit = mounted && exhausted && !limitDismissed;
@@ -190,7 +163,7 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   return (
     <div className={cn("mb-4 w-full shrink-0 pt-2", className)}>
       <div
-        className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-2.5 text-foreground"
+        className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-2 text-foreground"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >

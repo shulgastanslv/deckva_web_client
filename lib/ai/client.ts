@@ -1,4 +1,8 @@
 import { http, httpErrorMessage, isTimeoutError } from "@/lib/api/http";
+import {
+  AiUpstreamError,
+  parseUpstreamErrorDetail,
+} from "@/lib/ai/upstream-error";
 import { isAxiosError } from "axios";
 
 const DEFAULT_AI_URL = "http://127.0.0.1:9000";
@@ -7,49 +11,13 @@ export function aiBaseUrl() {
   return (process.env.DECKVA_AI_URL?.trim() || DEFAULT_AI_URL).replace(/\/$/, "");
 }
 
-function readUpstreamDetail(payload: unknown): string | null {
-  let data = payload;
-  if (typeof data === "string") {
-    const trimmed = data.trim();
-    if (!trimmed) return null;
-    try {
-      data = JSON.parse(trimmed);
-    } catch {
-      return trimmed;
-    }
-  }
-  if (!data || typeof data !== "object") return null;
-
-  const row = data as { detail?: unknown; error?: unknown; message?: unknown };
-  if (typeof row.detail === "string" && row.detail.trim()) return row.detail.trim();
-  // FastAPI validation errors: { detail: [{ loc, msg, ... }, ...] }
-  if (Array.isArray(row.detail) && row.detail.length > 0) {
-    const parts = row.detail
-      .map((item) => {
-        if (!item || typeof item !== "object") return null;
-        const entry = item as { loc?: unknown; msg?: unknown };
-        const msg = typeof entry.msg === "string" ? entry.msg.trim() : "";
-        if (!msg) return null;
-        const loc = Array.isArray(entry.loc)
-          ? entry.loc.filter((p) => typeof p === "string").join(".")
-          : "";
-        return loc ? `${loc}: ${msg}` : msg;
-      })
-      .filter((part): part is string => Boolean(part));
-    if (parts.length > 0) return parts.join("; ");
-  }
-  if (typeof row.error === "string" && row.error.trim()) return row.error.trim();
-  if (typeof row.message === "string" && row.message.trim()) return row.message.trim();
-  return null;
-}
-
 export function upstreamErrorMessage(
   payload: unknown,
   status: number,
   fallback: string,
 ): string {
-  const detail = readUpstreamDetail(payload);
-  if (detail) return detail;
+  const detail = parseUpstreamErrorDetail(payload);
+  if (detail?.message) return detail.message;
   if (status === 402) return "Daily generation limit reached";
   return `${fallback} (${status})`;
 }
@@ -62,6 +30,9 @@ async function throwUpstream(
   error: unknown,
   label: string,
 ): Promise<never> {
+  if (error instanceof AiUpstreamError) {
+    throw error;
+  }
   if (error instanceof Error && error.message.includes("returned an empty response")) {
     throw error;
   }
@@ -72,9 +43,14 @@ async function throwUpstream(
     if (!error.response) {
       throw new Error("Couldn't reach the Deckva AI server");
     }
-    throw new Error(
-      upstreamErrorMessage(error.response.data, error.response.status, label),
-    );
+    const parsed = parseUpstreamErrorDetail(error.response.data);
+    const message =
+      parsed?.message ||
+      upstreamErrorMessage(error.response.data, error.response.status, label);
+    if (parsed) {
+      throw new AiUpstreamError({ ...parsed, message }, error.response.status);
+    }
+    throw new Error(message);
   }
   throw new Error(await httpErrorMessage(error, label));
 }

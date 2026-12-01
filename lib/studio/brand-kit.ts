@@ -12,7 +12,9 @@ import type { FabricCanvasJSON } from "@/lib/types";
 import { useCanvasStore } from "@/store/useCanvasStore";
 
 export const BRAND_KIT_STORAGE_KEY = "deckva.brand-kit";
+export const BRAND_KIT_APPLY_BACKUP_KEY = "deckva.brand-kit-apply-backup";
 export const BRAND_KIT_CHANGED = "studio:brand-kit-changed";
+export const BRAND_KIT_APPLY_BACKUP_CHANGED = "studio:brand-kit-apply-backup-changed";
 
 export type BrandKitLogo = {
   id: string;
@@ -232,4 +234,61 @@ export function updateBrandTextStyle(
       [id]: { ...kit.textStyles[id], ...patch },
     },
   };
+}
+
+export type BrandKitApplyBackup = {
+  at: string;
+  items: Array<{
+    projectId: string;
+    revisionId: string;
+    document: DocumentMeta;
+  }>;
+};
+
+export function readBrandKitApplyBackup(raw: string | null): BrandKitApplyBackup | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const data = parsed as Record<string, unknown>;
+    if (typeof data.at !== "string" || !Array.isArray(data.items)) return null;
+    const items: BrandKitApplyBackup["items"] = [];
+    for (const row of data.items) {
+      if (!row || typeof row !== "object") continue;
+      const item = row as Record<string, unknown>;
+      if (
+        typeof item.projectId !== "string" ||
+        typeof item.revisionId !== "string" ||
+        !item.document
+      ) {
+        continue;
+      }
+      items.push({
+        projectId: item.projectId,
+        revisionId: item.revisionId,
+        document: item.document as DocumentMeta,
+      });
+    }
+    if (items.length === 0) return null;
+    return { at: data.at, items };
+  } catch {
+    return null;
+  }
+}
+
+export function loadBrandKitApplyBackup(): BrandKitApplyBackup | null {
+  if (typeof window === "undefined") return null;
+  return readBrandKitApplyBackup(
+    window.localStorage.getItem(BRAND_KIT_APPLY_BACKUP_KEY),
+  );
+}
+
+export function writeBrandKitApplyBackup(backup: BrandKitApplyBackup | null): void {
+  if (typeof window === "undefined") return;
+  if (!backup || backup.items.length === 0) {
+    window.localStorage.removeItem(BRAND_KIT_APPLY_BACKUP_KEY);
+  } else {
+    window.localStorage.setItem(BRAND_KIT_APPLY_BACKUP_KEY, JSON.stringify(backup));
+  }
+  window.dispatchEvent(new CustomEvent(BRAND_KIT_APPLY_BACKUP_CHANGED));
 }

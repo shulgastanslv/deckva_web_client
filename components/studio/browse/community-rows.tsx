@@ -1,29 +1,67 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { motion, useReducedMotion } from "motion/react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { CommunityProjectListItem } from "@/actions/community";
-import {
-  communityCategoryChipClass,
-  communityCategoryTone,
-} from "@/lib/community/category-style";
-import { cn } from "@/lib/utils";
+import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
+import { StudioProjectThumb } from "@/components/studio/browse/studio-project-thumb";
+import { StudioBadge } from "@/components/studio/ui/studio-badge";
 
-const cols =
-  "grid-cols-1 md:grid-cols-[minmax(0,1.6fr)_72px_88px_minmax(0,1fr)_minmax(0,0.9fr)]";
+const ease = [0.22, 1, 0.36, 1] as const;
 
-function formatWhen(iso: string | null) {
-  if (!iso) return "—";
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "—";
-  }
+function CommunityRow({
+  item,
+  appearIndex,
+  onOpen,
+}: {
+  item: CommunityProjectListItem;
+  appearIndex: number;
+  onOpen: (id: string) => void;
+}) {
+  const t = useTranslations("studio.browse");
+  const reduce = useReducedMotion();
+
+  return (
+    <motion.tr
+      initial={reduce ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.28,
+        delay: reduce ? 0 : Math.min(appearIndex * 0.035, 0.35),
+        ease,
+      }}
+      className="group cursor-pointer border-b border-border/40 transition-colors last:border-b-0 hover:bg-muted/40"
+      onClick={() => onOpen(item.id)}
+    >
+      <td className="min-w-0 py-2.5 pr-3 pl-2 align-middle">
+        <div className="flex min-w-0 max-w-full items-center gap-3 text-left">
+          <StudioProjectThumb project={item} />
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[14px] font-medium text-foreground">
+              {item.title}
+            </span>
+            {item.category ? <StudioBadge>{item.category}</StudioBadge> : null}
+          </span>
+        </div>
+      </td>
+
+      <td className="hidden py-2.5 pr-3 align-middle md:table-cell">
+        <StudioProjectOwner
+          name={item.authorName ?? t("creator")}
+          image={item.authorImage}
+        />
+      </td>
+
+      <td className="hidden py-2.5 pr-3 align-middle text-[13px] text-muted-foreground md:table-cell">
+        {t("slidesCount", { n: item.slideCount })}
+      </td>
+
+      <td className="hidden py-2.5 pr-3 align-middle text-[13px] text-muted-foreground md:table-cell">
+        {item.aspectRatio}
+      </td>
+    </motion.tr>
+  );
 }
 
 export function CommunityRows({
@@ -34,104 +72,43 @@ export function CommunityRows({
   onOpen: (id: string) => void;
 }) {
   const t = useTranslations("studio.browse");
+
   return (
-    <div className="min-w-0">
-      <div
-        className={cn(
-          "mb-1 hidden gap-3 px-2 pb-2 text-[12px] text-muted-foreground md:grid",
-          cols,
-        )}
-      >
-        <span>{t("colName")}</span>
-        <span>{t("colSlides")}</span>
-        <span>{t("colCategory")}</span>
-        <span>{t("colUpdated")}</span>
-        <span>{t("colAuthor")}</span>
-      </div>
-
-      <div>
-        {items.map((item) => {
-          const when = formatWhen(
-            item.communityUpdatedAt ?? item.publishedAt,
-          );
-          const editor = item.updatedByName ?? item.authorName ?? t("creator");
-
-          return (
-            <button
+    <div className="w-full min-w-0 overflow-x-auto">
+      <table className="w-full border-collapse text-left md:table-fixed">
+        <colgroup>
+          <col />
+          <col />
+          <col />
+          <col />
+        </colgroup>
+        <thead>
+          <tr className="border-b border-border/50 text-[12px] text-muted-foreground">
+            <th className="py-2 pr-3 pl-2 font-normal" scope="col">
+              {t("colName")}
+            </th>
+            <th className="hidden w-[12rem] py-2 pr-3 font-normal md:table-cell" scope="col">
+              {t("colCreatedBy")}
+            </th>
+            <th className="hidden w-[7rem] py-2 pr-3 font-normal md:table-cell" scope="col">
+              {t("colSlides")}
+            </th>
+            <th className="hidden w-[5.5rem] py-2 pr-3 font-normal md:table-cell" scope="col">
+              {t("colRatio")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, index) => (
+            <CommunityRow
               key={item.id}
-              type="button"
-              onClick={() => onOpen(item.id)}
-              className={cn(
-                "grid w-full cursor-pointer items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-muted/40",
-                cols,
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="size-11 shrink-0 overflow-hidden rounded-xl bg-muted/40">
-                  {item.thumbnail ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.thumbnail}
-                      alt=""
-                      className="size-full object-cover"
-                      draggable={false}
-                    />
-                  ) : null}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-foreground">
-                    {item.title}
-                  </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {item.aspectRatio}
-                    <span className="md:hidden">
-                      {" "}
-                      · {item.slideCount} · {when}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <span className="hidden text-[13px] text-muted-foreground md:block">
-                {item.slideCount}
-              </span>
-              {item.category ? (
-                <span className="hidden md:contents">
-                  <span
-                    className={cn(
-                      communityCategoryChipClass,
-                      communityCategoryTone(item.category),
-                    )}
-                  >
-                    {item.category}
-                  </span>
-                </span>
-              ) : (
-                <span className="hidden truncate text-[13px] text-muted-foreground md:block">
-                  —
-                </span>
-              )}
-              <div className="hidden min-w-0 md:block">
-                <p className="truncate text-[13px] text-foreground">{when}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {t("byAuthor", { name: editor })}
-                </p>
-              </div>
-              <div className="hidden min-w-0 items-center gap-2 md:flex">
-                <Avatar className="size-6">
-                  <AvatarImage src={item.authorImage ?? undefined} alt="" />
-                  <AvatarFallback className="text-[9px]">
-                    {(item.authorName ?? "?").slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="truncate text-[13px] text-foreground">
-                  {item.authorName ?? t("creator")}
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+              item={item}
+              appearIndex={index}
+              onOpen={onOpen}
+            />
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

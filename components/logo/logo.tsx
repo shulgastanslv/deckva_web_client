@@ -32,7 +32,7 @@ function LogoMark({
   const pathname = usePathname();
 
   return (
-    <Snowfall intensity={0.85} className="overflow-visible">
+    <Snowfall intensity={1.0} className="overflow-hidden">
       <svg
         key={pathname}
         width={width}

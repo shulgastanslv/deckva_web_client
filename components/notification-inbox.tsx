@@ -93,19 +93,22 @@ const groupOf = (at: DateLike) => {
   return t.getTime() >= start ? "Today" : t.getTime() >= start - DAY ? "Yesterday" : "Earlier";
 };
 
-/** Soft-rect system mark: stylized exclamation for product/system rows. */
+/** Soft-rect system mark: stylized question for product/system rows. */
 function SystemActorMark() {
   return (
     <span
       aria-hidden="true"
-      className="grid size-7 shrink-0 place-items-center rounded-md bg-muted/60 text-foreground"
+      className="grid size-9 shrink-0 place-items-center rounded-md bg-muted/60 text-foreground"
     >
-      <svg viewBox="0 0 16 16" fill="none" className="size-3.5" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 20 20" fill="none" className="size-5" xmlns="http://www.w3.org/2000/svg">
         <path
-          d="M8.05 2.2c.78 0 1.36.66 1.27 1.43l-.62 5.55a.66.66 0 0 1-1.3 0l-.62-5.55C6.69 2.86 7.27 2.2 8.05 2.2Z"
-          fill="currentColor"
+          d="M7.15 7.2c0-1.66 1.3-2.9 3-2.9 1.72 0 2.95 1.16 2.95 2.78 0 1.22-.55 1.9-1.5 2.5-.88.56-1.28.98-1.28 1.9"
+          stroke="currentColor"
+          strokeWidth="1.85"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <circle cx="8.05" cy="12.55" r="1.45" fill="currentColor" />
+        <circle cx="10.1" cy="14.85" r="1.35" fill="currentColor" />
       </svg>
     </span>
   );

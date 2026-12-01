@@ -18,8 +18,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 
-import { getGenerationStatus } from "@/actions/ai";
-import { deleteAccount, getProfile, updateProfile } from "@/actions/user";
+import { deleteAccount, updateProfile } from "@/actions/user";
 import { GenerationHeatmap } from "@/components/studio/ui/generation-heatmap";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -53,6 +52,12 @@ import {
   type NotifyPrefs,
 } from "@/lib/notify-prefs";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
+import {
+  invalidateStudioProfile,
+  useGenerationStatus,
+  useMyProfile,
+} from "@/lib/studio/queries";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 
 type Section =
@@ -97,6 +102,7 @@ export function ProfileSettingsDialog({
   const { data: session, update } = useSession();
   const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const locale = useLocale() as AppLocale;
   const t = useTranslations("dialogs.settings");
   const [localePending, startLocaleTransition] = useTransition();
@@ -109,21 +115,45 @@ export function ProfileSettingsDialog({
 
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
-  const [usage, setUsage] = useState<UsageState>({
-    remaining: DAILY_GENERATION_LIMIT,
-    used: 0,
-    limit: DAILY_GENERATION_LIMIT,
-    unlimited: false,
-    days: [],
-    stats: EMPTY_STATS,
-  });
   const [notify, setNotify] = useState<NotifyPrefs>(DEFAULT_NOTIFY_PREFS);
 
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  const signedIn = session?.user != null;
+  const profileQuery = useMyProfile(open && signedIn);
+  const generationQuery = useGenerationStatus(open && signedIn);
+
+  const usage: UsageState = useMemo(() => {
+    const status = generationQuery.data;
+    if (!status) {
+      return {
+        remaining: DAILY_GENERATION_LIMIT,
+        used: 0,
+        limit: DAILY_GENERATION_LIMIT,
+        unlimited: false,
+        days: [],
+        stats: EMPTY_STATS,
+      };
+    }
+    return {
+      remaining: status.entitlement.remaining,
+      used: status.entitlement.used,
+      limit: status.entitlement.limit,
+      unlimited: Boolean(status.entitlement.unlimited),
+      days: status.days ?? [],
+      stats: status.stats ?? EMPTY_STATS,
+    };
+  }, [generationQuery.data]);
+
+  const loading =
+    open &&
+    (!hydrated ||
+      (profileQuery.isPending && !profileQuery.data) ||
+      (generationQuery.isPending && !generationQuery.data));
 
   const nav = NAV_IDS.map((item) => ({
     ...item,
@@ -142,46 +172,36 @@ export function ProfileSettingsDialog({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
+    if (!open) {
+      setHydrated(false);
+      return;
+    }
     setSection("profile");
-    setLoading(true);
     setError(null);
     setSaved(false);
     setDeleteConfirm("");
     setNotify(readNotifyPrefs());
-
-    void Promise.all([getProfile(), getGenerationStatus()])
-      .then(([profileRes, status]) => {
-        if (cancelled) return;
-        setLoading(false);
-        if (!profileRes.success) {
-          setError((profileRes as { error: string }).error);
-          return;
-        }
-        setName(profileRes.name ?? "");
-        setInitialName(profileRes.name ?? "");
-        setEmail(profileRes.email);
-        setImage(profileRes.image);
-        setUsage({
-          remaining: status.entitlement.remaining,
-          used: status.entitlement.used,
-          limit: status.entitlement.limit,
-          unlimited: Boolean(status.entitlement.unlimited),
-          days: status.days ?? [],
-          stats: status.stats ?? EMPTY_STATS,
-        });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setLoading(false);
-        setError(err instanceof Error ? err.message : messages.errors.generic);
-      });
-
-    return () => {
-      cancelled = true;
-    };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (profileQuery.isError) {
+      setError(
+        profileQuery.error instanceof Error
+          ? profileQuery.error.message
+          : messages.errors.generic,
+      );
+      setHydrated(true);
+      return;
+    }
+    const profile = profileQuery.data;
+    if (!profile) return;
+    setName(profile.name ?? "");
+    setInitialName(profile.name ?? "");
+    setEmail(profile.email);
+    setImage(profile.image);
+    setHydrated(true);
+  }, [open, profileQuery.data, profileQuery.isError, profileQuery.error]);
 
   const sectionTitle = useMemo(
     () => nav.find((item) => item.id === section)?.label ?? t("title"),
@@ -216,6 +236,7 @@ export function ProfileSettingsDialog({
       setImage(res.image);
       setInitialName(res.name ?? trimmedName);
       setSaved(true);
+      void invalidateStudioProfile(queryClient);
       window.dispatchEvent(new CustomEvent("studio:profile-changed"));
     } finally {
       setSaving(false);
@@ -247,6 +268,7 @@ export function ProfileSettingsDialog({
       }
       setImage(res.image);
       setSaved(true);
+      void invalidateStudioProfile(queryClient);
       window.dispatchEvent(new CustomEvent("studio:profile-changed"));
     } catch {
       setError(messages.errors.readAvatar);
@@ -269,6 +291,7 @@ export function ProfileSettingsDialog({
       setImage(null);
       await update({ image: null });
       setSaved(true);
+      void invalidateStudioProfile(queryClient);
       window.dispatchEvent(new CustomEvent("studio:profile-changed"));
     } finally {
       setSaving(false);
@@ -297,17 +320,22 @@ export function ProfileSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[820px]"
+        className="flex h-[min(92dvh,500px)] max-h-[min(92dvh,560px)] flex-col gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[820px]"
       >
-        <div className="flex min-h-[480px] w-full min-w-0 flex-col sm:flex-row">
-          <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 bg-muted/20 px-3.5 py-3 sm:w-56">
-            <div>
+        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col sm:flex-row">
+          <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 bg-muted/20 px-3.5 py-3 sm:w-56 sm:overflow-y-auto">
+            <div className="hidden sm:block">
               <DialogTitle className="text-[14px] font-semibold tracking-tight">
                 {t("title")}
               </DialogTitle>
               <DialogDescription className="mt-0.5 text-[13px] text-muted-foreground">
                 {t("accountBilling")}
               </DialogDescription>
+            </div>
+            <div className="sm:hidden">
+              <DialogTitle className="text-[14px] font-semibold tracking-tight">
+                {t("title")}
+              </DialogTitle>
             </div>
 
             <nav className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:flex-col sm:overflow-visible">
@@ -339,14 +367,21 @@ export function ProfileSettingsDialog({
             </nav>
           </aside>
 
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="px-5 pt-4 pb-2">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="shrink-0 px-5 pt-3 pb-2 sm:pt-4">
               <h3 className="text-[14px] font-semibold tracking-tight">
                 {sectionTitle}
               </h3>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-3">
+            <div
+              className={cn(
+                "min-h-0 flex-1 overscroll-contain px-5 py-3",
+                section === "statistics"
+                  ? "overflow-y-auto sm:overflow-hidden"
+                  : "overflow-y-auto",
+              )}
+            >
               {loading ? (
                 <div className="flex h-48 items-center justify-center">
                   <Loader2 className="size-4 animate-spin text-muted-foreground" />
@@ -643,7 +678,7 @@ export function ProfileSettingsDialog({
             </div>
 
             {!loading && section === "profile" ? (
-              <div className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="flex shrink-0 flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-h-4 text-[12px]">
                   {error ? (
                     <p className="text-destructive">{error}</p>
@@ -658,7 +693,7 @@ export function ProfileSettingsDialog({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="rounded-md"
+                    className="flex-1 rounded-md sm:flex-none"
                     onClick={() => onOpenChange(false)}
                     disabled={saving}
                   >
@@ -666,7 +701,7 @@ export function ProfileSettingsDialog({
                   </Button>
                   <Button
                     type="button"
-                    className="rounded-md"
+                    className="flex-1 rounded-md sm:flex-none"
                     disabled={saving || !canSaveProfile}
                     onClick={() => void onSaveProfile()}
                   >

@@ -32,10 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
 import { trackEvent } from "@/lib/analytics";
-import {
-  communityCategoryChipClass,
-  communityCategoryTone,
-} from "@/lib/community/category-style";
+import { StudioBadge } from "@/components/studio/ui/studio-badge";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
@@ -401,14 +398,7 @@ export function CommunityPreviewDialog({
               {preview?.category || slidesMeta ? (
                 <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
                   {preview?.category ? (
-                    <span
-                      className={cn(
-                        communityCategoryChipClass,
-                        communityCategoryTone(preview.category),
-                      )}
-                    >
-                      {preview.category}
-                    </span>
+                    <StudioBadge>{preview.category}</StudioBadge>
                   ) : null}
                   {slidesMeta ? (
                     <p className="text-[13px] text-muted-foreground">{slidesMeta}</p>

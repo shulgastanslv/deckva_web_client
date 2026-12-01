@@ -14,11 +14,16 @@ import {
   type GenerateCarouselResult,
 } from "@/lib/ai/generate";
 import { listAiModelsUpstream } from "@/lib/ai/models";
+import {
+  AiUpstreamError,
+  toSerializableDebug,
+  type UpstreamErrorDetail,
+} from "@/lib/ai/upstream-error";
 import { messages } from "@/lib/messages";
 
 export type GenerateCarouselActionResult =
   | { success: true; data: GenerateCarouselResult }
-  | { success: false; error: string };
+  | { success: false; error: string; debug?: UpstreamErrorDetail };
 
 function actionErrorMessage(error: unknown, fallback: string): string {
   const raw =
@@ -30,6 +35,19 @@ function actionErrorMessage(error: unknown, fallback: string): string {
   if (!raw) return fallback;
   // Strip CORA status wrapper so the toast shows the underlying reason.
   return raw.replace(/^CORA failed\s*(?:\([^)]*\))?\s*:\s*/i, "").trim() || fallback;
+}
+
+function actionDebug(error: unknown): UpstreamErrorDetail | undefined {
+  if (error instanceof AiUpstreamError) {
+    return toSerializableDebug(error.detail);
+  }
+  if (error instanceof Error && error.stack) {
+    return toSerializableDebug({
+      message: error.message,
+      stack: error.stack,
+    });
+  }
+  return undefined;
 }
 
 /** Full model catalog — daily generation cap is enforced below. */
@@ -99,7 +117,7 @@ export async function generateCarousel(
         messages.errors.generateCarousel,
       );
       console.warn("[generateCarousel] upstream failed:", message);
-      return { success: false, error: message };
+      return { success: false, error: message, debug: actionDebug(error) };
     }
   } catch (error) {
     const message = actionErrorMessage(
@@ -107,6 +125,6 @@ export async function generateCarousel(
       messages.errors.generateCarousel,
     );
     console.warn("[generateCarousel] failed:", message);
-    return { success: false, error: message };
+    return { success: false, error: message, debug: actionDebug(error) };
   }
 }

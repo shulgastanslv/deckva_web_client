@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Instrument_Serif, Cormorant_Garamond } from "next/font/google";
 
+import { GenerationErrorOverlay } from "@/components/dev/generation-error-overlay";
 import { StudioCookiesNotice } from "@/components/studio/studio-cookies-notice";
 import { StudioSessionCache } from "@/components/studio/studio-session-cache";
 import { StudioTourHost } from "@/components/studio/tour/studio-tour-host";
@@ -67,6 +68,7 @@ export default function StudioLayout({
       <StudioSessionCache />
       <StudioCookiesNotice />
       <StudioTourHost />
+      <GenerationErrorOverlay />
       {children}
     </div>
   );

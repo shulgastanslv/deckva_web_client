@@ -126,6 +126,7 @@ function Item({
   );
 }
 
+
 export function CanvasContextMenu() {
   const t = useTranslations("editor.contextMenu");
   const tc = useTranslations("common");
@@ -333,7 +334,7 @@ export function CanvasContextMenu() {
           >
             <SendBackwardIcon />
           </Item>
-          <div className="my-1 h-px bg-border/50" />
+          <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={tc("copy")}
             shortcut={`${mod}C`}
@@ -367,7 +368,7 @@ export function CanvasContextMenu() {
           >
             <CopyPlus className="size-5" />
           </Item>
-          <div className="my-1 h-px bg-border/50" />
+          <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={tc("group")}
             shortcut={`${mod}G`}
@@ -386,6 +387,7 @@ export function CanvasContextMenu() {
           >
             <Ungroup className="size-5 stroke-[1.5]" />
           </Item>
+          <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={t("copyStyle")}
             shortcut={`${mod}⇧C`}
@@ -405,7 +407,7 @@ export function CanvasContextMenu() {
           >
             <ClipboardPaste className="size-5 stroke-[1.5]" />
           </Item>
-          <div className="my-1 h-px bg-border/50" />
+          <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={locked ? tc("unlock") : tc("lock")}
             disabled={!hasSelection}
@@ -448,7 +450,7 @@ export function CanvasContextMenu() {
           >
             <ArrowRight className="size-5" />
           </Item>
-          <div className="my-1 h-px bg-border/50" />
+          <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={tc("delete")}
             shortcut="Del"

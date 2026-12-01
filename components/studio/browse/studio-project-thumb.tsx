@@ -1,46 +1,36 @@
-import type { ProjectListItem } from "@/actions/projects";
 import { cn } from "@/lib/utils";
-
-const THUMB_COLORS = [
-  "bg-emerald-500",
-  "bg-rose-500",
-  "bg-violet-500",
-  "bg-amber-400",
-  "bg-sky-500",
-  "bg-orange-500",
-] as const;
-
-function projectAccent(id: string) {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash + id.charCodeAt(i) * 17) % 97;
-  return THUMB_COLORS[hash % THUMB_COLORS.length];
-}
 
 export function StudioProjectThumb({
   project,
   className,
 }: {
-  project: ProjectListItem;
+  project: {
+    id: string;
+    title: string;
+    previewUrl?: string | null;
+    thumbnail?: string | null;
+  };
   className?: string;
 }) {
+  const src = project.previewUrl || project.thumbnail || null;
+
   return (
     <span
       className={cn(
-        "relative flex size-8 shrink-0 overflow-hidden rounded-lg",
-        !project.previewUrl && projectAccent(project.id),
+        "relative flex size-8 shrink-0 overflow-hidden rounded-md bg-muted",
         className,
       )}
     >
-      {project.previewUrl ? (
+      {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={project.previewUrl}
+          src={src}
           alt=""
           className="size-full object-cover"
           draggable={false}
         />
       ) : (
-        <span className="flex size-full items-center justify-center text-[10px] font-semibold text-white/90">
+        <span className="flex size-full items-center justify-center text-[10px] font-semibold text-muted-foreground">
           {(project.title || "U").slice(0, 1).toUpperCase()}
         </span>
       )}

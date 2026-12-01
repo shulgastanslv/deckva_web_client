@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { InfinityIcon } from "@/components/icons/infinity";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
-import { getGenerationStatus } from "@/actions/ai";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -13,99 +11,28 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
+import { useGenerationStatus } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
-
-type PlanState = {
-  remaining: number;
-  used: number;
-  limit: number;
-  unlimited: boolean;
-};
 
 export function PlanDropdown() {
   const t = useTranslations("studio.upgrade");
   const { status } = useSession();
   const signedIn = status === "authenticated";
-  const [plan, setPlan] = useState<PlanState>({
-    remaining: DAILY_GENERATION_LIMIT,
-    used: 0,
-    limit: DAILY_GENERATION_LIMIT,
-    unlimited: false,
-  });
+  const generation = useGenerationStatus(signedIn);
+  const entitlement = generation.data?.entitlement;
 
-  useEffect(() => {
-    if (!signedIn) return;
-    let cancelled = false;
+  const unlimited = Boolean(entitlement?.unlimited);
+  const remaining = Number.isFinite(entitlement?.remaining)
+    ? entitlement!.remaining
+    : DAILY_GENERATION_LIMIT;
+  const limit = unlimited
+    ? 0
+    : entitlement?.limit || DAILY_GENERATION_LIMIT;
 
-    void (async () => {
-      try {
-        const row = await getGenerationStatus();
-        if (cancelled) return;
-        const unlimited = Boolean(row.entitlement.unlimited);
-        const remaining = Number.isFinite(row.entitlement.remaining)
-          ? row.entitlement.remaining
-          : DAILY_GENERATION_LIMIT;
-        setPlan({
-          remaining,
-          used: row.entitlement.used,
-          limit: unlimited
-            ? 0
-            : row.entitlement.limit || DAILY_GENERATION_LIMIT,
-          unlimited,
-        });
-      } catch {
-        // keep last known / optimistic limit
-      }
-    })();
-
-    const onChanged = (event: Event) => {
-      const entitlement = (
-        event as CustomEvent<{
-          entitlement?: {
-            remaining?: number;
-            used?: number;
-            limit?: number;
-            unlimited?: boolean;
-          };
-        }>
-      ).detail?.entitlement;
-      if (!entitlement) return;
-      setPlan((prev) => {
-        const unlimited =
-          typeof entitlement.unlimited === "boolean"
-            ? entitlement.unlimited
-            : prev.unlimited;
-        return {
-          remaining:
-            typeof entitlement.remaining === "number" &&
-            Number.isFinite(entitlement.remaining)
-              ? entitlement.remaining
-              : prev.remaining,
-          used:
-            typeof entitlement.used === "number" &&
-            Number.isFinite(entitlement.used)
-              ? entitlement.used
-              : prev.used,
-          limit:
-            typeof entitlement.limit === "number" &&
-            Number.isFinite(entitlement.limit)
-              ? entitlement.limit
-              : prev.limit,
-          unlimited,
-        };
-      });
-    };
-    window.addEventListener("studio:generations-changed", onChanged);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("studio:generations-changed", onChanged);
-    };
-  }, [signedIn]);
-
-  const label = plan.unlimited ? (
+  const label = unlimited ? (
     <InfinityIcon className="size-4" aria-hidden />
   ) : (
-    `${plan.remaining}/${plan.limit}`
+    `${remaining}/${limit}`
   );
 
   return (
@@ -136,14 +63,14 @@ export function PlanDropdown() {
             </p>
           </div>
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            {plan.unlimited
+            {unlimited
               ? t("unlimitedDaily")
               : t("remainingDaily", {
-                  remaining: plan.remaining,
-                  limit: plan.limit,
+                  remaining,
+                  limit,
                 })}
           </p>
-          {plan.unlimited ? null : (
+          {unlimited ? null : (
             <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
               {t("resetsHint")}
             </p>

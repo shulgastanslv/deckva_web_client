@@ -16,13 +16,15 @@ import { XIcon as X } from "@/components/icons/x";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { FilesIcon } from "../icons/files";
-import { listAiModels } from "@/actions/ai";
-
 import { listMediaAssets, type MediaAssetDTO } from "@/actions/assets";
+import { disconnectConnectorAction } from "@/actions/connectors";
 import {
-  disconnectConnectorAction,
-  listConnectors,
-} from "@/actions/connectors";
+  invalidateStudioConnectors,
+  useAiModels,
+  useConnectors,
+} from "@/lib/studio/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
 import {
   readRecentPhotos,
   type RecentPhoto,
@@ -57,7 +59,7 @@ import {
 } from "@/components/studio/create/generate-options-dialog";
 import type { AiModelInfo } from "@/lib/ai/types";
 import { trackEvent } from "@/lib/analytics";
-import type { ConnectorProviderId, ConnectorPublic } from "@/lib/connectors/types";
+import type { ConnectorProviderId } from "@/lib/connectors/types";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import {
   applyPromptSkill,
@@ -66,6 +68,11 @@ import {
   type PromptSkillId,
 } from "@/lib/studio/prompt-skills";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
+import {
+  clearGenerateDraft,
+  readGenerateDraft,
+  writeGenerateDraft,
+} from "@/lib/studio/generate-draft";
 import { type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { HistoryIcon } from "@/components/icons/history";
@@ -241,14 +248,21 @@ export function StudioPrompt({
   const t = useTranslations("studio");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const queryClient = useQueryClient();
+  const { status } = useSession();
+  const signedIn = status === "authenticated";
   const appliedTopic = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileInputId = useId();
   const modelSearchRef = useRef<HTMLInputElement>(null);
   const historySearchRef = useRef<HTMLInputElement>(null);
 
+  const modelsQuery = useAiModels(signedIn);
+  const connectorsQuery = useConnectors(signedIn);
+  const models = modelsQuery.data?.models ?? [];
+  const connectors = connectorsQuery.data?.connectors ?? [];
+
   const [value, setValue] = useState(initialTopic);
-  const [models, setModels] = useState<AiModelInfo[]>([]);
   const [modelId, setModelId] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
@@ -273,7 +287,7 @@ export function StudioPrompt({
   const [slidesCount, setSlidesCount] = useState(7);
   const [handle, setHandle] = useState<string>(() => pickRandomHandle());
   const [showHandle, setShowHandle] = useState(true);
-  const [connectors, setConnectors] = useState<ConnectorPublic[]>([]);
+  const [useBrandKit, setUseBrandKit] = useState(false);
   const [connectorBusy, setConnectorBusy] = useState<ConnectorProviderId | null>(
     null,
   );
@@ -283,11 +297,6 @@ export function StudioPrompt({
   const [assetsLoading, setAssetsLoading] = useState(false);
   const skillGroups = useMemo(() => listPromptSkillGroups(), []);
 
-  const refreshConnectors = async () => {
-    const res = await listConnectors();
-    if (res.success) setConnectors(res.connectors);
-  };
-
   useEffect(() => {
     if (appliedTopic.current || !initialTopic) return;
     appliedTopic.current = true;
@@ -296,38 +305,57 @@ export function StudioPrompt({
 
   useEffect(() => {
     setHistory(loadHistory());
+    const draft = readGenerateDraft();
     try {
       const stored = localStorage.getItem(MODEL_KEY);
-      if (stored) setModelId(stored);
+      if (draft?.modelId) setModelId(draft.modelId);
+      else if (stored) setModelId(stored);
     } catch {
       // ignore
     }
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        const catalog = await listAiModels();
-        if (cancelled) return;
-        setModels(catalog.models);
-        setModelId((prev) => {
-          if (prev && catalog.models.some((m) => m.modelId === prev)) return prev;
-          return catalog.models[0]?.modelId ?? "";
-        });
-      } catch {
-        // AI server may be offline — generation will surface the error
-      }
-    })();
-    void refreshConnectors();
-
-    return () => {
-      cancelled = true;
-    };
+    if (draft) {
+      if (draft.topic && !initialTopic) setValue(draft.topic);
+      setLanguage(draft.language);
+      setAspectRatio(draft.aspectRatio);
+      setSlidesCount(draft.slidesCount);
+      setHandle(draft.handle);
+      setShowHandle(draft.showHandle);
+      setUseBrandKit(draft.useBrandKit);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restore draft once on mount
   }, []);
 
   useEffect(() => {
-    if (!plusOpen) return;
-    void refreshConnectors();
-  }, [plusOpen]);
+    if (models.length === 0) return;
+    setModelId((prev) => {
+      if (prev && models.some((m) => m.modelId === prev)) return prev;
+      return models[0]?.modelId ?? "";
+    });
+  }, [models]);
+
+  useEffect(() => {
+    if (!optionsOpen) return;
+    writeGenerateDraft({
+      topic: value,
+      language,
+      aspectRatio,
+      slidesCount,
+      handle,
+      showHandle,
+      modelId: modelId || undefined,
+      useBrandKit,
+    });
+  }, [
+    optionsOpen,
+    value,
+    language,
+    aspectRatio,
+    slidesCount,
+    handle,
+    showHandle,
+    modelId,
+    useBrandKit,
+  ]);
 
   useEffect(() => {
     if (!assetsOpen) return;
@@ -605,7 +633,7 @@ export function StudioPrompt({
         toast.error(res.error);
         return;
       }
-      setConnectors(res.connectors);
+      void invalidateStudioConnectors(queryClient);
       trackEvent("connector_disconnected", {
         provider: id,
         source: "prompt_menu",
@@ -672,6 +700,7 @@ export function StudioPrompt({
 
     setHistory(pushHistory(trimmed));
     setOptionsOpen(false);
+    clearGenerateDraft();
     trackEvent("prompt_submitted", {
       hasCover: Boolean(cover),
       attachments: readyAttachments.length,
@@ -680,6 +709,7 @@ export function StudioPrompt({
       aspectRatio,
       slidesCount,
       skillId: skillId ?? shaped.skillId ?? null,
+      useBrandKit,
     });
     void onSubmit({
       topic: trimmed,
@@ -698,6 +728,7 @@ export function StudioPrompt({
         kind: a.kind,
         payload: a.payload,
       })),
+      useBrandKit,
     });
   };
 
@@ -1423,8 +1454,12 @@ export function StudioPrompt({
         onHandleChange={setHandle}
         showHandle={showHandle}
         onShowHandleChange={setShowHandle}
+        models={models}
         modelId={selected?.modelId}
         modelName={selected?.displayName}
+        onModelChange={pickModel}
+        useBrandKit={useBrandKit}
+        onUseBrandKitChange={setUseBrandKit}
         hint={
           skillId === "aesthetic"
             ? t("prompt.aestheticGenerateHint", {

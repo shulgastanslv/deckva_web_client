@@ -24,4 +24,6 @@ export type StudioPromptSubmit = {
   images?: string[];
   /** Full attach list for analytics / server attachments[]. */
   attachments?: StudioPromptAttachmentPayload[];
+  /** When true, send the studio brand kit to CORA. */
+  useBrandKit?: boolean;
 };

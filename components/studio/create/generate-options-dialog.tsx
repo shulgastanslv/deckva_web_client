@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ThinkingIndicator } from "@/components/thinking-indicator";
@@ -11,6 +11,10 @@ import {
 } from "@/components/canvas/sidebar/sidebar-ui";
 import { AiModelIcon } from "@/components/studio/brand-icon";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
+import {
+  StudioDialogField,
+  StudioDialogFieldLabel,
+} from "@/components/studio/ui/dialog-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import type { AiModelInfo } from "@/lib/ai/types";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -58,14 +63,6 @@ function normalizeHandle(raw: string): string {
   return `@${trimmed}`;
 }
 
-function FieldLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="text-[12px] font-normal text-muted-foreground">
-      {children}
-    </span>
-  );
-}
-
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -82,8 +79,12 @@ type Props = {
   onHandleChange: (value: string) => void;
   showHandle: boolean;
   onShowHandleChange: (value: boolean) => void;
+  models?: AiModelInfo[];
   modelId?: string;
   modelName?: string;
+  onModelChange?: (modelId: string) => void;
+  useBrandKit?: boolean;
+  onUseBrandKitChange?: (value: boolean) => void;
   /** Optional skill/context tip shown under the topic field. */
   hint?: string;
   onConfirm: () => void;
@@ -105,8 +106,12 @@ export function GenerateOptionsDialog({
   onHandleChange,
   showHandle,
   onShowHandleChange,
+  models = [],
   modelId,
   modelName,
+  onModelChange,
+  useBrandKit = false,
+  onUseBrandKitChange,
   hint,
   onConfirm,
 }: Props) {
@@ -115,6 +120,7 @@ export function GenerateOptionsDialog({
   const locked = busy;
   const canConfirm = topic.trim().length > 0 && !locked;
   const [thinkStartedAt, setThinkStartedAt] = useState<number | undefined>();
+  const canPickModel = Boolean(onModelChange) && models.length > 0;
 
   useEffect(() => {
     if (!locked) return;
@@ -132,25 +138,53 @@ export function GenerateOptionsDialog({
         </DialogHeader>
 
         <div className="space-y-3 px-5 pt-4 pb-5">
-          <div className="space-y-1.5">
-            <FieldLabel>{t("model")}</FieldLabel>
-            <div className="flex h-10 min-w-0 items-center gap-2.5 rounded-md bg-muted/40 px-3.5">
-              {modelId ? <AiModelIcon modelId={modelId} /> : null}
-              <span className="truncate text-[13px] font-normal text-foreground">
-                {modelName || t("model")}
-              </span>
-            </div>
-          </div>
+          <StudioDialogField label={t("model")}>
+            {canPickModel ? (
+              <Select
+                value={modelId || undefined}
+                disabled={locked}
+                onValueChange={(next) => onModelChange?.(next)}
+              >
+                <SelectTrigger className={sidebarSelectTrigger}>
+                  <SelectValue placeholder={t("model")} />
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl p-1.5">
+                  {models.map((model) => (
+                    <SelectItem
+                      key={model.modelId}
+                      value={model.modelId}
+                      className="rounded-md py-2.5 pl-3.5 pr-10 text-[13px] font-normal focus:bg-muted/50"
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <AiModelIcon modelId={model.modelId} />
+                        <span className="truncate">{model.displayName}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="flex h-10 min-w-0 items-center gap-2.5 rounded-md bg-muted/40 px-3.5">
+                {modelId ? <AiModelIcon modelId={modelId} /> : null}
+                <span className="truncate text-[13px] font-normal text-foreground">
+                  {modelName || t("model")}
+                </span>
+              </div>
+            )}
+          </StudioDialogField>
 
-          <textarea
-            value={topic}
-            disabled={locked}
-            rows={2}
-            placeholder={t("topicPlaceholder")}
-            aria-label={t("topic")}
-            className={cn(sidebarTextarea, "min-h-16")}
-            onChange={(e) => onTopicChange(e.target.value)}
-          />
+          <div className="space-y-1.5">
+            <StudioDialogFieldLabel>{t("topic")}</StudioDialogFieldLabel>
+            <textarea
+              value={topic}
+              disabled={locked}
+              rows={2}
+              placeholder={t("topicPlaceholder")}
+              aria-label={t("topic")}
+              className={cn(sidebarTextarea, "min-h-16")}
+              onChange={(e) => onTopicChange(e.target.value)}
+            />
+          </div>
 
           {hint ? (
             <p className="text-[12px] leading-snug text-muted-foreground">
@@ -159,8 +193,7 @@ export function GenerateOptionsDialog({
           ) : null}
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="min-w-0 space-y-1.5">
-              <FieldLabel>{t("language")}</FieldLabel>
+            <StudioDialogField label={t("language")}>
               <Select
                 value={language}
                 disabled={locked}
@@ -181,10 +214,9 @@ export function GenerateOptionsDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </StudioDialogField>
 
-            <div className="min-w-0 space-y-1.5">
-              <FieldLabel>{t("ratio")}</FieldLabel>
+            <StudioDialogField label={t("ratio")}>
               <Select
                 value={aspectRatio}
                 disabled={locked}
@@ -211,19 +243,20 @@ export function GenerateOptionsDialog({
                   })}
                 </SelectContent>
               </Select>
-            </div>
+            </StudioDialogField>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <FieldLabel>{t("handle")}</FieldLabel>
+          <StudioDialogField
+            label={t("handle")}
+            action={
               <Switch
                 checked={showHandle}
                 disabled={locked}
                 onCheckedChange={onShowHandleChange}
                 aria-label={t("showHandle")}
               />
-            </div>
+            }
+          >
             <Input
               value={handle}
               disabled={locked || !showHandle}
@@ -235,7 +268,26 @@ export function GenerateOptionsDialog({
                 if (next !== handle) onHandleChange(next);
               }}
             />
-          </div>
+          </StudioDialogField>
+
+          {onUseBrandKitChange ? (
+            <div className="flex items-center justify-between gap-3 rounded-md bg-muted/40 px-3.5 py-2.5">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-[13px] font-normal text-foreground">
+                  {t("useBrandKit")}
+                </p>
+                <p className="text-[12px] leading-snug text-muted-foreground">
+                  {t("useBrandKitHint")}
+                </p>
+              </div>
+              <Switch
+                checked={useBrandKit}
+                disabled={locked}
+                onCheckedChange={onUseBrandKitChange}
+                aria-label={t("useBrandKit")}
+              />
+            </div>
+          ) : null}
 
           <SlideCountPicker
             value={slidesCount}

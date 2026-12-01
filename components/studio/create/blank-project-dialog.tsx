@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
+import { StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import {
   sidebarFieldInput,
@@ -92,11 +93,9 @@ export function BlankProjectDialog({
           </p>
         </DialogHeader>
 
-        <div className="space-y-3.5 px-5 py-4">
+        <div className="space-y-3 px-5 py-4">
           <label className="block space-y-1.5">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {t("projectName")}
-            </span>
+            <StudioDialogFieldLabel>{t("projectName")}</StudioDialogFieldLabel>
             <input
               className={fieldClass}
               value={title}
@@ -111,9 +110,7 @@ export function BlankProjectDialog({
           </label>
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {t("ratio")}
-            </span>
+            <StudioDialogFieldLabel>{t("ratio")}</StudioDialogFieldLabel>
             <Select
               value={aspectRatio}
               disabled={locked}

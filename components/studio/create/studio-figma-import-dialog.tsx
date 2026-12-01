@@ -25,6 +25,7 @@ import {
   majorityRatio,
 } from "@/lib/figma/slides";
 import { CANVAS_RATIOS, type FabricCanvasJSON, type RatioKey } from "@/lib/types";
+import { StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
 import { cn } from "@/lib/utils";
 import { sidebarFieldInput } from "@/components/canvas/sidebar/sidebar-ui";
 
@@ -203,11 +204,9 @@ export function StudioFigmaImportDialog({
           <p className="text-[13px] text-muted-foreground">{t("studioImportHint")}</p>
         </DialogHeader>
 
-        <div className="space-y-3.5 px-5 py-4">
+        <div className="space-y-3 px-5 py-4">
           <div className="space-y-1.5">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {t("fileLink")}
-            </span>
+            <StudioDialogFieldLabel>{t("fileLink")}</StudioDialogFieldLabel>
             <input
               className={fieldClass}
               value={url}
@@ -219,9 +218,7 @@ export function StudioFigmaImportDialog({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                {t("token")}
-              </span>
+              <StudioDialogFieldLabel>{t("token")}</StudioDialogFieldLabel>
               <a
                 href="https://www.figma.com/developers/api#access-tokens"
                 target="_blank"
@@ -281,9 +278,7 @@ export function StudioFigmaImportDialog({
           {frames.length > 0 ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {t("frames")}
-                </span>
+                <StudioDialogFieldLabel>{t("frames")}</StudioDialogFieldLabel>
                 <button
                   type="button"
                   disabled={busy}

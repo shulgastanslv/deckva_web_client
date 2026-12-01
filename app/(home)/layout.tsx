@@ -3,6 +3,7 @@ import { Manrope } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { isAppLocale, ogLocale, type AppLocale } from "@/lib/i18n/config";
+import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
 
 const manrope = Manrope({
@@ -14,26 +15,36 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
   const localeRaw = await getLocale();
   const locale: AppLocale = isAppLocale(localeRaw) ? localeRaw : "ru";
+  const title = t("titleDefault");
   const description = t("description");
+  const ogTitle = t("ogTitle");
+  const ogDescription = t("ogDescription");
+  const image = { ...ogImage, alt: t("ogImageAlt") };
 
   return {
-    title: { absolute: t("titleDefault") },
+    title: { absolute: title },
     description,
+    keywords: t("keywords")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean),
     alternates: { canonical: "/" },
+    icons: siteIcons,
+    manifest: "/site.webmanifest",
     openGraph: {
-      title: t("ogTitle"),
-      description,
+      title: ogTitle,
+      description: ogDescription,
       url: SITE_URL,
       siteName: "Deckva",
       locale: ogLocale[locale],
       type: "website",
-      images: [ogImage],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
-      title: t("ogTitle"),
-      description,
-      images: [ogImage],
+      title: ogTitle,
+      description: ogDescription,
+      images: [image],
     },
   };
 }

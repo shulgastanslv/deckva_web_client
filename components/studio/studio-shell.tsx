@@ -71,7 +71,7 @@ function StudioShellInner({
 
   return (
     <TooltipProvider delayDuration={250}>
-      <div className="flex h-dvh w-full overflow-hidden bg-muted/20 text-foreground dark:bg-background">
+      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
         <div className="hidden md:flex">
           <StudioSidebar
             search={sidebarSearch}

@@ -56,6 +56,7 @@ export async function generateCarouselUpstream(
       ...(input.modelId ? { modelId: input.modelId } : {}),
       ...(input.seedText?.trim() ? { seedText: input.seedText.trim() } : {}),
       ...(input.skillId?.trim() ? { skillId: input.skillId.trim() } : {}),
+      ...(input.brandKit ? { brandKit: input.brandKit } : {}),
       ...(attachments.length > 0 ? { attachments } : {}),
       save: false,
     },
