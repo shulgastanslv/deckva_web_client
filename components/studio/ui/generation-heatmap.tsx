@@ -1,34 +1,23 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { InfinityIcon } from "@/components/icons/infinity";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/button";
+import { TrendChart } from "@/components/trend-chart";
 import type {
   GenerationDayPoint,
   GenerationUsageStats,
 } from "@/lib/studio/generations";
 import { cn } from "@/lib/utils";
 
-const LEVELS = 5;
-
-function levelForCount(count: number, max: number): number {
-  if (count <= 0 || max <= 0) return 0;
-  const ratio = count / max;
-  if (ratio <= 0.2) return 1;
-  if (ratio <= 0.4) return 2;
-  if (ratio <= 0.7) return 3;
-  return 4;
-}
-
 function parseUtc(dayKey: string) {
   return new Date(`${dayKey}T12:00:00.000Z`);
 }
 
-function monthLabel(dayKey: string, locale: string) {
-  return new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
-    parseUtc(dayKey),
-  );
+function dayStartMs(dayKey: string) {
+  return Date.parse(`${dayKey}T00:00:00.000Z`);
 }
 
 function dayLabel(dayKey: string, locale: string) {
@@ -74,56 +63,37 @@ export function GenerationHeatmap({
 }: Props) {
   const t = useTranslations("dialogs.settings");
   const locale = useLocale();
+  const [zoom, setZoom] = useState<{ start: number; end: number } | null>(null);
 
-  const { weeks, monthMarks, maxCount } = useMemo(() => {
-    const max = Math.max(0, ...days.map((d) => d.count));
-    const first = days[0];
-    if (!first) {
-      return {
-        weeks: [] as Array<Array<GenerationDayPoint | null>>,
-        monthMarks: [] as Array<{ col: number; label: string }>,
-        maxCount: 0,
-      };
-    }
+  const series = useMemo(() => {
+    const all = days.map((day) => ({
+      bucket: dayStartMs(day.dayKey),
+      value: day.count,
+      dayKey: day.dayKey,
+    }));
 
-    const startDow = parseUtc(first.dayKey).getUTCDay(); // 0 Sun
-    // Align columns to Monday-first (Mon=0 … Sun=6)
-    const mondayOffset = (startDow + 6) % 7;
-    const padded: Array<GenerationDayPoint | null> = [
-      ...Array.from({ length: mondayOffset }, () => null),
-      ...days,
-    ];
-    while (padded.length % 7 !== 0) padded.push(null);
+    const visible = zoom
+      ? all.filter((point) => point.bucket >= zoom.start && point.bucket <= zoom.end)
+      : all;
 
-    const cols: Array<Array<GenerationDayPoint | null>> = [];
-    for (let i = 0; i < padded.length; i += 7) {
-      cols.push(padded.slice(i, i + 7));
-    }
+    const points = visible.length >= 2 ? visible : all;
+    const buckets = points.map((point) => point.bucket);
+    const values = points.map((point) => point.value);
 
-    const marks: Array<{ col: number; label: string }> = [];
-    let prevMonth = "";
-    cols.forEach((col, colIndex) => {
-      const firstDay = col.find((d) => d)?.dayKey;
-      if (!firstDay) return;
-      const label = monthLabel(firstDay, locale);
-      if (label !== prevMonth) {
-        marks.push({ col: colIndex, label });
-        prevMonth = label;
+    let previous: number[] | null = null;
+    const startIdx = all.findIndex((point) => point.bucket === points[0]?.bucket);
+    if (startIdx > 0) {
+      const prevSlice = all.slice(
+        Math.max(0, startIdx - points.length),
+        startIdx,
+      );
+      if (prevSlice.length === points.length) {
+        previous = prevSlice.map((point) => point.value);
       }
-    });
+    }
 
-    return { weeks: cols, monthMarks: marks, maxCount: max };
-  }, [days, locale]);
-
-  const cellClass = (level: number) =>
-    cn(
-      "size-2.5 rounded-[3px] sm:size-3",
-      level === 0 && "bg-muted/50",
-      level === 1 && "bg-primary/25",
-      level === 2 && "bg-primary/45",
-      level === 3 && "bg-primary/70",
-      level === 4 && "bg-primary",
-    );
+    return { buckets, values, previous, points };
+  }, [days, zoom]);
 
   return (
     <div className={cn("rounded-2xl bg-muted/25 p-4", className)}>
@@ -146,64 +116,43 @@ export function GenerationHeatmap({
         </div>
       </div>
 
-      <div className="mt-4 overflow-x-auto pb-1">
-        <div className="inline-block min-w-full">
-          <div
-            className="mb-1.5 grid gap-1"
-            style={{
-              gridTemplateColumns: `repeat(${Math.max(weeks.length, 1)}, minmax(0, 1fr))`,
+      {series.buckets.length > 0 ? (
+        <div className="mt-4">
+          <TrendChart
+            buckets={series.buckets}
+            values={series.values}
+            previous={series.previous}
+            interval="day"
+            kind="count"
+            unit={t("generationUnit")}
+            previousLabel={t("previousPeriod")}
+            locale={locale}
+            onZoom={(range) => setZoom(range)}
+            note={(index) => {
+              const point = series.points[index];
+              if (!point) return null;
+              return dayLabel(point.dayKey, locale);
             }}
-          >
-            {weeks.map((_, colIndex) => {
-              const mark = monthMarks.find((m) => m.col === colIndex);
-              return (
-                <span
-                  key={`m-${colIndex}`}
-                  className="h-3 text-[9px] leading-none text-muted-foreground"
-                >
-                  {mark?.label ?? ""}
-                </span>
-              );
-            })}
-          </div>
-
-          <div className="flex gap-1">
-            {weeks.map((col, colIndex) => (
-              <div key={`w-${colIndex}`} className="flex flex-col gap-1">
-                {col.map((day, rowIndex) => {
-                  if (!day) {
-                    return (
-                      <span
-                        key={`empty-${colIndex}-${rowIndex}`}
-                        className="size-2.5 sm:size-3"
-                      />
-                    );
-                  }
-                  const level = levelForCount(day.count, maxCount);
-                  return (
-                    <span
-                      key={day.dayKey}
-                      title={`${dayLabel(day.dayKey, locale)} · ${day.count}`}
-                      className={cellClass(level)}
-                    />
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          />
+          {zoom ? (
+            <div className="mt-2 flex justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-md px-2.5 text-[12px] font-normal text-muted-foreground"
+                onClick={() => setZoom(null)}
+              >
+                {t("resetZoom")}
+              </Button>
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-muted-foreground">{t("chartZoomHint")}</p>
+          )}
         </div>
-      </div>
+      ) : null}
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span>{t("less")}</span>
-          {Array.from({ length: LEVELS }, (_, i) => (
-            <span key={i} className={cellClass(i)} />
-          ))}
-          <span>{t("more")}</span>
-        </div>
-        <p className="text-[11px] text-muted-foreground">{t("resetsHint")}</p>
-      </div>
+      <p className="mt-3 text-[11px] text-muted-foreground">{t("resetsHint")}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border/40 pt-3 sm:grid-cols-4">
         <Stat

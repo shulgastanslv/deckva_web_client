@@ -132,17 +132,17 @@ export function LeftSidebar({
   };
 
   return (
-    <div
-      className={cn(
-        "flex h-full min-h-0 w-full overflow-hidden max-md:border-0 md:w-auto",
-        sidebarFloatShell,
-      )}
-    >
-      <aside
-        data-tour="editorRail"
-        className="flex w-14 shrink-0 flex-col items-center justify-between bg-transparent py-3 max-md:py-2 md:bg-background md:py-4"
+    <TooltipProvider delayDuration={300}>
+      <div
+        className={cn(
+          "flex h-full min-h-0 w-full overflow-hidden max-md:border-0 md:w-auto",
+          sidebarFloatShell,
+        )}
       >
-        <TooltipProvider delayDuration={300}>
+        <aside
+          data-tour="editorRail"
+          className="flex w-14 shrink-0 flex-col items-center justify-between bg-transparent py-3 max-md:py-2 md:bg-background md:py-4"
+        >
           <div className="flex flex-col items-center gap-2">
             <Logo
               width={36}
@@ -229,47 +229,47 @@ export function LeftSidebar({
               </Button>
             </RailTooltip>
           </div>
-        </TooltipProvider>
-      </aside>
+        </aside>
 
-      <div
-        data-tour="editorElements"
-        className={cn(
-          "flex min-h-0 min-w-0 flex-col overflow-hidden transition-all duration-200 ease-in-out py-2 max-md:w-auto max-md:flex-1 max-md:opacity-100",
-          isLeftCollapsed ? "md:w-0 md:flex-none md:opacity-0" : "md:w-80 md:flex-none md:opacity-100",
-        )}
-      >
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
-          <h2 className="text-[14px] font-semibold tracking-tight text-foreground">
-            {panelTitles[activeNav] ?? activeNav}
-          </h2>
-          <div className="flex items-center gap-1">
-            <ProjectFileMenu />
-            <SaveStatusMenu />
+        <div
+          data-tour="editorElements"
+          className={cn(
+            "flex min-h-0 min-w-0 flex-col overflow-hidden transition-all duration-200 ease-in-out py-2 max-md:w-auto max-md:flex-1 max-md:opacity-100",
+            isLeftCollapsed ? "md:w-0 md:flex-none md:opacity-0" : "md:w-80 md:flex-none md:opacity-100",
+          )}
+        >
+          <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
+            <h2 className="text-[14px] font-semibold tracking-tight text-foreground">
+              {panelTitles[activeNav] ?? activeNav}
+            </h2>
+            <div className="flex items-center gap-1">
+              <ProjectFileMenu />
+              <SaveStatusMenu />
+            </div>
           </div>
+
+          <ScrollArea className="h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden [&_[data-slot=scroll-area-viewport]]:max-w-full [&_[data-slot=scroll-area-viewport]]:overflow-x-hidden [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:!min-w-0 [&_[data-slot=scroll-area-viewport]>div]:!max-w-full">
+            {isElementPage(activeNav) && <SidebarElements category={activeNav} />}
+            {activeNav === "layers" && <SidebarLayers />}
+            {activeNav === "assets" && <SidebarAssets />}
+            {activeNav === "settings" && (
+              <SidebarSettings
+                showDotGrid={showDotGrid}
+                setShowDotGrid={setShowDotGrid}
+              />
+            )}
+            {activeNav === "background" && <SidebarBackground />}
+          </ScrollArea>
         </div>
 
-        <ScrollArea className="h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden [&_[data-slot=scroll-area-viewport]]:max-w-full [&_[data-slot=scroll-area-viewport]]:overflow-x-hidden [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:!min-w-0 [&_[data-slot=scroll-area-viewport]>div]:!max-w-full">
-          {isElementPage(activeNav) && <SidebarElements category={activeNav} />}
-          {activeNav === "layers" && <SidebarLayers />}
-          {activeNav === "assets" && <SidebarAssets />}
-          {activeNav === "settings" && (
-            <SidebarSettings
-              showDotGrid={showDotGrid}
-              setShowDotGrid={setShowDotGrid}
-            />
-          )}
-          {activeNav === "background" && <SidebarBackground />}
-        </ScrollArea>
+        <LegalDialog
+          kind={legal ?? "terms"}
+          open={legal !== null}
+          onOpenChange={(open) => {
+            if (!open) setLegal(null);
+          }}
+        />
       </div>
-
-      <LegalDialog
-        kind={legal ?? "terms"}
-        open={legal !== null}
-        onOpenChange={(open) => {
-          if (!open) setLegal(null);
-        }}
-      />
-    </div>
+    </TooltipProvider>
   );
 }

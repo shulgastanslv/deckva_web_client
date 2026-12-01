@@ -114,7 +114,10 @@
     "switchToLightTheme": "Пераключыць на светлую тэму",
     "switchToDarkTheme": "Пераключыць на цёмную тэму",
     "cookiesAccepted": "Выкарыстоўваючы студыю, вы прымаеце cookies",
-    "cookiesAcceptedHint": "Налады рэдактара і акаўнта захоўваюцца ў cookies, каб заставацца паміж візітамі."
+    "cookiesAcceptedHint": "Налады рэдактара і акаўнта захоўваюцца ў cookies, каб заставацца паміж візітамі.",
+    "cookiesNecessaryLabel": "Неабходныя",
+    "cookiesNecessaryHint": "Трымаюць вас у акаўнце і дазваляюць студыі працаваць.",
+    "cookiesPreferencesLabel": "Налады"
   },
   "meta": {
     "titleDefault": "Карусель для Instagram анлайн бясплатна | генератар слайдаў",
@@ -2172,6 +2175,11 @@
       "unlimitedUsage": "Безлімітныя генерацыі для адмінаў",
       "dailyLimit": "Дзённы ліміт",
       "generationsTitle": "Генерацыі",
+      "aiUsageChart": "Выкарыстанне ШІ",
+      "generationUnit": "генерацый",
+      "previousPeriod": "мінулы перыяд",
+      "resetZoom": "Скінуць дыяпазон",
+      "chartZoomHint": "Правядзіце па графіку, каб наблізіць дыяпазон.",
       "less": "Менш",
       "more": "Больш",
       "mostActiveMonth": "Самы актыўны месяц",

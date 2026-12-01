@@ -10,6 +10,16 @@ import {
 
 export type { MagicLayerResult, UpscaleScale };
 
+/**
+ * One object arg (not positional strings): React Flight counts multi-arg
+ * string lengths against ~1e6 and throws "Maximum array nesting exceeded"
+ * on large data-URL backgrounds — even when bodySizeLimit still has room.
+ */
+export type UpscaleImageInput = {
+  source: string;
+  scale?: UpscaleScale;
+};
+
 /** Auth: proxy (studio). */
 export async function removeImageBackground(source: string): Promise<string> {
   return removeBgUpstream(source);
@@ -17,10 +27,10 @@ export async function removeImageBackground(source: string): Promise<string> {
 
 /** Auth: proxy (studio). */
 export async function upscaleImage(
-  source: string,
-  scale: UpscaleScale = 2,
-): Promise<string> {
-  return upscaleUpstream(source, scale);
+  input: UpscaleImageInput,
+): Promise<{ dataUrl: string }> {
+  const dataUrl = await upscaleUpstream(input.source, input.scale ?? 2);
+  return { dataUrl };
 }
 
 /** Auth: proxy (studio). */

@@ -1,16 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { BellIcon as Bell } from "@/components/icons/bell";
-import { CheckIcon as Check } from "@/components/icons/check";
-import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
-import { EyeIcon as Eye } from "@/components/icons/eye";
-import { LoaderIcon as Loader2 } from "@/components/icons/loader";
-import { MailIcon as Mail } from "@/components/icons/mail";
-import { MailOpenIcon as MailOpen } from "@/components/icons/mail-open";
-import { MaximizeIcon as Maximize2 } from "@/components/icons/maximize";
-import { SearchIcon as Search } from "@/components/icons/search";
-import { TrashIcon as Trash2 } from "@/components/icons/trash";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -24,8 +14,11 @@ import {
   toggleNotificationRead,
   type NotificationItem,
 } from "@/actions/admin";
+import {
+  NotificationInbox,
+  type InboxItem,
+} from "@/components/notification-inbox";
 import { ProjectPreviewDialog } from "@/components/studio/dialogs/project-preview-dialog";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -33,26 +26,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { controlSize } from "@/components/ui/control";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  fetchMyNotifications,
   invalidateStudioNotifications,
   markNotificationCacheRead,
   studioKeys,
   useMyNotifications,
 } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
-
-type Filter = "unread" | "all";
 
 function formatWhen(iso: string) {
   try {
@@ -76,12 +57,6 @@ function plainPreview(body: string) {
     .trim();
 }
 
-function hrefCtaKey(href: string): "openInvite" | "openProject" | "openLink" {
-  if (href.includes("/invite/")) return "openInvite";
-  if (href.includes("/studio/editor")) return "openProject";
-  return "openLink";
-}
-
 function projectIdFromHref(href: string | null | undefined): string | null {
   if (!href || !href.includes("/studio/editor")) return null;
   try {
@@ -91,6 +66,17 @@ function projectIdFromHref(href: string | null | undefined): string | null {
     const match = href.match(/[?&]project=([^&]+)/);
     return match ? decodeURIComponent(match[1]) : null;
   }
+}
+
+function toInboxItem(item: NotificationItem): InboxItem {
+  return {
+    id: item.id,
+    title: item.title,
+    body: plainPreview(item.body),
+    at: item.createdAt,
+    read: item.read,
+    actor: { name: "Deckva", system: true },
+  };
 }
 
 function MarkdownBody({ source }: { source: string }) {
@@ -186,42 +172,43 @@ function ReadModal({
   );
 }
 
-function NotificationsPanel({
-  filter,
-  setFilter,
-  items,
-  loading,
-  nextCursor,
+export function StudioNotifications({
+  className,
 }: {
-  filter: Filter;
-  setFilter: (filter: Filter) => void;
-  items: NotificationItem[];
-  loading: boolean;
-  nextCursor: string | null;
+  className?: string;
 }) {
   const t = useTranslations("studio.notifications");
   const tn = useTranslations("notifications");
   const queryClient = useQueryClient();
-  const [searchQuery, setSearchQuery] = useState("");
+  const { status } = useSession();
+  const signedIn = status === "authenticated";
+
+  const notifications = useMyNotifications(signedIn);
+  const sourceItems = notifications.data?.items ?? [];
+  const nextCursor = notifications.data?.nextCursor ?? null;
+
   const [readingItem, setReadingItem] = useState<NotificationItem | null>(null);
   const [previewProjectId, setPreviewProjectId] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [inboxItems, setInboxItems] = useState<InboxItem[]>([]);
 
-  const filterLabel: Record<Filter, string> = {
-    unread: t("unread"),
-    all: t("all"),
-  };
+  useEffect(() => {
+    setInboxItems(sourceItems.map(toInboxItem));
+  }, [sourceItems]);
 
-  const visible = items
-    .filter((item) => (filter === "unread" ? !item.read : true))
-    .filter((item) => {
-      const q = searchQuery.toLowerCase();
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.body.toLowerCase().includes(q)
-      );
-    });
+  useEffect(() => {
+    if (!signedIn) return;
+    const onChanged = () => {
+      void invalidateStudioNotifications(queryClient);
+    };
+    window.addEventListener("studio:notifications-changed", onChanged);
+    return () =>
+      window.removeEventListener("studio:notifications-changed", onChanged);
+  }, [signedIn, queryClient]);
+
+  const byId = useMemo(() => {
+    const map = new Map(sourceItems.map((item) => [item.id, item]));
+    return map;
+  }, [sourceItems]);
 
   const patchCache = (
     updater: (items: NotificationItem[]) => NotificationItem[],
@@ -249,246 +236,100 @@ function NotificationsPanel({
     );
   };
 
-  const handleLoadMore = async () => {
-    if (!nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const page = await listMyNotifications({ cursor: nextCursor });
-      if (!page.success) return;
-      queryClient.setQueryData(
-        studioKeys.notifications,
-        (
-          old:
-            | {
-                items: NotificationItem[];
-                unread: number;
-                nextCursor?: string | null;
-              }
-            | undefined,
-        ) => {
-          const seen = new Set((old?.items ?? []).map((item) => item.id));
-          const appended = page.items.filter((item) => !seen.has(item.id));
-          return {
-            success: true as const,
-            items: [...(old?.items ?? []), ...appended],
-            unread: page.unread,
-            nextCursor: page.nextCursor,
-          };
-        },
-      );
-    } finally {
-      setLoadingMore(false);
+  const handleOpen = (item: InboxItem) => {
+    const source = byId.get(item.id);
+    if (!source) return;
+    const projectId = projectIdFromHref(source.href);
+    if (projectId) {
+      setPreviewProjectId(projectId);
+      return;
     }
+    if (source.href && !source.href.includes("/studio/editor")) {
+      window.location.href = source.href;
+      return;
+    }
+    setReadingItem(source);
   };
 
-  const handleDelete = async (id: string) => {
-    setBusyId(id);
-    patchCache((rows) => rows.filter((item) => item.id !== id));
-    try {
-      await deleteNotification(id);
-      await invalidateStudioNotifications(queryClient);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleToggleRead = async (id: string, currentReadStatus: boolean) => {
-    setBusyId(id);
+  const handleRead = async (ids: string[], read: boolean) => {
     patchCache((rows) =>
       rows.map((item) =>
-        item.id === id ? { ...item, read: !currentReadStatus } : item,
+        ids.includes(item.id) ? { ...item, read } : item,
       ),
     );
-    try {
-      await toggleNotificationRead(id, !currentReadStatus);
-      await invalidateStudioNotifications(queryClient);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const openItem = (item: NotificationItem) => {
-    const projectId = projectIdFromHref(item.href);
-    if (projectId) {
-      setPreviewProjectId(projectId);
+    if (ids.length > 1 && read) {
+      const marked = await markNotificationsRead();
+      if (!marked.success) throw new Error("Failed to mark notifications read");
+      markNotificationCacheRead(queryClient);
       return;
     }
-    setReadingItem(item);
+    await Promise.all(
+      ids.map(async (id) => {
+        const res = await toggleNotificationRead(id, read);
+        if (!res.success) throw new Error("Failed to update notification");
+      }),
+    );
+    await invalidateStudioNotifications(queryClient);
   };
 
-  const openHref = (item: NotificationItem) => {
-    const projectId = projectIdFromHref(item.href);
-    if (projectId) {
-      setPreviewProjectId(projectId);
-      return;
-    }
-    if (item.href) window.location.href = item.href;
+  const handleArchive = async (ids: string[]) => {
+    patchCache((rows) => rows.filter((item) => !ids.includes(item.id)));
+    await Promise.all(
+      ids.map(async (id) => {
+        const res = await deleteNotification(id);
+        if (!res.success) throw new Error("Failed to delete notification");
+      }),
+    );
+    await invalidateStudioNotifications(queryClient);
   };
+
+  const handleLoadMore = async (before: InboxItem): Promise<InboxItem[]> => {
+    if (!nextCursor) return [];
+    const page = await listMyNotifications({ cursor: nextCursor });
+    if (!page.success) return [];
+    queryClient.setQueryData(
+      studioKeys.notifications,
+      (
+        old:
+          | {
+              items: NotificationItem[];
+              unread: number;
+              nextCursor?: string | null;
+            }
+          | undefined,
+      ) => {
+        const seen = new Set((old?.items ?? []).map((item) => item.id));
+        const appended = page.items.filter((item) => !seen.has(item.id));
+        return {
+          success: true as const,
+          items: [...(old?.items ?? []), ...appended],
+          unread: page.unread,
+          nextCursor: page.nextCursor,
+        };
+      },
+    );
+    return page.items
+      .filter((item) => item.id !== before.id)
+      .map(toInboxItem);
+  };
+
+  if (!signedIn) return null;
 
   return (
     <>
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="shrink-0 px-6 pt-5 pb-3">
-          <h2 className="text-[17px] font-bold text-foreground">
-            {tn("title")}
-          </h2>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 px-4 pb-3">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder={t("search")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border-none bg-muted/40 py-2 pr-4 pl-10 text-[13px] focus-visible:ring-2 focus-visible:ring-[#2f5bff]/20"
-            />
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="secondary"
-                className="rounded-md border-none bg-muted/40 px-4 text-[13px] font-medium"
-              >
-                {filterLabel[filter]}
-                <ChevronDown className="ml-1 size-3.5 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="min-w-[120px] rounded-2xl p-1.5"
-            >
-              {(Object.keys(filterLabel) as Filter[]).map((key) => (
-                <DropdownMenuItem
-                  key={key}
-                  onClick={() => setFilter(key)}
-                  className="cursor-pointer rounded-xl px-3 py-2 text-[13px]"
-                >
-                  {filter === key ? (
-                    <Check className="mr-2 size-3.5" />
-                  ) : (
-                    <span className="mr-2 size-3.5" />
-                  )}
-                  {filterLabel[key]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        <ScrollArea className="min-h-0 flex-1 px-2 pb-2">
-          {loading ? (
-            <div className="flex h-40 items-center justify-center">
-              <Loader2 className="size-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : visible.length === 0 ? (
-            <div className="flex h-40 flex-col items-center justify-center px-8 text-center">
-              <p className="text-[18px] font-medium text-foreground">
-                {t("nothingHere")}
-              </p>
-              <p className="mt-2 text-[13px] text-muted-foreground">
-                {searchQuery ? t("tryAnotherSearch") : tn("emptyBody")}
-              </p>
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-1 pb-2">
-              {visible.map((item) => (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "group relative rounded-[20px] px-4 py-3.5 transition-colors hover:bg-muted/40",
-                    !item.read && "bg-[#2f5bff]/[0.04] dark:bg-[#2f5bff]/10",
-                    busyId === item.id && "opacity-60",
-                  )}
-                >
-                  <button
-                    type="button"
-                    className="w-full text-left"
-                    onClick={() => openItem(item)}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="line-clamp-1 text-[13px] font-bold text-foreground">
-                        {item.title}
-                      </p>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
-                        {formatWhen(item.createdAt)}
-                      </span>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-muted-foreground">
-                      {plainPreview(item.body)}
-                    </p>
-                  </button>
-
-                  <div className="mt-3 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 max-md:opacity-100">
-                    {item.href ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openHref(item)}
-                        title={t(hrefCtaKey(item.href))}
-                        className="size-8 rounded-md"
-                      >
-                        <Eye className="size-3.5" />
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setReadingItem(item)}
-                      title={t("read")}
-                      className="size-8 rounded-md"
-                    >
-                      <Maximize2 className="size-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => void handleToggleRead(item.id, item.read)}
-                      title={item.read ? t("markUnread") : t("markRead")}
-                      className="size-8 rounded-md"
-                    >
-                      {item.read ? (
-                        <Mail className="size-3.5" />
-                      ) : (
-                        <MailOpen className="size-3.5" />
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => void handleDelete(item.id)}
-                      title={t("delete")}
-                      className="size-8 rounded-md text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-              {nextCursor && !searchQuery ? (
-                <li className="px-2 py-3">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={loadingMore}
-                    className="w-full rounded-md border-none bg-muted/40 text-[13px] font-normal shadow-none hover:bg-muted/60"
-                    onClick={() => void handleLoadMore()}
-                  >
-                    {loadingMore ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      t("loadMore")
-                    )}
-                  </Button>
-                </li>
-              ) : null}
-            </ul>
-          )}
-        </ScrollArea>
-      </div>
-
+      <NotificationInbox
+        className={cn(className)}
+        value={inboxItems}
+        onValueChange={setInboxItems}
+        onRead={handleRead}
+        onArchive={handleArchive}
+        onOpen={handleOpen}
+        loadMore={nextCursor ? handleLoadMore : undefined}
+        align="end"
+        label={tn("title")}
+        searchPlaceholder={t("search")}
+        tabLabels={{ unread: t("unread"), all: t("all") }}
+      />
       <ReadModal item={readingItem} onClose={() => setReadingItem(null)} />
       <ProjectPreviewDialog
         projectId={previewProjectId}
@@ -498,93 +339,5 @@ function NotificationsPanel({
         }}
       />
     </>
-  );
-}
-
-export function StudioNotifications({
-  className,
-}: {
-  className?: string;
-}) {
-  const t = useTranslations("studio.notifications");
-  const queryClient = useQueryClient();
-  const { status } = useSession();
-  const signedIn = status === "authenticated";
-
-  const notifications = useMyNotifications(signedIn);
-
-  const items = notifications.data?.items ?? [];
-  const unread = notifications.data?.unread ?? 0;
-  const nextCursor = notifications.data?.nextCursor ?? null;
-  const loading = signedIn && !notifications.data && !notifications.isError;
-  const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
-
-  useEffect(() => {
-    if (!signedIn) return;
-    const onChanged = () => {
-      void invalidateStudioNotifications(queryClient);
-    };
-    window.addEventListener("studio:notifications-changed", onChanged);
-    return () =>
-      window.removeEventListener("studio:notifications-changed", onChanged);
-  }, [signedIn, queryClient]);
-
-  useEffect(() => {
-    if (!open || !signedIn) return;
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await fetchMyNotifications(queryClient);
-        if (cancelled || res.unread === 0) return;
-        const marked = await markNotificationsRead();
-        if (cancelled || !marked.success) return;
-        markNotificationCacheRead(queryClient);
-      } catch {
-        // ignore background refresh errors
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, signedIn, queryClient]);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("aria")}
-          className={cn(
-            controlSize,
-            "relative flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60",
-            open && "bg-muted/60",
-            className,
-          )}
-        >
-          <Bell className="size-5 stroke-[1.5]" />
-          {unread > 0 ? (
-            <span className="absolute top-2 right-2.5 size-2.5 rounded-full border-2 border-background bg-[#2f5bff]" />
-          ) : null}
-        </Button>
-      </PopoverTrigger>
-
-      <PopoverContent
-        align="end"
-        alignOffset={-4}
-        className="flex h-[min(480px,calc(100dvh-32px))] w-xs flex-col overflow-hidden rounded-[28px] p-0"
-      >
-        <NotificationsPanel
-          filter={filter}
-          setFilter={setFilter}
-          items={items}
-          loading={loading}
-          nextCursor={nextCursor}
-        />
-      </PopoverContent>
-    </Popover>
   );
 }

@@ -114,7 +114,10 @@
     "switchToLightTheme": "Switch to light theme",
     "switchToDarkTheme": "Switch to dark theme",
     "cookiesAccepted": "By using the studio, you accept cookies",
-    "cookiesAcceptedHint": "We store your editor and account preferences in cookies so they stay between visits."
+    "cookiesAcceptedHint": "We store your editor and account preferences in cookies so they stay between visits.",
+    "cookiesNecessaryLabel": "Necessary",
+    "cookiesNecessaryHint": "Keeps you signed in and the studio working.",
+    "cookiesPreferencesLabel": "Preferences"
   },
   "meta": {
     "titleDefault": "Free Instagram carousel maker online",
@@ -2172,6 +2175,11 @@
       "unlimitedUsage": "Unlimited generations for admins",
       "dailyLimit": "Daily limit",
       "generationsTitle": "Generations",
+      "aiUsageChart": "AI usage",
+      "generationUnit": "generations",
+      "previousPeriod": "previous period",
+      "resetZoom": "Reset range",
+      "chartZoomHint": "Drag across the chart to zoom into a range.",
       "less": "Less",
       "more": "More",
       "mostActiveMonth": "Most active month",

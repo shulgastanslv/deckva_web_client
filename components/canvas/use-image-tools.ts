@@ -117,9 +117,9 @@ export function useImageTools() {
   const upscale = useCallback(
     (nextScale: UpscaleScale = scale) => {
       return run("upscale", async (img, src) => {
-        const result = await upscaleImage(src, nextScale);
-        await replaceImageSource(manager!, img, result, { keepVisualSize: true });
-        return result;
+        const { dataUrl } = await upscaleImage({ source: src, scale: nextScale });
+        await replaceImageSource(manager!, img, dataUrl, { keepVisualSize: true });
+        return dataUrl;
       });
     },
     [manager, run, scale],

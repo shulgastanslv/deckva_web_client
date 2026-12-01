@@ -1,74 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
-import { CookieIcon } from "@/components/icons/cookie";
-import { Button } from "@/components/ui/button";
-import { navIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import {
+  CookieBanner,
+  getCookieConsent,
+  type CookieCategory,
+  type CookieConsent,
+} from "@/components/cookie-banner";
 import {
   hasAcceptedCookies,
   markCookiesAccepted,
 } from "@/lib/editor-prefs";
-import { cn } from "@/lib/utils";
 
-/** Post-auth cookie tip — semantic tokens so it works in light and dark. */
+const STORAGE_KEY = "deckva.cookie-consent";
+
+function seedConsentFromLegacyAck() {
+  if (typeof window === "undefined") return;
+  if (getCookieConsent(STORAGE_KEY)) return;
+  if (!hasAcceptedCookies()) return;
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        choices: { necessary: true, preferences: true },
+        savedAt: Date.now(),
+      }),
+    );
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
+/** Studio cookie consent — Hairline banner, synced with editor ack cookie. */
 export function StudioCookiesNotice() {
   const { status } = useSession();
   const t = useTranslations("common");
-  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (status !== "authenticated") {
-      setOpen(false);
-      return;
-    }
-    if (hasAcceptedCookies()) {
-      setOpen(false);
-      return;
-    }
-    setOpen(true);
-  }, [status]);
+    seedConsentFromLegacyAck();
+    setReady(true);
+  }, []);
 
-  if (!open) return null;
+  const categories = useMemo<CookieCategory[]>(
+    () => [
+      {
+        id: "necessary",
+        label: t("cookiesNecessaryLabel"),
+        description: t("cookiesNecessaryHint"),
+        required: true,
+      },
+      {
+        id: "preferences",
+        label: t("cookiesPreferencesLabel"),
+        description: t("cookiesAcceptedHint"),
+      },
+    ],
+    [t],
+  );
 
-  const dismiss = () => {
-    markCookiesAccepted();
-    setOpen(false);
+  if (status !== "authenticated" || !ready) return null;
+
+  const onConsentChange = (consent: CookieConsent, reason: "load" | "save") => {
+    if (reason !== "save") return;
+    if (consent.necessary || consent.preferences) {
+      markCookiesAccepted();
+    }
   };
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={cn(
-        "pointer-events-auto fixed right-4 bottom-4 z-[55] w-[min(22rem,calc(100vw-2rem))]",
-        "rounded-2xl bg-background p-3.5 text-foreground",
-        "border border-border/50 shadow-sm",
-      )}
-    >
-      <div className="flex gap-3">
-        <span
-          className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground"
-          aria-hidden
-        >
-          <CookieIcon className={navIconClass} />
-        </span>
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-[13px] font-normal leading-snug text-foreground">
-            {t("cookiesAccepted")}
-          </p>
-          <p className="text-[12px] leading-snug text-muted-foreground">
-            {t("cookiesAcceptedHint")}
-          </p>
-        </div>
-      </div>
-      <div className="mt-3 flex justify-end">
-        <Button type="button" variant="secondary" onClick={dismiss}>
-          {t("gotIt")}
-        </Button>
-      </div>
-    </div>
+    <CookieBanner
+      storageKey={STORAGE_KEY}
+      categories={categories}
+      message={
+        <>
+          {t("cookiesAccepted")}. {t("cookiesAcceptedHint")}
+        </>
+      }
+      policyHref="/privacy"
+      position="bottom-right"
+      showReopen
+      onConsentChange={onConsentChange}
+    />
   );
 }

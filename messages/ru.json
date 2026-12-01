@@ -114,7 +114,10 @@
     "switchToLightTheme": "Переключить на светлую тему",
     "switchToDarkTheme": "Переключить на тёмную тему",
     "cookiesAccepted": "Используя студию, вы принимаете cookies",
-    "cookiesAcceptedHint": "Настройки редактора и аккаунта сохраняются в cookies, чтобы оставаться между визитами."
+    "cookiesAcceptedHint": "Настройки редактора и аккаунта сохраняются в cookies, чтобы оставаться между визитами.",
+    "cookiesNecessaryLabel": "Необходимые",
+    "cookiesNecessaryHint": "Держат вас в аккаунте и позволяют студии работать.",
+    "cookiesPreferencesLabel": "Настройки"
   },
   "meta": {
     "titleDefault": "Карусель для Instagram онлайн бесплатно",
@@ -2172,6 +2175,11 @@
       "unlimitedUsage": "Безлимитные генерации для админов",
       "dailyLimit": "Дневной лимит",
       "generationsTitle": "Генерации",
+      "aiUsageChart": "Использование ИИ",
+      "generationUnit": "генераций",
+      "previousPeriod": "прошлый период",
+      "resetZoom": "Сбросить диапазон",
+      "chartZoomHint": "Проведите по графику, чтобы приблизить диапазон.",
       "less": "Меньше",
       "more": "Больше",
       "mostActiveMonth": "Самый активный месяц",

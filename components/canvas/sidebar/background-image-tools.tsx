@@ -117,8 +117,8 @@ export function BackgroundImageTools() {
     try {
       const src = getActiveImageSource(bg);
       const original = bg.swibpOriginalSrc || src;
-      const result = await upscaleImage(src, scale);
-      await manager.setBackground({ type: "image", url: result }, { originalSrc: original });
+      const { dataUrl } = await upscaleImage({ source: src, scale });
+      await manager.setBackground({ type: "image", url: dataUrl }, { originalSrc: original });
       sync();
     } catch (err) {
       const message = err instanceof Error ? err.message : messages.errors.imageTool;
