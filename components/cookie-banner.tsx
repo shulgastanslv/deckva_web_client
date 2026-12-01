@@ -87,11 +87,11 @@ const DEFAULT_CATEGORIES: CookieCategory[] = [
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const THROW = "cubic-bezier(0.34,1.36,0.64,1)";
 const DURATION = 480;
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-popover";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 const TONES = {
   solid: "bg-primary text-primary-foreground hover:bg-primary/90",
-  line: "text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
-  ghost: "text-muted-foreground hover:bg-accent hover:text-foreground",
+  line: "bg-muted/40 text-foreground hover:bg-muted/60",
+  ghost: "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
 };
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -146,7 +146,7 @@ function ActionButton({
       onClick={() => !locked && onClick()}
       aria-disabled={(locked && !on) || undefined}
       aria-busy={stage === "busy" || undefined}
-      className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${FOCUS} ${TONES[tone]} ${className}`}
+      className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default inline-flex h-9 shrink-0 items-center justify-center rounded-md px-3.5 text-[13px] font-normal transition-colors ${FOCUS} ${TONES[tone]} ${className}`}
     >
       <span
         aria-hidden="true"
@@ -161,7 +161,7 @@ function ActionButton({
           <path
             d="M3.5 8.5 6.5 11.5 12.5 4.5"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
             pathLength={1}
@@ -184,12 +184,12 @@ function Switch({ id, checked, describedBy, reduced, onChange }: { id: string; c
       aria-checked={checked}
       aria-describedby={describedBy}
       onClick={() => onChange(!checked)}
-      className={`cursor-pointer relative mt-0.5 h-6 w-10 shrink-0 rounded-full ${FOCUS} ${checked ? "bg-primary" : "bg-muted shadow-[inset_0_0_0_1px_var(--border)]"}`}
+      className={`cursor-pointer relative mt-0.5 h-5 w-9 shrink-0 rounded-full ${FOCUS} ${checked ? "bg-primary" : "bg-muted"}`}
       style={{ transition: reduced ? "none" : `background-color 300ms ${EASE}` }}
     >
       <span
         aria-hidden="true"
-        className="absolute left-0.5 top-0.5 size-5 rounded-full bg-background shadow-[0_0_0_1px_var(--border)]"
+        className="absolute left-0.5 top-0.5 size-4 rounded-full bg-background"
         style={{ transform: checked ? "translateX(16px)" : "none", transition: reduced ? "none" : `transform 400ms ${THROW}` }}
       />
     </button>
@@ -398,12 +398,11 @@ export function CookieBanner({
       {/* One surface: the banner, the preferences and the corner button are three sizes of it. */}
       <div
         ref={cardRef}
-        className="relative overflow-hidden bg-popover text-popover-foreground"
+        className="relative overflow-hidden border-0 bg-popover text-popover-foreground shadow-sm dark:border dark:border-border/50"
         style={{
           width: shape.w || undefined,
           height: shape.h || undefined,
-          borderRadius: folded ? 22 : 20,
-          boxShadow: "inset 0 0 0 1px var(--border)",
+          borderRadius: folded ? 6 : 16,
           transition: reduced ? "none" : `width ${DURATION}ms ${EASE}, height ${DURATION}ms ${EASE}, border-radius ${DURATION}ms ${EASE}`,
         }}
       >
@@ -412,33 +411,33 @@ export function CookieBanner({
           ref={askRef}
           inert={phase !== "ask"}
           aria-hidden={phase !== "ask" || undefined}
-          className="absolute bottom-0 left-0 p-4"
+          className="absolute bottom-0 left-0 p-3.5"
           style={{ width: Math.min(400, room - 32), opacity: phase === "ask" ? 1 : 0, filter: phase === "ask" ? "none" : "blur(4px)", transition: phase === "ask" ? fadeIn(160) : fadeOut }}
         >
           <div className="flex gap-3">
-            <span className="mt-[3px] text-muted-foreground">
-              <CookieIcon />
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/40 text-foreground">
+              <CookieIcon className="size-5" />
             </span>
-            <p className="text-[13px] leading-relaxed text-foreground">
-              {message}
-              {policyHref && (
-                <>
-                  {" "}
-                  <a href={policyHref} className={`rounded-sm text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-current ${FOCUS}`}>
-                    Cookie policy
-                  </a>
-                </>
-              )}
-            </p>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-[13px] font-normal leading-snug text-foreground">{message}</p>
+              {policyHref ? (
+                <a
+                  href={policyHref}
+                  className={`inline-block text-[12px] text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground ${FOCUS}`}
+                >
+                  Cookie policy
+                </a>
+              ) : null}
+            </div>
           </div>
           {/* Reject all and Accept all share the width equally; in a narrow card they take their own row. */}
-          <div className="mt-4 flex flex-wrap-reverse items-center gap-2">
+          <div className="mt-3 flex flex-wrap-reverse items-center gap-2">
             <button
               ref={customiseRef}
               type="button"
               onClick={openPrefs}
               aria-disabled={locked || undefined}
-              className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default -ml-1.5 h-8 shrink-0 rounded-full px-2.5 text-[12.5px] font-medium ${FOCUS} ${TONES.ghost}`}
+              className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default h-9 shrink-0 rounded-md px-2.5 text-[13px] font-normal ${FOCUS} ${TONES.ghost}`}
             >
               Customise
             </button>
@@ -456,30 +455,30 @@ export function CookieBanner({
           aria-labelledby={`${id}-title`}
           inert={!prefs}
           aria-hidden={!prefs || undefined}
-          className="absolute bottom-0 left-0 p-4"
+          className="absolute bottom-0 left-0 p-3.5"
           style={{ width: Math.min(420, room - 32), opacity: prefs ? 1 : 0, filter: prefs ? "none" : "blur(4px)", transition: prefs ? fadeIn(180) : fadeOut }}
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p id={`${id}-title`} className="text-[14px] font-medium text-foreground">
+              <p id={`${id}-title`} className="text-[14px] font-normal text-foreground">
                 Choose your cookies
               </p>
               {gpc && <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">Your browser asks sites not to track you, so tracking stays off unless you switch it on.</p>}
             </div>
-            <button type="button" aria-label="Close" onClick={close} className={`cursor-pointer -mr-1.5 -mt-1 grid size-7 shrink-0 place-items-center rounded-full ${FOCUS} ${TONES.ghost}`}>
+            <button type="button" aria-label="Close" onClick={close} className={`cursor-pointer -mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-md ${FOCUS} ${TONES.ghost}`}>
               <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-3.5">
                 <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
           </div>
-          <ul className="mt-3 max-h-[min(55vh,360px)] divide-y divide-border overflow-y-auto overscroll-contain border-y border-border">
+          <ul className="mt-3 max-h-[min(55vh,360px)] space-y-1 overflow-y-auto overscroll-contain">
             {categories.map((c) => (
-              <li key={c.id} className="flex items-start gap-4 py-3 pr-1">
+              <li key={c.id} className="flex items-start gap-4 rounded-md bg-muted/30 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
                   {c.required ? (
-                    <p className="text-[13px] font-medium text-foreground">{c.label}</p>
+                    <p className="text-[13px] font-normal text-foreground">{c.label}</p>
                   ) : (
-                    <label htmlFor={`${id}-${c.id}`} className="cursor-pointer text-[13px] font-medium text-foreground">
+                    <label htmlFor={`${id}-${c.id}`} className="cursor-pointer text-[13px] font-normal text-foreground">
                       {c.label}
                     </label>
                   )}
@@ -488,7 +487,7 @@ export function CookieBanner({
                   </p>
                 </div>
                 {c.required ? (
-                  <span className="mt-0.5 shrink-0 text-[12px] font-medium text-muted-foreground">Always on</span>
+                  <span className="mt-0.5 shrink-0 text-[12px] font-normal text-muted-foreground">Always on</span>
                 ) : (
                   <Switch
                     id={`${id}-${c.id}`}
@@ -515,7 +514,7 @@ export function CookieBanner({
           aria-hidden={!folded || undefined}
           aria-label="Cookie preferences"
           onClick={openPrefs}
-          className="cursor-pointer group absolute inset-0 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
+          className={`cursor-pointer group absolute inset-0 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground ${FOCUS}`}
           style={{
             opacity: folded ? 1 : 0,
             transform: folded ? "none" : "scale(0.5) rotate(-40deg)",

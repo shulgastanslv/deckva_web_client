@@ -34,7 +34,7 @@ function seedConsentFromLegacyAck() {
   }
 }
 
-/** Studio cookie consent — Hairline banner, synced with editor ack cookie. */
+/** One-shot cookie notice after sign-in — never reopens once accepted. */
 export function StudioCookiesNotice() {
   const { status } = useSession();
   const t = useTranslations("common");
@@ -64,11 +64,12 @@ export function StudioCookiesNotice() {
 
   if (status !== "authenticated" || !ready) return null;
 
-  const onConsentChange = (consent: CookieConsent, reason: "load" | "save") => {
+  // Already acknowledged — do not mount the banner at all.
+  if (hasAcceptedCookies() || getCookieConsent(STORAGE_KEY)) return null;
+
+  const onConsentChange = (_consent: CookieConsent, reason: "load" | "save") => {
     if (reason !== "save") return;
-    if (consent.necessary || consent.preferences) {
-      markCookiesAccepted();
-    }
+    markCookiesAccepted();
   };
 
   return (
@@ -82,7 +83,7 @@ export function StudioCookiesNotice() {
       }
       policyHref="/privacy"
       position="bottom-right"
-      showReopen
+      showReopen={false}
       onConsentChange={onConsentChange}
     />
   );
