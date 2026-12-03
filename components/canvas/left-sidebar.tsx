@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useCanvasManager } from "@/context/canvas-manager";
 import { cn } from "@/lib/utils";
-import { AsteriskIcon } from "@/components/icons/asterisk";
+import { ShapesIcon } from "@/components/icons/shapes";
 
 export type NavId =
   | "general"
@@ -118,7 +118,7 @@ export function LeftSidebar({
   };
 
   const navItems: { id: NavId; icon: ReactNode; label: string }[] = [
-    { id: "general", icon: <AsteriskIcon className={navIconClass} />, label: te("text") },
+    { id: "general", icon: <ShapesIcon className={navIconClass} />, label: te("text") },
     { id: "layers", icon: <LayersIcon className={navIconClass} />, label: t("layers") },
     { id: "background", icon: <Palette className={navIconClass} />, label: t("background") },
     { id: "frames", icon: <DeviceMobileCameraIcon className={navIconClass} />, label: te("frames") },

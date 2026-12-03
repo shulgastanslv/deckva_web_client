@@ -1,17 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { ArrowDownIcon as ArrowDown } from "@/components/icons/arrow-down";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { XIcon as X } from "@/components/icons/x";
-import { FaInstagram, FaTelegram, FaThreads, FaTiktok } from "react-icons/fa6";
+import { FaInstagram, FaTelegram, FaThreads } from "react-icons/fa6";
 
-import Logo from "@/components/logo/logo";
-import { AuthModal } from "@/components/auth";
+import Logo, { WhiteLogo } from "@/components/logo/logo";
 import { Button } from "@/components/ui/button";
-import { HeroSection } from "@/components/landing/hero-stage";
 import {
   MiroBoard,
   landSectionPad,
@@ -23,17 +22,49 @@ import { trackEvent } from "@/lib/analytics";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
-import { FeatureBlocks } from "./feature-blocks";
-import { ExampleCarousels } from "./example-carousels";
-import { EditorShowcase } from "./editor-showcase";
-import { ModelsSection } from "./models-section";
-import { PricingSection } from "./pricing-section";
-import { FaqSection } from "./faq-section";
 
-const LEGAL_STATIC = {
-  fullName: "Шульга Станислав",
-  email: "shulgastanislav@gmail.com",
-} as const;
+const AuthModal = dynamic(
+  () => import("@/components/auth").then((m) => m.AuthModal),
+  { ssr: false },
+);
+const HeroSection = dynamic(
+  () => import("./hero-stage").then((m) => m.HeroSection),
+  {
+    ssr: true,
+    loading: () => (
+      <div className="land-wash min-h-[70svh]" style={landWash(0, 1)} />
+    ),
+  },
+);
+const FeatureBlocks = dynamic(
+  () =>
+    import("./feature-blocks").then((m) => m.FeatureBlocks),
+  { ssr: false },
+);
+const ExampleCarousels = dynamic(
+  () =>
+    import("./example-carousels").then((m) => m.ExampleCarousels),
+  { ssr: false },
+);
+const EditorShowcase = dynamic(
+  () =>
+    import("./editor-showcase").then((m) => m.EditorShowcase),
+  { ssr: false },
+);
+const ModelsSection = dynamic(
+  () =>
+    import("./models-section").then((m) => m.ModelsSection),
+  { ssr: false },
+);
+const PricingSection = dynamic(
+  () =>
+    import("./pricing-section").then((m) => m.PricingSection),
+  { ssr: false },
+);
+const FaqSection = dynamic(
+  () => import("./faq-section").then((m) => m.FaqSection),
+  { ssr: false },
+);
 
 const FAQ_IDS = [
   "project",
@@ -74,16 +105,6 @@ export function LandingPage() {
     [t],
   );
 
-  const legal = useMemo(
-    () => ({
-      status: t("legalStatus"),
-      country: t("legalCountry"),
-      fullName: LEGAL_STATIC.fullName,
-      email: LEGAL_STATIC.email,
-    }),
-    [t],
-  );
-
   const NAV = useMemo(
     () => [
       { name: t("nav.how"), link: "#features" },
@@ -106,10 +127,9 @@ export function LandingPage() {
           { name: t("ctaStudio"), href: "/studio" },
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.examples"), href: "#examples" },
+          { name: t("nav.models"), href: "#models" },
+          { name: t("nav.seeIt"), href: "#studio" },
           { name: t("nav.price"), href: "#pricing" },
-          { name: t("nav.questions"), href: "#faq" },
-          { name: tc("terms"), href: "/terms" },
-          { name: tc("privacy"), href: "/privacy" },
         ],
       },
       {
@@ -117,6 +137,7 @@ export function LandingPage() {
         links: [
           { name: t("menu.startingLines"), href: "#features" },
           { name: t("nav.examples"), href: "#examples" },
+          { name: t("menu.aiGeneration"), href: "#models" },
           { name: t("nav.price"), href: "#pricing" },
         ],
       },
@@ -126,6 +147,15 @@ export function LandingPage() {
           { name: "Threads", href: SOCIAL_LINKS.threads },
           { name: "Telegram", href: SOCIAL_LINKS.telegram },
           { name: "Instagram", href: SOCIAL_LINKS.instagram },
+        ],
+      },
+      {
+        title: t("menu.help"),
+        links: [
+          { name: t("telegramSupport"), href: SOCIAL_LINKS.telegram },
+          { name: t("nav.questions"), href: "#faq" },
+          { name: tc("terms"), href: "/terms" },
+          { name: tc("privacy"), href: "/privacy" },
         ],
       },
     ],
@@ -154,7 +184,9 @@ export function LandingPage() {
 
   return (
     <div className="relative bg-[var(--wash-0)]">
-      <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
+      {authOpen ? (
+        <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
+      ) : null}
 
       <header className="fixed inset-x-0 top-0 z-[70] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-5 sm:pt-4">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 rounded-full bg-white/70 px-2 text-foreground backdrop-blur-xl dark:bg-muted/50 sm:gap-3 sm:px-3">
@@ -268,7 +300,7 @@ export function LandingPage() {
       <HeroSection />
 
       <main>
-        <div className="land-wash pt-40" style={landWash(1, 2)}>
+        <div className="land-wash" style={landWash(1, 2)}>
           <FeatureBlocks />
         </div>
 
@@ -302,10 +334,13 @@ export function LandingPage() {
         </div>
       </main>
 
-      <section className="land-wash relative" style={{ ...landWash(6, 7), height: "140vh" }}>
+      <section
+        className="land-wash relative lg:h-[140vh]"
+        style={landWash(6, 7)}
+      >
         <div
           className={cn(
-            "sticky top-0 z-10 flex h-svh flex-col",
+            "relative z-10 flex flex-col lg:sticky lg:top-0 lg:h-svh",
             landSectionPad,
           )}
         >
@@ -315,16 +350,24 @@ export function LandingPage() {
               "bg-black text-white dark:bg-muted/50 dark:backdrop-blur-xl",
             )}
           >
-            <div className="mx-auto flex h-full min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-y-auto px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-16 lg:justify-between lg:overflow-visible lg:px-[120px] lg:pt-20 lg:pb-10">
-              <div className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-6 sm:gap-y-6 lg:grid-cols-4 lg:gap-y-10">
+            {/* Mobile: grouped footer */}
+            <div className="flex flex-col gap-8 px-5 pt-8 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:px-8 lg:hidden">
+              <div className="flex items-center gap-3">
+                <WhiteLogo width={32} height={32} />
+                <span className="text-sm text-white/80">
+                  Deckva © {new Date().getFullYear()}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-5 gap-y-7">
                 {footerColumns.map((column) => (
                   <div key={column.title} className="min-w-0">
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-[13px] font-semibold text-white">
                       {column.title}
                     </p>
-                    <ul className="mt-2.5 space-y-2 lg:mt-4 lg:space-y-3">
+                    <ul className="mt-2.5 space-y-2">
                       {column.links.map((item) => (
-                        <li key={item.name}>
+                        <li key={`${column.title}-${item.name}`}>
                           <a
                             href={item.href}
                             className="text-sm text-white/70 hover:text-white"
@@ -342,22 +385,56 @@ export function LandingPage() {
                     </ul>
                   </div>
                 ))}
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">
-                    {t("menu.details")}
-                  </p>
-                  <ul className="mt-2.5 space-y-2 text-sm text-white/70 lg:mt-4 lg:space-y-3">
-                    <li className="text-white">{legal.fullName}</li>
-                    <li className="break-words">
-                      <a
-                        href={`mailto:${legal.email}`}
-                        className="text-white/70 hover:text-white"
-                      >
-                        {legal.email}
-                      </a>
-                    </li>
-                  </ul>
-                </div>
+              </div>
+
+              <div className="flex items-center gap-5">
+                {SOCIAL.map(({ key, name, href, Icon }) => (
+                  <a
+                    key={key}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={name}
+                    className="text-white/80 hover:text-white"
+                  >
+                    <Icon className="size-4" />
+                  </a>
+                ))}
+              </div>
+
+              <p className="text-xs leading-relaxed text-white/45">
+                {t("freeLine", { count: DAILY_GENERATION_LIMIT })}
+              </p>
+            </div>
+
+            {/* Desktop: full sticky footer */}
+            <div className="mx-auto hidden h-full min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-y-auto px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-16 lg:flex lg:justify-between lg:overflow-visible lg:px-[120px] lg:pt-20 lg:pb-10">
+              <div className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-6 sm:gap-y-6 lg:grid-cols-4 lg:gap-y-10">
+                {footerColumns.map((column) => (
+                  <div key={column.title} className="min-w-0">
+                    <p className="text-sm font-semibold text-white">
+                      {column.title}
+                    </p>
+                    <ul className="mt-2.5 space-y-2 lg:mt-4 lg:space-y-3">
+                      {column.links.map((item) => (
+                        <li key={`${column.title}-${item.name}`}>
+                          <a
+                            href={item.href}
+                            className="text-sm text-white/70 hover:text-white"
+                            {...(item.href.startsWith("http")
+                              ? {
+                                  target: "_blank",
+                                  rel: "noopener noreferrer",
+                                }
+                              : {})}
+                          >
+                            {item.name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
 
               <div className="flex shrink-0 items-center py-5 text-primary-foreground/20 lg:min-h-0 lg:flex-1 lg:py-10">
@@ -375,7 +452,6 @@ export function LandingPage() {
               </div>
 
               <div className="shrink-0">
-              
                 <div className="flex flex-wrap items-center gap-5">
                   {SOCIAL.map(({ key, name, href, Icon }) => (
                     <a
@@ -393,16 +469,18 @@ export function LandingPage() {
 
                 <div className="mt-5 flex flex-col gap-3 text-sm text-white/70 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <Logo width={36} height={36} className="text-white" />
+                    <WhiteLogo width={36} height={36} />
                     <span className="text-white/80">
                       Deckva © {new Date().getFullYear()}
                     </span>
                   </div>
                   <a
-                    href={`mailto:${legal.email}`}
-                    className="break-words text-white/70 hover:text-white"
+                    href={SOCIAL_LINKS.telegram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white/70 hover:text-white"
                   >
-                    {legal.email}
+                    {t("telegramSupport")}
                   </a>
                 </div>
               </div>

@@ -698,6 +698,7 @@ function paintChrome(
     winTop,
     windowW,
     chromeH,
+    radius,
     transparent,
     chromeBg,
     titleColor,
@@ -708,12 +709,15 @@ function paintChrome(
   if (style === "none" || style === "arc") return;
 
   if (!transparent) {
+    // Round top corners with the window radius; flat strip below covers bottom rx.
     parts.push(
       inertRect({
         left: winLeft,
         top: winTop,
         width: windowW,
         height: chromeH,
+        rx: radius,
+        ry: radius,
         fill: chromeBg,
       }),
     );

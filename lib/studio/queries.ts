@@ -22,11 +22,16 @@ import {
 } from "@/actions/connectors";
 import { getUserFolders } from "@/actions/folders";
 import { getActiveOrganization, getUserOrganizations } from "@/actions/organizations";
-import { getUserProjects } from "@/actions/projects";
+import {
+  getUserProjects,
+  type ProjectListItem,
+} from "@/actions/projects";
 import { getProfile } from "@/actions/user";
 import type { CommunitySortId } from "@/lib/community/categories";
 import { messages } from "@/lib/messages";
 import type { GenerationEntitlement, GenerationUsageOverview } from "@/lib/studio/generations";
+
+type ProjectsCache = { success: true; projects: ProjectListItem[] };
 
 /** Shared TanStack Query keys for studio reads. */
 export const studioKeys = {
@@ -281,7 +286,59 @@ export function fetchMyNotifications(client: QueryClient) {
 }
 
 export function invalidateStudioProjects(client: QueryClient) {
-  return client.invalidateQueries({ queryKey: studioKeys.projectsRoot });
+  return client.invalidateQueries({
+    queryKey: studioKeys.projectsRoot,
+    refetchType: "active",
+  });
+}
+
+/** Drop a project from every projects query (delete / trash / move out of view). */
+export function removeStudioProjectFromCache(
+  client: QueryClient,
+  projectId: string,
+) {
+  client.setQueriesData<ProjectsCache>(
+    { queryKey: studioKeys.projectsRoot },
+    (current) => {
+      if (!current?.projects) return current;
+      const projects = current.projects.filter((p) => p.id !== projectId);
+      if (projects.length === current.projects.length) return current;
+      return { ...current, projects };
+    },
+  );
+}
+
+/**
+ * After a folder move: update folderId in “all” lists, drop from folder
+ * lists that no longer match. No full reload needed.
+ */
+export function patchStudioProjectFolderInCache(
+  client: QueryClient,
+  projectId: string,
+  folderId: string | null,
+) {
+  for (const [key, current] of client.getQueriesData<ProjectsCache>({
+    queryKey: studioKeys.projectsRoot,
+  })) {
+    if (!current?.projects) continue;
+    const scopeFolder = typeof key[2] === "string" ? key[2] : "";
+    const inTrash = key[3] === "trash";
+    if (inTrash) continue;
+
+    const nextProjects = current.projects.flatMap((p) => {
+      if (p.id !== projectId) return [p];
+      // Folder-scoped list: leave when destination differs.
+      if (scopeFolder && scopeFolder !== (folderId ?? "")) return [];
+      return [{ ...p, folderId }];
+    });
+    if (
+      nextProjects.length === current.projects.length &&
+      nextProjects.every((p, i) => p === current.projects[i])
+    ) {
+      continue;
+    }
+    client.setQueryData<ProjectsCache>(key, { ...current, projects: nextProjects });
+  }
 }
 
 export function invalidateStudioOrganizations(client: QueryClient) {

@@ -39,7 +39,11 @@ function LogoMark({
         height={height}
         viewBox="0 0 24 24"
         fill="none"
-        onClick={() => router.push(href)}
+        onClick={(event) => {
+          event.preventDefault();
+          if (!href || href.startsWith("file:")) return;
+          router.push(href.startsWith("/") ? href : "/");
+        }}
         xmlns="http://www.w3.org/2000/svg"
         className={cn(
           "logo-enter cursor-pointer transition-transform duration-300 ease-in-out hover:rotate-6",

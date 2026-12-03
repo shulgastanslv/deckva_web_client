@@ -3,6 +3,9 @@
 import { PhoneFrame } from "@/components/canvas/phone-frame";
 import { cn } from "@/lib/utils";
 
+/** Native size of `/landing/mobile-editor.png`. */
+const SHOT = { width: 400, height: 874 } as const;
+
 /** Phone frame with a real mobile-editor screenshot. */
 export function MobileStudioVisual({
   className,
@@ -19,19 +22,23 @@ export function MobileStudioVisual({
     >
       <PhoneFrame
         size="fluid"
+        bleed={2}
         className="drop-shadow-[0_18px_40px_rgba(0,0,0,0.22)]"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/landing/mobile-editor.png"
-          alt=""
-          width={780}
-          height={1688}
-          className="h-full w-full object-cover object-top"
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-        />
+        {/* Bottom inset keeps the dock above the bezel curve */}
+        <div className="h-full w-full overflow-hidden pb-[3%]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/landing/mobile-editor.png"
+            alt=""
+            width={SHOT.width}
+            height={SHOT.height}
+            className="h-full w-full object-cover object-top"
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
+        </div>
       </PhoneFrame>
     </div>
   );

@@ -29,6 +29,8 @@ export function StudioSessionCache() {
     };
     const onFolders = () => {
       void invalidateStudioFolders(queryClient);
+      // Folder moves / trash also change project lists.
+      void invalidateStudioProjects(queryClient);
     };
     const onProjects = () => {
       void invalidateStudioProjects(queryClient);

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Archive, Bell, Search, X } from "lucide-react";
+import { MailsIcon } from "@/components/icons/mails";
 import { NumberRoll } from "./number-roll";
 import { RelativeTime, toTime, type DateLike } from "./relative-time";
 import { StatusButton, type ActionStatus } from "./status-button";
@@ -93,23 +94,14 @@ const groupOf = (at: DateLike) => {
   return t.getTime() >= start ? "Today" : t.getTime() >= start - DAY ? "Yesterday" : "Earlier";
 };
 
-/** Soft-rect system mark: stylized question for product/system rows. */
+/** Soft-rect system mark: mails icon for product/system rows. */
 function SystemActorMark() {
   return (
     <span
       aria-hidden="true"
       className="grid size-9 shrink-0 place-items-center rounded-md bg-muted/60 text-foreground"
     >
-      <svg viewBox="0 0 20 20" fill="none" className="size-5" xmlns="http://www.w3.org/2000/svg">
-        <path
-          d="M7.15 7.2c0-1.66 1.3-2.9 3-2.9 1.72 0 2.95 1.16 2.95 2.78 0 1.22-.55 1.9-1.5 2.5-.88.56-1.28.98-1.28 1.9"
-          stroke="currentColor"
-          strokeWidth="1.85"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="10.1" cy="14.85" r="1.35" fill="currentColor" />
-      </svg>
+      <MailsIcon className="size-5" />
     </span>
   );
 }

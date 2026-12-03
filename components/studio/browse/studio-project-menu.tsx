@@ -15,7 +15,11 @@ import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { useTranslations } from "next-intl";
 
 import { moveProjectToFolder } from "@/actions/folders";
-import { useUserFolders } from "@/lib/studio/queries";
+import {
+  patchStudioProjectFolderInCache,
+  removeStudioProjectFromCache,
+  useUserFolders,
+} from "@/lib/studio/queries";
 import {
   getProjectById,
   permanentlyDeleteProjects,
@@ -26,6 +30,7 @@ import {
   updateProjectTitle,
   type ProjectListItem,
 } from "@/actions/projects";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -62,24 +67,32 @@ export function StudioProjectMenu({
   const t = useTranslations("studio.projectMenu");
   const te = useTranslations("dialogs.export");
   const tn = useTranslations("notify");
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [draft, setDraft] = useState(project.title);
   const folders = useUserFolders(open && !inTrash).data?.folders ?? [];
 
+  const refreshLists = () => {
+    onChanged();
+    window.dispatchEvent(new CustomEvent("core:projects-changed"));
+    window.dispatchEvent(new CustomEvent("studio:folders-changed"));
+  };
+
   const commitRename = async () => {
     const next = draft.trim();
     setRenaming(false);
     if (!next || next === project.title) return;
     await updateProjectTitle(project.id, next);
-    onChanged();
+    refreshLists();
   };
 
   const moveTo = async (folderId: string | null) => {
-    await moveProjectToFolder(project.id, folderId);
-    onChanged();
-    window.dispatchEvent(new CustomEvent("studio:folders-changed"));
+    patchStudioProjectFolderInCache(queryClient, project.id, folderId);
+    const result = await moveProjectToFolder(project.id, folderId);
+    refreshLists();
+    if (!result.success) return;
   };
 
   const openInNewTab = () => {
@@ -150,9 +163,9 @@ export function StudioProjectMenu({
             <DropdownMenuItem
               className={itemClass}
               onClick={async () => {
+                removeStudioProjectFromCache(queryClient, project.id);
                 await restoreProjects([project.id]);
-                onChanged();
-                window.dispatchEvent(new CustomEvent("studio:folders-changed"));
+                refreshLists();
               }}
             >
               <Restore className="size-4 text-muted-foreground" />
@@ -163,9 +176,9 @@ export function StudioProjectMenu({
               variant="destructive"
               className={itemClass}
               onClick={async () => {
+                removeStudioProjectFromCache(queryClient, project.id);
                 await permanentlyDeleteProjects([project.id]);
-                onChanged();
-                window.dispatchEvent(new CustomEvent("studio:folders-changed"));
+                refreshLists();
               }}
             >
               <Trash2 className="size-5" />
@@ -213,7 +226,7 @@ export function StudioProjectMenu({
               className={itemClass}
               onClick={async () => {
                 await duplicateProject(project.id);
-                onChanged();
+                refreshLists();
               }}
             >
               <Copy className="size-4 text-muted-foreground" />
@@ -250,7 +263,7 @@ export function StudioProjectMenu({
               className={itemClass}
               onClick={async () => {
                 await toggleSaveProject(project.id);
-                onChanged();
+                refreshLists();
               }}
             >
               <Star className="size-4 text-muted-foreground" />
@@ -302,9 +315,9 @@ export function StudioProjectMenu({
               variant="destructive"
               className={itemClass}
               onClick={async () => {
+                removeStudioProjectFromCache(queryClient, project.id);
                 await trashProjects([project.id]);
-                onChanged();
-                window.dispatchEvent(new CustomEvent("studio:folders-changed"));
+                refreshLists();
               }}
             >
               <Trash2 className="size-5" />

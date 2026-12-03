@@ -55,7 +55,7 @@ function captionOrFallback(caption: string | undefined, fallback: string) {
 
 function SignalIcon({ className }: { className?: string }) {
   return (
-    <svg width="17" height="11" viewBox="0 0 17 11" fill="none" aria-hidden className={className}>
+    <svg viewBox="0 0 17 11" fill="none" aria-hidden className={className}>
       <rect x="0.5" y="2.5" width="3" height="8" rx="0.8" fill="currentColor" />
       <rect x="4.5" y="1.5" width="3" height="9" rx="0.8" fill="currentColor" />
       <rect x="8.5" y="0" width="3" height="10.5" rx="0.8" fill="currentColor" />
@@ -66,7 +66,7 @@ function SignalIcon({ className }: { className?: string }) {
 
 function WifiIcon({ className }: { className?: string }) {
   return (
-    <svg width="15" height="11" viewBox="0 0 15 11" fill="none" aria-hidden className={className}>
+    <svg viewBox="0 0 15 11" fill="none" aria-hidden className={className}>
       <path
         d="M7.5 9.6a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z"
         fill="currentColor"
@@ -89,7 +89,7 @@ function WifiIcon({ className }: { className?: string }) {
 
 function BatteryIcon({ className }: { className?: string }) {
   return (
-    <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden className={className}>
+    <svg viewBox="0 0 25 12" fill="none" aria-hidden className={className}>
       <rect x="0.5" y="0.5" width="21" height="11" rx="2.2" stroke="currentColor" opacity="0.4" />
       <rect x="2" y="2" width="16" height="8" rx="1.2" fill="currentColor" />
       <path d="M23 4v4a1.6 1.6 0 0 0 0-4Z" fill="currentColor" opacity="0.45" />
@@ -110,9 +110,9 @@ function StatusBar({ tone = "dark" }: { tone?: "dark" | "light" }) {
         9:41
       </span>
       <div className="mb-px flex scale-90 items-center gap-[5px] sm:scale-100 sm:gap-[6px]">
-        <SignalIcon />
-        <WifiIcon />
-        <BatteryIcon />
+        <SignalIcon className="h-[11px] w-[17px]" />
+        <WifiIcon className="h-[11px] w-[15px]" />
+        <BatteryIcon className="h-[12px] w-[25px]" />
       </div>
     </div>
   );
@@ -285,7 +285,7 @@ function InstagramChrome(props: Props) {
             {author}
           </p>
         </div>
-        <MoreHorizontal className="size-4 text-neutral-950 sm:size-5" strokeWidth={1.75} />
+        <MoreHorizontal className="size-5 text-neutral-950" />
       </div>
 
       <SlideImage
@@ -297,16 +297,16 @@ function InstagramChrome(props: Props) {
 
       <div className="relative flex shrink-0 items-center px-2.5 pt-2 sm:px-3 sm:pt-2.5">
         <div className="flex items-center gap-3 sm:gap-[14px]">
-          <Heart className="size-[18px] sm:size-5" strokeWidth={1.6} />
-          <MessageCircle className="size-[18px] sm:size-5" strokeWidth={1.6} />
-          <Send className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Heart className="size-5" />
+          <MessageCircle className="size-5" />
+          <Send className="size-5" />
         </div>
         {slideTotal > 1 ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <CarouselDots total={slideTotal} active={slideIndex} />
           </div>
         ) : null}
-        <Bookmark className="ml-auto size-[18px] sm:size-5" strokeWidth={1.6} />
+        <Bookmark className="ml-auto size-5" />
       </div>
 
       <div className="shrink-0 space-y-1 px-2.5 pt-1.5 pb-2 sm:px-3 sm:pt-2">
@@ -320,19 +320,19 @@ function InstagramChrome(props: Props) {
 
       <nav className="flex h-10 shrink-0 items-center justify-around border-t border-neutral-200/80 px-1 sm:h-12">
         <TabIcon active>
-          <Home className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Home className="size-5" />
         </TabIcon>
         <TabIcon>
-          <Search className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Search className="size-5" />
         </TabIcon>
         <TabIcon>
-          <Plus className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Plus className="size-5" />
         </TabIcon>
         <TabIcon>
-          <Heart className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <Heart className="size-5" />
         </TabIcon>
         <TabIcon>
-          <User className="size-[18px] sm:size-5" strokeWidth={1.6} />
+          <User className="size-5" />
         </TabIcon>
       </nav>
       <HomeIndicator />

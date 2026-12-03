@@ -120,7 +120,11 @@ function ThemeBlockPreview({
       >
         {showBar ? (
           <span
-            className="flex shrink-0 items-center gap-1 px-2"
+            className={cn(
+              "flex shrink-0 items-center gap-1 px-2",
+              // Match canvas chrome: rounded top follows the pane radius.
+              compact ? "rounded-t-[6px]" : "rounded-t-[10px]",
+            )}
             style={{
               height: compact ? 10 : 18,
               background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",

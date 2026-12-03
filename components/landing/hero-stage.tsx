@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   useReducedMotion,
@@ -38,10 +38,14 @@ const phoneShadow = "drop-shadow-[0_18px_40px_rgba(0,0,0,0.28)]";
 function ThreadsPhone({
   posts,
   autoplay = false,
+  priorityMedia = false,
+  compact = false,
   className,
 }: {
   posts: ThreadsPostData[];
   autoplay?: boolean;
+  priorityMedia?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -51,6 +55,8 @@ function ThreadsPhone({
         autoplay={autoplay}
         showReplyBar={false}
         showTabBar
+        compact={compact}
+        priorityMedia={priorityMedia}
       />
     </PhoneFrame>
   );
@@ -104,6 +110,15 @@ function PhoneStack({
   frontX?: MotionValue<string>;
   frontRotate?: MotionValue<number>;
 }) {
+  // Mount the back phone after first paint so the hero doesn't double media work.
+  const [showBack, setShowBack] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      startTransition(() => setShowBack(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <div
       className={cn("pointer-events-none relative", className)}
@@ -120,7 +135,17 @@ function PhoneStack({
             : { x: backX, rotate: backRotate }),
         }}
       >
-        <ThreadsPhone posts={back} />
+        {showBack ? (
+          <ThreadsPhone posts={back} compact />
+        ) : (
+          <div
+            aria-hidden
+            className={cn(
+              "aspect-[9/19.5] w-full rounded-[2.6rem] bg-neutral-900/40",
+              phoneShadow,
+            )}
+          />
+        )}
       </motion.div>
 
       <motion.div
@@ -132,7 +157,7 @@ function PhoneStack({
             : { x: frontX, rotate: frontRotate }),
         }}
       >
-        <ThreadsPhone posts={front} autoplay />
+        <ThreadsPhone posts={front} autoplay priorityMedia />
       </motion.div>
     </div>
   );
@@ -157,7 +182,7 @@ export function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="land-wash relative min-h-[90svh] overflow-x-clip text-white"
+      className="land-wash relative min-h-[70svh] overflow-x-clip text-white"
       style={landWash(0, 1)}
     >
       <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col px-4 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-16 sm:px-6 sm:pb-20 lg:min-h-[100svh] lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:px-8 lg:pb-28 lg:pt-[calc(7rem+env(safe-area-inset-top))] xl:gap-16">

@@ -27,7 +27,11 @@ export default async function Landing() {
         "@id": `${SITE_URL}/#organization`,
         name: "Deckva",
         url: `${SITE_URL}/`,
-        email: "shulgastanislav@gmail.com",
+        sameAs: [
+          "https://www.threads.com/@deckva_by",
+          "https://t.me/deckva",
+          "https://www.instagram.com/deckva_by",
+        ],
         logo: {
           "@type": "ImageObject",
           url: `${SITE_URL}/favicon-192.png`,
@@ -72,6 +76,12 @@ export default async function Landing() {
 
   return (
     <>
+      <link
+        rel="preload"
+        as="image"
+        href="/landing/examples/1.webp"
+        fetchPriority="high"
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

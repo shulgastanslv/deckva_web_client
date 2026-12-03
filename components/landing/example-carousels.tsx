@@ -26,15 +26,15 @@ const EXAMPLE_IDS = [
 ] as const;
 
 const EXAMPLE_IMAGES = [
-  "/landing/examples/1.png",
-  "/landing/examples/2.png",
-  "/landing/examples/3.png",
-  "/landing/examples/4.png",
-  "/landing/examples/5.png",
-  "/landing/examples/6.png",
-  "/landing/examples/7.png",
-  "/landing/examples/8.png",
-  "/landing/examples/9.png",
+  "/landing/examples/1.webp",
+  "/landing/examples/2.webp",
+  "/landing/examples/3.webp",
+  "/landing/examples/4.webp",
+  "/landing/examples/5.webp",
+  "/landing/examples/6.webp",
+  "/landing/examples/7.webp",
+  "/landing/examples/8.webp",
+  "/landing/examples/9.webp",
 ] as const;
 
 type ExampleItem = {

@@ -26,15 +26,17 @@ export function PhoneFrame({
   className,
   widthClass,
   size = "fluid",
+  /** Expand screen hole under the bezel. Keep low so chrome doesn’t spill past the curve. */
+  bleed = 12,
 }: {
   children: ReactNode;
   className?: string;
   widthClass?: string;
   /** Preset widths for adaptive phone grids */
   size?: keyof typeof SIZE;
+  bleed?: number;
 }) {
   const { width, height, screen } = IPHONE_17_PRO;
-  const bleed = 12;
 
   return (
     <div

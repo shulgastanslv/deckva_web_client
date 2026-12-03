@@ -866,7 +866,8 @@
       "aiGeneration": "AI-генерация",
       "findUs": "Мы в соцсетях",
       "followUs": "Сгенерируйте сейчас",
-      "details": "Автор"
+      "details": "Помощь",
+      "help": "Помощь"
     },
     "chrome": {
       "menu": "Меню",

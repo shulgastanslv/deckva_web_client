@@ -228,6 +228,7 @@ export function StudioBrowse() {
   const afterBulk = () => {
     setSelectedIds(new Set());
     refreshProjects();
+    window.dispatchEvent(new CustomEvent("core:projects-changed"));
     window.dispatchEvent(new CustomEvent("studio:folders-changed"));
   };
 

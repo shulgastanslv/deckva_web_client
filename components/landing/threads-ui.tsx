@@ -30,6 +30,9 @@ import {
 } from "@/components/landing/threads-content";
 import { cn } from "@/lib/utils";
 
+/** One size for status / header / tab / action chrome icons. */
+const chromeIcon = "size-5 shrink-0 opacity-90";
+
 export {
   frames,
   post,
@@ -195,7 +198,13 @@ function Avatar({
       <div className={cn("overflow-hidden rounded-full bg-neutral-200", dim)}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className="h-full w-full object-cover" />
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-[9px] font-medium text-neutral-500">
             {initial}
@@ -214,10 +223,20 @@ function Avatar({
   );
 }
 
-function MediaCarousel({ media, index }: { media: string[]; index: number }) {
+function MediaCarousel({
+  media,
+  index,
+  priority = false,
+}: {
+  media: string[];
+  index: number;
+  /** Eager-load the active frame (hero LCP). */
+  priority?: boolean;
+}) {
   const frame = media[index % media.length];
   const n = index % media.length;
   const single = media.length === 1;
+  const eager = priority && n === 0;
 
   return (
     <div className="relative mt-1.5 w-full overflow-hidden rounded-[12px] bg-neutral-100 aspect-square">
@@ -225,6 +244,9 @@ function MediaCarousel({ media, index }: { media: string[]; index: number }) {
         key={frame}
         src={frame}
         alt=""
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        fetchPriority={eager ? "high" : "low"}
         className="absolute inset-0 h-full w-full object-cover"
         initial={{ opacity: 0.45, scale: 1.02 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -267,8 +289,6 @@ function ActionRow({
   trailing?: "bookmark" | "insights" | "none";
   compact?: boolean;
 }) {
-  // Project chrome: size-5 (navIconClass), light stroke
-  const icon = "size-5 shrink-0 opacity-90";
   const gap = compact ? "gap-3" : "gap-3.5";
   const text = "text-[11px] font-normal tabular-nums";
 
@@ -278,24 +298,27 @@ function ActionRow({
         className={cn("flex items-center gap-1", liked && "text-[#ff3040]")}
       >
         <Heart
-          className={cn(icon, liked && "fill-[#ff3040] text-[#ff3040] opacity-100")}
+          className={cn(
+            chromeIcon,
+            liked && "fill-[#ff3040] text-[#ff3040] opacity-100",
+          )}
           active={liked}
         />
         {likes ? <span className={text}>{likes}</span> : null}
       </span>
       <span className="flex items-center gap-1">
-        <MessageCircle className={icon} />
+        <MessageCircle className={chromeIcon} />
         {replies ? <span className={text}>{replies}</span> : null}
       </span>
       <span className="flex items-center gap-1">
-        <Repeat2 className={icon} />
+        <Repeat2 className={chromeIcon} />
         {reposts ? <span className={text}>{reposts}</span> : null}
       </span>
-      <Send className={icon} />
+      <Send className={chromeIcon} />
       {trailing === "insights" ? (
-        <ChartNoAxesColumn className={cn(icon, "ml-auto")} />
+        <ChartNoAxesColumn className={cn(chromeIcon, "ml-auto")} />
       ) : trailing === "bookmark" ? (
-        <Bookmark className={cn(icon, "ml-auto")} />
+        <Bookmark className={cn(chromeIcon, "ml-auto")} />
       ) : null}
     </div>
   );
@@ -318,12 +341,14 @@ export function ThreadsPost({
   mediaIndex,
   autoplay = true,
   showThreadLine = true,
+  priorityMedia = false,
   className,
 }: {
   post: ThreadsPostData;
   mediaIndex?: number;
   autoplay?: boolean;
   showThreadLine?: boolean;
+  priorityMedia?: boolean;
   className?: string;
 }) {
   const localIndex = useMediaIndex(
@@ -380,7 +405,7 @@ export function ThreadsPost({
             {postData.time && postData.topic ? (
               <span className="text-[12px] text-neutral-400">{postData.time}</span>
             ) : null}
-            <MoreHorizontal className="size-5 shrink-0 text-neutral-400 opacity-90" />
+            <MoreHorizontal className={cn(chromeIcon, "text-neutral-400")} />
           </div>
         </div>
 
@@ -390,7 +415,11 @@ export function ThreadsPost({
         </p>
 
         {postData.media && postData.media.length > 0 ? (
-          <MediaCarousel media={postData.media} index={index} />
+          <MediaCarousel
+            media={postData.media}
+            index={index}
+            priority={priorityMedia}
+          />
         ) : null}
 
         <ActionRow
@@ -442,7 +471,7 @@ function ThreadsReply({
               {item.time}
             </span>
           ) : null}
-          <MoreHorizontal className="ml-auto size-5 shrink-0 text-neutral-400 opacity-90" />
+          <MoreHorizontal className={cn(chromeIcon, "ml-auto text-neutral-400")} />
         </div>
         <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-[1.3] text-neutral-900">
           {item.text}
@@ -468,14 +497,15 @@ function StatusBar() {
       <span className="min-w-[40px] px-1 text-[12px] font-semibold tracking-[-0.02em] text-neutral-950">
         9:41
       </span>
-      <div className="mb-px flex items-center gap-1.5 px-1">
-        <svg width="14" height="9" viewBox="0 0 17 11" fill="none" aria-hidden>
+      {/* Intrinsic iOS glyph sizes — not size-5 (that stretches wide viewBoxes). */}
+      <div className="mb-px flex items-center gap-[5px] px-1 text-neutral-950">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="none" aria-hidden>
           <rect x="0.5" y="2.5" width="3" height="8" rx="0.8" fill="currentColor" />
           <rect x="4.5" y="1.5" width="3" height="9" rx="0.8" fill="currentColor" />
           <rect x="8.5" y="0" width="3" height="10.5" rx="0.8" fill="currentColor" />
           <rect x="12.5" y="0" width="3" height="10.5" rx="0.8" fill="currentColor" opacity="0.35" />
         </svg>
-        <svg width="12" height="9" viewBox="0 0 15 11" fill="none" aria-hidden>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="none" aria-hidden>
           <path
             d="M7.5 3.2c1.7 0 3.2.7 4.3 1.7l1.1-1.2A7.4 7.4 0 0 0 7.5 1.4 7.4 7.4 0 0 0 2.1 3.7l1.1 1.2A5.9 5.9 0 0 1 7.5 3.2Z"
             fill="currentColor"
@@ -486,9 +516,9 @@ function StatusBar() {
           />
           <circle cx="7.5" cy="9.4" r="1.2" fill="currentColor" />
         </svg>
-        <div className="relative ml-px flex h-[9px] w-[20px] items-center rounded-[2.5px] border border-neutral-950/90 p-px">
+        <div className="relative ml-px flex h-[11px] w-[22px] items-center rounded-[2.5px] border border-neutral-950/90 p-px">
           <div className="h-full w-[70%] rounded-[1px] bg-neutral-950" />
-          <div className="absolute -right-[2.5px] top-1/2 h-[3px] w-[1.5px] -translate-y-1/2 rounded-r-[1px] bg-neutral-950/90" />
+          <div className="absolute -right-[2.5px] top-1/2 h-[4px] w-[1.5px] -translate-y-1/2 rounded-r-[1px] bg-neutral-950/90" />
         </div>
       </div>
     </div>
@@ -499,16 +529,21 @@ function ThreadsHeader() {
   return (
     <header className="relative isolate z-10 flex h-11 shrink-0 items-center justify-center bg-white px-4">
       <ChevronLeft
-        className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-neutral-950 opacity-90"
-       
+        className={cn(
+          chromeIcon,
+          "absolute left-4 top-1/2 -translate-y-1/2 text-neutral-950",
+        )}
       />
-      <FaThreads className="size-5 text-neutral-950 opacity-90" aria-label="Threads" />
+      <FaThreads
+        className="size-[18px] shrink-0 text-neutral-950 opacity-90"
+        aria-label="Threads"
+      />
       <div
-        className="absolute right-4 top-1/2 flex -translate-y-1/2 flex-col gap-1.5"
+        className="absolute right-4 top-1/2 flex size-5 -translate-y-1/2 flex-col items-center justify-center gap-[5px]"
         aria-label="Menu"
       >
-        <span className="h-px w-4 rounded-full bg-neutral-950" />
-        <span className="h-px w-4 rounded-full bg-neutral-950" />
+        <span className="h-[1.5px] w-[14px] rounded-full bg-neutral-950" />
+        <span className="h-[1.5px] w-[14px] rounded-full bg-neutral-950" />
       </div>
     </header>
   );
@@ -521,16 +556,16 @@ function ThreadsFilterBar() {
         type="button"
         className="inline-flex items-center gap-1 font-semibold text-neutral-950"
       >
-        <ArrowUpDown className="size-3.5 opacity-90" />
+        <ArrowUpDown className="size-3.5 shrink-0 opacity-90" />
         Top
-        <ChevronDown className="size-3.5 text-neutral-500" />
+        <ChevronDown className="size-3.5 shrink-0 text-neutral-500" />
       </button>
       <button
         type="button"
         className="ml-auto inline-flex items-center gap-0.5 text-neutral-400"
       >
         View activity
-        <ChevronRight className="size-3.5" />
+        <ChevronRight className="size-3.5 shrink-0" />
       </button>
     </div>
   );
@@ -544,11 +579,11 @@ function ThreadsReplyBar({ author }: { author: string }) {
         <span className="min-w-0 flex-1 truncate text-[12px] text-neutral-400">
           Reply to {author}...
         </span>
-        <ImageIcon className="size-5 shrink-0 text-neutral-500 opacity-90" />
+        <ImageIcon className={cn(chromeIcon, "text-neutral-500")} />
         <span className="text-[10px] font-bold tracking-wide text-neutral-500">
           GIF
         </span>
-        <Maximize2 className="size-5 shrink-0 text-neutral-500 opacity-90" />
+        <Maximize2 className={cn(chromeIcon, "text-neutral-500")} />
       </div>
     </div>
   );
@@ -558,13 +593,13 @@ function ThreadsReplyBar({ author }: { author: string }) {
 function ThreadsTabBar() {
   return (
     <nav className="grid h-14 shrink-0 grid-cols-5 items-center justify-items-center bg-white px-4 pb-3 pt-1.5">
-      <Home className="size-5 text-neutral-950 opacity-90" />
-      <Search className="size-5 text-neutral-950 opacity-90" />
+      <Home className={cn(chromeIcon, "text-neutral-950")} />
+      <Search className={cn(chromeIcon, "text-neutral-950")} />
       <div className="flex size-8 items-center justify-center rounded-full bg-neutral-100">
-        <Plus className="size-5 text-neutral-800 opacity-90" />
+        <Plus className={cn(chromeIcon, "text-neutral-800")} />
       </div>
-      <Heart className="size-5 text-neutral-950 opacity-90" />
-      <User className="size-5 text-neutral-950 opacity-90" />
+      <Heart className={cn(chromeIcon, "text-neutral-950")} />
+      <User className={cn(chromeIcon, "text-neutral-950")} />
     </nav>
   );
 }
@@ -581,6 +616,7 @@ export function ThreadsUI({
   showReplyBar = true,
   showTabBar = true,
   compact = false,
+  priorityMedia = false,
 }: {
   posts?: ThreadsPostData[];
   children?: ReactNode;
@@ -590,6 +626,7 @@ export function ThreadsUI({
   showReplyBar?: boolean;
   showTabBar?: boolean;
   compact?: boolean;
+  priorityMedia?: boolean;
 }) {
   const main = posts[0];
   const replyTo = main?.author ?? "user";
@@ -621,6 +658,7 @@ export function ThreadsUI({
                 post={main}
                 mediaIndex={mediaIndex}
                 autoplay={autoplay}
+                priorityMedia={priorityMedia}
                 showThreadLine={
                   !compact && (comments.length > 0 || feedTail.length > 0)
                 }

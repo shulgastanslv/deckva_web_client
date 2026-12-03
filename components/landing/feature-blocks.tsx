@@ -35,7 +35,7 @@ type CustomFeatureMeta = {
   href: string;
   place: string;
   reverse?: boolean;
-  kind: "codeblock" | "mobile";
+  kind: "mobile";
   grid: string;
   visual: string;
 };
@@ -67,9 +67,12 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
   codeblock: {
     href: "/studio",
     place: "feature_codeblock",
-    kind: "codeblock",
+    kind: "image",
+    src: "/landing/code.png",
+    width: 1083,
+    height: 710,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
-    visual: "max-w-[36rem] sm:max-w-[40rem] lg:max-w-none",
+    visual: "max-w-[120rem] lg:max-w-none",
   },
   mockups: {
     href: "/studio",
@@ -87,7 +90,8 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_mobile",
     kind: "mobile",
     grid: "lg:grid-cols-[1.05fr_0.8fr] lg:gap-12 xl:gap-14",
-    visual: "max-w-[14rem] sm:max-w-[15.5rem] lg:max-w-[16.5rem]",
+    // Screen ≈ photo width (400px); bezel makes outer ~28rem
+    visual: "max-w-[22rem] sm:max-w-[25rem] lg:max-w-[28rem]",
   },
   export: {
     href: "#pricing",
@@ -134,92 +138,6 @@ function FeatureImage({
         decoding="async"
         draggable={false}
       />
-    </div>
-  );
-}
-
-/** Product-like code window for the code-block feature card. */
-function CodeBlockVisual({ alt, className }: { alt: string; className?: string }) {
-  return (
-    <div
-      role="img"
-      aria-label={alt}
-      className={cn(
-        "land-glass relative mx-auto w-full overflow-hidden rounded-3xl",
-        "aspect-[5/4] p-5 sm:p-7 lg:p-8",
-        className,
-      )}
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-40 dark:opacity-50"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, color-mix(in oklab, var(--foreground) 16%, transparent) 1px, transparent 1px)",
-          backgroundSize: "18px 18px",
-        }}
-      />
-      <div className="relative mx-auto flex h-full max-w-[34rem] items-center justify-center">
-        <div
-          className={cn(
-            "w-full overflow-hidden rounded-2xl",
-            "bg-[#121214] text-white shadow-[0_18px_50px_rgba(5,0,56,0.18)]",
-            "ring-1 ring-black/10 dark:ring-white/10",
-          )}
-        >
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-            <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-            <span className="size-2.5 rounded-full bg-[#febc2e]" />
-            <span className="size-2.5 rounded-full bg-[#28c840]" />
-            <span className="ml-3 truncate font-mono text-[11px] tracking-wide text-white/45">
-              carousel.ts
-            </span>
-          </div>
-          <pre className="overflow-x-auto px-4 py-4 font-mono text-[12px] leading-[1.7] sm:text-[13px]">
-            <code>
-              <span className="text-[#6599FF]">const</span>
-              <span className="text-white">{" slides "}</span>
-              <span className="text-[#F8518D]">=</span>
-              <span className="text-white">{" await "}</span>
-              <span className="text-[#F8518D]">generate</span>
-              <span className="text-white">{"({"}</span>
-              {"\n"}
-              <span className="text-white">{"  "}</span>
-              <span className="text-[#49E8F2]">topic</span>
-              <span className="text-white">:</span>
-              <span className="text-[#E9AEFE]">
-                {' "How to ship a carousel"'}
-              </span>
-              <span className="text-white">,</span>
-              {"\n"}
-              <span className="text-white">{"  "}</span>
-              <span className="text-[#49E8F2]">format</span>
-              <span className="text-white">:</span>
-              <span className="text-[#E9AEFE]">{" \"4:5\""}</span>
-              <span className="text-white">,</span>
-              {"\n"}
-              <span className="text-white">{"  "}</span>
-              <span className="text-[#49E8F2]">blocks</span>
-              <span className="text-white">:</span>
-              <span className="text-white">{" ["}</span>
-              <span className="text-[#E9AEFE]">{'"code"'}</span>
-              <span className="text-white">{", "}</span>
-              <span className="text-[#E9AEFE]">{'"mockup"'}</span>
-              <span className="text-white">{"],"}</span>
-              {"\n"}
-              <span className="text-white">{"});"}</span>
-              {"\n\n"}
-              <span className="text-[#8A757D]">
-                {"// highlight · theme · chrome"}
-              </span>
-              {"\n"}
-              <span className="text-white">{"export("}</span>
-              <span className="text-white">slides</span>
-              <span className="text-white">);</span>
-            </code>
-          </pre>
-        </div>
-      </div>
     </div>
   );
 }
@@ -293,9 +211,7 @@ export function FeatureBlocks() {
                 </Button>
               </div>
 
-              {meta.kind === "codeblock" ? (
-                <CodeBlockVisual alt={t(`${id}.alt`)} className={meta.visual} />
-              ) : meta.kind === "mobile" ? (
+              {meta.kind === "mobile" ? (
                 <MobileStudioVisual
                   alt={t(`${id}.alt`)}
                   className={meta.visual}

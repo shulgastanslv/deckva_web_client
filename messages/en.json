@@ -866,7 +866,8 @@
       "aiGeneration": "AI generation",
       "findUs": "Find us",
       "followUs": "Generate for now",
-      "details": "Author"
+      "details": "Help",
+      "help": "Help"
     },
     "chrome": {
       "menu": "Menu",
