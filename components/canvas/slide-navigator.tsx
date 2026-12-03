@@ -178,7 +178,7 @@ export function SlideNavigator() {
               title={t("dragReorder", { n: idx + 1 })}
               className={`relative shrink-0 cursor-grab overflow-hidden rounded-md border bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing ${
                 isActive
-                  ? "border-foreground/70"
+                  ? "border-foreground ring-2 ring-foreground/30"
                   : "border-transparent opacity-70 hover:opacity-100"
               } ${overId === slide.id && dragId.current !== slide.id ? "ring-2 ring-foreground/50" : ""}`}
               style={{ width: thumbW, height: THUMB_HEIGHT }}
@@ -196,6 +196,15 @@ export function SlideNavigator() {
                   {idx + 1}
                 </span>
               )}
+              <span
+                className={`pointer-events-none absolute right-1 bottom-1 flex size-4 items-center justify-center rounded-md text-[10px] font-medium tabular-nums ${
+                  isActive
+                    ? "bg-foreground text-background"
+                    : "bg-background/85 text-foreground"
+                }`}
+              >
+                {idx + 1}
+              </span>
               <span
                 role="checkbox"
                 aria-checked={marked}

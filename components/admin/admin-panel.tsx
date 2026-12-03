@@ -140,7 +140,7 @@ export function AdminPanel({ email }: { email: string }) {
       onSectionChange={setSection}
     >
     
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-16 sm:px-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 md:px-8">
         {section === "community" ? <AdminCommunity /> : null}
 
         {section === "users" ? <AdminUsers /> : null}

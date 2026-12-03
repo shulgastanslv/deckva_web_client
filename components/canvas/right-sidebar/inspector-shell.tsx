@@ -73,21 +73,23 @@ export function InspectorShell({
               </Button>
             </SidebarTip>
           </div>
-          {!api.selectedObject ? (
-            <ScrollArea className="min-h-0 flex-1">
-              <div className="space-y-2 px-3.5 py-6">
-                <p className="text-[13px] font-medium text-foreground">{t("page")}</p>
-                <p className="text-[13px] leading-snug text-muted-foreground">{t("emptyHint")}</p>
-              </div>
-            </ScrollArea>
-          ) : (
-            <>
-              <SelectionHeader />
+          <div data-tour="editorObjectProps" className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {!api.selectedObject ? (
               <ScrollArea className="min-h-0 flex-1">
-                {api.isMulti ? <MultiPanel /> : <SinglePanel />}
+                <div className="space-y-2 px-3.5 py-6">
+                  <p className="text-[13px] font-medium text-foreground">{t("page")}</p>
+                  <p className="text-[13px] leading-snug text-muted-foreground">{t("emptyHint")}</p>
+                </div>
               </ScrollArea>
-            </>
-          )}
+            ) : (
+              <>
+                <SelectionHeader />
+                <ScrollArea className="min-h-0 flex-1">
+                  {api.isMulti ? <MultiPanel /> : <SinglePanel />}
+                </ScrollArea>
+              </>
+            )}
+          </div>
         </div>
         <ImageCropDialog
           open={api.cropSrc !== null}

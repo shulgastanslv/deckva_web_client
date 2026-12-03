@@ -159,6 +159,7 @@
       "done": "Got it",
       "opening": "Opening…",
       "openEditorCta": "Open editor",
+      "takeTour": "Take a tour",
       "progress": "{current} / {total}",
       "steps": {
         "prompt": {
@@ -168,6 +169,10 @@
         "starters": {
           "title": "Ready topics",
           "body": "Chips fill the prompt with a solid structure so you can generate faster."
+        },
+        "create": {
+          "title": "Other ways to start",
+          "body": "Blank project, community templates, or Figma import — pick the path that fits."
         },
         "openEditor": {
           "title": "Next: the editor",
@@ -183,15 +188,19 @@
         },
         "editorCanvas": {
           "title": "The canvas",
-          "body": "Drag objects, scroll to zoom, and swipe between slides in the strip."
+          "body": "Drag objects, scroll to zoom, Space to pan, arrows to nudge. ⌘/Ctrl + −/+ zoom."
         },
         "editorToolbar": {
           "title": "Slide toolbar",
           "body": "Duplicate, reorder, hide, or focus the current slide without leaving the canvas."
         },
         "editorInspector": {
-          "title": "Style inspector",
-          "body": "With something selected, edit type, color, size, and image tools here."
+          "title": "Right panel",
+          "body": "Object properties live here. Click text, a shape, or a photo on the canvas first."
+        },
+        "editorObjectProps": {
+          "title": "Object properties",
+          "body": "Size and position at the top, then fill and stroke. Text gets type controls; photos get crop and filters. Multi-select unlocks align and distribute."
         },
         "editorExport": {
           "title": "Share & export",
@@ -676,8 +685,17 @@
       "title": "Shortcuts",
       "keyboard": "Keyboard shortcuts",
       "general": "General",
-      "animationEditing": "Animation Editing",
-      "playPause": "Play / Pause"
+      "canvas": "Canvas",
+      "editing": "Editing",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Zoom 100%",
+      "nudge": "Nudge selection",
+      "nudgeLarge": "Nudge 10px",
+      "pan": "Pan canvas",
+      "deselect": "Deselect",
+      "slideNext": "Next / previous slide",
+      "hideChrome": "Hide / show panels"
     },
     "communityPreview": {
       "template": "Template",
@@ -1369,7 +1387,7 @@
       "clearSlides": "Clear slides",
       "hideBars": "Hide bars",
       "showBars": "Show bars",
-      "showBarsTitle": "Show toolbar and slides (\\)",
+      "showBarsTitle": "Show toolbar, sidebars, and slides (\\)",
       "importSlidesTitle": "Import slides?",
       "firstSlide": "First slide",
       "allSlides": "All slides",
@@ -1432,8 +1450,10 @@
       "navSwipe": "swipe",
       "navCtrl": "ctrl",
       "navZoom": "Zoom",
+      "navZoomKeys": "Zoom in / out",
+      "navNudge": "Move selection",
       "navBrowse": "Browse strip",
-      "navStep": "Next / previous",
+      "navStep": "Next / previous slide",
       "navPan": "Pan"
     },
     "saveStatus": {

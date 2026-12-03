@@ -3,6 +3,7 @@ import type { SlidesController } from "./slides";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { useCanvasStore } from "@/store/useCanvasStore";
+import { clampZoom } from "@/components/canvas/zoom-controls";
 import {
   canCopySelection,
   hasRememberedSelection,
@@ -50,6 +51,20 @@ function hasDomTextSelection(): boolean {
   return Boolean(selection && !selection.isCollapsed && selection.toString().length > 0);
 }
 
+function nudgeSelection(manager: CanvasManager, dx: number, dy: number): boolean {
+  const active = manager.getActiveObject();
+  if (!active) return false;
+  if (active.lockMovementX && active.lockMovementY) return false;
+
+  const nextLeft = active.lockMovementX ? (active.left ?? 0) : (active.left ?? 0) + dx;
+  const nextTop = active.lockMovementY ? (active.top ?? 0) : (active.top ?? 0) + dy;
+  active.set({ left: nextLeft, top: nextTop });
+  active.setCoords();
+  manager.canvas.requestRenderAll();
+  manager.commit();
+  return true;
+}
+
 export function bindKeyboardShortcuts(
   manager: CanvasManager,
   slides: SlidesController,
@@ -76,6 +91,24 @@ export function bindKeyboardShortcuts(
     } catch {
       // text/plain marker is enough for paste inside the editor
     }
+  };
+
+  const handleCut = (e: ClipboardEvent) => {
+    if (suppressClipboard) return;
+    if (isTypingTarget(document.activeElement) || isEditingCanvasText(manager)) return;
+    if (!canCopySelection(manager.canvas) || hasDomTextSelection()) return;
+    if (!e.clipboardData) return;
+
+    e.preventDefault();
+    rememberSelection(manager.canvas);
+    e.clipboardData.setData("text/plain", CANVAS_CLIPBOARD_MARKER);
+    try {
+      e.clipboardData.setData(CANVAS_CLIPBOARD_MIME, CANVAS_CLIPBOARD_MARKER);
+    } catch {
+      // text/plain marker is enough
+    }
+    manager.objects.deleteSelected();
+    manager.commit();
   };
 
   const handlePaste = (e: ClipboardEvent) => {
@@ -146,12 +179,44 @@ export function bindKeyboardShortcuts(
     const key = e.key.toLowerCase();
     const store = useCanvasStore.getState();
 
+    // Escape — deselect (crop / overlays handled elsewhere first).
+    if (e.key === "Escape" && !mod && !e.altKey) {
+      if (manager.crop.active) return;
+      if (store.eraserActive) return;
+      if (active) {
+        e.preventDefault();
+        manager.canvas.discardActiveObject();
+        manager.canvas.requestRenderAll();
+        store.setSelectedObject(null);
+      }
+      return;
+    }
+
     // Ctrl/⌘+Alt+C and Ctrl/⌘+Alt+V center the selection. Don't also copy or paste.
     if (mod && e.altKey && (key === "c" || key === "v")) {
       suppressClipboard = true;
       window.setTimeout(() => {
         suppressClipboard = false;
       }, 0);
+    }
+
+    // Zoom — Figma-like ⌘/Ctrl + / − / 0
+    if (mod && !e.altKey && (key === "=" || key === "+" || e.key === "Add")) {
+      e.preventDefault();
+      store.setZoom(clampZoom(store.zoom + (e.shiftKey ? 25 : 10)));
+      return;
+    }
+
+    if (mod && !e.altKey && (key === "-" || key === "_" || e.key === "Subtract")) {
+      e.preventDefault();
+      store.setZoom(clampZoom(store.zoom - (e.shiftKey ? 25 : 10)));
+      return;
+    }
+
+    if (mod && !e.altKey && !e.shiftKey && key === "0") {
+      e.preventDefault();
+      store.setZoom(100);
+      return;
     }
 
     if (key === "delete" || key === "backspace") {
@@ -163,6 +228,16 @@ export function bindKeyboardShortcuts(
     if (mod && key === "d") {
       e.preventDefault();
       manager.objects.duplicateSelected();
+      return;
+    }
+
+    if (mod && key === "x" && !e.shiftKey && !e.altKey) {
+      // Prefer native `cut` event; fall back if the browser skipped it.
+      if (!canCopySelection(manager.canvas)) return;
+      e.preventDefault();
+      rememberSelection(manager.canvas);
+      manager.objects.deleteSelected();
+      manager.commit();
       return;
     }
 
@@ -221,6 +296,37 @@ export function bindKeyboardShortcuts(
       return;
     }
 
+    // Arrow nudge (selection) or slide step (empty canvas).
+    // ⌘/Ctrl+Arrow always steps slides. Shift = 10px nudge.
+    if (
+      e.key === "ArrowLeft" ||
+      e.key === "ArrowRight" ||
+      e.key === "ArrowUp" ||
+      e.key === "ArrowDown"
+    ) {
+      const dirX = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      const dirY = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+
+      if (mod) {
+        e.preventDefault();
+        stepSlide(dirX < 0 || dirY < 0 ? -1 : 1);
+        return;
+      }
+
+      if (active && !e.altKey) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        nudgeSelection(manager, dirX * step, dirY * step);
+        return;
+      }
+
+      if (!e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        stepSlide(dirX < 0 || dirY < 0 ? -1 : 1);
+        return;
+      }
+    }
+
     // Plain tool / place shortcuts (no modifiers).
     if (mod || e.altKey || e.shiftKey || e.repeat) return;
 
@@ -274,25 +380,16 @@ export function bindKeyboardShortcuts(
       manager.objects.addLine();
       return;
     }
-
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-      e.preventDefault();
-      stepSlide(-1);
-      return;
-    }
-
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-      e.preventDefault();
-      stepSlide(1);
-    }
   };
 
   target.addEventListener("keydown", handleKeyDown);
   target.addEventListener("copy", handleCopy);
+  target.addEventListener("cut", handleCut);
   target.addEventListener("paste", handlePaste);
   return () => {
     target.removeEventListener("keydown", handleKeyDown);
     target.removeEventListener("copy", handleCopy);
+    target.removeEventListener("cut", handleCut);
     target.removeEventListener("paste", handlePaste);
   };
 }

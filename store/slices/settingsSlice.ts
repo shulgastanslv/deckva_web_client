@@ -80,7 +80,7 @@ export const createSettingsSlice: StateCreator<
   gridOpacity: 0.16,
   snapToGrid: true,
   autoSave: true,
-  showAllCanvases: false,
+  showAllCanvases: true,
   showSlideNav: true,
   ...FILTER_DEFAULTS,
 

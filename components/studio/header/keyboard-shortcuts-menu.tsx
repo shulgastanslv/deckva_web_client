@@ -20,7 +20,7 @@ const Kbd = ({ children }: { children: React.ReactNode }) => (
 );
 
 const ShortcutItem = ({ label, keys }: { label: string; keys: React.ReactNode[] }) => (
-  <DropdownMenuItem className="flex cursor-default items-center justify-between rounded-xl px-3 py-2 text-[13px] text-foreground focus:bg-muted/50">
+  <DropdownMenuItem className="flex cursor-default items-center justify-between rounded-md px-3 py-2 text-[13px] font-normal text-foreground focus:bg-muted/50">
     <span>{label}</span>
     <div className="flex items-center gap-1">
       {keys.map((key, i) => (
@@ -50,33 +50,39 @@ export function KeyboardShortcutsMenu() {
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-[280px] rounded-2xl p-2">
+      <DropdownMenuContent align="end" className="w-[300px] rounded-2xl p-2">
         <DropdownMenuLabel className="px-3 py-2 text-[15px] font-semibold text-foreground">
           {t("title")}
         </DropdownMenuLabel>
 
         <div className="mt-2">
           <div className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-            {t("general")}
+            {t("canvas")}
           </div>
           <DropdownMenuGroup>
-            <ShortcutItem label={t("playPause")} keys={["space"]} />
-            <ShortcutItem label={tc("undo")} keys={["⌘", "Z"]} />
-            <ShortcutItem label={tc("redo")} keys={["⌘", "⇧", "Z"]} />
-            <ShortcutItem label={tc("expand")} keys={["⌘", "E"]} />
+            <ShortcutItem label={t("zoomIn")} keys={["⌘", "+"]} />
+            <ShortcutItem label={t("zoomOut")} keys={["⌘", "−"]} />
+            <ShortcutItem label={t("zoomReset")} keys={["⌘", "0"]} />
+            <ShortcutItem label={t("pan")} keys={["space"]} />
+            <ShortcutItem label={t("nudge")} keys={["↑", "↓", "←", "→"]} />
+            <ShortcutItem label={t("nudgeLarge")} keys={["⇧", "↑"]} />
+            <ShortcutItem label={t("slideNext")} keys={["⌘", "←", "→"]} />
+            <ShortcutItem label={t("deselect")} keys={["esc"]} />
+            <ShortcutItem label={t("hideChrome")} keys={["\\"]} />
           </DropdownMenuGroup>
         </div>
 
         <div className="mt-4">
           <div className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-            {t("animationEditing")}
+            {t("editing")}
           </div>
           <DropdownMenuGroup>
+            <ShortcutItem label={tc("undo")} keys={["⌘", "Z"]} />
+            <ShortcutItem label={tc("redo")} keys={["⌘", "⇧", "Z"]} />
             <ShortcutItem label={tc("copy")} keys={["⌘", "C"]} />
             <ShortcutItem label={tc("cut")} keys={["⌘", "X"]} />
             <ShortcutItem label={tc("paste")} keys={["⌘", "V"]} />
             <ShortcutItem label={tc("duplicate")} keys={["⌘", "D"]} />
-            <ShortcutItem label={tc("hide")} keys={["⌘", "⇧", "H"]} />
             <ShortcutItem label={tc("delete")} keys={["delete"]} />
           </DropdownMenuGroup>
         </div>

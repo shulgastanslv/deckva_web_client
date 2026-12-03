@@ -20,8 +20,11 @@ export class ImportExportManager {
       this.canvas.backgroundColor = config.color;
       this.canvas.renderAll();
     } else if (config.type === "gradient" && config.colors) {
+      // Drop the previous solid so readers don't keep a stale glow/fill color.
+      this.canvas.backgroundColor = config.colors[0];
       this.setGradient(config.colors);
     } else if (config.type === "image" && config.url) {
+      this.canvas.backgroundColor = undefined;
       await this.setImage(config.url);
     }
   }

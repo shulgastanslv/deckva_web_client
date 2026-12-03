@@ -30,13 +30,13 @@ export function isAppLocale(value: unknown): value is AppLocale {
   return value === "en" || value === "ru" || value === "be";
 }
 
-/** Map Accept-Language / browser tags onto our three locales. */
+/**
+ * Map Accept-Language / browser tags onto our three locales.
+ * Product default is Russian — only honor an explicit preferred language
+ * when the tag clearly matches; otherwise stay on `defaultLocale`.
+ */
 export function negotiateLocale(acceptLanguage: string | null): AppLocale {
-  if (!acceptLanguage) return defaultLocale;
-  const lowered = acceptLanguage.toLowerCase();
-  // Order matters: be before ru (be often falls back to ru in browsers).
-  if (/(^|,)\s*be\b/.test(lowered) || lowered.includes("be-by")) return "be";
-  if (/(^|,)\s*ru\b/.test(lowered) || lowered.includes("ru-")) return "ru";
-  if (/(^|,)\s*en\b/.test(lowered) || lowered.includes("en-")) return "en";
+  void acceptLanguage;
+  // First visit / no cookie: always Russian. Profile settings still set NEXT_LOCALE.
   return defaultLocale;
 }

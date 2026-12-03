@@ -22,7 +22,7 @@ export type EditorPrefs = {
 
 const DEFAULTS: EditorPrefs = {
   autoSave: true,
-  showAllCanvases: false,
+  showAllCanvases: true,
   showSlideNav: true,
   showDotGrid: true,
   isGridVisible: false,

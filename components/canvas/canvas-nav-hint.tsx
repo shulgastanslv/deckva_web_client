@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { CommandIcon as Command } from "@/components/icons/command";
 import { CommandIcon as Control } from "@/components/icons/command";
-import { InfoIcon as Info } from "@/components/icons/info";
 import { KeyboardIcon as Keyboard } from "@/components/icons/keyboard";
 import { MouseIcon as MouseScroll } from "@/components/icons/mouse";
 import { useTranslations } from "next-intl";
@@ -104,11 +103,31 @@ export function CanvasNavHint() {
         <div className="flex flex-col">
           <ShortcutRow label={t("navZoom")} keys={scrollKey} />
           <ShortcutRow
+            label={t("navZoomKeys")}
+            keys={
+              <>
+                {modKey}
+                <Keycap>+</Keycap>
+                <Keycap>−</Keycap>
+              </>
+            }
+          />
+          <ShortcutRow
+            label={t("navNudge")}
+            keys={
+              <Keycap className="min-w-8 px-2">
+                <span className="text-[11px] font-medium tracking-tight">↑↓←→</span>
+              </Keycap>
+            }
+          />
+          <ShortcutRow
             label={t("navStep")}
             keys={
               <>
                 {modKey}
-                {scrollKey}
+                <Keycap className="min-w-8 px-2">
+                  <span className="text-[11px] font-medium tracking-tight">←→</span>
+                </Keycap>
               </>
             }
           />

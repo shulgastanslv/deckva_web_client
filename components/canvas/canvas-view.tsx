@@ -38,26 +38,70 @@ function GeneratingMark({ label }: { label: string }) {
       status="running"
       label={label}
       startedAt={startedAt}
-      className="rounded-md bg-background/80 px-3 py-1.5 text-foreground backdrop-blur-sm"
+      className="rounded-md bg-background/85 px-3 py-1.5 text-foreground shadow-sm backdrop-blur-sm"
     />
   );
 }
 
-function SlideSkeleton({ className }: { className?: string }) {
+/** Bars sit on the white slide surface — use black-based fills so dark UI theme stays readable. */
+const skBlock = "rounded-md bg-black/10 dark:bg-black/20";
+const skBlockSoft = "rounded-md bg-black/[0.07] dark:bg-black/15";
+const skBlockStrong = "rounded-md bg-black/[0.14] dark:bg-black/28";
+
+/** Placeholder layouts while CORA fills the deck — vary by slide index. */
+function SlideSkeleton({
+  className,
+  variant = 0,
+}: {
+  className?: string;
+  variant?: number;
+}) {
+  const layout = variant % 3;
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-0 flex flex-col gap-3 bg-muted/30 p-[8%] dark:bg-muted/20",
+        "pointer-events-none absolute inset-0 flex flex-col bg-neutral-100 p-[8%] dark:bg-neutral-200/90",
         className,
       )}
     >
-      <Skeleton className="h-[8%] w-[42%] rounded-md bg-muted/70" />
-      <Skeleton className="mt-1 h-[4%] w-[68%] rounded-md bg-muted/55" />
-      <Skeleton className="h-[4%] w-[58%] rounded-md bg-muted/45" />
-      <div className="mt-auto flex flex-1 flex-col justify-end gap-2.5">
-        <Skeleton className="h-[38%] w-full rounded-md bg-muted/50" />
-        <Skeleton className="h-[6%] w-[36%] rounded-md bg-muted/40" />
-      </div>
+      {layout === 0 ? (
+        <>
+          <Skeleton className={cn("h-[9%] w-[48%]", skBlockStrong)} />
+          <Skeleton className={cn("mt-3 h-[4%] w-[72%]", skBlock)} />
+          <Skeleton className={cn("mt-2 h-[4%] w-[58%]", skBlockSoft)} />
+          <div className="mt-auto flex flex-1 flex-col justify-end gap-2.5 pt-6">
+            <Skeleton className={cn("h-[42%] w-full", skBlock)} />
+            <Skeleton className={cn("h-[6%] w-[40%]", skBlockSoft)} />
+          </div>
+        </>
+      ) : null}
+      {layout === 1 ? (
+        <>
+          <Skeleton className={cn("h-[46%] w-full", skBlock)} />
+          <Skeleton className={cn("mt-4 h-[5%] w-[56%]", skBlockStrong)} />
+          <Skeleton className={cn("mt-2 h-[4%] w-[78%]", skBlockSoft)} />
+          <Skeleton className={cn("mt-2 h-[4%] w-[64%]", skBlockSoft)} />
+          <Skeleton className={cn("mt-auto h-[7%] w-[34%]", skBlock)} />
+        </>
+      ) : null}
+      {layout === 2 ? (
+        <>
+          <div className="flex items-center gap-3">
+            <Skeleton className={cn("size-10 shrink-0 rounded-full", skBlockStrong)} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className={cn("h-[5%] min-h-3 w-[55%]", skBlockStrong)} />
+              <Skeleton className={cn("h-[4%] min-h-2.5 w-[38%]", skBlockSoft)} />
+            </div>
+          </div>
+          <Skeleton className={cn("mt-5 h-[4%] w-[88%]", skBlock)} />
+          <Skeleton className={cn("mt-2 h-[4%] w-[74%]", skBlockSoft)} />
+          <Skeleton className={cn("mt-2 h-[4%] w-[66%]", skBlockSoft)} />
+          <div className="mt-auto grid grid-cols-2 gap-2.5 pt-6">
+            <Skeleton className={cn("aspect-[4/3] w-full", skBlock)} />
+            <Skeleton className={cn("aspect-[4/3] w-full", skBlockSoft)} />
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -156,6 +200,70 @@ function neighborHaze(zoomPercent: number): number {
   return Math.min(1, Math.max(0, (zoomPercent - 100) / 90));
 }
 
+function isCssColor(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+/** Dominant color for the active-slide glow — prefers live fill over a stale solid. */
+function resolveSlideGlowColor(
+  canvas: {
+    backgroundColor?: unknown;
+    backgroundImage?: unknown;
+    getElement?: () => HTMLCanvasElement;
+  },
+  fallback: string,
+): string {
+  const bgImage = canvas.backgroundImage as
+    | {
+        type?: string;
+        fill?: unknown;
+        getElement?: () => HTMLCanvasElement | HTMLImageElement | HTMLVideoElement | null;
+      }
+    | null
+    | undefined;
+
+  if (bgImage) {
+    const fill = bgImage.fill as
+      | { colorStops?: Array<{ color?: string }> }
+      | string
+      | undefined;
+    if (fill && typeof fill === "object" && Array.isArray(fill.colorStops)) {
+      const stops = fill.colorStops.filter((stop) => isCssColor(stop?.color));
+      if (stops.length >= 2) return stops[0]!.color!.trim();
+      if (stops[0]?.color) return stops[0].color.trim();
+    }
+    if (isCssColor(fill)) return fill.trim();
+
+    // Image / patterned fill — sample the painted canvas center.
+    try {
+      const el =
+        (typeof canvas.getElement === "function" ? canvas.getElement() : null) ??
+        null;
+      if (el && el.width > 0 && el.height > 0) {
+        const ctx = el.getContext("2d", { willReadFrequently: true });
+        if (ctx) {
+          const { data } = ctx.getImageData(
+            Math.floor(el.width / 2),
+            Math.floor(el.height / 2),
+            1,
+            1,
+          );
+          if (data[3]! > 8) {
+            return `rgb(${data[0]}, ${data[1]}, ${data[2]})`;
+          }
+        }
+      }
+    } catch {
+      // CORS-tainted canvas — fall through.
+    }
+    return fallback;
+  }
+
+  const solid = canvas.backgroundColor;
+  if (isCssColor(solid)) return solid.trim();
+  return fallback;
+}
+
 export function CanvasView({
   pageChrome = null,
   slideNav = true,
@@ -188,6 +296,8 @@ export function CanvasView({
   const [spaceDown, setSpaceDown] = useState(false);
   const [grabbing, setGrabbing] = useState(false);
   const [hoveredSlideId, setHoveredSlideId] = useState<number | null>(null);
+  const [slideGlowColor, setSlideGlowColor] = useState("#ffffff");
+  const paletteBackground = useCanvasStore((s) => s.palette.background);
   const panning = handActive || spaceDown;
   const panningRef = useRef(false);
   panningRef.current = panning;
@@ -236,6 +346,33 @@ export function CanvasView({
   const canGoPrev = currentIndex > 0;
   const canGoNext = currentIndex < slides.length - 1;
   const frameReady = frame !== null;
+
+  useEffect(() => {
+    const fallback = paletteBackground || "#ffffff";
+    if (!manager) {
+      setSlideGlowColor(fallback);
+      return;
+    }
+
+    let raf = 0;
+    const readGlow = () => {
+      // Wait a frame so Fabric finishes painting image/gradient backgrounds.
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setSlideGlowColor(resolveSlideGlowColor(manager.canvas, fallback));
+      });
+    };
+
+    readGlow();
+    const unsubs = [
+      manager.on("change", readGlow),
+      manager.on("load", readGlow),
+    ];
+    return () => {
+      cancelAnimationFrame(raf);
+      unsubs.forEach((off) => off());
+    };
+  }, [manager, currentSlideId, paletteBackground]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -710,21 +847,33 @@ export function CanvasView({
                 if (slide.id === currentSlideId) return null;
                 const left = slideLeft(frame, index);
                 const hovered = hoveredSlideId === slide.id;
-                const opacity = Math.max(0.2, (hovered ? 1 : 0.92) * (1 - haze * 0.85));
-                const blurPx = haze * (hovered ? 2 : 8);
+                const pending = isGeneratingCarousel;
+                const opacity = pending
+                  ? hovered
+                    ? 1
+                    : 0.92
+                  : Math.max(0.35, (hovered ? 1 : 0.78) * (1 - haze * 0.7));
+                const blurPx = pending ? 0 : haze * (hovered ? 1.5 : 6);
                 return (
                   <button
                     key={slide.id}
                     type="button"
                     title={`Edit slide ${index + 1}`}
                     aria-label={`Edit slide ${index + 1}`}
+                    disabled={pending}
                     onMouseEnter={() => setHoveredSlideId(slide.id)}
                     onMouseLeave={() =>
                       setHoveredSlideId((id) => (id === slide.id ? null : id))
                     }
-                    onClick={() => focusSlide(slide.id)}
+                    onClick={() => {
+                      if (pending) return;
+                      focusSlide(slide.id);
+                    }}
                     data-pan-surface=""
-                    className="absolute overflow-hidden bg-white shadow-2xl ring-1 ring-border/20 will-change-[opacity,filter]"
+                    className={cn(
+                      "absolute overflow-hidden bg-white shadow-xl ring-1 ring-black/[0.08] will-change-[opacity,filter] dark:ring-transparent",
+                      pending && "cursor-default",
+                    )}
                     style={{
                       width: frame.width,
                       height: frame.height,
@@ -732,14 +881,15 @@ export function CanvasView({
                       top: frame.top,
                       opacity,
                       filter: blurPx > 0.15 ? `blur(${blurPx}px)` : undefined,
-                      transform: haze > 0 ? `scale(${1 - haze * 0.01})` : undefined,
+                      transform:
+                        !pending && haze > 0 ? `scale(${1 - haze * 0.01})` : undefined,
                       transition:
                         "opacity 220ms ease, filter 220ms ease, transform 220ms ease",
                       zIndex: hovered ? 2 : 0,
                     }}
                   >
-                    {isGeneratingCarousel && !slide.thumbnail ? (
-                      <SlideSkeleton />
+                    {pending ? (
+                      <SlideSkeleton variant={index} />
                     ) : slide.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -753,7 +903,16 @@ export function CanvasView({
                         {index + 1}
                       </span>
                     )}
-                    {haze > 0.25 ? (
+                    <span
+                      className={cn(
+                        "pointer-events-none absolute left-2.5 top-2.5 flex size-7 items-center justify-center",
+                        "rounded-md bg-background/90 text-[12px] font-medium tabular-nums text-foreground",
+                        "shadow-sm backdrop-blur-sm",
+                      )}
+                    >
+                      {index + 1}
+                    </span>
+                    {!pending && haze > 0.25 ? (
                       <span
                         className="pointer-events-none absolute inset-0 bg-background/35"
                         style={{ opacity: haze * 0.45 }}
@@ -766,7 +925,7 @@ export function CanvasView({
 
           <div
             ref={stageRef}
-            className="absolute z-[1] bg-white shadow-2xl ring-1 ring-border/20 touch-none"
+            className="absolute z-[1] bg-white touch-none"
             style={
               frame
                 ? {
@@ -774,6 +933,14 @@ export function CanvasView({
                     height: frame.height,
                     left: activeLeft,
                     top: frame.top,
+                    ["--slide-glow" as string]: slideGlowColor,
+                    boxShadow: [
+                      // Light theme edge so a white slide doesn’t melt into the chrome.
+                      "0 0 0 1px color-mix(in oklab, #000 10%, transparent)",
+                      "0 0 0 1px color-mix(in oklab, var(--slide-glow) 18%, transparent)",
+                      "0 0 42px color-mix(in oklab, var(--slide-glow) 22%, transparent)",
+                      "0 16px 48px color-mix(in oklab, var(--slide-glow) 14%, transparent)",
+                    ].join(", "),
                   }
                 : { visibility: "hidden" }
             }
@@ -799,7 +966,7 @@ export function CanvasView({
             <canvas ref={canvasElementRef} />
             {isGeneratingCarousel ? (
               <div className="pointer-events-none absolute inset-0 z-[2]">
-                <SlideSkeleton />
+                <SlideSkeleton variant={currentIndex} />
                 <div className="absolute inset-x-0 bottom-[10%] flex justify-center px-4">
                   <GeneratingMark label={tCommon("generating")} />
                 </div>
@@ -817,10 +984,15 @@ export function CanvasView({
                 height: SLIDE_CAPTION_H,
               }}
             >
-              <span className="text-[13px] font-normal tabular-nums text-muted-foreground">
-                {tToolbar("slideTitle", { n: currentIndex + 1 })}
-                <span className="text-muted-foreground/70">
-                  {" / "}
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-background/80 px-2.5 py-1 text-[13px] font-normal tabular-nums text-foreground shadow-sm backdrop-blur-sm">
+                <span className="flex size-5 items-center justify-center rounded-md bg-foreground text-[11px] font-medium text-background">
+                  {currentIndex + 1}
+                </span>
+                {isGeneratingCarousel
+                  ? tCommon("generating")
+                  : tToolbar("slideTitle", { n: currentIndex + 1 })}
+                <span className="text-muted-foreground">
+                  {" · "}
                   {Math.max(slides.length, 1)}
                 </span>
               </span>
@@ -851,7 +1023,7 @@ export function CanvasView({
             </button>
           ) : null}
 
-          {frame && slideNav && showSlideNav && slides.length > 1 ? (
+          {frame && slideNav && showSlideNav && !isGeneratingCarousel && slides.length > 1 ? (
             <>
               <button
                 type="button"

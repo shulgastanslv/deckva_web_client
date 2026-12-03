@@ -119,11 +119,22 @@ export default function CarouselEditor() {
         return;
       }
 
-      // Toggle canvas toolbar + slide navigator (not full focus mode).
+      // Toggle toolbar + sidebars + slide filmstrip (not full focus mode).
       if (event.key === "\\" && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         if (focusMode) return;
-        setCanvasChrome((open) => !open);
+        setCanvasChrome((open) => {
+          const next = !open;
+          if (next) {
+            setIsLeftCollapsed(false);
+            setIsRightCollapsed(false);
+          } else {
+            setIsLeftCollapsed(true);
+            setIsRightCollapsed(true);
+            setPhoneSheet(null);
+          }
+          return next;
+        });
         return;
       }
 
@@ -150,6 +161,21 @@ export default function CarouselEditor() {
 
   const closePhoneSheet = () => setPhoneSheet(null);
 
+  const hideChrome = () => {
+    setCanvasChrome(false);
+    setIsLeftCollapsed(true);
+    setIsRightCollapsed(true);
+    setPhoneSheet(null);
+  };
+
+  const showChrome = () => {
+    setCanvasChrome(true);
+    setIsLeftCollapsed(false);
+    setIsRightCollapsed(false);
+  };
+
+  const chromeVisible = !focusMode && canvasChrome;
+
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-background font-sans text-foreground select-none">
       <Suspense fallback={null}>
@@ -161,7 +187,7 @@ export default function CarouselEditor() {
         className={cn(
           "flex min-h-0 flex-1 bg-muted/20",
           // Room for the floating glass dock on phone
-          !focusMode && "max-md:pb-[calc(4.75rem+env(safe-area-inset-bottom))]",
+          chromeVisible && "max-md:pb-[calc(4.75rem+env(safe-area-inset-bottom))]",
           "md:gap-3 md:p-3",
         )}
         style={
@@ -174,7 +200,7 @@ export default function CarouselEditor() {
             : undefined
         }
       >
-        {!focusMode && (
+        {chromeVisible && (
           <EditorPhoneSheet
             open={phoneSheet === "library"}
             title={tPanels("library")}
@@ -196,9 +222,9 @@ export default function CarouselEditor() {
             <CanvasView
               slideNav={!focusMode}
               pageChrome={
-                !focusMode && canvasChrome ? (
+                chromeVisible ? (
                   <CanvasToolbar
-                    onHideChrome={() => setCanvasChrome(false)}
+                    onHideChrome={hideChrome}
                     onFocus={() => {
                       setPhoneSheet(null);
                       setFocusMode(true);
@@ -213,12 +239,12 @@ export default function CarouselEditor() {
               <ElementsToolbar onExit={() => setFocusMode(false)} />
             )}
             {!focusMode && !canvasChrome && (
-              <CanvasChromeRestore onShow={() => setCanvasChrome(true)} />
+              <CanvasChromeRestore onShow={showChrome} />
             )}
             {!focusMode && <AutoFlowPrompt />}
             {!focusMode && !phoneSheet ? <EditorPhoneZoom /> : null}
 
-            {!focusMode && phoneSheet ? (
+            {chromeVisible && phoneSheet ? (
               <button
                 type="button"
                 aria-label={tc("close")}
@@ -229,7 +255,7 @@ export default function CarouselEditor() {
           </div>
         </main>
 
-        {!focusMode && (
+        {chromeVisible && (
           <EditorPhoneSheet
             open={phoneSheet === "style"}
             title={tPanels("style")}
@@ -245,7 +271,7 @@ export default function CarouselEditor() {
         )}
       </div>
 
-      {!focusMode && (
+      {chromeVisible && (
         <EditorPhoneDock
           libraryOpen={phoneSheet === "library"}
           styleOpen={phoneSheet === "style"}

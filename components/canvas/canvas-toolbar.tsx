@@ -52,6 +52,7 @@ import type { FabricCanvasJSON } from "@/lib/types";
 import { isLayerLocked, setLayerLocked, setLayerVisible } from "@/lib/canvas/layers";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { ClearCanvasButton } from "@/components/canvas/clear-canvas-button";
+import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { useApplyTemplate } from "@/hooks/use-apply-template";
 import {
   parseImportedTemplate,
@@ -61,6 +62,7 @@ import { cn } from "@/lib/utils";
 import { useSlides } from "@/hooks/use-slides";
 import { useTranslations } from "next-intl";
 import { JsonImportDialog } from "@/components/studio/json-import-dialog";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const iconBtn =
   "size-9 shrink-0 rounded-md border-none text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
@@ -91,22 +93,24 @@ function PageIcon({
   children: React.ReactNode;
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      disabled={disabled}
-      onClick={onClick}
-      title={title}
-      aria-pressed={pressed}
- className={cn(
-        iconBtn,
-        pressed && "bg-muted/50 text-foreground",
-        destructive && "hover:bg-destructive/10 hover:text-destructive",
-      )}
-    >
-      {children}
-    </Button>
+    <SidebarTip label={title} side="bottom">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={disabled}
+        onClick={onClick}
+        aria-label={title}
+        aria-pressed={pressed}
+        className={cn(
+          iconBtn,
+          pressed && "bg-muted/50 text-foreground",
+          destructive && "hover:bg-destructive/10 hover:text-destructive",
+        )}
+      >
+        {children}
+      </Button>
+    </SidebarTip>
   );
 }
 
@@ -265,6 +269,7 @@ export function CanvasToolbar({
   const slideCount = pendingImport?.slides.length ?? 0;
 
   return (
+    <TooltipProvider delayDuration={300}>
     <div
       data-tour="editorToolbar"
       className="flex h-full w-full min-w-0 items-center justify-end gap-1 select-none"
@@ -331,17 +336,18 @@ export function CanvasToolbar({
         />
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
- className={iconBtn}
-              title={t("options")}
-              aria-label={t("canvasOptions")}
-            >
-              <MoreHorizontal className="size-5" />
-            </Button>
-          </DropdownMenuTrigger>
+          <SidebarTip label={t("options")} side="bottom">
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={iconBtn}
+                aria-label={t("canvasOptions")}
+              >
+                <MoreHorizontal className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+          </SidebarTip>
           <DropdownMenuContent align="end" sideOffset={8} className="w-72 rounded-2xl p-1.5">
             <DropdownMenuItem
               className={menuItem}
@@ -543,5 +549,6 @@ export function CanvasToolbar({
         </DialogContent>
       </Dialog>
     </div>
+    </TooltipProvider>
   );
 }
