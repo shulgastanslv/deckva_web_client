@@ -809,6 +809,8 @@
       "coverHint": "PNG или JPG",
       "addCover": "Загрузите или перетащите обложку",
       "tooManyFiles": "Можно прикрепить до {max} файлов",
+      "fileSizeHint": "Можно прикреплять файлы до 10 МБ",
+      "fileTooLarge": "{name} больше 10 МБ",
       "unsupportedFile": "Нельзя прикрепить {name}. Нужно изображение или текст.",
       "emptyFile": "{name} пустой",
       "attachFailed": "Не удалось прикрепить файл",

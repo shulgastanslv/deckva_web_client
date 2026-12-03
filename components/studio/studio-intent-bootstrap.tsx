@@ -4,7 +4,11 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { generateCarousel } from "@/actions/ai";
-import { saveProject } from "@/actions/projects";
+import {
+  saveProject,
+  saveSlideThumbnail,
+  type SaveProjectInput,
+} from "@/actions/projects";
 import { resolveGenerationError } from "@/lib/ai/generation-error";
 import { aiPaletteToProjectPalette } from "@/lib/ai/generate-palette";
 import { prepareCanvasSlides } from "@/lib/ai/prepare-slides";
@@ -58,6 +62,38 @@ const generationCatalog = {
   aiTimedOut: messages.errors.aiTimedOut,
   aiTryAnotherModel: messages.errors.aiTryAnotherModel,
 };
+
+function toastSaveFailure() {
+  notify.error({
+    title: messages.errors.saveCarousel,
+    duration: 10_000,
+  });
+}
+
+/** Canvas first, then one JPEG at a time. One fat body is what the proxy cuts in half. */
+async function persistGeneratedCarousel(
+  projectId: string,
+  input: SaveProjectInput,
+): Promise<boolean> {
+  const saved = await saveProject(projectId, {
+    ...input,
+    slides: input.slides.map((slide) => ({
+      canvasJSON: slide.canvasJSON,
+      thumbnail: null,
+    })),
+  });
+  if (saved.success === false) return false;
+
+  for (let order = 0; order < input.slides.length; order += 1) {
+    const thumbnail = input.slides[order]?.thumbnail;
+    if (!thumbnail) continue;
+    const shot = await saveSlideThumbnail({ projectId, order, thumbnail });
+    if (shot.success === false) {
+      console.warn("[studio-intent] thumbnail save failed", shot.error);
+    }
+  }
+  return true;
+}
 
 function toastGenerationFailure(
   error: unknown,
@@ -123,6 +159,7 @@ export function StudioIntentBootstrap() {
       });
 
       void (async () => {
+        let revealed = false;
         try {
           await slidesController.loadCurrent();
 
@@ -188,6 +225,7 @@ export function StudioIntentBootstrap() {
 
           // Cover-fit photos + preload Google faces before reveal / thumbs.
           const preparedSlides = await prepareCanvasSlides(result.slides);
+          revealed = true;
 
           playCompletionSound();
 
@@ -246,26 +284,31 @@ export function StudioIntentBootstrap() {
             next.setPalette(aiPaletteToProjectPalette(result.palette));
           }
 
-          // applyPayload already rendered JPEG thumbs into the store — persist them
-          // so Recent cards / community preview aren't empty placeholders.
+          // Thumbs stay out of this body. They are stored one slide at a time.
           const snap = useCanvasStore.getState();
-          const saved = await saveProject(intent.projectId, {
-            title: result.title,
-            aspectRatio: result.aspectRatio,
-            width: result.width,
-            height: result.height,
-            slides: snap.slides.map((slide) => ({
-              canvasJSON: slide.canvasJSON,
-              thumbnail: slide.thumbnail ?? null,
-            })),
-            document: {
-              palette: snap.palette,
-              textStyles: snap.textStyles,
-              chrome: snap.chrome,
-            },
-          });
-          if (saved.success === false) {
-            toastGenerationFailure(saved.error || messages.errors.saveCarousel);
+          let saved = false;
+          try {
+            saved = await persistGeneratedCarousel(intent.projectId, {
+              title: result.title,
+              aspectRatio: result.aspectRatio,
+              width: result.width,
+              height: result.height,
+              slides: snap.slides.map((slide) => ({
+                canvasJSON: slide.canvasJSON,
+                thumbnail: slide.thumbnail ?? null,
+              })),
+              document: {
+                palette: snap.palette,
+                textStyles: snap.textStyles,
+                chrome: snap.chrome,
+              },
+            });
+          } catch (error) {
+            console.warn("[studio-intent] save failed", error);
+            saved = false;
+          }
+          if (!saved) {
+            toastSaveFailure();
             return;
           }
 
@@ -281,6 +324,7 @@ export function StudioIntentBootstrap() {
           }
         } catch (error) {
           toastGenerationFailure(error);
+          if (revealed) return;
           try {
             await loadProject(intent.projectId);
           } catch (loadError) {

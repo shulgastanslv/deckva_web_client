@@ -809,6 +809,8 @@
       "coverHint": "PNG or JPG",
       "addCover": "Upload or drop cover",
       "tooManyFiles": "Attach up to {max} files",
+      "fileSizeHint": "You can attach files up to 10 MB",
+      "fileTooLarge": "{name} is larger than 10 MB",
       "unsupportedFile": "Can't attach {name}. Use an image or text file.",
       "emptyFile": "{name} is empty",
       "attachFailed": "Couldn't attach that file",

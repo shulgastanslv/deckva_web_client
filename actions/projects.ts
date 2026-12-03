@@ -776,6 +776,75 @@ export async function saveProjectThumbnails(
   }
 }
 
+/**
+ * One preview per call. Sending every JPEG beside the canvas JSON overflows
+ * the proxy; the truncated body is invalid JSON and the browser never gets
+ * a Server Action response.
+ */
+export async function saveSlideThumbnail(input: {
+  projectId: string;
+  order: number;
+  thumbnail: string;
+}): Promise<ActionResult<{ updated: boolean }>> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const projectId = input.projectId?.trim() ?? "";
+    const thumbnail = input.thumbnail?.trim() ?? "";
+    const order = input.order;
+    if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
+    if (!thumbnail || !Number.isInteger(order) || order < 0) {
+      return { success: false, error: messages.errors.slideRequired };
+    }
+
+    const access = await prisma.project.findFirst({
+      where: { id: projectId },
+      select: { userId: true, organizationId: true },
+    });
+    if (!access || !(await canAccessOrgResource(userId, access))) {
+      return { success: false, error: messages.errors.projectNotFound };
+    }
+
+    const project = await prisma.project.findFirst({
+      where: { id: projectId },
+      select: {
+        thumbnail: true,
+        updatedAt: true,
+        slides: {
+          orderBy: { order: "asc" },
+          select: { id: true, thumbnail: true },
+        },
+      },
+    });
+    if (!project) return { success: false, error: messages.errors.projectNotFound };
+    const slide = project.slides[order];
+    if (!slide) return { success: false, error: messages.errors.slideCountChanged };
+    if (
+      (slide.thumbnail ?? null) === thumbnail &&
+      (order !== 0 || (project.thumbnail ?? null) === thumbnail)
+    ) {
+      return { success: true, updated: false };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.slide.update({
+        where: { id: slide.id },
+        data: { thumbnail },
+      });
+      if (order === 0 && (project.thumbnail ?? null) !== thumbnail) {
+        await tx.project.update({
+          where: { id: projectId },
+          data: { thumbnail, updatedAt: project.updatedAt },
+        });
+      }
+    });
+    return { success: true, updated: true };
+  } catch (err) {
+    console.error("saveSlideThumbnail error:", err);
+    return { success: false, error: messages.errors.saveThumbnails };
+  }
+}
+
 export async function updateProjectTitle(
   projectId: string,
   title: string,

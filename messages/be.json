@@ -809,6 +809,8 @@
       "coverHint": "PNG або JPG",
       "addCover": "Загрузіце або перацягніце вокладку",
       "tooManyFiles": "Можна прымацаваць да {max} файлаў",
+      "fileSizeHint": "Можна прымацоўваць файлы да 10 МБ",
+      "fileTooLarge": "{name} большы за 10 МБ",
       "unsupportedFile": "Нельга прымацаваць {name}. Патрэбна выява або тэкст.",
       "emptyFile": "{name} пусты",
       "attachFailed": "Не ўдалося прымацаваць файл",

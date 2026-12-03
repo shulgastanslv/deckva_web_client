@@ -60,7 +60,11 @@ import {
 import type { AiModelInfo } from "@/lib/ai/types";
 import { trackEvent } from "@/lib/analytics";
 import type { ConnectorProviderId } from "@/lib/connectors/types";
-import { fileToDataUrl } from "@/lib/image/file-to-data-url";
+import {
+  ATTACH_MAX_BYTES,
+  compressImageDataUrl,
+  compressImageFile,
+} from "@/lib/image/file-to-data-url";
 import {
   applyPromptSkill,
   getPromptSkill,
@@ -507,6 +511,10 @@ export function StudioPrompt({
           toast.error(t("prompt.unsupportedFile", { name: file.name }));
           continue;
         }
+        if (file.size > ATTACH_MAX_BYTES) {
+          toast.error(t("prompt.fileTooLarge", { name: file.name }));
+          continue;
+        }
 
         const id = `${file.name}-${file.size}-${Date.now()}-${next.length}`;
         const pending: PromptAttachment = {
@@ -523,7 +531,7 @@ export function StudioPrompt({
 
         try {
           if (isImage) {
-            const dataUrl = await fileToDataUrl(file, { maxEdge: 1600 });
+            const dataUrl = await compressImageFile(file);
             next = next.map((item) =>
               item.id === id
                 ? { ...item, payload: dataUrl, status: "ready" }
@@ -668,6 +676,12 @@ export function StudioPrompt({
     const readyAttachments = attachments.filter(
       (item) => item.status === "ready" && item.payload,
     );
+    void submitGenerated(readyAttachments);
+  };
+
+  const submitGenerated = async (
+    readyAttachments: PromptAttachment[],
+  ) => {
     const seedText = readyAttachments
       .filter((a) => a.kind === "text")
       .map((a) => `Attached “${a.name}”: ${a.payload}`)
@@ -677,11 +691,40 @@ export function StudioPrompt({
       .filter((a) => a.kind === "image")
       .map((a) => a.payload)
       .filter(Boolean);
-    const cover = coverUrl?.trim() || attachedImages[0] || undefined;
-    const images = [
-      ...(cover ? [cover] : []),
-      ...attachedImages.filter((url) => url !== cover),
-    ];
+    setAttaching(true);
+    let images: string[];
+    let sentAttachments: PromptAttachment[];
+    let cover: string | undefined;
+    try {
+      const cache = new Map<string, Promise<string>>();
+      const compress = (src: string) => {
+        let pending = cache.get(src);
+        if (!pending) {
+          pending = compressImageDataUrl(src);
+          cache.set(src, pending);
+        }
+        return pending;
+      };
+      const compressedImages = await Promise.all(attachedImages.map(compress));
+      sentAttachments = await Promise.all(
+        readyAttachments.map(async (item) =>
+          item.kind === "image"
+            ? { ...item, payload: await compress(item.payload) }
+            : item,
+        ),
+      );
+      const rawCover = coverUrl?.trim() || attachedImages[0] || "";
+      cover = rawCover ? await compress(rawCover) : compressedImages[0];
+      images = [
+        ...(cover ? [cover] : []),
+        ...compressedImages.filter((url) => url !== cover),
+      ];
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("prompt.attachFailed"));
+      setAttaching(false);
+      return;
+    }
+    setAttaching(false);
     if (skillId === "aesthetic") {
       const needed = aestheticMinImages(slidesCount);
       if (images.length < needed) {
@@ -703,7 +746,7 @@ export function StudioPrompt({
     clearGenerateDraft();
     trackEvent("prompt_submitted", {
       hasCover: Boolean(cover),
-      attachments: readyAttachments.length,
+      attachments: sentAttachments.length,
       images: images.length,
       language,
       aspectRatio,
@@ -723,7 +766,7 @@ export function StudioPrompt({
       aspectRatio,
       seedText: seedText || undefined,
       images,
-      attachments: readyAttachments.map((a) => ({
+      attachments: sentAttachments.map((a) => ({
         name: a.name,
         kind: a.kind,
         payload: a.payload,
@@ -867,7 +910,12 @@ export function StudioPrompt({
                   }}
                 >
                   <FilesIcon className={"size-5"}/>
-                  {t("prompt.addFiles")}
+                  <span className="flex min-w-0 flex-col items-start">
+                    <span>{t("prompt.addFiles")}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {t("prompt.fileSizeHint")}
+                    </span>
+                  </span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="my-1 bg-border/50" />
                 <DropdownMenuSub>
@@ -1386,6 +1434,9 @@ export function StudioPrompt({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
+            <span className="truncate px-1 text-[11px] text-muted-foreground">
+              {t("prompt.fileSizeHint")}
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
