@@ -18,12 +18,12 @@ export default async function ViewPage({
 
   if (!result.success) {
     return (
-      <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <div className="flex min-h-dvh flex-col bg-muted/20 text-foreground">
         <ViewHeader />
-        <main className="grid flex-1 place-items-center px-4 pb-16 text-center">
+        <main className="grid flex-1 place-items-center px-5 pb-16 text-center">
           <div className="max-w-sm">
-            <h1 className="text-lg font-semibold tracking-tight">This link is private</h1>
-            <p className="mt-2 text-[13px] font-normal text-muted-foreground">
+            <h1 className="text-[17px] font-medium tracking-tight">This link is private</h1>
+            <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground/55">
               The carousel is not public, or the link is no longer valid.
             </p>
           </div>

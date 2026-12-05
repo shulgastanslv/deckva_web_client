@@ -200,70 +200,6 @@ function neighborHaze(zoomPercent: number): number {
   return Math.min(1, Math.max(0, (zoomPercent - 100) / 90));
 }
 
-function isCssColor(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-/** Dominant color for the active-slide glow — prefers live fill over a stale solid. */
-function resolveSlideGlowColor(
-  canvas: {
-    backgroundColor?: unknown;
-    backgroundImage?: unknown;
-    getElement?: () => HTMLCanvasElement;
-  },
-  fallback: string,
-): string {
-  const bgImage = canvas.backgroundImage as
-    | {
-        type?: string;
-        fill?: unknown;
-        getElement?: () => HTMLCanvasElement | HTMLImageElement | HTMLVideoElement | null;
-      }
-    | null
-    | undefined;
-
-  if (bgImage) {
-    const fill = bgImage.fill as
-      | { colorStops?: Array<{ color?: string }> }
-      | string
-      | undefined;
-    if (fill && typeof fill === "object" && Array.isArray(fill.colorStops)) {
-      const stops = fill.colorStops.filter((stop) => isCssColor(stop?.color));
-      if (stops.length >= 2) return stops[0]!.color!.trim();
-      if (stops[0]?.color) return stops[0].color.trim();
-    }
-    if (isCssColor(fill)) return fill.trim();
-
-    // Image / patterned fill — sample the painted canvas center.
-    try {
-      const el =
-        (typeof canvas.getElement === "function" ? canvas.getElement() : null) ??
-        null;
-      if (el && el.width > 0 && el.height > 0) {
-        const ctx = el.getContext("2d", { willReadFrequently: true });
-        if (ctx) {
-          const { data } = ctx.getImageData(
-            Math.floor(el.width / 2),
-            Math.floor(el.height / 2),
-            1,
-            1,
-          );
-          if (data[3]! > 8) {
-            return `rgb(${data[0]}, ${data[1]}, ${data[2]})`;
-          }
-        }
-      }
-    } catch {
-      // CORS-tainted canvas — fall through.
-    }
-    return fallback;
-  }
-
-  const solid = canvas.backgroundColor;
-  if (isCssColor(solid)) return solid.trim();
-  return fallback;
-}
-
 export function CanvasView({
   pageChrome = null,
   slideNav = true,
@@ -296,8 +232,6 @@ export function CanvasView({
   const [spaceDown, setSpaceDown] = useState(false);
   const [grabbing, setGrabbing] = useState(false);
   const [hoveredSlideId, setHoveredSlideId] = useState<number | null>(null);
-  const [slideGlowColor, setSlideGlowColor] = useState("#ffffff");
-  const paletteBackground = useCanvasStore((s) => s.palette.background);
   const panning = handActive || spaceDown;
   const panningRef = useRef(false);
   panningRef.current = panning;
@@ -346,33 +280,6 @@ export function CanvasView({
   const canGoPrev = currentIndex > 0;
   const canGoNext = currentIndex < slides.length - 1;
   const frameReady = frame !== null;
-
-  useEffect(() => {
-    const fallback = paletteBackground || "#ffffff";
-    if (!manager) {
-      setSlideGlowColor(fallback);
-      return;
-    }
-
-    let raf = 0;
-    const readGlow = () => {
-      // Wait a frame so Fabric finishes painting image/gradient backgrounds.
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        setSlideGlowColor(resolveSlideGlowColor(manager.canvas, fallback));
-      });
-    };
-
-    readGlow();
-    const unsubs = [
-      manager.on("change", readGlow),
-      manager.on("load", readGlow),
-    ];
-    return () => {
-      cancelAnimationFrame(raf);
-      unsubs.forEach((off) => off());
-    };
-  }, [manager, currentSlideId, paletteBackground]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -871,7 +778,7 @@ export function CanvasView({
                     }}
                     data-pan-surface=""
                     className={cn(
-                      "absolute overflow-hidden bg-white shadow-xl ring-1 ring-black/[0.08] will-change-[opacity,filter] dark:ring-transparent",
+                      "absolute overflow-hidden bg-white ring-1 ring-black/[0.04] will-change-[opacity,filter] dark:ring-white/[0.06]",
                       pending && "cursor-default",
                     )}
                     style={{
@@ -933,14 +840,8 @@ export function CanvasView({
                     height: frame.height,
                     left: activeLeft,
                     top: frame.top,
-                    ["--slide-glow" as string]: slideGlowColor,
-                    boxShadow: [
-                      // Light theme edge so a white slide doesn’t melt into the chrome.
-                      "0 0 0 1px color-mix(in oklab, #000 10%, transparent)",
-                      "0 0 0 1px color-mix(in oklab, var(--slide-glow) 18%, transparent)",
-                      "0 0 42px color-mix(in oklab, var(--slide-glow) 22%, transparent)",
-                      "0 16px 48px color-mix(in oklab, var(--slide-glow) 14%, transparent)",
-                    ].join(", "),
+                    boxShadow:
+                      "0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent)",
                   }
                 : { visibility: "hidden" }
             }

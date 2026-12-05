@@ -196,7 +196,7 @@ export function StudioHome() {
 
   return (
     <StudioContent>
-      <StudioContentBody className="pt-6 sm:pt-10 md:pt-12">
+      <StudioContentBody className="pt-5 sm:pt-8 md:pt-9">
         <StudioStartSection
           topic={topic}
           focusMode={focusMode}

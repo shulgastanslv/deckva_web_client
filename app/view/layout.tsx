@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
 
 import { ogImage } from "@/lib/seo/og";
-
-const manrope = Manrope({
-  subsets: ["latin", "cyrillic"],
-});
 
 export const metadata: Metadata = {
   title: "Просмотр карусели",
@@ -32,9 +27,7 @@ export default function ViewLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`${manrope.className} min-h-dvh bg-[#f6f4fb] text-[#14151c] dark:bg-[#121212] dark:text-white`}
-    >
+    <div className="min-h-dvh bg-background text-foreground antialiased">
       {children}
     </div>
   );

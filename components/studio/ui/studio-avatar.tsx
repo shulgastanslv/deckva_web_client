@@ -52,7 +52,7 @@ export const StudioAvatar = forwardRef<HTMLButtonElement, StudioAvatarProps>(
 
     const shellClass = cn(
       "relative inline-flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full",
-      "border-none bg-primary font-semibold text-primary-foreground",
+      "border-none bg-primary font-semibold text-primary-foreground ring-1 ring-foreground/20",
       "isolate [transform:translateZ(0)]",
       className,
     );

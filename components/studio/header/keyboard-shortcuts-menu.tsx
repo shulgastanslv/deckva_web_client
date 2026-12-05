@@ -42,7 +42,7 @@ export function KeyboardShortcutsMenu() {
           type="button"
           className={cn(
             controlSize,
-            "flex items-center justify-center rounded-md border-none bg-muted/40 text-muted-foreground shadow-none outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/20",
+            "flex items-center justify-center rounded-md border-none text-muted-foreground shadow-none outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/20",
           )}
           title={t("keyboard")}
         >

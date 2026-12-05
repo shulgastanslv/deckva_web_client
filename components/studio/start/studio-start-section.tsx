@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { StudioCreateMenu } from "@/components/studio/create/studio-create-menu";
@@ -18,6 +19,11 @@ import {
 } from "@/lib/studio/onboarding";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { trackEvent } from "@/lib/analytics";
+
+/** Last key in `studio.greetingExtra`. Index 0 stays the time-of-day line. */
+const GREETING_EXTRA_LAST = 37;
+
+const greetingEase = [0.22, 1, 0.36, 1] as const;
 
 type GreetingPeriod = "morning" | "hello" | "evening";
 
@@ -61,8 +67,10 @@ export function StudioStartSection({
 }) {
   const t = useTranslations("studio");
   const { data: session } = useSession();
+  const reduceMotion = useReducedMotion();
   const [period, setPeriod] = useState<GreetingPeriod>("hello");
   const [extraIndex, setExtraIndex] = useState(0);
+  const [greetingReady, setGreetingReady] = useState(false);
   const locale = useLocale();
   const [starters, setStarters] = useState<StarterTopic[]>([]);
 
@@ -72,7 +80,8 @@ export function StudioStartSection({
 
   useEffect(() => {
     setPeriod(greetingPeriod(new Date().getHours()));
-    setExtraIndex(Math.floor(Math.random() * 13));
+    setExtraIndex(Math.floor(Math.random() * (GREETING_EXTRA_LAST + 1)));
+    setGreetingReady(true);
   }, []);
 
   useEffect(() => {
@@ -99,16 +108,38 @@ export function StudioStartSection({
 
   return (
     <section>
-      <div className="mb-4 flex items-start justify-between gap-3 sm:mb-5 sm:gap-4">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-medium tracking-tight text-foreground sm:text-4xl">
+      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6">
+        <motion.div
+          className="min-w-0"
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+          animate={
+            greetingReady
+              ? { opacity: 1, y: 0 }
+              : { opacity: 0, y: reduceMotion ? 0 : 8 }
+          }
+          transition={{ duration: reduceMotion ? 0 : 0.45, ease: greetingEase }}
+        >
+          <h2 className="text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]">
             {greeting}
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground sm:mt-1.5 sm:text-sm">
+          <motion.p
+            className="mt-2 text-[15px] leading-snug text-foreground/60"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            animate={
+              greetingReady
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: reduceMotion ? 0 : 6 }
+            }
+            transition={{
+              duration: reduceMotion ? 0 : 0.45,
+              ease: greetingEase,
+              delay: greetingReady && !reduceMotion ? 0.08 : 0,
+            }}
+          >
             {t("activationSub")}
-          </p>
-        </div>
-        <span data-tour="create" className="inline-flex shrink-0">
+          </motion.p>
+        </motion.div>
+        <span data-tour="create" className="inline-flex shrink-0 self-start sm:self-center">
           <StudioCreateMenu
             onBlank={onBlank}
             onTemplates={onTemplates}
@@ -117,7 +148,7 @@ export function StudioStartSection({
             onImportJson={onImportJson}
             label={t("otherWays")}
             align="end"
-            triggerClassName="shrink-0 gap-1.5 bg-muted/40 px-2.5 text-[12px] font-normal text-foreground hover:bg-muted/60 data-[state=open]:bg-muted/60 sm:px-3.5 sm:text-[13px]"
+            triggerClassName="shrink-0 gap-1.5 bg-muted/25 px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground sm:px-3"
           />
         </span>
       </div>

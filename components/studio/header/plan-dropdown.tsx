@@ -29,10 +29,14 @@ export function PlanDropdown() {
     ? 0
     : entitlement?.limit || DAILY_GENERATION_LIMIT;
 
+  const low = !unlimited && remaining <= 2;
   const label = unlimited ? (
     <InfinityIcon className="size-4" aria-hidden />
   ) : (
-    `${remaining}/${limit}`
+    <span className="tabular-nums">
+      <span className={low ? "font-medium" : undefined}>{remaining}</span>
+      <span className="text-muted-foreground">/{limit}</span>
+    </span>
   );
 
   return (
@@ -41,10 +45,13 @@ export function PlanDropdown() {
         <Button
           variant="secondary"
           className={cn(
-            "gap-1.5 rounded-xl border-none bg-muted/40 px-2.5 text-[12px] font-normal text-foreground shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60 sm:px-3.5 sm:text-[13px]",
+            "gap-1.5 rounded-md border-none px-2.5 text-[13px] font-normal text-foreground shadow-none data-[state=open]:bg-muted/60 sm:px-3",
+            low
+              ? "bg-muted/70 hover:bg-muted"
+              : "bg-muted/40 hover:bg-muted/60",
           )}
         >
-          <span className="inline-flex items-center tabular-nums">{label}</span>
+          <span className="inline-flex items-center">{label}</span>
         </Button>
       </PopoverTrigger>
 

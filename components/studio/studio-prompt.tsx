@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { CheckIcon as Check } from "@/components/icons/check";
@@ -62,8 +62,10 @@ import { trackEvent } from "@/lib/analytics";
 import type { ConnectorProviderId } from "@/lib/connectors/types";
 import {
   ATTACH_MAX_BYTES,
+  IMAGE_ATTACH_MAX_BYTES,
   compressImageDataUrl,
   compressImageFile,
+  fileIsImage,
 } from "@/lib/image/file-to-data-url";
 import {
   applyPromptSkill,
@@ -73,7 +75,6 @@ import {
 } from "@/lib/studio/prompt-skills";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import {
-  clearGenerateDraft,
   readGenerateDraft,
   writeGenerateDraft,
 } from "@/lib/studio/generate-draft";
@@ -99,6 +100,35 @@ const MAX_TEXT_CHARS = 4000;
 /** Hard minimum for Aesthetic: one image per slide (CTA can reuse placeholders). */
 function aestheticMinImages(slides: number) {
   return Math.max(1, Math.min(MAX_ATTACHMENTS, slides));
+}
+
+const ATTACH_ACCEPT =
+  "image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.txt,.md,.markdown,.csv,text/plain";
+
+/** Label for a file input that stays mounted outside the menu. An input inside the menu unmounts when it closes and drops the picked files. */
+function AttachFilesLabel({
+  inputId,
+  disabled,
+  children,
+  className,
+}: {
+  inputId: string;
+  disabled: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <label
+      htmlFor={disabled ? undefined : inputId}
+      className={cn(
+        "flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] hover:bg-muted/50",
+        disabled && "pointer-events-none opacity-50",
+        className,
+      )}
+    >
+      {children}
+    </label>
+  );
 }
 
 type ModelFilter = "all" | BrandKey;
@@ -256,7 +286,6 @@ export function StudioPrompt({
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const appliedTopic = useRef(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const fileInputId = useId();
   const modelSearchRef = useRef<HTMLInputElement>(null);
   const historySearchRef = useRef<HTMLInputElement>(null);
@@ -402,15 +431,14 @@ export function StudioPrompt({
     (item) => item.kind === "image" && item.status === "ready" && item.payload,
   ).length;
 
-  const openFilePicker = () => {
-    const input = fileInputRef.current;
-    if (!input || attaching || attachments.length >= MAX_ATTACHMENTS) return;
-    // Must call click() synchronously inside the select/click handler. Deferring
-    // or preventDefault on pointerdown drops the user gesture in Safari/Firefox.
-    input.value = "";
-    input.click();
+  const filesFull = attaching || attachments.length >= MAX_ATTACHMENTS;
+
+  const onPickFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    event.target.value = "";
     setPlusOpen(false);
     setAssetsOpen(false);
+    void addFiles(files);
   };
 
   const connectorById = useMemo(
@@ -502,7 +530,7 @@ export function StudioPrompt({
           toast.error(t("prompt.tooManyFiles", { max: MAX_ATTACHMENTS }));
           break;
         }
-        const isImage = file.type.startsWith("image/");
+        const isImage = fileIsImage(file);
         const isText =
           file.type.startsWith("text/") ||
           /\.(txt|md|markdown|csv)$/i.test(file.name);
@@ -511,8 +539,14 @@ export function StudioPrompt({
           toast.error(t("prompt.unsupportedFile", { name: file.name }));
           continue;
         }
-        if (file.size > ATTACH_MAX_BYTES) {
-          toast.error(t("prompt.fileTooLarge", { name: file.name }));
+        const sizeLimit = isImage ? IMAGE_ATTACH_MAX_BYTES : ATTACH_MAX_BYTES;
+        if (file.size > sizeLimit) {
+          toast.error(
+            t("prompt.fileTooLarge", {
+              name: file.name,
+              max: Math.round(sizeLimit / (1024 * 1024)),
+            }),
+          );
           continue;
         }
 
@@ -743,7 +777,16 @@ export function StudioPrompt({
 
     setHistory(pushHistory(trimmed));
     setOptionsOpen(false);
-    clearGenerateDraft();
+    writeGenerateDraft({
+      topic: trimmed,
+      language,
+      aspectRatio,
+      slidesCount,
+      handle,
+      showHandle,
+      modelId: selected?.modelId,
+      useBrandKit,
+    });
     trackEvent("prompt_submitted", {
       hasCover: Boolean(cover),
       attachments: sentAttachments.length,
@@ -777,7 +820,7 @@ export function StudioPrompt({
 
   return (
     <div className="w-full space-y-3">
-      <div className="rounded-3xl bg-muted/25 p-2 transition-colors focus-within:bg-muted/35 dark:bg-muted/20 dark:focus-within:bg-muted/30">
+      <div className="rounded-3xl bg-muted/45 p-2 transition-colors focus-within:bg-muted/55 dark:bg-muted/35 dark:focus-within:bg-muted/45">
         {(attachments.length > 0 || skillId) && (
           <div className="flex min-w-0 flex-wrap gap-1.5 px-2.5 pt-2">
             {skillId ? (
@@ -841,7 +884,7 @@ export function StudioPrompt({
           onPaste={(e) => {
             const files = Array.from(e.clipboardData?.files ?? []).filter(
               (file) =>
-                file.type.startsWith("image/") ||
+                fileIsImage(file) ||
                 file.type.startsWith("text/") ||
                 /\.(txt|md|markdown|csv)$/i.test(file.name),
             );
@@ -860,7 +903,7 @@ export function StudioPrompt({
           placeholder={t("placeholderCarousel")}
           className={cn(
             "field-sizing-content min-h-[88px] max-h-[160px] w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-2 text-[15px] leading-relaxed text-foreground outline-none",
-            "placeholder:text-muted-foreground/70 disabled:cursor-not-allowed disabled:opacity-60",
+            "placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60",
           )}
         />
 
@@ -868,19 +911,12 @@ export function StudioPrompt({
           <div className="flex min-w-0 items-center gap-1">
             <input
               id={fileInputId}
-              ref={fileInputRef}
               type="file"
-              tabIndex={-1}
-              className="sr-only"
               multiple
-              accept="image/*,.txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
-              onChange={(event) => {
-                const files = event.target.files;
-                event.target.value = "";
-                void addFiles(files);
-              }}
+              accept={ATTACH_ACCEPT}
+              className="fixed top-0 left-0 h-px w-px opacity-0"
+              onChange={onPickFiles}
             />
-
             <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -900,23 +936,17 @@ export function StudioPrompt({
                 sideOffset={8}
                 collisionPadding={12}
                 className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                onCloseAutoFocus={(event) => event.preventDefault()}
               >
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50"
-                  disabled={attaching || attachments.length >= MAX_ATTACHMENTS}
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    openFilePicker();
-                  }}
-                >
-                  <FilesIcon className={"size-5"}/>
+                <AttachFilesLabel inputId={fileInputId} disabled={filesFull}>
+                  <FilesIcon className="size-5" />
                   <span className="flex min-w-0 flex-col items-start">
                     <span>{t("prompt.addFiles")}</span>
                     <span className="text-[11px] font-normal text-muted-foreground">
                       {t("prompt.fileSizeHint")}
                     </span>
                   </span>
-                </DropdownMenuItem>
+                </AttachFilesLabel>
                 <DropdownMenuSeparator className="my-1 bg-border/50" />
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
@@ -1192,17 +1222,14 @@ export function StudioPrompt({
                       </div>
                     )}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-normal focus:bg-muted/50"
-                      disabled={attaching || attachments.length >= MAX_ATTACHMENTS}
-                      onSelect={(event) => {
-                        event.preventDefault();
-                        openFilePicker();
-                      }}
+                    <AttachFilesLabel
+                      inputId={fileInputId}
+                      disabled={filesFull}
+                      className="font-normal"
                     >
                       <Paperclip />
                       {t("prompt.addFiles")}
-                    </DropdownMenuItem>
+                    </AttachFilesLabel>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               </DropdownMenuContent>
@@ -1354,7 +1381,7 @@ export function StudioPrompt({
                       "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:opacity-50",
                     )}
                   >
-                    <HistoryIcon className="size-5 stroke-[1.5]" />
+                    <HistoryIcon className="size-5 stroke-[1.5] opacity-50" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
@@ -1434,9 +1461,6 @@ export function StudioPrompt({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
-            <span className="truncate px-1 text-[11px] text-muted-foreground">
-              {t("prompt.fileSizeHint")}
-            </span>
           </div>
 
           <div className="flex items-center gap-2">

@@ -109,25 +109,7 @@ export function StudioInvitePage({ token }: { token: string }) {
     <div className="flex min-h-dvh flex-col bg-muted/20 text-foreground">
       <header className="flex items-center justify-between px-5 py-4 sm:px-8">
         <Logo width={36} height={36} href="/studio" />
-        {!signedIn ? (
-          <Button
-            type="button"
-            variant="secondary"
- className="rounded-md"
-            onClick={() => setAuthOpen(true)}
-          >
-            {t("signIn")}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md"
-            onClick={() => router.push("/studio")}
-          >
-            {t("openStudio")}
-          </Button>
-        )}
+
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
@@ -146,7 +128,7 @@ export function StudioInvitePage({ token }: { token: string }) {
               </p>
               <Button
                 type="button"
- className="mt-6 rounded-md"
+                className="mt-6 rounded-md"
                 onClick={() => router.push("/studio")}
               >
                 {t("goToStudio")}
@@ -169,36 +151,35 @@ export function StudioInvitePage({ token }: { token: string }) {
                 <p className="mt-3 max-w-sm text-[14px] leading-relaxed text-muted-foreground">
                   {invite.invitedByName
                     ? t("invitedBy", {
-                        name: invite.invitedByName,
-                        role: invite.role.toLowerCase(),
-                      })
+                      name: invite.invitedByName,
+                      role: invite.role.toLowerCase(),
+                    })
                     : t("invitedGeneric", {
-                        role: invite.role.toLowerCase(),
-                      })}
+                      role: invite.role.toLowerCase(),
+                    })}
                   {invite.email ? ` ${t("sentTo", { email: invite.email })}` : null}
                 </p>
               </div>
 
               {invite.alreadyMember || done === "accepted" ? (
                 <div className="mt-8 space-y-3">
-                  <p className="rounded-2xl bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
+                  <p className="rounded-md bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
                     {t("alreadyIn")}
                   </p>
                   <Button
                     type="button"
- className="w-full rounded-md"
+                    className="w-full rounded-md"
                     onClick={() => router.push("/studio")}
                   >
                     {t("openStudio")}
-                    <ArrowRight className="size-3.5 opacity-70" />
                   </Button>
                 </div>
               ) : done === "declined" ? (
-                <p className="mt-8 rounded-2xl bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
+                <p className="mt-8 rounded-md bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
                   {t("declined")}
                 </p>
               ) : blocked ? (
-                <p className="mt-8 rounded-2xl bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
+                <p className="mt-8 rounded-md bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
                   {invite.expired
                     ? t("expired")
                     : invite.revoked
@@ -208,7 +189,7 @@ export function StudioInvitePage({ token }: { token: string }) {
               ) : (
                 <div className="mt-8 space-y-3">
                   {!signedIn ? (
-                    <p className="rounded-2xl bg-muted/35 px-4 py-3 text-center text-[13px] text-muted-foreground">
+                    <p className="rounded-md bg-muted/35 px-4 py-3 text-center text-[13px] text-muted-foreground">
                       {t("signInToAccept")}
                     </p>
                   ) : null}

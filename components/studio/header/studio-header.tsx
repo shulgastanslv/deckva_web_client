@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { KeyboardShortcutsMenu } from "./keyboard-shortcuts-menu";
 import { PlanDropdown } from "./plan-dropdown";
 import { InviteMembersDialog } from "./invite-members";
-import { StartTourButton } from "./start-tour-button";
 
 export function StudioHeader({
   onSignIn,
@@ -62,9 +61,8 @@ export function StudioHeader({
           />
         </button>
         {signedIn ? (
-          <span data-tour="plan" className="inline-flex min-w-0 gap-2 items-center">
+          <span data-tour="plan" className="inline-flex min-w-0 items-center">
             <PlanDropdown />
-            <StartTourButton />
           </span>
         ) : null}
       </div>

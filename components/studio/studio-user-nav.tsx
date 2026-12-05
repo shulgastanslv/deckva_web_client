@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
 import { LogOutIcon as LogOut } from "@/components/icons/log-out";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
 import { SettingsIcon as Settings } from "@/components/icons/settings";
@@ -24,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { invalidateStudioProfile, useMyProfile } from "@/lib/studio/queries";
+import { armTourForce, writeTourStepIndex } from "@/lib/studio/tour";
 import { cn } from "@/lib/utils";
 
 const itemClass =
@@ -59,6 +61,7 @@ export function StudioUserNav({
   showFeedback?: boolean;
 }) {
   const t = useTranslations("studio.userNav");
+  const tTour = useTranslations("studio.tour");
   const router = useRouter();
   const { data: session, status } = useSession();
   const queryClient = useQueryClient();
@@ -145,6 +148,7 @@ export function StudioUserNav({
 
           <DropdownMenuSeparator className="my-1.5 bg-border/50" />
 
+        
           <NavItem
             icon={<User className={iconClass} />}
             label={t("profile")}
@@ -157,6 +161,15 @@ export function StudioUserNav({
               onSelect={() => setFeedbackOpen(true)}
             />
           ) : null}
+            <NavItem
+            icon={<GraduationCap className={iconClass} />}
+            label={tTour("takeTour")}
+            onSelect={() => {
+              armTourForce();
+              writeTourStepIndex(0);
+              router.push("/studio?playNow=1");
+            }}
+          />
           {isAdmin ? (
             <NavItem
               icon={<Settings className={iconClass} />}

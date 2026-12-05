@@ -42,21 +42,10 @@ const WIDTH: Record<RatioKey, string> = {
 
 export function ViewHeader() {
   return (
-    <header className="flex w-full shrink-0 items-center justify-between gap-3 px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
+    <header className="flex w-full shrink-0 items-center justify-between gap-3 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:px-6 md:py-4">
       <Logo width={36} height={36} />
-      <ThemeSwitcher />
+      <ThemeSwitcher className="text-muted-foreground hover:bg-muted/60 hover:text-foreground" />
     </header>
-  );
-}
-
-function SlideStage() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute -inset-6 md:-inset-10"
-    >
-      <div className="absolute inset-4 rounded-xl bg-muted/50 dark:bg-muted/25" />
-    </div>
   );
 }
 
@@ -124,8 +113,13 @@ function SlideFrame({
         drag.current = null;
       }}
     >
-      <SlideStage />
-      <div className="relative z-10 h-full w-full overflow-hidden rounded-xl border border-border/50 bg-muted/20 shadow-none">
+      <div
+        className="relative z-10 h-full w-full overflow-hidden rounded-2xl bg-muted/30"
+        style={{
+          boxShadow:
+            "0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent)",
+        }}
+      >
         {src && status !== "error" ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -222,16 +216,20 @@ export function CarouselView({
     }
   }, [index, count, slides]);
 
+  const shownTitle = title.trim();
+
   return (
-    <div className="flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col overflow-hidden bg-muted/20 text-foreground">
       <ViewHeader />
+
+    
 
       <main className="relative min-h-0 w-full flex-1 overflow-hidden">
         <div
           className="absolute inset-0 flex items-center justify-center px-5 py-4 md:px-8 md:py-6"
           style={{ containerType: "size" }}
         >
-          <div className="flex max-w-full items-center justify-center gap-4 md:gap-6">
+          <div className="flex max-w-full items-center justify-center gap-4 md:gap-5">
             {hasPager ? (
               <div className="hidden shrink-0 md:block">
                 <SlideNavButton
@@ -261,9 +259,9 @@ export function CarouselView({
         </div>
       </main>
 
-      <footer className="flex shrink-0 flex-col items-center gap-4 px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] md:gap-5 md:pb-8">
+      <footer className="mx-auto flex w-full max-w-[36rem] shrink-0 flex-col items-stretch gap-3 px-5 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6">
         {hasPager ? (
-          <div className="flex w-full max-w-md items-center justify-center gap-3">
+          <div className="flex h-10 items-center gap-3">
             <div className="md:hidden">
               <SlideNavButton
                 label="Previous slide"
@@ -271,22 +269,25 @@ export function CarouselView({
                 onClick={() => go(index - 1)}
               />
             </div>
-            <div className="flex min-w-0 items-center justify-center gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {safeSlides.map((_, slideIndex) => (
-                <button
-                  key={slideIndex}
-                  type="button"
-                  aria-label={`Slide ${slideIndex + 1}`}
-                  aria-current={slideIndex === index ? "true" : undefined}
-                  onClick={() => setIndex(slideIndex)}
-                  className={cn(
-                    "h-1.5 shrink-0 rounded-md transition-all",
-                    slideIndex === index
-                      ? "w-5 bg-foreground"
-                      : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50",
-                  )}
-                />
-              ))}
+            <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {safeSlides.map((_, slideIndex) => {
+                const active = slideIndex === index;
+                return (
+                  <button
+                    key={slideIndex}
+                    type="button"
+                    aria-label={`Slide ${slideIndex + 1}`}
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => setIndex(slideIndex)}
+                    className={cn(
+                      "h-1.5 w-6 shrink-0 rounded-md transition-colors",
+                      active
+                        ? "bg-foreground"
+                        : "bg-foreground/15 hover:bg-foreground/30",
+                    )}
+                  />
+                );
+              })}
             </div>
             <div className="md:hidden">
               <SlideNavButton
@@ -298,27 +299,13 @@ export function CarouselView({
           </div>
         ) : null}
 
-        <p className="text-[13px] font-normal tabular-nums text-muted-foreground" aria-live="polite">
+        <p
+          className="text-center text-[13px] font-normal tabular-nums text-muted-foreground"
+          aria-live="polite"
+        >
           {`${Math.min(index, count - 1) + 1} / ${count}`}
         </p>
 
-        <div className="flex w-full max-w-md flex-col items-center gap-2 md:max-w-sm">
-          <Button asChild className="w-full md:w-auto">
-            <Link
-              href={studioHref}
-              onClick={() =>
-                trackEvent("share_remix_cta", {
-                  hasTopic: Boolean(title.trim()),
-                })
-              }
-            >
-              {t("makeLikeThis")}
-            </Link>
-          </Button>
-          <p className="text-center text-[13px] font-normal text-balance text-muted-foreground">
-            {t("makeLikeThisSub")}
-          </p>
-        </div>
       </footer>
     </div>
   );

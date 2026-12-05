@@ -14,6 +14,8 @@ export type SnowLayout = {
   ch: number;
   /** Where the element sits in the canvas. */
   box: Box;
+  /** Settled-cap height relative to the default. */
+  cap: number;
 };
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
@@ -37,17 +39,18 @@ const MID = 1;
 const FRONT = 2;
 
 /** Where the canvas sits and how fine the grid is, for an element of this size. */
-export function snowLayout(w: number, h: number, dpr: number): SnowLayout {
+export function snowLayout(w: number, h: number, dpr: number, spread = 1): SnowLayout {
   const s = Math.sqrt(Math.max(1, w) * Math.max(1, h));
   const cell = clamp(s / CELLS, 0.5, 8);
-  const side = clamp(s * 0.35, 24, 180);
-  const top = clamp(s * 0.55, 36, 260);
-  const bottom = clamp(s * 0.3, 20, 140);
+  const pad = clamp(spread, 1, 2.4);
+  const side = clamp(s * 0.35 * pad, 24 * pad, 220);
+  const top = clamp(s * 0.55 * pad, 36 * pad, 320);
+  const bottom = clamp(s * 0.3 * pad, 20 * pad, 180);
   const gw = Math.ceil((w + side * 2) / cell);
   const gh = Math.ceil((h + top + bottom) / cell);
   let k = clamp(Math.ceil((cell * dpr) / 1.7), 1, 5);
   while (k > 1 && gw * gh * k * k > 1_400_000) k--;
-  return { s, cell, k, gw, gh, cw: gw * cell, ch: gh * cell, box: { x: side, y: top, w, h } };
+  return { s, cell, k, gw, gh, cw: gw * cell, ch: gh * cell, box: { x: side, y: top, w, h }, cap: pad };
 }
 
 /* ── Reading the shape ─────────────────────────────────── */
@@ -428,7 +431,7 @@ export class SnowSim {
     for (let b = 0; b < this.bands; b++) {
       const runOf = new Int32Array(cells).fill(-1);
       const hmax = new Float32Array(cells);
-      const cap = ((b === 0 ? CAP_BASE : CAP_RAISED) * s) / cell;
+      const cap = ((b === 0 ? CAP_BASE : CAP_RAISED) * s * this.layout.cap) / cell;
       const isLedge = (c: number) => lev[c] >= b && (c < gw || lev[c - gw] < b);
       const stack: number[] = [];
       for (let c0 = 0; c0 < cells; c0++) {
@@ -601,7 +604,7 @@ export class SnowSim {
   /** Height of the snow column standing on a ledge if this cell were filled, or -1 when the cell is not over one. */
   private capHeight(c: number, band: number) {
     const { gw } = this.layout;
-    const limit = Math.ceil(((CAP_BASE * this.layout.s) / this.layout.cell) * 1.2) + 3;
+    const limit = Math.ceil(((CAP_BASE * this.layout.s * this.layout.cap) / this.layout.cell) * 1.2) + 3;
     let rows = 1;
     let cc = c + gw;
     while (cc < this.cells && rows <= limit) {
@@ -861,7 +864,7 @@ export class SnowSim {
     // Find the ledge under the snow.
     let cc = c + gw;
     let rows = 1;
-    const limit = Math.ceil(((CAP_BASE * this.layout.s) / this.layout.cell) * 1.2) + 3;
+    const limit = Math.ceil(((CAP_BASE * this.layout.s * this.layout.cap) / this.layout.cell) * 1.2) + 3;
     while (cc < this.cells && rows <= limit && this.lev[cc] < band) {
       if (!this.filled(cc, band)) return;
       cc += gw;

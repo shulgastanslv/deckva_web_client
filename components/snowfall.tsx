@@ -34,6 +34,8 @@ export interface SnowfallProps extends Omit<React.HTMLAttributes<HTMLSpanElement
   snowing?: boolean;
   /** How heavily it snows, 0.25 to 2. */
   intensity?: number;
+  /** Wider fall and a deeper cap. 1 is the logo; higher covers more of a small mark. */
+  spread?: number;
   /** Keep a light snowfall going once the element is dressed, instead of stopping. */
   keepFalling?: boolean;
   /** Knock the snow off when the element is pressed (pointer, Enter or Space). */
@@ -73,6 +75,7 @@ export function Snowfall({
   children,
   snowing = true,
   intensity = 1,
+  spread = 1,
   keepFalling = false,
   shake = true,
   onSettled,
@@ -87,7 +90,10 @@ export function Snowfall({
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const jolt = React.useRef<Spring | null>(null);
   const [geo, setGeo] = React.useState<Geo | null>(null);
-  const layout = React.useMemo(() => (geo ? snowLayout(geo.w, geo.h, geo.dpr) : null), [geo]);
+  const layout = React.useMemo(
+    () => (geo ? snowLayout(geo.w, geo.h, geo.dpr, spread) : null),
+    [geo, spread],
+  );
   const live = React.useRef({ active, reduced, snowing, intensity, keepFalling, onSettled, dpr: 1, cw: 0, ch: 0 });
   const engine = React.useRef<Engine | null>(null);
 

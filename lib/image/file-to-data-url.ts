@@ -1,5 +1,13 @@
-/** Attach limit shown in the prompt. Larger files are refused before upload. */
+/** Text and other non-image attachments. */
 export const ATTACH_MAX_BYTES = 10 * 1024 * 1024;
+/** Phone camera rolls are often larger than 10 MB; images are compressed before send. */
+export const IMAGE_ATTACH_MAX_BYTES = 25 * 1024 * 1024;
+
+const IMAGE_NAME = /\.(png|jpe?g|gif|webp|heic|heif|avif|bmp)$/i;
+
+export function fileIsImage(file: File) {
+  return file.type.startsWith("image/") || IMAGE_NAME.test(file.name);
+}
 
 const SEND_MAX_EDGE = 1600;
 const SEND_QUALITY = 0.82;

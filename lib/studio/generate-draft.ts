@@ -42,7 +42,10 @@ export function readGenerateDraft(): GenerateDraft | null {
       return null;
     }
     return {
-      topic: typeof parsed.topic === "string" ? parsed.topic : undefined,
+      topic:
+        typeof parsed.topic === "string"
+          ? parsed.topic.slice(0, 1800)
+          : undefined,
       language,
       aspectRatio,
       slidesCount,
@@ -60,7 +63,13 @@ export function readGenerateDraft(): GenerateDraft | null {
 }
 
 export function writeGenerateDraft(draft: GenerateDraft): void {
-  setCookie(GENERATE_DRAFT_COOKIE, JSON.stringify(draft));
+  setCookie(
+    GENERATE_DRAFT_COOKIE,
+    JSON.stringify({
+      ...draft,
+      topic: draft.topic?.slice(0, 1800),
+    }),
+  );
 }
 
 export function clearGenerateDraft(): void {
