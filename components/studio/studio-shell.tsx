@@ -71,8 +71,8 @@ function StudioShellInner({
 
   return (
     <TooltipProvider delayDuration={250}>
-      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
-        <div className="hidden md:flex">
+      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground md:gap-2 md:bg-studio-canvas md:p-2">
+        <div className="hidden md:flex md:min-h-0">
           <StudioSidebar
             search={sidebarSearch}
             onSearchChange={setSidebarSearch}
@@ -125,19 +125,21 @@ function StudioShellInner({
           </div>
         ) : null}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:m-2 md:ml-0 rounded-2xl">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:gap-3">
           <StudioUpgradeBanner />
-          <StudioHeader
-            onSignIn={onMenuAuth}
-            onMenu={() => setNavOpen(true)}
-          />
-          <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-            <StudioPageMotion>{children}</StudioPageMotion>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel">
+            <StudioHeader
+              onSignIn={onMenuAuth}
+              onMenu={() => setNavOpen(true)}
+            />
+            <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+              <StudioPageMotion>{children}</StudioPageMotion>
+            </div>
+            <StudioMobileNav
+              drawerOpen={navOpen}
+              onCreate={create.openBlank}
+            />
           </div>
-          <StudioMobileNav
-            drawerOpen={navOpen}
-            onCreate={create.openBlank}
-          />
         </div>
       </div>
     </TooltipProvider>

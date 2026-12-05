@@ -161,9 +161,9 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   if (!signedIn || !mounted || slides.length === 0) return null;
 
   return (
-    <div className={cn("mb-4 w-full shrink-0 pt-2", className)}>
+    <div className={cn("w-full shrink-0 px-4 pb-2 md:px-0 md:pt-0 md:pb-0", className)}>
       <div
-        className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-2 text-foreground mx-4"
+        className="mx-0 flex items-center gap-2 rounded-3xl bg-muted/40 px-6 py-3 mt-2 text-foreground md:bg-studio-panel"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >

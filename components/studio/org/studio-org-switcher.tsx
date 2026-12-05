@@ -126,14 +126,14 @@ export function StudioOrgSwitcher({
             <button
               type="button"
               className={cn(
-                "flex items-center gap-2 text-left transition-colors",
+                "flex items-center gap-2 text-left transition-colors px-2",
                 isHeader
                   ? cn(
-                      "max-w-[min(100%,14rem)] rounded-md px-1.5 py-1 hover:bg-muted/80",
+                      "max-w-[min(100%,14rem)] rounded-md px-2 py-1 hover:bg-muted/80",
                       open && "bg-muted",
                     )
                   : cn(
-                      "w-full rounded-2xl px-1.5 py-1.5 hover:bg-background/80 dark:hover:bg-muted/60",
+                      "w-full rounded-md px-2 py-1.5 hover:bg-background/80 dark:hover:bg-muted/60",
                       open && "bg-background dark:bg-muted",
                     ),
               )}

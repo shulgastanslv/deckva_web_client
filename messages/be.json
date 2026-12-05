@@ -553,7 +553,7 @@
       "projectName": "Назва",
       "untitledCarousel": "Без назвы",
       "ratio": "Ratio",
-      "slidesCount": "Слайды",
+      "slidesCount": "Колькасць слайдаў",
       "cancel": "Адмена",
       "creating": "Стварэнне…",
       "createProject": "Стварыць праект"
@@ -828,7 +828,7 @@
       "handlePlaceholder": "@coach",
       "useBrandKit": "Свой бренд-кіт",
       "useBrandKitHint": "Падцягнуць палітру і шрыфты з бренд-кіта студыі.",
-      "slidesCount": "Слайды",
+      "slidesCount": "Колькасць слайдаў",
       "slidesOption": "{n} слайдаў",
       "cover": "Вокладка",
       "coverHint": "PNG або JPG",

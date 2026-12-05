@@ -553,7 +553,7 @@
       "projectName": "Name",
       "untitledCarousel": "Untitled Carousel",
       "ratio": "Ratio",
-      "slidesCount": "Slides",
+      "slidesCount": "Slides count",
       "cancel": "Cancel",
       "creating": "Creating…",
       "createProject": "Create project"
@@ -828,7 +828,7 @@
       "handlePlaceholder": "@coach",
       "useBrandKit": "Use brand kit",
       "useBrandKitHint": "Apply your studio palette and fonts to this generation.",
-      "slidesCount": "Slides",
+      "slidesCount": "Slides count",
       "slidesOption": "{n} slides",
       "cover": "Cover",
       "coverHint": "PNG or JPG",

@@ -38,6 +38,8 @@
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
     --color-card: var(--card);
+    --color-studio-canvas: var(--studio-canvas);
+    --color-studio-panel: var(--studio-panel);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -165,9 +167,9 @@
     --land-ink: #14151c;
     --land-mist: #e8ecf7;
     --land-card: #ffffff;
-    --land-blue: #2f5bff;
-    --wash-0: #2f5bff;
-    --wash-1: #3b6eee;
+    --land-blue: #3361FF;
+    --wash-0: #3361FF;
+    --wash-1: #2f5bff;
     --wash-2: #f6f6f6;
     --wash-3: #f5f5f5;
     --wash-4: #dbdbdb;
@@ -176,7 +178,9 @@
     --wash-7: #d9d5ce;
 
     --background: #fff;
-    --foreground: oklch(0.145 0.005 270); /* Легкий синий подтон в черном */
+    --foreground: oklch(0.145 0.005 270);
+    --studio-canvas: rgba(240, 240, 240, 0.5);
+    --studio-panel: #ffffff;
 
     --card: oklch(0.995 0.002 270);
     --card-foreground: oklch(0.145 0.005 270);
@@ -225,7 +229,7 @@
     --land-ink: #ffffff;
     --land-mist: #000000;
     --land-card: #0a0a0a;
-    --land-blue: #2f5bff;
+    --land-blue: #3361FF;
     --wash-0: #000000;
     --wash-1: #070707;
     --wash-2: #141414;
@@ -237,6 +241,8 @@
 
     --background: #080808;
     --foreground: #ffffff;
+    --studio-canvas: #080808;
+    --studio-panel: #101010;
 
     --card: #121212;
     --card-foreground: #ffffff;

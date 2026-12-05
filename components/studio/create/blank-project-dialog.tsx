@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
-import { StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
+import { StudioDialogField, StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import {
   sidebarFieldInput,
@@ -142,12 +142,21 @@ export function BlankProjectDialog({
             </p>
           </div>
 
-          <SlideCountPicker
-            value={slidesCount}
-            disabled={locked}
-            ariaLabel={t("slidesCount")}
-            onChange={setSlidesCount}
-          />
+          <StudioDialogField
+            label={t("slidesCount")}
+            action={
+              <span className="text-[12px] font-normal tabular-nums text-muted-foreground">
+                {slidesCount}
+              </span>
+            }
+          >
+            <SlideCountPicker
+              value={slidesCount}
+              disabled={locked}
+              ariaLabel={t("slidesCount")}
+              onChange={setSlidesCount}
+            />
+          </StudioDialogField>
 
           <div className="flex gap-2 pt-1">
             <Button

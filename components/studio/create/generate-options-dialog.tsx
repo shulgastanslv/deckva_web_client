@@ -289,12 +289,21 @@ export function GenerateOptionsDialog({
             </div>
           ) : null}
 
-          <SlideCountPicker
-            value={slidesCount}
-            disabled={locked}
-            ariaLabel={t("slidesCount")}
-            onChange={onSlidesCountChange}
-          />
+          <StudioDialogField
+            label={t("slidesCount")}
+            action={
+              <span className="text-[12px] font-normal tabular-nums text-muted-foreground">
+                {slidesCount}
+              </span>
+            }
+          >
+            <SlideCountPicker
+              value={slidesCount}
+              disabled={locked}
+              ariaLabel={t("slidesCount")}
+              onChange={onSlidesCountChange}
+            />
+          </StudioDialogField>
 
           {locked ? (
             <ThinkingIndicator
