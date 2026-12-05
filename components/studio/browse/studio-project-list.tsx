@@ -12,6 +12,7 @@ export function StudioProjectList({
   onOpen,
   onToggleSelect,
   onChanged,
+  onSelectAll,
 }: {
   projects: ProjectListItem[];
   selectedIds?: Set<string>;
@@ -19,6 +20,7 @@ export function StudioProjectList({
   onOpen: (id: string) => void;
   onToggleSelect?: (id: string, opts?: { additive?: boolean }) => void;
   onChanged: () => void;
+  onSelectAll?: () => void;
 }) {
   const t = useTranslations("studio.browse");
   return (
@@ -65,6 +67,7 @@ export function StudioProjectList({
               onOpen={() => onOpen(project.id)}
               onToggleSelect={(opts) => onToggleSelect?.(project.id, opts)}
               onChanged={onChanged}
+              onSelectAll={onSelectAll}
             />
           ))}
         </tbody>

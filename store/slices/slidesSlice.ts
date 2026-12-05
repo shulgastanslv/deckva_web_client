@@ -20,6 +20,9 @@ export interface SlidesSlice {
   /** Slides included in font, palette, and export when the scope is “marked”. */
   markedSlideIds: number[];
   toggleMarkedSlide: (id: number) => void;
+  setMarkedSlideIds: (ids: number[]) => void;
+  selectAllSlides: () => void;
+  clearMarkedSlides: () => void;
   /** Inserts a copy of `canvasJSON` after `afterId` and returns the new id. */
   insertSlide: (afterId: number, canvasJSON: FabricCanvasJSON, thumbnail: string | null) => number;
 }
@@ -119,6 +122,17 @@ export const createSlidesSlice: StateCreator<SlidesStore, [], [], SlidesSlice> =
           : [...markedSlideIds, id],
       });
     },
+
+    setMarkedSlideIds: (ids) => {
+      const live = new Set(get().slides.map((slide) => slide.id));
+      set({ markedSlideIds: ids.filter((id) => live.has(id)) });
+    },
+
+    selectAllSlides: () => {
+      set({ markedSlideIds: get().slides.map((slide) => slide.id) });
+    },
+
+    clearMarkedSlides: () => set({ markedSlideIds: [] }),
 
     insertSlide: (afterId, canvasJSON, thumbnail) => {
       const { slides } = get();

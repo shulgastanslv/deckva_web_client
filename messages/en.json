@@ -302,8 +302,11 @@
       "trashHint": "Projects you delete appear here for 30 days.",
       "tryAnotherSearch": "Try another search.",
       "generateHint": "Generate a carousel from the home prompt.",
-      "publishHint": "Publish a carousel from the editor to appear here.",
+      "publishHint": "Public projects show up here. Make one public from its menu or the editor.",
       "selectedCount": "{n} selected",
+      "selectAll": "Select all",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
       "openInNewTab": "Open in new tab",
       "starSelected": "Star",
       "unstarSelected": "Unstar",
@@ -360,6 +363,9 @@
       "deleteForever": "Delete forever",
       "restore": "Restore",
       "openInNewTab": "Open in new tab",
+      "selectAll": "Select all",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
       "star": "Star",
       "unstar": "Unstar",
       "noFolder": "No folder"
@@ -535,6 +541,7 @@
       "resetsHint": "Resets at midnight UTC.",
       "dailyLimitReached": "You've used your {limit} generations for today. Come back tomorrow.",
       "followSocial": "Follow us on <threads>Threads</threads> and <telegram>Telegram</telegram>.",
+      "communityPost": "Share a template in <community>Community</community>. Public projects show up there.",
       "slideDot": "Notification {index}",
       "dismiss": "Dismiss"
     },
@@ -554,6 +561,11 @@
       "untitledCarousel": "Untitled Carousel",
       "ratio": "Ratio",
       "slidesCount": "Slides count",
+      "privacy": "Privacy",
+      "private": "Private",
+      "public": "Public",
+      "privateHint": "Only you can open it.",
+      "publicHint": "Listed in Community.",
       "cancel": "Cancel",
       "creating": "Creating…",
       "createProject": "Create project"
@@ -1214,6 +1226,10 @@
       "title": "Import complete",
       "body": "“{title}” was imported and opened in the editor."
     },
+    "communityPost": {
+      "title": "Post a template to Community",
+      "body": "Public projects are listed in Community. Share a carousel so others can use it as a template."
+    },
     "exporting": "Exporting…",
     "saved": "Saved"
   },
@@ -1424,6 +1440,8 @@
       "unlockObject": "Unlock object",
       "exportJson": "Export JSON",
       "exported": "Exported",
+      "markSlide": "Mark slide",
+      "unmarkSlide": "Unmark slide",
       "moveEarlier": "Move slide earlier",
       "moveLater": "Move slide later",
       "duplicateSlide": "Duplicate slide",
@@ -1462,7 +1480,10 @@
       "markedCount": "{n} marked",
       "dragReorder": "Slide {n}. Drag to reorder.",
       "unmarkSlide": "Unmark slide {n}",
-      "markSlide": "Mark slide {n}"
+      "markSlide": "Mark slide {n}",
+      "selectAll": "Select all",
+      "exportSelected": "Export selected",
+      "clearMarks": "Clear selection"
     },
     "zoom": {
       "toolSelect": "Select. Move and edit objects (V)",
@@ -1515,6 +1536,11 @@
       "newDesign": "New design",
       "makeCopy": "Make a copy",
       "quickExport": "Export",
+      "allSlides": "All slides",
+      "exportSelected": "Selected ({n})",
+      "selectAllSlides": "Select all slides",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
       "layoutGrid": "Layout grid",
       "help": "Help",
       "slidesMeta": "{count, plural, one {# slide} other {# slides}} · {width}×{height}"
@@ -2327,6 +2353,7 @@
       "signInHint": "Sign in to share this project.",
       "publicLink": "Public link",
       "anyoneCanOpen": "Anyone with the link can open it",
+      "communityHint": "It is also listed in Community.",
       "off": "Off",
       "saveForLink": "Save the project to get a link",
       "copied": "Copied",

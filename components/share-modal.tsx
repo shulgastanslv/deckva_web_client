@@ -19,6 +19,8 @@ import { LinkIcon as Link2 } from "@/components/icons/link";
 import { useTranslations } from "next-intl";
 import { setProjectPublic } from "@/actions/projects";
 import { trackEvent } from "@/lib/analytics";
+import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
+import { useCanvasStore } from "@/store/useCanvasStore";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { useProject } from "@/hooks/use-project";
@@ -63,8 +65,11 @@ export function ShareModal({
     setBusy(true);
     void setProjectPublic(currentProjectId, true)
       .then((res) => {
-        if (res.success) setIsPublic(true);
-        else reportError(res, messages.errors.publicAccess);
+        if (res.success) {
+          setIsPublic(true);
+          useCanvasStore.getState().setProjectIsPublic(true);
+          signalProjectVisibilityChanged();
+        } else reportError(res, messages.errors.publicAccess);
       })
       .finally(() => setBusy(false));
   }, [open, currentProjectId, status]);
@@ -95,6 +100,8 @@ export function ShareModal({
         return null;
       }
       setIsPublic(true);
+      useCanvasStore.getState().setProjectIsPublic(true);
+      signalProjectVisibilityChanged();
       return id;
     } finally {
       setBusy(false);
@@ -114,7 +121,10 @@ export function ShareModal({
     if (!res.success) {
       setIsPublic(!next);
       reportError(res, messages.errors.publicAccess);
+      return;
     }
+    useCanvasStore.getState().setProjectIsPublic(next);
+    signalProjectVisibilityChanged();
   };
 
   const handleCopy = async () => {
@@ -157,7 +167,9 @@ export function ShareModal({
                     {t("publicLink")}
                   </Label>
                   <p className="text-[13px] text-muted-foreground">
-                    {isPublic ? t("anyoneCanOpen") : t("off")}
+                    {isPublic
+                      ? `${t("anyoneCanOpen")}. ${t("communityHint")}`
+                      : t("off")}
                   </p>
                 </div>
                 <Switch

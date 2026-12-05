@@ -21,6 +21,7 @@ export function StudioProjectRow({
   onOpen,
   onToggleSelect,
   onChanged,
+  onSelectAll,
 }: {
   project: ProjectListItem;
   selected?: boolean;
@@ -29,6 +30,7 @@ export function StudioProjectRow({
   onOpen: () => void;
   onToggleSelect?: (opts?: { additive?: boolean }) => void;
   onChanged: () => void;
+  onSelectAll?: () => void;
 }) {
   const t = useTranslations("studio.browse");
   const tc = useTranslations("common");
@@ -135,6 +137,7 @@ export function StudioProjectRow({
             project={project}
             inTrash={inTrash}
             onChanged={onChanged}
+            onSelectAll={onSelectAll}
           />
         </div>
       </td>

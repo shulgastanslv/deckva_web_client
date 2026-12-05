@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
+import { ensureCommunityNotice } from "@/actions/notifications";
+import { signalNotificationsChanged } from "@/lib/notifications/client";
+
 import type { GenerationEntitlement } from "@/lib/studio/generations";
 import {
   invalidateStudioCommunity,
@@ -22,6 +25,25 @@ export function StudioSessionCache() {
   useEffect(() => {
     if (status === "unauthenticated") queryClient.clear();
   }, [status, queryClient]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const key = "deckva:community-notice";
+    try {
+      if (sessionStorage.getItem(key) === "1") return;
+    } catch {
+      // sessionStorage can be blocked; the server call is still idempotent.
+    }
+    void ensureCommunityNotice().then((res) => {
+      if (!res.success) return;
+      try {
+        sessionStorage.setItem(key, "1");
+      } catch {
+        // ignore
+      }
+      if (res.created) signalNotificationsChanged();
+    });
+  }, [status]);
 
   useEffect(() => {
     const onOrg = () => {

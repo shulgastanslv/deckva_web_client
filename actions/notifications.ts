@@ -3,9 +3,11 @@
 import { requireUserId } from "@/lib/auth/session";
 import { messages } from "@/lib/messages";
 import { StudioNotify } from "@/lib/notifications/push";
-import type {
-  NotifyTemplateId,
-  NotifyVars,
+import { prisma } from "@/lib/prisma";
+import {
+  COMMUNITY_NOTICE_HREF,
+  type NotifyTemplateId,
+  type NotifyVars,
 } from "@/lib/notifications/templates";
 
 type ActionResult = { success: true } | { success: false; error: string };
@@ -39,6 +41,28 @@ export async function notifyMe(
     return { success: true };
   } catch (err) {
     console.error("notifyMe error:", err);
+    return { success: false, error: messages.errors.sendNotification };
+  }
+}
+
+/** One inbox row pointing at Community, so people know they can post templates. */
+export async function ensureCommunityNotice(): Promise<
+  ActionResult & { created?: boolean }
+> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const existing = await prisma.notification.findFirst({
+      where: { userId, href: COMMUNITY_NOTICE_HREF },
+      select: { id: true },
+    });
+    if (existing) return { success: true, created: false };
+
+    await StudioNotify.push(userId, "communityPost");
+    return { success: true, created: true };
+  } catch (err) {
+    console.error("ensureCommunityNotice error:", err);
     return { success: false, error: messages.errors.sendNotification };
   }
 }

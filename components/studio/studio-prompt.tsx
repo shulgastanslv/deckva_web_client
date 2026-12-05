@@ -321,6 +321,7 @@ export function StudioPrompt({
   const [handle, setHandle] = useState<string>(() => pickRandomHandle());
   const [showHandle, setShowHandle] = useState(true);
   const [useBrandKit, setUseBrandKit] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const [connectorBusy, setConnectorBusy] = useState<ConnectorProviderId | null>(
     null,
   );
@@ -354,6 +355,7 @@ export function StudioPrompt({
       setHandle(draft.handle);
       setShowHandle(draft.showHandle);
       setUseBrandKit(draft.useBrandKit);
+      setIsPublic(draft.isPublic === true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restore draft once on mount
   }, []);
@@ -377,6 +379,7 @@ export function StudioPrompt({
       showHandle,
       modelId: modelId || undefined,
       useBrandKit,
+      isPublic,
     });
   }, [
     optionsOpen,
@@ -388,6 +391,7 @@ export function StudioPrompt({
     showHandle,
     modelId,
     useBrandKit,
+    isPublic,
   ]);
 
   useEffect(() => {
@@ -786,6 +790,7 @@ export function StudioPrompt({
       showHandle,
       modelId: selected?.modelId,
       useBrandKit,
+      isPublic,
     });
     trackEvent("prompt_submitted", {
       hasCover: Boolean(cover),
@@ -815,6 +820,7 @@ export function StudioPrompt({
         payload: a.payload,
       })),
       useBrandKit,
+      isPublic,
     });
   };
 
@@ -1535,6 +1541,8 @@ export function StudioPrompt({
         onModelChange={pickModel}
         useBrandKit={useBrandKit}
         onUseBrandKitChange={setUseBrandKit}
+        isPublic={isPublic}
+        onIsPublicChange={setIsPublic}
         hint={
           skillId === "aesthetic"
             ? t("prompt.aestheticGenerateHint", {

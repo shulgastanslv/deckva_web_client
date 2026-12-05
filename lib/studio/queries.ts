@@ -383,6 +383,13 @@ export function invalidateStudioCommunity(client: QueryClient) {
   return client.invalidateQueries({ queryKey: studioKeys.communityRoot });
 }
 
+/** Project lists and the community feed both change when visibility flips. */
+export function signalProjectVisibilityChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("core:projects-changed"));
+  window.dispatchEvent(new CustomEvent("core:community-changed"));
+}
+
 export function patchGenerationEntitlement(
   client: QueryClient,
   entitlement: Partial<GenerationEntitlement>,

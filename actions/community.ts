@@ -93,7 +93,8 @@ export async function listCommunityProjects(options?: {
   mine?: boolean;
 }): Promise<ActionResult<{ projects: CommunityProjectListItem[] }>> {
   try {
-    const status = options?.status ?? "APPROVED";
+    const explicitStatus = options?.status;
+    const status = explicitStatus ?? "APPROVED";
     const search = options?.search?.trim();
     const sort = options?.sort ?? "newest";
     const category = options?.category?.trim();
@@ -107,7 +108,9 @@ export async function listCommunityProjects(options?: {
         ? { userId: user.id }
         : status === "all" && admin
           ? {}
-          : { communityStatus: status === "all" ? "APPROVED" : status }),
+          : explicitStatus == null
+            ? { communityStatus: { not: "REJECTED" } }
+            : { communityStatus: status === "all" ? "APPROVED" : status }),
     };
 
     if (search) {
@@ -483,6 +486,7 @@ export async function getCommunityPreview(
       where: {
         id: projectId,
         isPublic: true,
+        trashedAt: null,
         communityStatus: "APPROVED",
       },
       select: {
@@ -551,6 +555,7 @@ export async function cloneCommunityProject(
       where: {
         id: projectId,
         isPublic: true,
+        trashedAt: null,
         communityStatus: "APPROVED",
       },
       include: { slides: { orderBy: { order: "asc" } } },

@@ -12,6 +12,7 @@ export type GenerateDraft = {
   showHandle: boolean;
   modelId?: string;
   useBrandKit: boolean;
+  isPublic?: boolean;
 };
 
 const PROMPT_LANGUAGES = new Set(["ru", "en", "be"]);
@@ -56,6 +57,7 @@ export function readGenerateDraft(): GenerateDraft | null {
           ? parsed.modelId.trim()
           : undefined,
       useBrandKit: parsed.useBrandKit === true,
+      isPublic: parsed.isPublic === true,
     };
   } catch {
     return null;

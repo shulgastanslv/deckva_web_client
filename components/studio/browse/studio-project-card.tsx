@@ -95,6 +95,7 @@ export function StudioProjectCard({
   onOpen,
   onToggleSelect,
   onChanged,
+  onSelectAll,
 }: {
   project: ProjectListItem;
   selected?: boolean;
@@ -102,6 +103,7 @@ export function StudioProjectCard({
   onOpen: () => void;
   onToggleSelect?: (opts?: { additive?: boolean }) => void;
   onChanged: () => void;
+  onSelectAll?: () => void;
 }) {
   const tc = useTranslations("common");
   return (
@@ -172,6 +174,7 @@ export function StudioProjectCard({
           project={project}
           inTrash={inTrash}
           onChanged={onChanged}
+          onSelectAll={onSelectAll}
         />
       </div>
 

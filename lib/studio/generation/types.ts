@@ -26,4 +26,6 @@ export type StudioPromptSubmit = {
   attachments?: StudioPromptAttachmentPayload[];
   /** When true, send the studio brand kit to CORA. */
   useBrandKit?: boolean;
+  /** When true, the new project is listed in Community. */
+  isPublic?: boolean;
 };

@@ -19,6 +19,7 @@ import { useCanvasStore } from "@/store/useCanvasStore";
 import { useProject } from "@/hooks/use-project";
 import { useSession } from "next-auth/react";
 import { setProjectPublic } from "@/actions/projects";
+import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
 import { trackEvent } from "@/lib/analytics";
 import { messages } from "@/lib/messages";
 import { pushMyNotification } from "@/lib/notifications/client";
@@ -44,6 +45,8 @@ interface ExportModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onNeedAuth?: () => void;
+  /** Applied each time the dialog opens. */
+  initialScope?: "all" | "marked";
 }
 
 type PackMode = "zip" | "files";
@@ -91,7 +94,12 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ExportModal({ open, onOpenChange, onNeedAuth }: ExportModalProps) {
+export function ExportModal({
+  open,
+  onOpenChange,
+  onNeedAuth,
+  initialScope,
+}: ExportModalProps) {
   const t = useTranslations("dialogs.export");
   const slidesController = useSlidesController();
   const slides = useCanvasStore((s) => s.slides);
@@ -118,6 +126,14 @@ export function ExportModal({ open, onOpenChange, onNeedAuth }: ExportModalProps
   const [nativeShareOk, setNativeShareOk] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const initialScopeRef = useRef(initialScope);
+  initialScopeRef.current = initialScope;
+
+  useEffect(() => {
+    if (!open) return;
+    const next = initialScopeRef.current;
+    if (next) setScope(next);
+  }, [open]);
   const renderedRef = useRef<RenderedSlide[] | null>(null);
 
   useEffect(() => {
@@ -200,6 +216,8 @@ export function ExportModal({ open, onOpenChange, onNeedAuth }: ExportModalProps
         setError(messages.errors.publicLink);
         return null;
       }
+      useCanvasStore.getState().setProjectIsPublic(true);
+      signalProjectVisibilityChanged();
       const url = `${window.location.origin}/view/${id}`;
       setShareUrl(url);
       return url;

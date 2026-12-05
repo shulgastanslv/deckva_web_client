@@ -7,6 +7,9 @@ import { CheckIcon as Check } from "@/components/icons/check";
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { FolderInputIcon as FolderInput } from "@/components/icons/folder-input";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { LockIcon as Lock } from "@/components/icons/lock";
+import { SquareCheckIcon as SquareCheck } from "@/components/icons/square-check";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
@@ -26,6 +29,7 @@ import {
   restoreProjects,
   trashProjects,
   duplicateProject,
+  setProjectPublic,
   toggleSaveProject,
   updateProjectTitle,
   type ProjectListItem,
@@ -50,6 +54,7 @@ import {
 import { messages } from "@/lib/messages";
 import { notify } from "@/lib/notify";
 import { pushMyNotification } from "@/lib/notifications/client";
+import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
 import { reportError } from "@/lib/report-error";
 
 const itemClass =
@@ -59,10 +64,12 @@ export function StudioProjectMenu({
   project,
   inTrash = false,
   onChanged,
+  onSelectAll,
 }: {
   project: ProjectListItem;
   inTrash?: boolean;
   onChanged: () => void;
+  onSelectAll?: () => void;
 }) {
   const t = useTranslations("studio.projectMenu");
   const te = useTranslations("dialogs.export");
@@ -77,6 +84,7 @@ export function StudioProjectMenu({
   const refreshLists = () => {
     onChanged();
     window.dispatchEvent(new CustomEvent("core:projects-changed"));
+    window.dispatchEvent(new CustomEvent("core:community-changed"));
     window.dispatchEvent(new CustomEvent("studio:folders-changed"));
   };
 
@@ -220,6 +228,34 @@ export function StudioProjectMenu({
             <DropdownMenuItem className={itemClass} onClick={openInNewTab}>
               <OpenInNew className="size-4 text-muted-foreground" />
               {t("openInNewTab")}
+            </DropdownMenuItem>
+
+            {onSelectAll ? (
+              <DropdownMenuItem className={itemClass} onClick={onSelectAll}>
+                <SquareCheck className="size-4 text-muted-foreground" />
+                {t("selectAll")}
+              </DropdownMenuItem>
+            ) : null}
+
+            <DropdownMenuItem
+              className={itemClass}
+              onClick={async () => {
+                const next = !project.isPublic;
+                const res = await setProjectPublic(project.id, next);
+                if (res.success === false) {
+                  reportError(new Error(res.error), res.error);
+                  return;
+                }
+                signalProjectVisibilityChanged();
+                refreshLists();
+              }}
+            >
+              {project.isPublic ? (
+                <Lock className="size-4 text-muted-foreground" />
+              ) : (
+                <Globe className="size-4 text-muted-foreground" />
+              )}
+              {project.isPublic ? t("makePrivate") : t("makePublic")}
             </DropdownMenuItem>
 
             <DropdownMenuItem

@@ -10,6 +10,7 @@ import {
   sidebarTextarea,
 } from "@/components/canvas/sidebar/sidebar-ui";
 import { AiModelIcon } from "@/components/studio/brand-icon";
+import { PrivacyPicker } from "@/components/studio/create/privacy-picker";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
 import {
   StudioDialogField,
@@ -85,6 +86,8 @@ type Props = {
   onModelChange?: (modelId: string) => void;
   useBrandKit?: boolean;
   onUseBrandKitChange?: (value: boolean) => void;
+  isPublic?: boolean;
+  onIsPublicChange?: (value: boolean) => void;
   /** Optional skill/context tip shown under the topic field. */
   hint?: string;
   onConfirm: () => void;
@@ -112,6 +115,8 @@ export function GenerateOptionsDialog({
   onModelChange,
   useBrandKit = false,
   onUseBrandKitChange,
+  isPublic = false,
+  onIsPublicChange,
   hint,
   onConfirm,
 }: Props) {
@@ -129,7 +134,7 @@ export function GenerateOptionsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden rounded-3xl border-border/50 p-0 shadow-none sm:max-w-[400px]">
+      <DialogContent className="gap-0 overflow-hidden rounded-3xl border-border/50 p-0 shadow-none sm:max-w-[450px]">
         <DialogHeader className="px-5 pt-5 text-left">
           <DialogTitle className="text-base font-semibold tracking-tight">
             {t("generateDialogTitle")}
@@ -287,6 +292,14 @@ export function GenerateOptionsDialog({
                 aria-label={t("useBrandKit")}
               />
             </div>
+          ) : null}
+
+          {onIsPublicChange ? (
+            <PrivacyPicker
+              isPublic={isPublic}
+              disabled={locked}
+              onChange={onIsPublicChange}
+            />
           ) : null}
 
           <StudioDialogField

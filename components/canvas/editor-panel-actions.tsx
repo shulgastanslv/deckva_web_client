@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
@@ -59,6 +59,7 @@ export function EditorPanelActions({
   const [authOpen, setAuthOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportScope, setExportScope] = useState<"all" | "marked">("all");
   const [figmaOpen, setFigmaOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const t = useTranslations("editor");
@@ -73,6 +74,20 @@ export function EditorPanelActions({
   };
 
   const slideCount = slides.length || 1;
+
+  useEffect(() => {
+    const onExport = (event: Event) => {
+      const scope = (event as CustomEvent<{ scope?: "all" | "marked" }>).detail?.scope;
+      setExportScope(scope === "marked" ? "marked" : "all");
+      if (status !== "authenticated") {
+        setAuthOpen(true);
+        return;
+      }
+      setExportOpen(true);
+    };
+    window.addEventListener("editor:export-slides", onExport);
+    return () => window.removeEventListener("editor:export-slides", onExport);
+  }, [status]);
 
   return (
     <>
@@ -112,7 +127,12 @@ export function EditorPanelActions({
               </DropdownMenuItem>
               <DropdownMenuItem
                 className={menuItem}
-                onSelect={() => requireAuth(() => setExportOpen(true))}
+                onSelect={() =>
+                  requireAuth(() => {
+                    setExportScope("all");
+                    setExportOpen(true);
+                  })
+                }
               >
                 <ArrowUp className="size-5" />
                 {t("header.exportPngZipShort", { count: slideCount })}
@@ -171,6 +191,7 @@ export function EditorPanelActions({
       />
       <ExportModal
         open={exportOpen}
+        initialScope={exportScope}
         onOpenChange={setExportOpen}
         onNeedAuth={() => {
           setExportOpen(false);

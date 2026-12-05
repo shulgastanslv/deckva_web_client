@@ -130,6 +130,7 @@ export function StudioCreateProvider({
           title: input.title,
           aspectRatio: input.aspectRatio,
           slidesCount: input.slidesCount,
+          isPublic: input.isPublic,
         });
         if (created.success === false) {
           notify.error(created.error);
@@ -191,6 +192,7 @@ export function StudioCreateProvider({
       images?: string[];
       attachments?: StudioPromptSubmit["attachments"];
       useBrandKit?: boolean;
+      isPublic?: boolean;
     }) => {
       primeCompletionSound();
       setGenerateError(null);
@@ -222,6 +224,7 @@ export function StudioCreateProvider({
           title,
           aspectRatio,
           slidesCount,
+          isPublic: input.isPublic,
         });
         if (!created.success) {
           notify.error(messages.errors.createCarousel);
@@ -297,6 +300,7 @@ export function StudioCreateProvider({
         images: input.images,
         attachments: input.attachments,
         useBrandKit: input.useBrandKit,
+        isPublic: input.isPublic,
       });
     },
     [generateCarousel],

@@ -15,7 +15,6 @@ import {
   emptyTrash,
   permanentlyDeleteProjects,
   restoreProjects,
-  setProjectsStarred,
   trashProjects,
 } from "@/actions/projects";
 import {
@@ -229,18 +228,8 @@ export function StudioBrowse() {
     setSelectedIds(new Set());
     refreshProjects();
     window.dispatchEvent(new CustomEvent("core:projects-changed"));
+    window.dispatchEvent(new CustomEvent("core:community-changed"));
     window.dispatchEvent(new CustomEvent("studio:folders-changed"));
-  };
-
-  const handleOpenSelected = () => {
-    for (const id of selectedList) {
-      window.open(`/studio/editor?project=${id}`, "_blank", "noopener,noreferrer");
-    }
-  };
-
-  const handleStarSelected = async (starred: boolean) => {
-    await setProjectsStarred(selectedList, starred);
-    afterBulk();
   };
 
   const handleTrashSelected = async () => {
@@ -457,6 +446,9 @@ export function StudioBrowse() {
               projects={visibleProjects}
               selectedIds={selectedIds}
               inTrash={inTrash}
+              onSelectAll={() =>
+                setSelectedIds(new Set(visibleProjects.map((project) => project.id)))
+              }
               onOpen={openProject}
               onToggleSelect={toggleSelect}
               onChanged={refreshProjects}
@@ -473,6 +465,9 @@ export function StudioBrowse() {
                 onOpen={() => openProject(project.id)}
                 onToggleSelect={(opts) => toggleSelect(project.id, opts)}
                 onChanged={refreshProjects}
+                onSelectAll={() =>
+                  setSelectedIds(new Set(visibleProjects.map((item) => item.id)))
+                }
               />
             ))}
           </StudioBoardGrid>
@@ -509,9 +504,9 @@ export function StudioBrowse() {
           inTrash={inTrash}
           className="mt-8"
           onClear={() => setSelectedIds(new Set())}
-          onOpenInNewTab={handleOpenSelected}
-          onStar={() => void handleStarSelected(true)}
-          onUnstar={() => void handleStarSelected(false)}
+          onSelectAll={() =>
+            setSelectedIds(new Set(visibleProjects.map((project) => project.id)))
+          }
           onTrash={() => void handleTrashSelected()}
           onRestore={() => void handleRestoreSelected()}
           onDeleteForever={() => void handleDeleteForeverSelected()}

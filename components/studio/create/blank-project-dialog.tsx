@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PrivacyPicker } from "@/components/studio/create/privacy-picker";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
 import { StudioDialogField, StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
@@ -32,6 +33,7 @@ export type BlankProjectInput = {
   title: string;
   aspectRatio: RatioKey;
   slidesCount: number;
+  isPublic: boolean;
 };
 
 const fieldClass = sidebarFieldInput;
@@ -53,6 +55,7 @@ export function BlankProjectDialog({
   const [title, setTitle] = useState("");
   const [aspectRatio, setAspectRatio] = useState<RatioKey>("4:5");
   const [slidesCount, setSlidesCount] = useState(5);
+  const [isPublic, setIsPublic] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -60,6 +63,7 @@ export function BlankProjectDialog({
     setTitle("");
     setAspectRatio("4:5");
     setSlidesCount(5);
+    setIsPublic(false);
     setSubmitting(false);
   }, [open]);
 
@@ -71,6 +75,7 @@ export function BlankProjectDialog({
         title: title.trim() || t("untitledCarousel"),
         aspectRatio,
         slidesCount,
+        isPublic,
       });
       onOpenChange(false);
     } finally {
@@ -157,6 +162,12 @@ export function BlankProjectDialog({
               onChange={setSlidesCount}
             />
           </StudioDialogField>
+
+          <PrivacyPicker
+            isPublic={isPublic}
+            disabled={locked}
+            onChange={setIsPublic}
+          />
 
           <div className="flex gap-2 pt-1">
             <Button

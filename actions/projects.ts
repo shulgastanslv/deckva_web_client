@@ -2,6 +2,7 @@
 
 import { requireUserId } from "@/lib/auth/session";
 import { messages } from "@/lib/messages";
+import { StudioNotify } from "@/lib/notifications/push";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/lib/generated/prisma/client";
 
@@ -35,6 +36,8 @@ export interface ProjectListItem {
   authorImage: string | null;
   folderId: string | null;
   trashedAt: string | null;
+  /** Public projects are listed in Community (share link stays on). */
+  isPublic: boolean;
 }
 
 export interface ProjectDetail {
@@ -195,6 +198,7 @@ export async function getUserProjects(options?: {
         authorImage: p.user.image,
         folderId: p.folderId,
         trashedAt: p.trashedAt?.toISOString() ?? null,
+        isPublic: p.isPublic,
       };
     });
 
@@ -209,6 +213,8 @@ export async function createProject(input?: {
   title?: string;
   aspectRatio?: RatioKey;
   slidesCount?: number;
+  /** Public projects are listed in Community. Defaults to private. */
+  isPublic?: boolean;
 }): Promise<ActionResult<{ projectId: string; project: ProjectDetail }>> {
   try {
     const userId = await requireUserId();
@@ -227,6 +233,8 @@ export async function createProject(input?: {
       20,
       Math.max(1, Math.round(input?.slidesCount ?? 1)),
     );
+    const isPublic = input?.isPublic === true;
+    const now = new Date();
     const blankSlides = Array.from({ length: slidesCount }, () => ({
       canvasJSON: emptyCanvasJSON(),
     }));
@@ -239,6 +247,15 @@ export async function createProject(input?: {
         aspectRatio,
         width: dims.width,
         height: dims.height,
+        isPublic,
+        ...(isPublic
+          ? {
+              communityStatus: "APPROVED" as const,
+              publishedAt: now,
+              communityUpdatedAt: now,
+              communityUpdatedById: userId,
+            }
+          : {}),
         ...projectSnapshot(blankSlides, normalizeDocument(null)),
         slides: {
           create: blankSlides.map((slide, order) => ({
@@ -253,6 +270,7 @@ export async function createProject(input?: {
     });
 
     revalidatePath("/");
+    if (isPublic) revalidatePath("/studio/browse");
 
     return {
       success: true,
@@ -320,7 +338,51 @@ export async function getProjectById(
   }
 }
 
-/** Make a project publicly viewable via share link (owner only). */
+async function applyProjectVisibility(
+  actorId: string,
+  existing: {
+    id: string;
+    title: string;
+    isPublic: boolean;
+    communityStatus: string;
+    publishedAt: Date | null;
+  },
+  isPublic: boolean,
+) {
+  const now = new Date();
+  const rejected = existing.communityStatus === "REJECTED";
+  const alreadyListed =
+    existing.isPublic && existing.communityStatus === "APPROVED";
+
+  await prisma.project.update({
+    where: { id: existing.id },
+    data: isPublic
+      ? {
+          isPublic: true,
+          ...(rejected || alreadyListed
+            ? {}
+            : {
+                communityStatus: "APPROVED",
+                publishedAt: existing.publishedAt ?? now,
+                communityUpdatedAt: now,
+                communityUpdatedById: actorId,
+              }),
+        }
+      : {
+          isPublic: false,
+          ...(rejected ? {} : { communityStatus: "DRAFT" }),
+        },
+  });
+
+  if (existing.isPublic !== isPublic && !rejected) {
+    StudioNotify.voidPush(actorId, isPublic ? "published" : "unpublished", {
+      projectId: existing.id,
+      title: existing.title,
+    });
+  }
+}
+
+/** Public projects are listed in Community. Trashed projects cannot be published. */
 export async function setProjectPublic(
   projectId: string,
   isPublic: boolean,
@@ -330,12 +392,30 @@ export async function setProjectPublic(
     if (!userId) return { success: false, error: messages.errors.signIn };
     if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
 
-    const result = await prisma.project.updateMany({
-      where: { id: projectId, userId },
-      data: { isPublic },
+    const existing = await prisma.project.findFirst({
+      where: { id: projectId },
+      select: {
+        id: true,
+        title: true,
+        isPublic: true,
+        communityStatus: true,
+        publishedAt: true,
+        trashedAt: true,
+        userId: true,
+        organizationId: true,
+      },
     });
+    if (!existing || !(await canManageOrgResource(userId, existing))) {
+      return { success: false, error: messages.errors.projectNotFound };
+    }
+    if (existing.trashedAt) {
+      return { success: false, error: messages.errors.projectNotFound };
+    }
 
-    if (result.count === 0) return { success: false, error: messages.errors.projectNotFound };
+    await applyProjectVisibility(userId, existing, isPublic);
+
+    revalidatePath("/studio/browse");
+    revalidatePath(`/view/${projectId}`);
 
     return {
       success: true,
@@ -360,7 +440,7 @@ export async function getPublicCarousel(projectId: string): Promise<
     if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
 
     const project = await prisma.project.findFirst({
-      where: { id: projectId, isPublic: true },
+      where: { id: projectId, isPublic: true, trashedAt: null },
       select: {
         title: true,
         aspectRatio: true,
@@ -993,9 +1073,14 @@ export async function trashProjects(
 
     const result = await prisma.project.updateMany({
       where: { id: { in: ids }, trashedAt: null },
-      data: { trashedAt: new Date() },
+      data: {
+        trashedAt: new Date(),
+        isPublic: false,
+        communityStatus: "DRAFT",
+      },
     });
     revalidatePath("/");
+    revalidatePath("/studio/browse");
     return { success: true, count: result.count };
   } catch {
     return { success: false, error: messages.errors.deleteProject };

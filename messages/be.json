@@ -302,8 +302,11 @@
       "trashHint": "Выдаленыя праекты з’яўляюцца тут.",
       "tryAnotherSearch": "Паспрабуйце іншы запыт.",
       "generateHint": "Згенеруйце карусель з галоўнай праз промпт.",
-      "publishHint": "Апублікуйце карусель з рэдактара — яна з’явіцца тут.",
+      "publishHint": "Публічныя праекты з’яўляюцца тут. Зрабіце праект публічным у меню або ў рэдактары.",
       "selectedCount": "Выбрана: {n}",
+      "selectAll": "Выбраць усе",
+      "makePublic": "Зрабіць публічным",
+      "makePrivate": "Зрабіць прыватным",
       "openInNewTab": "Адкрыць у новай укладцы",
       "starSelected": "У абранае",
       "unstarSelected": "Прыбраць з абранага",
@@ -360,6 +363,9 @@
       "deleteForever": "Выдаліць назаўсёды",
       "restore": "Аднавіць",
       "openInNewTab": "Адкрыць у новай укладцы",
+      "selectAll": "Выбраць усе",
+      "makePublic": "Зрабіць публічным",
+      "makePrivate": "Зрабіць прыватным",
       "star": "У абранае",
       "unstar": "Прыбраць з абранага",
       "noFolder": "Без папкі"
@@ -535,6 +541,7 @@
       "resetsHint": "Абнаўляецца апоўначы UTC.",
       "dailyLimitReached": "Вы выкарысталі {limit} генерацый на сёння. Зайдзіце заўтра.",
       "followSocial": "Падпішыся на <threads>Threads</threads> і <telegram>Telegram</telegram>.",
+      "communityPost": "Апублікуйце шаблон у <community>Community</community>. Публічныя праекты з’яўляюцца там.",
       "slideDot": "Апавяшчэнне {index}",
       "dismiss": "Закрыць"
     },
@@ -554,6 +561,11 @@
       "untitledCarousel": "Без назвы",
       "ratio": "Ratio",
       "slidesCount": "Колькасць слайдаў",
+      "privacy": "Доступ",
+      "private": "Прыватны",
+      "public": "Публічны",
+      "privateHint": "Адкрыць можаце толькі вы.",
+      "publicHint": "З’явіцца ў Community.",
       "cancel": "Адмена",
       "creating": "Стварэнне…",
       "createProject": "Стварыць праект"
@@ -1214,6 +1226,10 @@
       "title": "Імпарт завершаны",
       "body": "«{title}» імпартаваны і адкрыты ў рэдактары."
     },
+    "communityPost": {
+      "title": "Апублікуйце шаблон у Community",
+      "body": "Публічныя праекты трапляюць у Community. Падзяліцеся каруселлю — яе возьмуць як шаблон."
+    },
     "exporting": "Экспарт…",
     "saved": "Захавана"
   },
@@ -1424,6 +1440,8 @@
       "unlockObject": "Разблакаваць аб’ект",
       "exportJson": "Экспарт JSON",
       "exported": "Экспартавана",
+      "markSlide": "Адзначыць слайд",
+      "unmarkSlide": "Зняць адзнаку",
       "moveEarlier": "Ссунуць слайд раней",
       "moveLater": "Ссунуць слайд пазней",
       "duplicateSlide": "Дубляваць слайд",
@@ -1462,7 +1480,10 @@
       "markedCount": "{n} адзначана",
       "dragReorder": "Слайд {n}. Перацягніце, каб змяніць парадак.",
       "unmarkSlide": "Зняць адзнаку са слайда {n}",
-      "markSlide": "Адзначыць слайд {n}"
+      "markSlide": "Адзначыць слайд {n}",
+      "selectAll": "Выбраць усе",
+      "exportSelected": "Экспарт выбраных",
+      "clearMarks": "Зняць вылучэнне"
     },
     "zoom": {
       "toolSelect": "Вылучэнне. Перамяшчайце і рэдагуйце аб’екты (V)",
@@ -1515,6 +1536,11 @@
       "newDesign": "Новы дызайн",
       "makeCopy": "Стварыць копію",
       "quickExport": "Экспарт",
+      "allSlides": "Усе слайды",
+      "exportSelected": "Выбраныя ({n})",
+      "selectAllSlides": "Выбраць усе слайды",
+      "makePublic": "Зрабіць публічным",
+      "makePrivate": "Зрабіць прыватным",
       "layoutGrid": "Сетка макета",
       "help": "Даведка",
       "slidesMeta": "{count, plural, one {# слайд} few {# слайды} many {# слайдаў} other {# слайда}} · {width}×{height}"
@@ -2327,6 +2353,7 @@
       "signInHint": "Увайдзіце, каб падзяліцца гэтым праектам.",
       "publicLink": "Публічная спасылка",
       "anyoneCanOpen": "Любы па спасылцы можа адкрыць",
+      "communityHint": "Праект таксама ў Community.",
       "off": "Выкл",
       "saveForLink": "Захавайце праект, каб атрымаць спасылку",
       "copied": "Скапіявана",

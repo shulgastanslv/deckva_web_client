@@ -302,8 +302,11 @@
       "trashHint": "Удалённые проекты появляются здесь.",
       "tryAnotherSearch": "Попробуйте другой запрос.",
       "generateHint": "Сгенерируйте карусель с главной через промпт.",
-      "publishHint": "Опубликуйте карусель из редактора — она появится здесь.",
+      "publishHint": "Публичные проекты появляются здесь. Сделайте проект публичным в меню или в редакторе.",
       "selectedCount": "Выбрано: {n}",
+      "selectAll": "Выбрать все",
+      "makePublic": "Сделать публичным",
+      "makePrivate": "Сделать приватным",
       "openInNewTab": "Открыть в новой вкладке",
       "starSelected": "В избранное",
       "unstarSelected": "Убрать из избранного",
@@ -360,6 +363,9 @@
       "deleteForever": "Удалить навсегда",
       "restore": "Восстановить",
       "openInNewTab": "Открыть в новой вкладке",
+      "selectAll": "Выбрать все",
+      "makePublic": "Сделать публичным",
+      "makePrivate": "Сделать приватным",
       "star": "В избранное",
       "unstar": "Убрать из избранного",
       "noFolder": "Без папки"
@@ -535,6 +541,7 @@
       "resetsHint": "Обновляется в полночь UTC.",
       "dailyLimitReached": "Вы использовали {limit} генераций на сегодня. Зайдите завтра.",
       "followSocial": "Подпишись на <threads>Threads</threads> и <telegram>Telegram</telegram>.",
+      "communityPost": "Опубликуйте шаблон в <community>Community</community>. Публичные проекты появляются там.",
       "slideDot": "Уведомление {index}",
       "dismiss": "Закрыть"
     },
@@ -554,6 +561,11 @@
       "untitledCarousel": "Без названия",
       "ratio": "Ratio",
       "slidesCount": "Количество слайдов",
+      "privacy": "Доступ",
+      "private": "Приватный",
+      "public": "Публичный",
+      "privateHint": "Открыть можете только вы.",
+      "publicHint": "Появится в Community.",
       "cancel": "Отмена",
       "creating": "Создание…",
       "createProject": "Создать проект"
@@ -1214,6 +1226,10 @@
       "title": "Импорт завершён",
       "body": "«{title}» импортирован и открыт в редакторе."
     },
+    "communityPost": {
+      "title": "Опубликуйте шаблон в Community",
+      "body": "Публичные проекты попадают в Community. Поделитесь каруселью — её смогут взять как шаблон."
+    },
     "exporting": "Экспорт…",
     "saved": "Сохранено"
   },
@@ -1424,6 +1440,8 @@
       "unlockObject": "Разблокировать объект",
       "exportJson": "Экспорт JSON",
       "exported": "Экспортировано",
+      "markSlide": "Отметить слайд",
+      "unmarkSlide": "Снять отметку",
       "moveEarlier": "Сдвинуть слайд раньше",
       "moveLater": "Сдвинуть слайд позже",
       "duplicateSlide": "Дублировать слайд",
@@ -1462,7 +1480,10 @@
       "markedCount": "{n} отмечено",
       "dragReorder": "Слайд {n}. Перетащите, чтобы изменить порядок.",
       "unmarkSlide": "Снять отметку со слайда {n}",
-      "markSlide": "Отметить слайд {n}"
+      "markSlide": "Отметить слайд {n}",
+      "selectAll": "Выбрать все",
+      "exportSelected": "Экспорт выбранных",
+      "clearMarks": "Снять выделение"
     },
     "zoom": {
       "toolSelect": "Выделение. Перемещайте и редактируйте объекты (V)",
@@ -1515,6 +1536,11 @@
       "newDesign": "Новый дизайн",
       "makeCopy": "Создать копию",
       "quickExport": "Экспорт",
+      "allSlides": "Все слайды",
+      "exportSelected": "Выбранные ({n})",
+      "selectAllSlides": "Выбрать все слайды",
+      "makePublic": "Сделать публичным",
+      "makePrivate": "Сделать приватным",
       "layoutGrid": "Сетка макета",
       "help": "Справка",
       "slidesMeta": "{count, plural, one {# слайд} few {# слайда} many {# слайдов} other {# слайда}} · {width}×{height}"
@@ -2327,6 +2353,7 @@
       "signInHint": "Войдите, чтобы поделиться этим проектом.",
       "publicLink": "Публичная ссылка",
       "anyoneCanOpen": "Любой по ссылке может открыть",
+      "communityHint": "Проект также в Community.",
       "off": "Выкл",
       "saveForLink": "Сохраните проект, чтобы получить ссылку",
       "copied": "Скопировано",

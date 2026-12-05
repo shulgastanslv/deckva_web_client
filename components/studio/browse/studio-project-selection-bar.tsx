@@ -1,7 +1,6 @@
 "use client";
 
-import { ExternalLinkIcon as OpenInNew } from "@/components/icons/external-link";
-import { StarIcon as Star } from "@/components/icons/star";
+import { SquareCheckIcon as SquareCheck } from "@/components/icons/square-check";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { ArrowUndoIcon as Restore } from "@/components/icons/arrow-undo";
 import { XIcon as X } from "@/components/icons/x";
@@ -10,14 +9,15 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const actionClass =
+  "rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background";
+
 export function StudioProjectSelectionBar({
   count,
   inTrash,
   className,
   onClear,
-  onOpenInNewTab,
-  onStar,
-  onUnstar,
+  onSelectAll,
   onTrash,
   onRestore,
   onDeleteForever,
@@ -26,9 +26,7 @@ export function StudioProjectSelectionBar({
   inTrash: boolean;
   className?: string;
   onClear: () => void;
-  onOpenInNewTab: () => void;
-  onStar: () => void;
-  onUnstar: () => void;
+  onSelectAll: () => void;
   onTrash: () => void;
   onRestore: () => void;
   onDeleteForever: () => void;
@@ -46,74 +44,34 @@ export function StudioProjectSelectionBar({
       <p className="px-2 text-[13px] font-medium whitespace-nowrap">
         {t("selectedCount", { n: count })}
       </p>
+      <Button type="button" variant="ghost" className={actionClass} onClick={onSelectAll}>
+        <SquareCheck className="size-5" />
+        {t("selectAll")}
+      </Button>
 
       {inTrash ? (
         <>
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background"
-            onClick={onRestore}
-          >
+          <Button type="button" variant="ghost" className={actionClass} onClick={onRestore}>
             <Restore className="size-5" />
             {t("restore")}
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background"
-            onClick={onDeleteForever}
-          >
+          <Button type="button" variant="ghost" className={actionClass} onClick={onDeleteForever}>
             <Trash2 className="size-5" />
             {t("deleteForever")}
           </Button>
         </>
       ) : (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background"
-            onClick={onOpenInNewTab}
-          >
-            <OpenInNew className="size-5" />
-            {t("openInNewTab")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background"
-            onClick={onStar}
-          >
-            <Star className="size-5" />
-            {t("starSelected")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background"
-            onClick={onUnstar}
-          >
-            <Star className="size-5" />
-            {t("unstarSelected")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
- className="rounded-md px-3 text-[13px] text-background hover:bg-background/15 hover:text-background"
-            onClick={onTrash}
-          >
-            <Trash2 className="size-5" />
-            {t("moveToTrash")}
-          </Button>
-        </>
+        <Button type="button" variant="ghost" className={actionClass} onClick={onTrash}>
+          <Trash2 className="size-5" />
+          {t("moveToTrash")}
+        </Button>
       )}
 
       <Button
         type="button"
         variant="ghost"
         size="icon"
- className="size-8 rounded-md text-background hover:bg-background/15 hover:text-background"
+        className="size-8 rounded-md text-background hover:bg-background/15 hover:text-background"
         onClick={onClear}
         aria-label={t("clearSelection")}
       >

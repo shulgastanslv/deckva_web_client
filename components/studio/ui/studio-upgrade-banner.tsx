@@ -6,8 +6,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import Link from "next/link";
+import { UsersIcon as Users } from "@/components/icons/users";
 import { WarningIcon as WarningCircle } from "@/components/icons/warning";
 import { XIcon as X } from "@/components/icons/x";
 import { useSession } from "next-auth/react";
@@ -25,7 +28,9 @@ import { SOCIAL_LINKS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 const SOCIAL_DISMISS_KEY = "studio:social-banner-dismissed";
+const COMMUNITY_DISMISS_KEY = "studio:community-banner-dismissed";
 const LIMIT_DISMISS_KEY = "studio:daily-limit-banner-dismissed";
+const COMMUNITY_HREF = "/studio/browse?tab=community";
 
 type Slide = {
   id: string;
@@ -38,9 +43,12 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   const t = useTranslations("studio.upgrade");
   const { status } = useSession();
   const signedIn = status === "authenticated";
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ x: number } | null>(null);
+  const pausedRef = useRef(false);
+  const slideCountRef = useRef(0);
 
   const [socialDismissed, setSocialDismissed] = useState(false);
+  const [communityDismissed, setCommunityDismissed] = useState(false);
   const [limitDismissed, setLimitDismissed] = useState(false);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -53,10 +61,12 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   useEffect(() => {
     setMounted(true);
     setSocialDismissed(sessionStorage.getItem(SOCIAL_DISMISS_KEY) === "1");
+    setCommunityDismissed(sessionStorage.getItem(COMMUNITY_DISMISS_KEY) === "1");
     setLimitDismissed(sessionStorage.getItem(LIMIT_DISMISS_KEY) === "1");
   }, []);
 
   const showSocial = mounted && !socialDismissed;
+  const showCommunity = mounted && !communityDismissed;
   const showLimit = mounted && exhausted && !limitDismissed;
 
   const slides = useMemo<Slide[]>(() => {
@@ -94,6 +104,24 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
         }),
       });
     }
+    if (showCommunity) {
+      next.push({
+        id: "community",
+        icon: (
+          <Users className="size-5 shrink-0 stroke-[1.5] text-foreground/85" aria-hidden />
+        ),
+        body: t.rich("communityPost", {
+          community: (chunks) => (
+            <Link
+              href={COMMUNITY_HREF}
+              className="font-medium underline decoration-foreground/25 underline-offset-2 transition-colors hover:decoration-foreground/60"
+            >
+              {chunks}
+            </Link>
+          ),
+        }),
+      });
+    }
     if (showLimit) {
       next.push({
         id: "limit",
@@ -107,7 +135,7 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
       });
     }
     return next;
-  }, [showSocial, showLimit, t]);
+  }, [showSocial, showCommunity, showLimit, t]);
 
   useEffect(() => {
     if (!showLimit) return;
@@ -121,30 +149,50 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
     }
   }, [active, slides.length]);
 
-  useEffect(() => {
-    const node = scrollerRef.current;
-    if (!node) return;
-    const child = node.children[active] as HTMLElement | undefined;
-    if (!child) return;
-    node.scrollTo({ left: child.offsetLeft, behavior: "smooth" });
-  }, [active, slides.length]);
+  pausedRef.current = paused;
+  slideCountRef.current = slides.length;
 
   useEffect(() => {
-    if (paused || slides.length < 2) return;
-    if (slides[active]?.id === "limit") return;
-    const id = window.setInterval(() => {
-      setActive((current) => (current + 1) % slides.length);
-    }, 7000);
-    return () => window.clearInterval(id);
-  }, [paused, slides, active]);
+    let timer = 0;
+    const schedule = () => {
+      const wait = 20_000 + Math.round(Math.random() * 10_000);
+      timer = window.setTimeout(() => {
+        if (!pausedRef.current) {
+          const count = slideCountRef.current;
+          if (count > 1) setActive((current) => (current + 1) % count);
+        }
+        schedule();
+      }, wait);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, []);
 
-  const onScroll = useCallback(() => {
-    const node = scrollerRef.current;
-    if (!node || slides.length <= 1) return;
-    const width = node.clientWidth || 1;
-    const index = Math.round(node.scrollLeft / width);
-    setActive(Math.min(slides.length - 1, Math.max(0, index)));
-  }, [slides.length]);
+  const goTo = useCallback(
+    (index: number) => {
+      if (slides.length < 1) return;
+      const count = slides.length;
+      setActive(((index % count) + count) % count);
+    },
+    [slides.length],
+  );
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (slides.length < 2) return;
+    if ((event.target as HTMLElement).closest("a, button")) return;
+    dragRef.current = { x: event.clientX };
+    setPaused(true);
+  };
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = dragRef.current;
+    dragRef.current = null;
+    setPaused(false);
+    if (!start || slides.length < 2) return;
+    const delta = event.clientX - start.x;
+    if (delta <= -36) goTo(active + 1);
+    else if (delta >= 36) goTo(active - 1);
+  };
 
   const dismissCurrent = () => {
     const slide = slides[active];
@@ -152,6 +200,11 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
     if (slide.id === "social") {
       sessionStorage.setItem(SOCIAL_DISMISS_KEY, "1");
       setSocialDismissed(true);
+      return;
+    }
+    if (slide.id === "community") {
+      sessionStorage.setItem(COMMUNITY_DISMISS_KEY, "1");
+      setCommunityDismissed(true);
       return;
     }
     sessionStorage.setItem(LIMIT_DISMISS_KEY, "1");
@@ -164,21 +217,24 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
     <div className={cn("w-full shrink-0 px-4 pb-2 md:px-0 md:pt-0 md:pb-0", className)}>
       <div
         className="mx-0 flex items-center gap-2 rounded-3xl bg-muted/40 px-6 py-3 mt-2 text-foreground md:bg-studio-panel"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
       >
         <div
-          ref={scrollerRef}
-          onScroll={onScroll}
-          className={cn(
-            "flex min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto scroll-smooth",
-            "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-          )}
+          className="min-w-0 flex-1 touch-pan-y overflow-hidden"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            dragRef.current = null;
+            setPaused(false);
+          }}
         >
+          <div
+            className="flex w-full min-w-0 transition-transform duration-500 ease-out"
+            style={{ transform: `translateX(-${active * 100}%)` }}
+          >
           {slides.map((slide) => (
             <div
               key={slide.id}
-              className="flex w-full shrink-0 snap-start items-center gap-3 pr-1"
+              className="flex w-full shrink-0 basis-full items-center gap-3 pr-1"
             >
               {slide.icon}
               {slide.detail ? (
@@ -203,6 +259,7 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
               )}
             </div>
           ))}
+          </div>
         </div>
 
         {slides.length > 1 ? (
@@ -213,9 +270,9 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
                 type="button"
                 aria-label={t("slideDot", { index: index + 1 })}
                 aria-current={index === active}
-                onClick={() => setActive(index)}
+                onClick={() => goTo(index)}
                 className={cn(
-                  "size-1.5 rounded-full transition-colors",
+                  "size-2 rounded-full transition-colors",
                   index === active
                     ? "bg-foreground/70"
                     : "bg-foreground/25 hover:bg-foreground/40",

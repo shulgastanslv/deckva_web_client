@@ -3,6 +3,8 @@ import type { FabricCanvasJSON, RatioKey, SlideItem } from "@/lib/types";
 
 export interface ProjectSlice {
   currentProjectId: string | null;
+  /** Listed in Community and reachable by share link. */
+  projectIsPublic: boolean;
   projectTitle: string;
   isDirty: boolean;
   isSaving: boolean;
@@ -14,6 +16,7 @@ export interface ProjectSlice {
   editRevision: number;
 
   setCurrentProjectId: (id: string | null) => void;
+  setProjectIsPublic: (isPublic: boolean) => void;
   setProjectTitle: (title: string) => void;
   setDirty: (dirty: boolean) => void;
   setSaving: (saving: boolean) => void;
@@ -28,6 +31,7 @@ export interface ProjectSlice {
     height: number;
     slides: SlideItem[];
     document?: unknown;
+    isPublic?: boolean;
   }) => void;
   resetToBlankProject: () => void;
 }
@@ -50,6 +54,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
   get,
 ) => ({
   currentProjectId: null,
+  projectIsPublic: false,
   projectTitle: "Untitled Carousel",
   isDirty: false,
   isSaving: false,
@@ -59,6 +64,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
   editRevision: 0,
 
   setCurrentProjectId: (currentProjectId) => set({ currentProjectId }),
+  setProjectIsPublic: (projectIsPublic) => set({ projectIsPublic }),
   setProjectTitle: (projectTitle) =>
     set((state) => ({ projectTitle, isDirty: true, editRevision: state.editRevision + 1 })),
   setDirty: (isDirty) =>
@@ -76,7 +82,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
     ),
   markSaved: () => set({ isDirty: false, lastSavedAt: new Date().toISOString() }),
 
-  loadProjectState: ({ id, title, aspectRatio, slides, document }) => {
+  loadProjectState: ({ id, title, aspectRatio, slides, document, isPublic }) => {
     const hydrated =
       slides.length > 0
         ? slides
@@ -89,6 +95,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
 
     set({
       currentProjectId: id,
+      projectIsPublic: isPublic ?? false,
       projectTitle: title,
       isDirty: false,
       lastSavedAt: new Date().toISOString(),
@@ -103,6 +110,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
 
     set({
       currentProjectId: null,
+      projectIsPublic: false,
       projectTitle: "Untitled Carousel",
       isDirty: false,
       isSaving: false,

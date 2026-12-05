@@ -8,6 +8,9 @@ import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down"
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { CropIcon as Crop } from "@/components/icons/crop";
 import { DownloadIcon as Download } from "@/components/icons/download";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { LockIcon as Lock } from "@/components/icons/lock";
+import { SquareCheckIcon as SquareCheck } from "@/components/icons/square-check";
 import { HelpIcon as HelpCircle } from "@/components/icons/help";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { SaveIcon as Save } from "@/components/icons/save";
@@ -25,7 +28,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSyncLayoutGrid } from "@/components/canvas/grid-controls";
-import { duplicateProject } from "@/actions/projects";
+import { duplicateProject, setProjectPublic } from "@/actions/projects";
+import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { useProject } from "@/hooks/use-project";
 import { formatShortcut } from "@/lib/keyboard/platform";
@@ -76,11 +80,15 @@ export function ProjectFileMenu({ onExport, onShare, onHelp }: ProjectFileMenuPr
   const currentRatio = useCanvasStore((s) => s.currentRatio);
   const setCurrentRatio = useCanvasStore((s) => s.setCurrentRatio);
   const slides = useCanvasStore((s) => s.slides);
+  const markedSlideIds = useCanvasStore((s) => s.markedSlideIds);
+  const projectIsPublic = useCanvasStore((s) => s.projectIsPublic);
+  const selectAllSlides = useCanvasStore((s) => s.selectAllSlides);
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(projectTitle);
   const [copying, setCopying] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [visibilityBusy, setVisibilityBusy] = useState(false);
 
   useEffect(() => {
     setName(projectTitle);
@@ -135,15 +143,26 @@ export function ProjectFileMenu({ onExport, onShare, onHelp }: ProjectFileMenuPr
     }
   };
 
-  const handleQuickExport = async (format: QuickExportFormat) => {
+  const handleQuickExport = async (
+    format: QuickExportFormat,
+    onlyMarked = false,
+  ) => {
     if (exporting) return;
     setExporting(true);
     const loadingId = notify.loading(tn("exporting"));
     try {
       slidesController?.saveCurrent();
       const state = useCanvasStore.getState();
+      const marked = new Set(state.markedSlideIds);
+      const chosen = onlyMarked
+        ? state.slides.filter((slide) => marked.has(slide.id))
+        : state.slides;
+      if (chosen.length === 0) {
+        notify.dismiss(loadingId);
+        return;
+      }
       await quickExportSlides({
-        slides: state.slides.map((slide) => ({
+        slides: chosen.map((slide) => ({
           id: slide.id,
           canvasJSON: slide.canvasJSON,
         })),
@@ -162,6 +181,32 @@ export function ProjectFileMenu({ onExport, onShare, onHelp }: ProjectFileMenuPr
       reportError(err, messages.errors.exportFailed);
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleVisibility = async (next: boolean) => {
+    if (visibilityBusy) return;
+    setVisibilityBusy(true);
+    try {
+      let id = useCanvasStore.getState().currentProjectId;
+      if (!id) {
+        const saved = await persist();
+        if (!saved.success || !("projectId" in saved) || !saved.projectId) {
+          reportError(new Error(messages.errors.saveFirst), messages.errors.saveFirst);
+          return;
+        }
+        id = saved.projectId;
+      }
+      const res = await setProjectPublic(id, next);
+      if (res.success === false) {
+        reportError(new Error(res.error), res.error);
+        return;
+      }
+      useCanvasStore.getState().setProjectIsPublic(next);
+      signalProjectVisibilityChanged();
+      setOpen(false);
+    } finally {
+      setVisibilityBusy(false);
     }
   };
 
@@ -310,7 +355,8 @@ export function ProjectFileMenu({ onExport, onShare, onHelp }: ProjectFileMenuPr
             )}
             {t("quickExport")}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent sideOffset={8} className="w-40 rounded-2xl p-1.5">
+          <DropdownMenuSubContent sideOffset={8} className="w-48 rounded-2xl p-1.5">
+            <p className="px-3 py-1.5 text-[11px] text-muted-foreground">{t("allSlides")}</p>
             {(["png", "jpeg", "pdf"] as const).map((format) => (
               <DropdownMenuItem
                 key={format}
@@ -324,8 +370,44 @@ export function ProjectFileMenu({ onExport, onShare, onHelp }: ProjectFileMenuPr
                 {te(format)}
               </DropdownMenuItem>
             ))}
+            {markedSlideIds.length > 0 ? (
+              <>
+                <DropdownMenuSeparator className="bg-border/50" />
+                <p className="px-3 py-1.5 text-[11px] text-muted-foreground">
+                  {t("exportSelected", { n: markedSlideIds.length })}
+                </p>
+                {(["png", "jpeg", "pdf"] as const).map((format) => (
+                  <DropdownMenuItem
+                    key={`marked-${format}`}
+                    className={menuItem}
+                    disabled={exporting}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      void handleQuickExport(format, true);
+                    }}
+                  >
+                    {te(format)}
+                  </DropdownMenuItem>
+                ))}
+              </>
+            ) : null}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <DropdownMenuItem className={menuItem} onSelect={selectAllSlides}>
+          <SquareCheck className="size-5" />
+          {t("selectAllSlides")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={menuItem}
+          disabled={visibilityBusy}
+          onSelect={(event) => {
+            event.preventDefault();
+            void handleVisibility(!projectIsPublic);
+          }}
+        >
+          {projectIsPublic ? <Lock className="size-5" /> : <Globe className="size-5" />}
+          {projectIsPublic ? t("makePrivate") : t("makePublic")}
+        </DropdownMenuItem>
         {onShare ? (
           <DropdownMenuItem className={menuItem} onSelect={onShare}>
             <Share2 className="size-5" />

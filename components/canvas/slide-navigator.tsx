@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { CheckIcon as Check } from "@/components/icons/check";
+import { DownloadIcon as Download } from "@/components/icons/download";
 import { PlusIcon as Plus } from "@/components/icons/plus";
+import { SquareCheckIcon as SquareCheck } from "@/components/icons/square-check";
+import { XIcon as X } from "@/components/icons/x";
 import { useSlides } from "@/hooks/use-slides";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { captureCanvasThumbnail } from "@/lib/canvas/thumbnail";
@@ -42,6 +45,9 @@ export function SlideNavigator() {
   const updateSlideThumbnail = useCanvasStore((s) => s.updateSlideThumbnail);
   const markedSlideIds = useCanvasStore((s) => s.markedSlideIds);
   const toggleMarkedSlide = useCanvasStore((s) => s.toggleMarkedSlide);
+  const setMarkedSlideIds = useCanvasStore((s) => s.setMarkedSlideIds);
+  const selectAllSlides = useCanvasStore((s) => s.selectAllSlides);
+  const clearMarkedSlides = useCanvasStore((s) => s.clearMarkedSlides);
 
   const activeRef = useRef<HTMLButtonElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -171,8 +177,18 @@ export function SlideNavigator() {
                   skipClick.current = false;
                 }, 0);
               }}
-              onClick={() => {
+              onClick={(event) => {
                 if (skipClick.current) return;
+                if (event.shiftKey) {
+                  const from = slides.findIndex((item) => item.id === currentSlideId);
+                  const start = from === -1 ? idx : Math.min(from, idx);
+                  const end = from === -1 ? idx : Math.max(from, idx);
+                  const range = slides.slice(start, end + 1).map((item) => item.id);
+                  setMarkedSlideIds([...new Set([...markedSlideIds, ...range])]);
+                } else if (event.metaKey || event.ctrlKey) {
+                  toggleMarkedSlide(slide.id);
+                  return;
+                }
                 switchTo(slide.id);
               }}
               title={t("dragReorder", { n: idx + 1 })}
@@ -252,6 +268,48 @@ export function SlideNavigator() {
       >
         <ChevronRight className="h-4 w-4" />
       </Button>
+
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-8 rounded-md px-2 text-[12px] text-muted-foreground"
+          onClick={selectAllSlides}
+          title={t("selectAll")}
+        >
+          <SquareCheck className="size-4" />
+          <span className="hidden sm:inline">{t("selectAll")}</span>
+        </Button>
+        {markedSlideIds.length > 0 ? (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-8 rounded-md px-2 text-[12px] text-foreground"
+              onClick={() => {
+                window.dispatchEvent(
+                  new CustomEvent("editor:export-slides", { detail: { scope: "marked" } }),
+                );
+              }}
+              title={t("exportSelected")}
+            >
+              <Download className="size-4" />
+              <span className="hidden sm:inline">{t("exportSelected")}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8 rounded-md text-muted-foreground"
+              onClick={clearMarkedSlides}
+              aria-label={t("clearMarks")}
+              title={t("clearMarks")}
+            >
+              <X className="size-4" />
+            </Button>
+          </>
+        ) : null}
+      </div>
     </footer>
   );
 }

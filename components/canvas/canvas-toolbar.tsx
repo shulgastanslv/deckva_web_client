@@ -34,6 +34,8 @@ import { HashIcon as Hash } from "@/components/icons/hash";
 import { HandIcon as Hand } from "@/components/icons/hand";
 import { LockIcon as Lock } from "@/components/icons/lock";
 import { SearchIcon as Search } from "@/components/icons/search";
+import { SquareIcon as Square } from "@/components/icons/square";
+import { SquareCheckIcon as SquareCheck } from "@/components/icons/square-check";
 import { FocusIcon as Focus } from "@/components/icons/focus";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { MousePointerIcon as MousePointer2 } from "@/components/icons/mouse-pointer";
@@ -149,6 +151,9 @@ export function CanvasToolbar({
   const eraserActive = useCanvasStore((s) => s.eraserActive);
   const setEraserActive = useCanvasStore((s) => s.setEraserActive);
   const selectedObject = useCanvasStore((s) => s.selectedObject);
+  const markedSlideIds = useCanvasStore((s) => s.markedSlideIds);
+  const toggleMarkedSlide = useCanvasStore((s) => s.toggleMarkedSlide);
+  const slideMarked = markedSlideIds.includes(currentSlideId);
 
   const [copied, setCopied] = useState(false);
   const [pendingImport, setPendingImport] = useState<ImportedTemplate | null>(null);
@@ -276,6 +281,7 @@ export function CanvasToolbar({
     >
       <div className="flex min-w-0 items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex items-center rounded-md p-0.5">
+          
           <div className="hidden items-center md:flex">
             <PageIcon
               title={t("moveEarlier")}
@@ -299,6 +305,17 @@ export function CanvasToolbar({
             >
               {targetHidden ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
             </PageIcon>
+            <PageIcon
+            title={slideMarked ? t("unmarkSlide") : t("markSlide")}
+            pressed={slideMarked}
+            onClick={() => toggleMarkedSlide(currentSlideId)}
+          >
+            {slideMarked ? (
+              <SquareCheck className="size-5" />
+            ) : (
+              <Square className="size-5" />
+            )}
+          </PageIcon>
             <PageIcon
               title={target ? (targetLocked ? t("unlockObject") : t("lockObject")) : t("selectObjectToLock")}
               disabled={!target}

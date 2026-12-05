@@ -23,7 +23,6 @@ import { StudioSectionHeader } from "@/components/studio/ui/studio-section-heade
 import { StudioViewToggle } from "@/components/studio/ui/studio-view-toggle";
 import {
   saveAsNewProject,
-  setProjectsStarred,
   trashProjects,
 } from "@/actions/projects";
 import {
@@ -123,6 +122,7 @@ export function StudioHome() {
     setSelectedIds(new Set());
     refreshProjects();
     window.dispatchEvent(new CustomEvent("core:projects-changed"));
+    window.dispatchEvent(new CustomEvent("core:community-changed"));
     window.dispatchEvent(new CustomEvent("studio:folders-changed"));
   };
 
@@ -243,6 +243,9 @@ export function StudioHome() {
               onOpen={(id) => router.push(`/studio/editor?project=${id}`)}
               onToggleSelect={toggleSelect}
               onChanged={refreshProjects}
+              onSelectAll={() =>
+                setSelectedIds(new Set(recentProjects.map((project) => project.id)))
+              }
             />
           ) : (
             <StudioBoardGrid>
@@ -256,6 +259,9 @@ export function StudioHome() {
                   }
                   onToggleSelect={(opts) => toggleSelect(project.id, opts)}
                   onChanged={refreshProjects}
+                  onSelectAll={() =>
+                    setSelectedIds(new Set(recentProjects.map((item) => item.id)))
+                  }
                 />
               ))}
             </StudioBoardGrid>
@@ -266,21 +272,9 @@ export function StudioHome() {
             inTrash={false}
             className="mt-6"
             onClear={() => setSelectedIds(new Set())}
-            onOpenInNewTab={() => {
-              for (const id of selectedList) {
-                window.open(
-                  `/studio/editor?project=${id}`,
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              }
-            }}
-            onStar={() => {
-              void setProjectsStarred(selectedList, true).then(afterBulk);
-            }}
-            onUnstar={() => {
-              void setProjectsStarred(selectedList, false).then(afterBulk);
-            }}
+            onSelectAll={() =>
+              setSelectedIds(new Set(recentProjects.map((project) => project.id)))
+            }
             onTrash={() => {
               void trashProjects(selectedList).then(afterBulk);
             }}

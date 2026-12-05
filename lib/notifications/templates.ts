@@ -9,7 +9,8 @@ export type NotifyTemplateId =
   | "unpublished"
   | "exported"
   | "copied"
-  | "imported";
+  | "imported"
+  | "communityPost";
 
 export type NotifyVars = {
   projectId?: string;
@@ -45,7 +46,11 @@ function fill(template: string, vars: NotifyVars): string {
     );
 }
 
-function editorHref(vars: NotifyVars): string | null {
+/** Stable inbox link so the community prompt is sent once per user. */
+export const COMMUNITY_NOTICE_HREF = "/studio/browse?tab=community&notice=templates";
+
+function editorHref(template: NotifyTemplateId, vars: NotifyVars): string | null {
+  if (template === "communityPost") return COMMUNITY_NOTICE_HREF;
   const id = vars.projectId?.trim();
   return id ? `/studio/editor?project=${id}` : null;
 }
@@ -60,6 +65,6 @@ export function renderNotification(
   return {
     title: fill(title, vars),
     body: fill(body, vars),
-    href: editorHref(vars),
+    href: editorHref(template, vars),
   };
 }
