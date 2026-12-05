@@ -163,7 +163,7 @@ export function StudioUpgradeBanner({ className }: { className?: string }) {
   return (
     <div className={cn("mb-4 w-full shrink-0 pt-2", className)}>
       <div
-        className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-2 text-foreground"
+        className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-2 text-foreground mx-4"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
