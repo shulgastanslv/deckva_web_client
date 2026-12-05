@@ -28,6 +28,7 @@ import { useSyncLayoutGrid } from "@/components/canvas/grid-controls";
 import { duplicateProject } from "@/actions/projects";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { useProject } from "@/hooks/use-project";
+import { formatShortcut } from "@/lib/keyboard/platform";
 import { fitCanvasJSON } from "@/lib/canvas/fit-frame";
 import {
   quickExportSlides,
@@ -290,7 +291,9 @@ export function ProjectFileMenu({ onExport, onShare, onHelp }: ProjectFileMenuPr
         >
           <Save className="size-5" />
           {tc("save")}
-          <kbd className="ml-auto font-mono text-[11px] text-muted-foreground">⌘S</kbd>
+          <kbd className="ml-auto font-mono text-[11px] text-muted-foreground">
+            {formatShortcut("mod", "S")}
+          </kbd>
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger

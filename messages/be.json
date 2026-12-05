@@ -213,7 +213,7 @@
         },
         "editorCanvas": {
           "title": "Палатно",
-          "body": "Цягніце аб'екты, скрол зуміць, Space — панарама, стрэлкі — зрух. ⌘/Ctrl + −/+ — зум."
+          "body": "Цягніце аб'екты, скрол зуміць, Space — панарама, стрэлкі — зрух. Ctrl + −/+ — зум."
         },
         "editorToolbar": {
           "title": "Панэль слайда",
@@ -1491,7 +1491,7 @@
       "saveNow": "Захаваць зараз",
       "writingEdits": "Захоўваем апошнія праўкі",
       "lastSaved": "Захавана: {time}",
-      "autoSaveHint": "Deckva сінхранізуе карусель падчас працы. Націсніце ⌘S, каб захаваць зараз.",
+      "autoSaveHint": "Deckva сінхранізуе карусель падчас працы. Націсніце Ctrl+S, каб захаваць зараз.",
       "secondsAgo": "{n} с таму",
       "minutesAgo": "{n} хв таму",
       "hoursAgo": "{n} гадз таму"
@@ -1956,8 +1956,8 @@
     "code": {
       "editCode": "Рэдагаваць код",
       "pasteOrEdit": "Устаўце ці адрэдагуйце сніпет. Змены прымяняцца пасля захавання.",
-      "saveShortcut": "⌘/Ctrl + Enter — захаваць",
-      "editShortcuts": "Tab — водступ · ⌘/Ctrl+/ — каментарый · ⌘/Ctrl+Enter — захаваць",
+      "saveShortcut": "Ctrl+Enter — захаваць",
+      "editShortcuts": "Tab — водступ · Ctrl+/ — каментарый · Ctrl+Enter — захаваць",
       "pasteCode": "Устаўце код…",
       "code": "Код",
       "filename": "Імя файла",
@@ -2343,7 +2343,8 @@
       "placeholder": "Раскажыце, што здарылася ці чаго хочаце…",
       "removeImage": "Выдаліць выяву",
       "closeAria": "Закрыць",
-      "send": "Адправіць"
+      "send": "Адправіць",
+      "sent": "Адпраўлена"
     },
     "help": {
       "title": "Даведка",
@@ -2438,6 +2439,10 @@
       "listingTitle": "Назва",
       "listingDescription": "Апісанне",
       "listingDescriptionPlaceholder": "Пра што гэтая карусель?",
+      "stepDescription": "Апісанне",
+      "stepMoments": "Моманты",
+      "stepReview": "Карусель",
+      "submitReview": "На рэцэнзію",
       "keyMoments": "Ключавыя моманты",
       "keyMomentsHint": "Бачныя на старонцы шаблона.",
       "fillFromSlides": "Са слайдаў",

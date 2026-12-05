@@ -28,6 +28,8 @@ interface PreviewModalProps {
   onClose: () => void;
   /** Extra classes for the fullscreen shell (e.g. z-index above dialogs). */
   className?: string;
+  /** Short label for the current flow, shown in the header (e.g. publish step). */
+  stepLabel?: string;
   /** Optional OK / Cancel bar for confirm flows (e.g. publish). */
   confirm?: {
     onConfirm: () => void;
@@ -57,6 +59,7 @@ export function PreviewModal({
   initialView = "slides",
   onClose,
   className,
+  stepLabel,
   confirm,
 }: PreviewModalProps) {
   const t = useTranslations("editor.preview");
@@ -282,7 +285,10 @@ export function PreviewModal({
       )}
     >
       <div className="grid shrink-0 grid-cols-3 items-center px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {stepLabel ? (
+            <span className="truncate text-[13px] text-foreground">{stepLabel}</span>
+          ) : null}
           {rendering && (
             <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
               <Loader2 className="size-3 animate-spin" />

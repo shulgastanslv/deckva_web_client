@@ -213,7 +213,7 @@
         },
         "editorCanvas": {
           "title": "Холст",
-          "body": "Тяните объекты, скролл зумит, Space — панорама, стрелки — сдвиг. ⌘/Ctrl + −/+ — зум."
+          "body": "Тяните объекты, скролл зумит, Space — панорама, стрелки — сдвиг. Ctrl + −/+ — зум."
         },
         "editorToolbar": {
           "title": "Панель слайда",
@@ -1491,7 +1491,7 @@
       "saveNow": "Сохранить сейчас",
       "writingEdits": "Сохраняем последние правки",
       "lastSaved": "Сохранено: {time}",
-      "autoSaveHint": "Deckva синхронизирует карусель во время работы. Нажмите ⌘S, чтобы сохранить сейчас.",
+      "autoSaveHint": "Deckva синхронизирует карусель во время работы. Нажмите Ctrl+S, чтобы сохранить сейчас.",
       "secondsAgo": "{n} с назад",
       "minutesAgo": "{n} мин назад",
       "hoursAgo": "{n} ч назад"
@@ -1956,8 +1956,8 @@
     "code": {
       "editCode": "Редактировать код",
       "pasteOrEdit": "Вставьте или отредактируйте сниппет. Изменения применятся после сохранения.",
-      "saveShortcut": "⌘/Ctrl + Enter — сохранить",
-      "editShortcuts": "Tab — отступ · ⌘/Ctrl+/ — комментарий · ⌘/Ctrl+Enter — сохранить",
+      "saveShortcut": "Ctrl+Enter — сохранить",
+      "editShortcuts": "Tab — отступ · Ctrl+/ — комментарий · Ctrl+Enter — сохранить",
       "pasteCode": "Вставьте код…",
       "code": "Код",
       "filename": "Имя файла",
@@ -2343,7 +2343,8 @@
       "placeholder": "Расскажите, что случилось или чего хотите…",
       "removeImage": "Удалить изображение",
       "closeAria": "Закрыть",
-      "send": "Отправить"
+      "send": "Отправить",
+      "sent": "Отправлено"
     },
     "help": {
       "title": "Справка",
@@ -2438,6 +2439,10 @@
       "listingTitle": "Название",
       "listingDescription": "Описание",
       "listingDescriptionPlaceholder": "О чём эта карусель?",
+      "stepDescription": "Описание",
+      "stepMoments": "Моменты",
+      "stepReview": "Карусель",
+      "submitReview": "На ревью",
       "keyMoments": "Ключевые моменты",
       "keyMomentsHint": "Видны на странице шаблона.",
       "fillFromSlides": "Из слайдов",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { formatShortcut } from "@/lib/keyboard/platform";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { CopyIcon as Copy } from "@/components/icons/copy";
@@ -468,7 +469,7 @@ export function SidebarLayers() {
                       <DropdownMenuItem className={menuItem} onSelect={() => duplicate(obj)}>
                         <Copy className="size-4" />
                         {t("duplicate")}
-                        <DropdownMenuShortcut>⌘D</DropdownMenuShortcut>
+                        <DropdownMenuShortcut>{formatShortcut("mod", "D")}</DropdownMenuShortcut>
                       </DropdownMenuItem>
                     ) : null}
                     {!multi ? <DropdownMenuSeparator className="my-1 bg-border/50" /> : null}
@@ -540,7 +541,7 @@ export function SidebarLayers() {
                       >
                         <Ungroup className="size-4" />
                         {t("ungroup")}
-                        <DropdownMenuShortcut>⇧⌘G</DropdownMenuShortcut>
+                        <DropdownMenuShortcut>{formatShortcut("shift", "mod", "G")}</DropdownMenuShortcut>
                       </DropdownMenuItem>
                     ) : null}
                     <DropdownMenuSeparator className="my-1 bg-border/50" />

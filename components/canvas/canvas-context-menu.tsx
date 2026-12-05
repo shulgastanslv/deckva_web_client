@@ -22,6 +22,7 @@ import {
   SendBackwardIcon,
 } from "@/components/canvas/layer-order-icons";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
+import { formatShortcut } from "@/lib/keyboard/platform";
 import {
   hasRememberedSelection,
   pasteRemembered,
@@ -245,8 +246,6 @@ export function CanvasContextMenu() {
   const styleCopied = hasCopiedStyle();
   const locked = hasSelection && selected.every((obj) => isLayerLocked(obj));
   const hidden = hasSelection && selected.every((obj) => obj.visible === false);
-  const mod =
-    typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
   const close = () => {
     setMenu(null);
@@ -337,7 +336,7 @@ export function CanvasContextMenu() {
           <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={tc("copy")}
-            shortcut={`${mod}C`}
+            shortcut={formatShortcut("mod", "C")}
             disabled={!hasSelection}
             onSelect={() => {
               rememberSelection(canvas);
@@ -348,7 +347,7 @@ export function CanvasContextMenu() {
           </Item>
           <Item
             label={tc("paste")}
-            shortcut={`${mod}V`}
+            shortcut={formatShortcut("mod", "V")}
             disabled={!menu.canPaste}
             onSelect={() => {
               close();
@@ -359,7 +358,7 @@ export function CanvasContextMenu() {
           </Item>
           <Item
             label={tc("duplicate")}
-            shortcut={`${mod}D`}
+            shortcut={formatShortcut("mod", "D")}
             disabled={!hasSelection}
             onSelect={() => {
               manager.objects.duplicateSelected();
@@ -371,7 +370,7 @@ export function CanvasContextMenu() {
           <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={tc("group")}
-            shortcut={`${mod}G`}
+            shortcut={formatShortcut("mod", "G")}
             disabled={!canGroup}
             onSelect={() => run(() => groupSelection(manager.canvas))}
           >
@@ -381,7 +380,7 @@ export function CanvasContextMenu() {
             label={canBreakGroup && (active as { swibpRole?: string } | null)?.swibpRole === "code"
               ? t("breakCodeBlock")
               : tc("ungroup")}
-            shortcut={`${mod}⇧G`}
+            shortcut={formatShortcut("mod", "shift", "G")}
             disabled={!canBreakGroup}
             onSelect={() => run(() => ungroupSelection(manager.canvas))}
           >
@@ -390,7 +389,7 @@ export function CanvasContextMenu() {
           <div className="my-1.5 h-px bg-border/50" />
           <Item
             label={t("copyStyle")}
-            shortcut={`${mod}⇧C`}
+            shortcut={formatShortcut("mod", "shift", "C")}
             disabled={!hasSelection}
             onSelect={() => {
               copyStyleFromSelection(canvas);
@@ -401,7 +400,7 @@ export function CanvasContextMenu() {
           </Item>
           <Item
             label={t("pasteStyle")}
-            shortcut={`${mod}⇧V`}
+            shortcut={formatShortcut("mod", "shift", "V")}
             disabled={!hasSelection || !styleCopied}
             onSelect={() => run(() => pasteObjectStyle(manager.canvas))}
           >

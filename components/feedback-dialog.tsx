@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
-import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import { submitFeedback } from "@/actions/feedback";
+import { Button37 } from "@/components/shadcn-space/button/button-37";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,7 +41,6 @@ export function FeedbackDialog({
   const te = useTranslations("errors");
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,7 +49,6 @@ export function FeedbackDialog({
     if (!open) return;
     setMessage("");
     setImages([]);
-    setBusy(false);
     setError(null);
     setSent(false);
   }, [open]);
@@ -75,24 +73,21 @@ export function FeedbackDialog({
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const onSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
+  const sendFeedback = async () => {
     setError(null);
     const res = await submitFeedback({ message, images });
-    setBusy(false);
     if (!res.success) {
       setError((res as { error: string }).error);
-      return;
+      return false;
     }
-    setSent(true);
+    return true;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[400px]"
+        className="gap-0 overflow-visible rounded-3xl p-0 sm:max-w-[400px]"
       >
         <button
           type="button"
@@ -133,7 +128,7 @@ export function FeedbackDialog({
         ) : (
           <form
             className="flex flex-col gap-3 px-5 pt-3 pb-5"
-            onSubmit={(event) => void onSubmit(event)}
+            onSubmit={(event) => event.preventDefault()}
           >
             <Textarea
               value={message}
@@ -184,24 +179,20 @@ export function FeedbackDialog({
                   type="button"
                   variant="secondary"
                   className="rounded-md border-none bg-muted/40 px-3.5 text-[13px] font-medium shadow-none hover:bg-muted/60"
-                  disabled={busy || images.length >= IMAGE_MAX}
+                  disabled={images.length >= IMAGE_MAX}
                   onClick={() => inputRef.current?.click()}
                 >
                   <ImagePlus className="size-5 stroke-[1.5]" />
                   {t("addImages")}
                 </Button>
               </div>
-              <Button
-                type="submit"
-                disabled={busy}
-                className="rounded-md px-4 text-[13px] font-medium shadow-none"
-              >
-                {busy ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  t("send")
-                )}
-              </Button>
+              <Button37
+                label={t("send")}
+                sentLabel={t("sent")}
+                disabled={!message.trim()}
+                onSend={sendFeedback}
+                onSent={() => setSent(true)}
+              />
             </div>
 
             {error ? (

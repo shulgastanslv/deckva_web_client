@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { CommandIcon as Command } from "@/components/icons/command";
-import { CommandIcon as Control } from "@/components/icons/command";
 import { KeyboardIcon as Keyboard } from "@/components/icons/keyboard";
 import { MouseIcon as MouseScroll } from "@/components/icons/mouse";
 import { useTranslations } from "next-intl";
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { menuIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import { isApplePlatform } from "@/lib/keyboard/platform";
 import { cn } from "@/lib/utils";
 
 const keyIconClass = "size-3.5 shrink-0";
@@ -54,19 +54,20 @@ function ShortcutRow({ label, keys }: { label: string; keys: ReactNode }) {
 export function CanvasNavHint() {
   const t = useTranslations("editor.zoom");
 
-  const isMac =
-    typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC");
-  const ModIcon = isMac ? Command : Control;
-  const modTitle = isMac ? "⌘" : "Ctrl";
+  const apple = isApplePlatform();
 
   const scrollKey = (
     <Keycap title={t("navScroll")}>
       <MouseScroll className={keyIconClass} />
     </Keycap>
   );
-  const modKey = (
-    <Keycap title={modTitle}>
-      <ModIcon className={keyIconClass} />
+  const modKey = apple ? (
+    <Keycap title="⌘">
+      <Command className={keyIconClass} />
+    </Keycap>
+  ) : (
+    <Keycap title="Ctrl" className="px-1.5">
+      <span className="text-[11px] font-medium tracking-tight">Ctrl</span>
     </Keycap>
   );
 

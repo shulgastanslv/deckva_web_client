@@ -23,12 +23,12 @@ import { suggestListingCopy } from "@/lib/community/listing-copy";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Stepper06 } from "@/components/shadcn-space/stepper/stepper-06";
 import { CommunityCategoryDropdown } from "@/components/studio/browse/community-category-dropdown";
 import { PreviewModal } from "@/components/canvas/preview-modal";
 import { sidebarTextarea } from "@/components/canvas/sidebar/sidebar-ui";
@@ -50,6 +50,9 @@ interface PublishCommunityDialogProps {
 
 type FieldKey = "title" | "category" | "description" | "moments";
 type PendingAction = "publish" | "unpublish";
+type PublishStep = "description" | "moments" | "review";
+
+const PUBLISH_STEPS: PublishStep[] = ["description", "moments", "review"];
 
 const MAX_MOMENTS = 8;
 
@@ -125,9 +128,8 @@ export function PublishCommunityDialog({
   const { currentProjectId, persist } = useProject();
 
   const slides = useCanvasStore((s) => s.slides);
-  const currentRatio = useCanvasStore((s) => s.currentRatio);
 
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [step, setStep] = useState<PublishStep>("description");
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [done, setDone] = useState(false);
   const [doneLabel, setDoneLabel] = useState("");
@@ -160,7 +162,7 @@ export function PublishCommunityDialog({
 
   useEffect(() => {
     if (!open) {
-      setConfirmOpen(false);
+      setStep("description");
       return;
     }
     setDone(false);
@@ -169,7 +171,7 @@ export function PublishCommunityDialog({
     setInvalid(null);
     setPending(null);
     setMeta(null);
-    setConfirmOpen(false);
+    setStep("description");
     touched.current = {
       title: false,
       description: false,
@@ -245,26 +247,68 @@ export function PublishCommunityDialog({
     setError(null);
   };
 
+  const listingDraft = () => ({
+    title: title.trim(),
+    description: description.trim(),
+    keyMoments: keyMoments.map((item) => item.trim()).filter(Boolean),
+    category,
+  });
+
+  const validateDescription = () => {
+    const draft = listingDraft();
+    if (!draft.title) {
+      setInvalid("title");
+      setError(t("titleRequired"));
+      return false;
+    }
+    if (!draft.category || !isCommunityCategory(draft.category)) {
+      setInvalid("category");
+      setError(t("categoryRequired"));
+      return false;
+    }
+    if (!draft.description) {
+      setInvalid("description");
+      setError(t("descriptionRequired"));
+      return false;
+    }
+    setInvalid(null);
+    setError(null);
+    return true;
+  };
+
+  const validateMoments = () => {
+    if (listingDraft().keyMoments.length === 0) {
+      setInvalid("moments");
+      setError(t("keyMomentsRequired"));
+      return false;
+    }
+    setInvalid(null);
+    setError(null);
+    return true;
+  };
+
   const validate = () => {
-    const nextTitle = title.trim();
-    const nextDescription = description.trim();
-    const nextMoments = keyMoments.map((item) => item.trim()).filter(Boolean);
-    if (!nextTitle) {
+    const draft = listingDraft();
+    if (!draft.title) {
+      setStep("description");
       setInvalid("title");
       setError(t("titleRequired"));
       return null;
     }
-    if (!category || !isCommunityCategory(category)) {
+    if (!draft.category || !isCommunityCategory(draft.category)) {
+      setStep("description");
       setInvalid("category");
       setError(t("categoryRequired"));
       return null;
     }
-    if (!nextDescription) {
+    if (!draft.description) {
+      setStep("description");
       setInvalid("description");
       setError(t("descriptionRequired"));
       return null;
     }
-    if (nextMoments.length === 0) {
+    if (draft.keyMoments.length === 0) {
+      setStep("moments");
       setInvalid("moments");
       setError(t("keyMomentsRequired"));
       return null;
@@ -272,21 +316,28 @@ export function PublishCommunityDialog({
     setInvalid(null);
     setError(null);
     return {
-      title: nextTitle,
-      description: nextDescription,
-      keyMoments: nextMoments,
-      category,
+      title: draft.title,
+      description: draft.description,
+      keyMoments: draft.keyMoments,
+      category: draft.category,
     };
   };
 
-  const openConfirm = () => {
-    if (status !== "authenticated") {
-      onAuthRequired?.();
+  const goNext = () => {
+    if (step === "description") {
+      if (!validateDescription()) return;
+      setStep("moments");
       return;
     }
-    if (!validate()) return;
-    slidesController?.saveCurrent();
-    setConfirmOpen(true);
+    if (step === "moments") {
+      if (status !== "authenticated") {
+        onAuthRequired?.();
+        return;
+      }
+      if (!validateMoments()) return;
+      slidesController?.saveCurrent();
+      setStep("review");
+    }
   };
 
   const handlePublish = async () => {
@@ -296,10 +347,7 @@ export function PublishCommunityDialog({
     }
 
     const payload = validate();
-    if (!payload) {
-      setConfirmOpen(false);
-      return;
-    }
+    if (!payload) return;
 
     setPending("publish");
     setError(null);
@@ -311,7 +359,7 @@ export function PublishCommunityDialog({
         const saved = await persist();
         if (!saved.success || !("projectId" in saved) || !saved.projectId) {
           setError(messages.errors.saveFirst);
-          setConfirmOpen(false);
+          setStep("description");
           return;
         }
         projectId = saved.projectId;
@@ -336,7 +384,7 @@ export function PublishCommunityDialog({
       });
       if (!res.success) {
         setError("error" in res ? res.error : messages.errors.publishCommunity);
-        setConfirmOpen(false);
+        setStep("moments");
         return;
       }
 
@@ -344,7 +392,7 @@ export function PublishCommunityDialog({
         useCanvasStore.getState().setProjectTitle(payload.title);
       }
 
-      setConfirmOpen(false);
+      setStep("description");
       setDoneLabel(res.republished ? t("republished") : t("submitted"));
       setDone(true);
       signalNotificationsChanged();
@@ -354,7 +402,7 @@ export function PublishCommunityDialog({
     } catch (err) {
       reportError(err, messages.errors.publishCommunity);
       setError(messages.errors.publishCommunity);
-      setConfirmOpen(false);
+      setStep("description");
     } finally {
       setPending(null);
     }
@@ -385,33 +433,46 @@ export function PublishCommunityDialog({
   };
 
   const fieldError = (field: FieldKey) => (invalid === field ? error : null);
+  const stepIndex = PUBLISH_STEPS.indexOf(step);
+  const stepLabel = (id: PublishStep) =>
+    id === "description"
+      ? t("stepDescription")
+      : id === "moments"
+        ? t("stepMoments")
+        : t("stepReview");
 
   return (
     <>
       <Dialog
-        open={open && !confirmOpen}
+        open={open && step !== "review"}
         onOpenChange={(next) => {
           if (!next && loading) return;
-          if (!next) setConfirmOpen(false);
+          if (!next) setStep("description");
           onOpenChange(next);
         }}
       >
         <DialogContent className="flex max-h-[min(100dvh-2rem,720px)] w-[min(440px,calc(100%-2rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
-          <DialogHeader className="shrink-0 space-y-1 px-5 pt-5 pr-14 text-left">
+          <DialogHeader className="shrink-0 space-y-2 px-5 pt-5 pr-14 text-left">
             <DialogTitle className="text-base font-semibold tracking-tight">
               {isRepublish ? t("updateTitle") : t("title")}
             </DialogTitle>
-            <DialogDescription>
-              {isRepublish ? t("republishHint") : t("description")}
-            </DialogDescription>
-            <p className="text-[12px] text-muted-foreground">
-              {t("slidesCount", { count: slides.length })}
-              {" · "}
-              {currentRatio}
-              {isRepublish && meta?.communityStatus === "PENDING"
-                ? ` · ${t("pendingReview")}`
-                : ""}
-            </p>
+            <Stepper06
+              steps={PUBLISH_STEPS.map((id) => stepLabel(id))}
+              step={stepIndex}
+              disabled={loading}
+              label={isRepublish ? t("updateTitle") : t("title")}
+              errors={[
+                invalid === "title" ||
+                  invalid === "category" ||
+                  invalid === "description",
+                invalid === "moments",
+                false,
+              ]}
+              onStepSelect={(index) => {
+                const next = PUBLISH_STEPS[index];
+                if (next && next !== "review") setStep(next);
+              }}
+            />
             {isRepublish && updatedLabel ? (
               <p className="text-[12px] text-muted-foreground">
                 {t("lastUpdate", { when: updatedLabel })}
@@ -429,6 +490,8 @@ export function PublishCommunityDialog({
           ) : (
             <>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                {step === "description" ? (
+                <>
                 <Field label={t("listingTitle")} error={fieldError("title")}>
                   <Input
                     value={title}
@@ -477,10 +540,10 @@ export function PublishCommunityDialog({
                     }}
                   />
                 </Field>
-
+                </>
+                ) : (
                 <Field
                   label={t("keyMoments")}
-                  hint={t("keyMomentsHint")}
                   error={fieldError("moments")}
                   action={
                     <button
@@ -578,6 +641,7 @@ export function PublishCommunityDialog({
                     </Button>
                   ) : null}
                 </Field>
+                )}
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 border-t border-border/50 px-5 py-3.5">
@@ -599,20 +663,31 @@ export function PublishCommunityDialog({
                     </Button>
                   ) : null}
                   <div className="ml-auto flex gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={loading}
-                      onClick={() => onOpenChange(false)}
-                    >
-                      {tc("cancel")}
-                    </Button>
+                    {step === "moments" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={loading}
+                        onClick={() => setStep("description")}
+                      >
+                        {tc("back")}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={loading}
+                        onClick={() => onOpenChange(false)}
+                      >
+                        {tc("cancel")}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       disabled={loading || slides.length === 0}
-                      onClick={openConfirm}
+                      onClick={goNext}
                     >
-                      {isRepublish ? t("republish") : tc("publish")}
+                      {tc("next")}
                     </Button>
                   </div>
                 </div>
@@ -623,16 +698,17 @@ export function PublishCommunityDialog({
       </Dialog>
 
       <PreviewModal
-        open={open && confirmOpen}
+        open={open && step === "review"}
         initialSlideId={previewSlideId}
         className="z-[70]"
+        stepLabel={`3. ${t("stepReview")}`}
         onClose={() => {
           if (pending === "publish") return;
-          setConfirmOpen(false);
+          setStep("moments");
         }}
         confirm={{
-          cancelLabel: tc("cancel"),
-          confirmLabel: tc("ok"),
+          cancelLabel: tc("back"),
+          confirmLabel: isRepublish ? t("republish") : t("submitReview"),
           confirming: pending === "publish",
           disabled: slides.length === 0,
           onConfirm: () => void handlePublish(),

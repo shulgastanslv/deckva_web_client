@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { controlSize } from "@/components/ui/control";
+import { modKeyLabel, shiftKeyLabel } from "@/lib/keyboard/platform";
 import { cn } from "@/lib/utils";
 
 const Kbd = ({ children }: { children: React.ReactNode }) => (
@@ -34,6 +35,8 @@ const ShortcutItem = ({ label, keys }: { label: string; keys: React.ReactNode[] 
 export function KeyboardShortcutsMenu() {
   const t = useTranslations("studio.shortcuts");
   const tc = useTranslations("common");
+  const mod = modKeyLabel();
+  const shift = shiftKeyLabel();
 
   return (
     <DropdownMenu>
@@ -60,13 +63,13 @@ export function KeyboardShortcutsMenu() {
             {t("canvas")}
           </div>
           <DropdownMenuGroup>
-            <ShortcutItem label={t("zoomIn")} keys={["⌘", "+"]} />
-            <ShortcutItem label={t("zoomOut")} keys={["⌘", "−"]} />
-            <ShortcutItem label={t("zoomReset")} keys={["⌘", "0"]} />
+            <ShortcutItem label={t("zoomIn")} keys={[mod, "+"]} />
+            <ShortcutItem label={t("zoomOut")} keys={[mod, "−"]} />
+            <ShortcutItem label={t("zoomReset")} keys={[mod, "0"]} />
             <ShortcutItem label={t("pan")} keys={["space"]} />
             <ShortcutItem label={t("nudge")} keys={["↑", "↓", "←", "→"]} />
-            <ShortcutItem label={t("nudgeLarge")} keys={["⇧", "↑"]} />
-            <ShortcutItem label={t("slideNext")} keys={["⌘", "←", "→"]} />
+            <ShortcutItem label={t("nudgeLarge")} keys={[shift, "↑"]} />
+            <ShortcutItem label={t("slideNext")} keys={[mod, "←", "→"]} />
             <ShortcutItem label={t("deselect")} keys={["esc"]} />
             <ShortcutItem label={t("hideChrome")} keys={["\\"]} />
           </DropdownMenuGroup>
@@ -77,12 +80,12 @@ export function KeyboardShortcutsMenu() {
             {t("editing")}
           </div>
           <DropdownMenuGroup>
-            <ShortcutItem label={tc("undo")} keys={["⌘", "Z"]} />
-            <ShortcutItem label={tc("redo")} keys={["⌘", "⇧", "Z"]} />
-            <ShortcutItem label={tc("copy")} keys={["⌘", "C"]} />
-            <ShortcutItem label={tc("cut")} keys={["⌘", "X"]} />
-            <ShortcutItem label={tc("paste")} keys={["⌘", "V"]} />
-            <ShortcutItem label={tc("duplicate")} keys={["⌘", "D"]} />
+            <ShortcutItem label={tc("undo")} keys={[mod, "Z"]} />
+            <ShortcutItem label={tc("redo")} keys={[mod, shift, "Z"]} />
+            <ShortcutItem label={tc("copy")} keys={[mod, "C"]} />
+            <ShortcutItem label={tc("cut")} keys={[mod, "X"]} />
+            <ShortcutItem label={tc("paste")} keys={[mod, "V"]} />
+            <ShortcutItem label={tc("duplicate")} keys={[mod, "D"]} />
             <ShortcutItem label={tc("delete")} keys={["delete"]} />
           </DropdownMenuGroup>
         </div>

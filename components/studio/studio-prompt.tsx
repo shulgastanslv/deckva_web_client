@@ -820,7 +820,7 @@ export function StudioPrompt({
 
   return (
     <div className="w-full space-y-3">
-      <div className="rounded-3xl bg-muted/45 p-2 transition-colors focus-within:bg-muted/55 dark:bg-muted/35 dark:focus-within:bg-muted/45">
+      <div className="rounded-3xl bg-muted/50 p-2 transition-colors focus-within:bg-muted/55 dark:bg-muted/50 dark:focus-within:bg-muted/45">
         {(attachments.length > 0 || skillId) && (
           <div className="flex min-w-0 flex-wrap gap-1.5 px-2.5 pt-2">
             {skillId ? (

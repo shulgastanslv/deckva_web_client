@@ -213,7 +213,7 @@
         },
         "editorCanvas": {
           "title": "The canvas",
-          "body": "Drag objects, scroll to zoom, Space to pan, arrows to nudge. ⌘/Ctrl + −/+ zoom."
+          "body": "Drag objects, scroll to zoom, Space to pan, arrows to nudge. Ctrl + −/+ zoom."
         },
         "editorToolbar": {
           "title": "Slide toolbar",
@@ -1491,7 +1491,7 @@
       "saveNow": "Save now",
       "writingEdits": "Writing your latest edits",
       "lastSaved": "Last saved: {time}",
-      "autoSaveHint": "Deckva keeps your carousel in sync while you edit. Press ⌘S anytime to save now.",
+      "autoSaveHint": "Deckva keeps your carousel in sync while you edit. Press Ctrl+S anytime to save now.",
       "secondsAgo": "{n}s ago",
       "minutesAgo": "{n}m ago",
       "hoursAgo": "{n}h ago"
@@ -1956,8 +1956,8 @@
     "code": {
       "editCode": "Edit code",
       "pasteOrEdit": "Paste or edit the snippet. Changes apply when you save.",
-      "saveShortcut": "⌘/Ctrl + Enter to save",
-      "editShortcuts": "Tab indent · ⌘/Ctrl+/ comment · ⌘/Ctrl+Enter save",
+      "saveShortcut": "Ctrl+Enter to save",
+      "editShortcuts": "Tab indent · Ctrl+/ comment · Ctrl+Enter save",
       "pasteCode": "Paste your code…",
       "code": "Code",
       "filename": "Filename",
@@ -2343,7 +2343,8 @@
       "placeholder": "Tell us what happened or what you want…",
       "removeImage": "Remove image",
       "closeAria": "Close",
-      "send": "Send"
+      "send": "Send",
+      "sent": "Sent"
     },
     "help": {
       "title": "Help",
@@ -2438,6 +2439,10 @@
       "listingTitle": "Title",
       "listingDescription": "Description",
       "listingDescriptionPlaceholder": "What is this carousel about?",
+      "stepDescription": "Description",
+      "stepMoments": "Moments",
+      "stepReview": "Carousel",
+      "submitReview": "Submit for review",
       "keyMoments": "Key moments",
       "keyMomentsHint": "Shown on the template page.",
       "fillFromSlides": "From slides",

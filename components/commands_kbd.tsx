@@ -11,24 +11,31 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import { CommandIcon as Command } from "@/components/icons/command";
+import { KeyboardIcon as Keyboard } from "@/components/icons/keyboard";
+import { formatShortcut, isApplePlatform } from "@/lib/keyboard/platform";
 import { useTranslations } from "next-intl";
 
 type Shortcut = { label: string; keys: string; mod?: boolean };
 
-function chord(cmdKey: string, row: Shortcut) {
-  if (!row.mod) return row.keys;
-  if (row.keys === "scroll") return `${cmdKey} scroll`;
-  return `${cmdKey} ${row.keys}`;
+function chord(row: Shortcut) {
+  if (row.keys === "scroll" && row.mod) return formatShortcut("mod", "scroll");
+  if (!row.mod) return row.keys.replaceAll("⇧", shiftKeyPiece());
+  const parts = row.keys
+    .replaceAll("⇧", "shift ")
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => (part === "shift" ? "shift" : part));
+  return formatShortcut("mod", ...(parts as Array<"shift" | string>));
+}
+
+function shiftKeyPiece() {
+  return isApplePlatform() ? "⇧" : "Shift";
 }
 
 export function CommandsKbd() {
   const t = useTranslations("editor.commands");
   const tc = useTranslations("common");
   const te = useTranslations("editor");
-  const isMac =
-    typeof navigator !== "undefined" && navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-  const cmdKey = isMac ? "⌘" : t("ctrl");
 
   const groups: { title: string; rows: Shortcut[] }[] = [
     {
@@ -99,7 +106,7 @@ export function CommandsKbd() {
           title={t("title")}
           className="size-9 rounded-full text-muted-foreground hover:bg-background/50 hover:text-foreground"
         >
-          <Command className="size-4" />
+          <Keyboard className="size-5 stroke-[1.5]" />
         </Button>
       </DropdownMenuTrigger>
 
@@ -119,7 +126,7 @@ export function CommandsKbd() {
                 onSelect={(event) => event.preventDefault()}
               >
                 <span>{row.label}</span>
-                <Kbd className="ml-auto">{chord(cmdKey, row)}</Kbd>
+                <Kbd className="ml-auto">{chord(row)}</Kbd>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
