@@ -11,6 +11,7 @@ import { FocusSlideNav } from "@/components/canvas/focus-slide-nav";
 import { CanvasView } from "@/components/canvas/canvas-view";
 import { SelectionToolbar } from "@/components/canvas/selection-toolbar";
 import { AutoFlowPrompt } from "@/components/canvas/auto-flow-prompt";
+import { FillImagesDialog } from "@/components/canvas/fill-images-dialog";
 import { RightSidebar } from "@/components/canvas/right-sidebar";
 import { PreviewModal } from "@/components/canvas/preview-modal";
 import type { NavId } from "@/components/canvas/left-sidebar";
@@ -242,6 +243,7 @@ export default function CarouselEditor() {
               <CanvasChromeRestore onShow={showChrome} />
             )}
             {!focusMode && <AutoFlowPrompt />}
+            <FillImagesDialog />
             {!focusMode && !phoneSheet ? <EditorPhoneZoom /> : null}
 
             {chromeVisible && phoneSheet ? (
@@ -260,6 +262,7 @@ export default function CarouselEditor() {
             open={phoneSheet === "style"}
             title={tPanels("style")}
             onClose={closePhoneSheet}
+            tall
           >
             <RightSidebar
               isRightCollapsed={isRightCollapsed}

@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
 import { PanelRightOpenIcon as PanelRightOpen } from "@/components/icons/panel-right-open";
+import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,6 +16,7 @@ import { useInspector } from "@/components/canvas/right-sidebar/inspector-contex
 import { MultiPanel } from "@/components/canvas/right-sidebar/multi-panel";
 import { SelectionHeader } from "@/components/canvas/right-sidebar/selection-header";
 import { SinglePanel } from "@/components/canvas/right-sidebar/single-panel";
+import { EditorAiPanel } from "@/components/canvas/right-sidebar/ai-panel";
 import { btnRound, type RightSidebarProps } from "@/components/canvas/right-sidebar/types";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +27,24 @@ export function InspectorShell({
   onPhonePreview,
 }: RightSidebarProps) {
   const t = useTranslations("editor.inspector");
+  const tAi = useTranslations("editor.ai");
   const api = useInspector();
   const showPanel = !isRightCollapsed;
+  const selected = api.selectedObject;
+  const [override, setOverride] = useState<"ai" | "props" | null>(null);
+  const previous = useRef(selected);
+
+  useEffect(() => {
+    if (previous.current === selected) return;
+    previous.current = selected;
+    setOverride(null);
+  }, [selected]);
+
+  const showAi = !selected || override === "ai";
+  const openAi = () => {
+    setOverride("ai");
+    setIsRightCollapsed(false);
+  };
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -34,16 +53,27 @@ export function InspectorShell({
         className={cn(
           "relative flex h-full overflow-hidden transition-[width,opacity] duration-300 ease-out max-md:w-full",
           sidebarFloatShell,
-          showPanel ? "md:w-80 md:opacity-100" : "md:w-12 md:opacity-100",
+          showPanel ? "md:w-[330px] md:opacity-100" : "md:w-14 md:opacity-100",
         )}
       >
         {isRightCollapsed ? (
-          <aside className="hidden h-full w-12 shrink-0 flex-col items-center gap-2 bg-background py-3 md:flex">
+          <aside className="hidden h-full w-full shrink-0 flex-col items-center gap-1 bg-background py-2 md:flex">
+            <SidebarTip label={tAi("button")} side="left">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`text-muted-foreground hover:text-foreground ${btnRound}`}
+                onClick={openAi}
+                aria-label={tAi("button")}
+              >
+                <Sparkles className="size-5 stroke-[1.5]" />
+              </Button>
+            </SidebarTip>
             <SidebarTip label={t("expandPanel")} side="left">
               <Button
                 variant="ghost"
                 size="icon"
-                className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+                className={`text-muted-foreground hover:text-foreground ${btnRound}`}
                 onClick={() => setIsRightCollapsed(false)}
                 aria-label={t("expandPanel")}
               >
@@ -58,29 +88,53 @@ export function InspectorShell({
             showPanel ? "md:w-full md:flex-1 md:opacity-100" : "pointer-events-none md:w-0 md:flex-none md:opacity-0",
           )}
         >
-          <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2.5">
-            <EditorPanelActions onPreview={onPreview} onPhonePreview={onPhonePreview} />
+          <div className={cn("flex shrink-0 items-center gap-1 px-3 py-2.5", showAi && !selected && "max-md:hidden")}>
+            <EditorPanelActions
+              onPreview={onPreview}
+              onPhonePreview={onPhonePreview}
+              className={cn("min-w-0 shrink", showAi && "max-md:hidden")}
+            />
+            <div className="ml-auto flex shrink-0 items-center">
+            <SidebarTip
+              label={showAi && selected ? tAi("backToProperties") : tAi("button")}
+              side="bottom"
+              className="shrink-0"
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-pressed={showAi}
+                className={`hover:text-foreground ${btnRound} ${
+                  showAi ? "bg-muted/60 text-foreground" : "text-muted-foreground"
+                }`}
+                onClick={() => {
+                  if (!selected) return;
+                  if (showAi) setOverride("props");
+                  else openAi();
+                }}
+                aria-label={showAi && selected ? tAi("backToProperties") : tAi("button")}
+              >
+                <Sparkles className="size-5 stroke-[1.5]" />
+              </Button>
+            </SidebarTip>
             <SidebarTip label={t("collapsePanel")} side="bottom" className="hidden shrink-0 md:inline-flex">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={`size-9 text-muted-foreground hover:text-foreground ${btnRound}`}
+                className={`text-muted-foreground hover:text-foreground ${btnRound}`}
                 onClick={() => setIsRightCollapsed(true)}
                 aria-label={t("collapsePanel")}
               >
                 <PanelRightClose className="size-5" />
               </Button>
             </SidebarTip>
+            </div>
           </div>
           <div data-tour="editorObjectProps" className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {!api.selectedObject ? (
-              <ScrollArea className="min-h-0 flex-1">
-                <div className="space-y-2 px-3.5 py-6">
-                  <p className="text-[13px] font-medium text-foreground">{t("page")}</p>
-                  <p className="text-[13px] leading-snug text-muted-foreground">{t("emptyHint")}</p>
-                </div>
-              </ScrollArea>
+            {showAi ? (
+              <EditorAiPanel scope={selected ? "selection" : "deck"} />
             ) : (
               <>
                 <SelectionHeader />

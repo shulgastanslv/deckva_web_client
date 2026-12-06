@@ -4,6 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   // Preview tunnels (cloudflared) are a different origin than localhost.
   allowedDevOrigins: ["127.0.0.1", "*.trycloudflare.com"],
   async redirects() {

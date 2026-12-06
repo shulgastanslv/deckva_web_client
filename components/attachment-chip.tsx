@@ -37,6 +37,14 @@ export interface AttachmentChipProps extends React.HTMLAttributes<HTMLDivElement
   error?: string;
   onRemove?: () => void;
   onRetry?: () => void;
+  labels?: Partial<{
+    uploading: string;
+    reading: string;
+    failed: string;
+    retry: string;
+    remove: string;
+    ready: string;
+  }>;
 }
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -108,6 +116,7 @@ export function AttachmentChip({
   error,
   onRemove,
   onRetry,
+  labels,
   className = "",
   ...props
 }: AttachmentChipProps) {
@@ -117,9 +126,25 @@ export function AttachmentChip({
   const failed = status === "error";
 
   // One line for the whole journey: it morphs from "Uploading" to "Reading" to "PDF · 2.4 MB" (or the error).
+  const uploading = labels?.uploading ?? "Uploading";
+  const reading = labels?.reading ?? "Reading";
+  const failedText = error ?? labels?.failed ?? "Upload failed";
   const line =
-    status === "uploading" ? "Uploading" : status === "processing" ? "Reading" : failed ? (error ?? "Upload failed") : `${extension(name)}${size !== undefined ? ` · ${formatBytes(size)}` : ""}`;
-  const spoken = status === "uploading" ? `Uploading ${name}` : status === "processing" ? `Reading ${name}` : failed ? `${name}: ${error ?? "Upload failed"}` : `${name} is ready`;
+    status === "uploading"
+      ? uploading
+      : status === "processing"
+        ? reading
+        : failed
+          ? failedText
+          : `${extension(name)}${size !== undefined ? ` · ${formatBytes(size)}` : ""}`;
+  const spoken =
+    status === "uploading"
+      ? `${uploading} ${name}`
+      : status === "processing"
+        ? `${reading} ${name}`
+        : failed
+          ? `${name}: ${failedText}`
+          : (labels?.ready ?? `${name} is ready`);
 
   return (
     <div
@@ -130,7 +155,7 @@ export function AttachmentChip({
       )}
       {...props}
     >
-      <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+      <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
         <span className="absolute inset-0 flex items-center justify-center" style={swap(!failed, reduced)}>
           {previewUrl ? (
             <img src={previewUrl} alt="" className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`} />
@@ -184,7 +209,7 @@ export function AttachmentChip({
                 onClick={onRetry}
                 className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground ${FOCUS}`}
               >
-                Retry
+                {labels?.retry ?? "Retry"}
               </button>
             </Reveal>
           )}
@@ -198,7 +223,7 @@ export function AttachmentChip({
       {onRemove && (
         <button
           type="button"
-          aria-label={`Remove ${name}`}
+          aria-label={labels?.remove ?? `Remove ${name}`}
           onClick={onRemove}
           className={`cursor-pointer absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
         >

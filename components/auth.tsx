@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { ChevronRightIcon as CaretRight } from "@/components/icons/chevron-right";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
+import { AltchaCaptcha } from "@/components/auth/altcha-captcha";
 import { AuthProviderIcon } from "@/components/auth/oauth-icons";
 import { controlSize } from "@/components/ui/control";
 import Logo from "./logo/logo";
@@ -60,6 +61,7 @@ export function AuthModal({
   const t = useTranslations("dialogs.auth");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<AuthProviderId | null>(null);
+  const [captchaPayload, setCaptchaPayload] = useState<string | null>(null);
   const shownAuthError = useRef(false);
 
   useEffect(() => {
@@ -67,7 +69,11 @@ export function AuthModal({
     if (!code || shownAuthError.current) return;
     shownAuthError.current = true;
     setErrorMessage(
-      code === "AccessDenied" ? t("oauthUnconfirmed") : t("oauthFailed"),
+      code === "Captcha"
+        ? t("captchaFailed")
+        : code === "AccessDenied"
+          ? t("oauthUnconfirmed")
+          : t("oauthFailed"),
     );
     onOpenChange?.(true);
     stripAuthParams();
@@ -78,13 +84,29 @@ export function AuthModal({
     if (!open) {
       setErrorMessage(null);
       setLoadingId(null);
+      setCaptchaPayload(null);
     }
     onOpenChange?.(open);
   };
 
-  const handleSignIn = (nextAuthId: string, id: AuthProviderId) => {
+  const handleSignIn = async (nextAuthId: string, id: AuthProviderId) => {
+    if (!captchaPayload) {
+      setErrorMessage(t("captchaRequired"));
+      return;
+    }
     setLoadingId(id);
     setErrorMessage(null);
+    const response = await fetch("/api/altcha", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ payload: captchaPayload }),
+    });
+    if (!response.ok) {
+      setCaptchaPayload(null);
+      setLoadingId(null);
+      setErrorMessage(t("captchaFailed"));
+      return;
+    }
     void signIn(nextAuthId, {
       callbackUrl: callbackUrlFromQuery(),
     });
@@ -117,13 +139,15 @@ export function AuthModal({
             </p>
           ) : null}
 
+          <AltchaCaptcha onPayload={setCaptchaPayload} />
+
           {providers.map((provider) => {
             const busy = loadingId === provider.id;
             return (
               <button
                 key={provider.id}
                 type="button"
-                disabled={loadingId !== null}
+                disabled={loadingId !== null || !captchaPayload}
                 onClick={() => handleSignIn(provider.nextAuthId, provider.id)}
                 className="flex w-full items-center gap-3 rounded-md bg-muted/40 p-1.5 pr-3 text-left text-[13px] font-normal text-foreground transition-colors hover:bg-muted/60 disabled:opacity-50"
               >

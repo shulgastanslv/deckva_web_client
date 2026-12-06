@@ -13,6 +13,8 @@ import {
   type GenerateCarouselInput,
   type GenerateCarouselResult,
 } from "@/lib/ai/generate";
+import { editCarouselUpstream } from "@/lib/ai/edit";
+import type { EditDocument, EditPatch } from "@/lib/ai/edit-document";
 import { listAiModelsUpstream } from "@/lib/ai/models";
 import {
   AiUpstreamError,
@@ -126,5 +128,38 @@ export async function generateCarousel(
     );
     console.warn("[generateCarousel] failed:", message);
     return { success: false, error: message, debug: actionDebug(error) };
+  }
+}
+
+export type EditCarouselActionResult =
+  | { success: true; data: EditPatch }
+  | { success: false; error: string };
+
+/** Rewrite copy, colors, or type on the open carousel. Does not spend a generation. */
+export async function editCarousel(input: {
+  instruction: string;
+  language: string;
+  document: EditDocument;
+  modelId?: string;
+}): Promise<EditCarouselActionResult> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const instruction = input.instruction.trim();
+    if (instruction.length < 2) {
+      return { success: false, error: "Describe what should change" };
+    }
+    const data = await editCarouselUpstream({
+      userId,
+      instruction,
+      language: input.language,
+      document: input.document,
+      modelId: input.modelId,
+    });
+    return { success: true, data };
+  } catch (error) {
+    const message = actionErrorMessage(error, messages.errors.generateCarousel);
+    console.warn("[editCarousel] failed:", message);
+    return { success: false, error: message };
   }
 }

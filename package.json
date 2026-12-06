@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "download:dddepth": "node scripts/download-dddepth.mjs",
+    "download:whisper": "tsx scripts/download-whisper.mts",
     "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@phosphor-icons/react": "^2.1.10",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
@@ -18,6 +20,8 @@
     "@tabler/icons-react": "^3.49.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tanstack/react-query": "^5.105.0",
+    "altcha": "^3.8.0",
+    "altcha-lib": "^2.10.0",
     "axios": "^1.21.0",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

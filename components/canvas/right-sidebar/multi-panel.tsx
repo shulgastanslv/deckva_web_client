@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { SidebarTip } from "@/components/canvas/sidebar-tip";
 import { FontSelect } from "@/components/canvas/font-select";
 import { ObjectTransformPanel } from "@/components/canvas/object-transform-panel";
-import { ArrangeBlock } from "@/components/canvas/right-sidebar/arrange-block";
 import { Segmented } from "@/components/canvas/right-sidebar/chips";
 import { BlendSelect, FieldLabel, NumberField } from "@/components/canvas/right-sidebar/fields";
 import { useInspector } from "@/components/canvas/right-sidebar/inspector-context";
@@ -19,7 +18,7 @@ import type { FabricObject } from "fabric";
 export function MultiPanel() {
   const t = useTranslations("editor.inspector");
   const api = useInspector();
-  if (!api.formValues || !api.selectedObject || !api.canvas) return <ArrangeBlock />;
+  if (!api.formValues || !api.selectedObject || !api.canvas) return null;
 
   return (
     <div className="flex flex-col gap-3 pb-6 pt-3">
@@ -37,7 +36,6 @@ export function MultiPanel() {
           }}
         />
       </div>
-      <ArrangeBlock />
       {api.sharedText ? (
         <CollapsibleGroup id="rs-multi-text" title={t("typography")} defaultOpen>
           <TextStyleControls />

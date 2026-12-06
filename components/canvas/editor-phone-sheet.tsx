@@ -17,12 +17,15 @@ export function EditorPhoneSheet({
   onClose,
   children,
   className,
+  tall = false,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  /** Taller sheet for the chat, still clear of the dock. */
+  tall?: boolean;
 }) {
   const tc = useTranslations("common");
 
@@ -33,7 +36,9 @@ export function EditorPhoneSheet({
         "max-md:fixed max-md:inset-x-0 max-md:z-40 max-md:flex max-md:flex-col max-md:overflow-hidden",
         open
           ? cn(
-              "max-md:h-[min(68dvh,calc(100dvh-8.5rem))]",
+              tall
+                ? "max-md:h-[min(86dvh,calc(100dvh-5.75rem))]"
+                : "max-md:h-[min(68dvh,calc(100dvh-8.5rem))]",
               mobileSheetBottom,
               mobileGlassSheet,
             )

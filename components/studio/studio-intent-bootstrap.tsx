@@ -32,6 +32,8 @@ import { signalNotificationsChanged } from "@/lib/notifications/client";
 import { notify } from "@/lib/notify";
 import { reportError } from "@/lib/report-error";
 import { playCompletionSound } from "@/lib/ui/completion-sound";
+import { countEmptyImageSlots } from "@/lib/canvas/empty-image-slots";
+import { requestFillImagesDialog } from "@/lib/canvas/fill-images-request";
 
 function brandKitPayload(): GenerateCarouselBrandKit | undefined {
   try {
@@ -309,10 +311,16 @@ export function StudioIntentBootstrap() {
           }
           if (!saved) {
             toastSaveFailure();
+            if (countEmptyImageSlots(useCanvasStore.getState().slides) > 0) {
+              requestFillImagesDialog();
+            }
             return;
           }
 
           useCanvasStore.getState().markSaved();
+          if (countEmptyImageSlots(useCanvasStore.getState().slides) > 0) {
+            requestFillImagesDialog();
+          }
           signalNotificationsChanged();
           window.dispatchEvent(new CustomEvent("core:projects-changed"));
           if (result.entitlement) {
