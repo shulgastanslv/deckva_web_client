@@ -58,8 +58,8 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_generate",
     kind: "image",
     src: "/landing/write-topic.png",
-    width: 1083,
-    height: 710,
+    width: 1200,
+    height: 700,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
     visual: "max-w-[120rem] lg:max-w-none",
   },
@@ -123,7 +123,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
   },
 };
 
-const contrastButton =
+const studioButton =
   "h-12 rounded-full bg-white px-6 text-[15px] font-medium text-[#050038] hover:bg-white/90 dark:bg-white dark:text-[#050038]";
 
 const SKILL_SNAP_CLASS = "landing-skill-snap";
@@ -241,19 +241,25 @@ function SkillReel({ items }: { items: SkillItem[] }) {
                 {failed ? null : (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-white from-[28%] via-white/85 to-transparent dark:from-black dark:via-black/80"
                   />
                 )}
-                <figcaption
-                  className={cn(
-                    "absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-6 py-6 sm:px-8 sm:py-8",
-                    failed ? "text-foreground" : "text-white",
-                  )}
-                >
-                  <span className={cn(landSerif, "max-w-[16ch] text-[1.7rem] leading-[1.05] sm:text-[2.15rem]")}>
+                <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-6 py-6 sm:px-8 sm:py-8">
+                  <span
+                    className={cn(
+                      landSerif,
+                      "max-w-[16ch] text-[1.7rem] leading-[1.05] sm:text-[2.15rem]",
+                      failed ? "text-foreground" : "!text-black dark:!text-white",
+                    )}
+                  >
                     {item.label}
                   </span>
-                  <span className={cn("shrink-0 text-[13px] tabular-nums", failed ? "text-muted-foreground" : "text-white/70")}>
+                  <span
+                    className={cn(
+                      "shrink-0 text-[13px] tabular-nums",
+                      failed ? "text-muted-foreground" : "text-black/55 dark:text-white/70",
+                    )}
+                  >
                     {String(item.step).padStart(2, "0")}
                   </span>
                 </figcaption>
@@ -320,7 +326,7 @@ export function FeatureBlocks() {
           <article
             key={id}
             className={cn(
-              meta.kind === "skills" ? "relative mb-2 sm:mb-3" : "mb-2 sm:mb-3 lg:sticky",
+              meta.kind === "skills" ? "relative mb-2 sm:mb-3" : "sticky mb-2 sm:mb-3",
               landIsland,
               "px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14",
             )}
@@ -361,7 +367,7 @@ export function FeatureBlocks() {
                   ))}
                 </ul>
                 {meta.kind === "skills" ? (
-                  <Button asChild className={cn(contrastButton, "mt-9")}>
+                  <Button asChild className={cn(studioButton, "mt-9")}>
                     <a
                       href="/studio"
                       onClick={() =>
@@ -374,7 +380,12 @@ export function FeatureBlocks() {
                 ) : (
                   <Button
                     asChild
-                    className="mt-9 h-12 rounded-full bg-[#050038] px-6 text-[15px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
+                    className={cn(
+                      meta.href === "/studio"
+                        ? studioButton
+                        : "h-12 rounded-full bg-[#050038] px-6 text-[15px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background",
+                      "mt-9",
+                    )}
                   >
                     <a
                       href={meta.href}
@@ -414,7 +425,7 @@ export function FeatureBlocks() {
           </article>
         );
       })}
-      <div className="h-4 lg:h-[22vh]" aria-hidden />
+      <div className="h-[22vh]" aria-hidden />
     </section>
   );
 }

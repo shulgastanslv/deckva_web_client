@@ -289,7 +289,7 @@ export function LandingPage() {
             ) : null}
             <a
               href="/studio"
-              className="mt-4 flex h-12 items-center justify-center rounded-2xl bg-muted/40 text-sm font-semibold"
+              className="mt-4 flex h-12 items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-white"
             >
               {t("ctaStudio")}
             </a>
