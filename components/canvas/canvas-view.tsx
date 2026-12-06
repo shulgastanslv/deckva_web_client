@@ -221,6 +221,8 @@ export function CanvasView({
   const slides = useCanvasStore((s) => s.slides);
   const currentSlideId = useCanvasStore((s) => s.currentSlideId);
   const isGeneratingCarousel = useCanvasStore((s) => s.isGeneratingCarousel);
+  const canvasSkeleton = useCanvasStore((s) => s.canvasSkeleton);
+  const showSlideSkeleton = isGeneratingCarousel || canvasSkeleton;
   const tCommon = useTranslations("common");
   const tToolbar = useTranslations("editor.toolbar");
   const handActive = useCanvasStore((s) => s.handActive);
@@ -754,7 +756,7 @@ export function CanvasView({
                 if (slide.id === currentSlideId) return null;
                 const left = slideLeft(frame, index);
                 const hovered = hoveredSlideId === slide.id;
-                const pending = isGeneratingCarousel;
+                const pending = showSlideSkeleton;
                 const opacity = pending
                   ? hovered
                     ? 1
@@ -865,12 +867,14 @@ export function CanvasView({
             }}
           >
             <canvas ref={canvasElementRef} />
-            {isGeneratingCarousel ? (
+            {showSlideSkeleton ? (
               <div className="pointer-events-none absolute inset-0 z-[2]">
                 <SlideSkeleton variant={currentIndex} />
-                <div className="absolute inset-x-0 bottom-[10%] flex justify-center px-4">
-                  <GeneratingMark label={tCommon("generating")} />
-                </div>
+                {isGeneratingCarousel ? (
+                  <div className="absolute inset-x-0 bottom-[10%] flex justify-center px-4">
+                    <GeneratingMark label={tCommon("generating")} />
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -900,7 +904,7 @@ export function CanvasView({
             </div>
           ) : null}
 
-          {frame && !isGeneratingCarousel && !compact ? (
+          {frame && !showSlideSkeleton && !compact ? (
             <button
               type="button"
               title="Add slide"
@@ -924,7 +928,7 @@ export function CanvasView({
             </button>
           ) : null}
 
-          {frame && slideNav && showSlideNav && !isGeneratingCarousel && slides.length > 1 ? (
+          {frame && slideNav && showSlideNav && !showSlideSkeleton && slides.length > 1 ? (
             <>
               <button
                 type="button"

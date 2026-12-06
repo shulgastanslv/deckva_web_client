@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { LeftSidebar, RAIL_SHORTCUTS } from "@/components/canvas/left-sidebar";
@@ -35,6 +35,20 @@ function ProjectBootstrap() {
   const { loadProject, persist } = useProject();
   const slidesController = useSlidesController();
   useAutoSave(persist);
+
+  useLayoutEffect(() => {
+    if (!projectId) return;
+    const store = useCanvasStore.getState();
+    if (store.currentProjectId === projectId && !store.isLoadingProject) return;
+    const intent = peekStudioIntent();
+    if (
+      store.isGeneratingCarousel ||
+      (intent?.type === "generate" && intent.projectId === projectId)
+    ) {
+      return;
+    }
+    store.setCanvasSkeleton(true);
+  }, [projectId]);
 
   useEffect(() => {
     if (!slidesController) return;

@@ -150,6 +150,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
       if (!list) return;
       const listRect = list.getBoundingClientRect();
       const vh = window.innerHeight;
+      const snap = window.matchMedia("(min-width: 1024px)").matches;
       if (listRect.bottom < -vh * 0.2 || listRect.top > vh * 1.2) {
         root.classList.remove(SKILL_SNAP_CLASS);
         if (activeRef.current !== -1) {
@@ -173,7 +174,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
         }
       });
 
-      if (!reduce && best !== -1) root.classList.add(SKILL_SNAP_CLASS);
+      if (!reduce && snap && best !== -1) root.classList.add(SKILL_SNAP_CLASS);
       else root.classList.remove(SKILL_SNAP_CLASS);
 
       if (best !== activeRef.current) {
@@ -207,7 +208,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
   }, [active]);
 
   return (
-    <ol ref={listRef} className="flex flex-col">
+    <ol ref={listRef} className="flex flex-col gap-3 lg:gap-0">
       {items.map((item, index) => {
         const near = active >= 0 && Math.abs(index - active) <= 1;
         const failed = missing[index];
@@ -217,7 +218,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
             ref={(node) => {
               cardRefs.current[index] = node;
             }}
-            className="flex h-[calc(100svh-6rem)] snap-start snap-always items-center scroll-mt-24"
+            className="flex scroll-mt-24 items-center lg:h-[calc(100svh-6rem)] lg:snap-start lg:snap-always"
           >
             <figure className="relative min-w-0 w-full overflow-hidden rounded-4xl bg-[#050038]/6 dark:bg-muted/40">
               <div className="relative aspect-[16/9] min-h-64 sm:min-h-80">
@@ -319,11 +320,15 @@ export function FeatureBlocks() {
           <article
             key={id}
             className={cn(
-              meta.kind === "skills" ? "relative mb-2 sm:mb-3" : "sticky mb-2 sm:mb-3",
+              meta.kind === "skills" ? "relative mb-2 sm:mb-3" : "mb-2 sm:mb-3 lg:sticky",
               landIsland,
               "px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14",
             )}
-            style={{ top, zIndex: index + 1 }}
+            style={
+              meta.kind === "skills"
+                ? { zIndex: index + 1 }
+                : { top, zIndex: index + 1 }
+            }
           >
             <div
               className={cn(
@@ -356,28 +361,16 @@ export function FeatureBlocks() {
                   ))}
                 </ul>
                 {meta.kind === "skills" ? (
-                  <div className="mt-9 flex flex-wrap gap-2">
-                    <Button asChild className={contrastButton}>
-                      <a
-                        href="/studio"
-                        onClick={() =>
-                          trackEvent("landing_cta_click", { place: "feature_assistant" })
-                        }
-                      >
-                        {t("assistant.cta")}
-                      </a>
-                    </Button>
-                    <Button asChild className={contrastButton}>
-                      <a
-                        href="/studio/browse"
-                        onClick={() =>
-                          trackEvent("landing_cta_click", { place: "feature_assistant_community" })
-                        }
-                      >
-                        {t("assistant.browse")}
-                      </a>
-                    </Button>
-                  </div>
+                  <Button asChild className={cn(contrastButton, "mt-9")}>
+                    <a
+                      href="/studio"
+                      onClick={() =>
+                        trackEvent("landing_cta_click", { place: "feature_assistant" })
+                      }
+                    >
+                      {t("assistant.cta")}
+                    </a>
+                  </Button>
                 ) : (
                   <Button
                     asChild
@@ -421,7 +414,7 @@ export function FeatureBlocks() {
           </article>
         );
       })}
-      <div className="h-[22vh]" aria-hidden />
+      <div className="h-4 lg:h-[22vh]" aria-hidden />
     </section>
   );
 }

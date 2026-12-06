@@ -9,6 +9,8 @@ export interface ProjectSlice {
   isDirty: boolean;
   isSaving: boolean;
   isLoadingProject: boolean;
+  /** Slide placeholders while a saved project is fetched and painted. */
+  canvasSkeleton: boolean;
   /** AI carousel generation overlay (keeps the canvas fallback visible). */
   isGeneratingCarousel: boolean;
   lastSavedAt: string | null;
@@ -21,6 +23,7 @@ export interface ProjectSlice {
   setDirty: (dirty: boolean) => void;
   setSaving: (saving: boolean) => void;
   setLoadingProject: (loading: boolean) => void;
+  setCanvasSkeleton: (canvasSkeleton: boolean) => void;
   setGeneratingCarousel: (generating: boolean) => void;
   markSaved: () => void;
   loadProjectState: (payload: {
@@ -59,6 +62,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
   isDirty: false,
   isSaving: false,
   isLoadingProject: false,
+  canvasSkeleton: false,
   isGeneratingCarousel: false,
   lastSavedAt: null,
   editRevision: 0,
@@ -74,6 +78,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
     })),
   setSaving: (isSaving) => set({ isSaving }),
   setLoadingProject: (isLoadingProject) => set({ isLoadingProject }),
+  setCanvasSkeleton: (canvasSkeleton) => set({ canvasSkeleton }),
   setGeneratingCarousel: (isGeneratingCarousel) =>
     set(
       isGeneratingCarousel
@@ -115,6 +120,7 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
       isDirty: false,
       isSaving: false,
       isLoadingProject: false,
+      canvasSkeleton: false,
       isGeneratingCarousel: false,
       lastSavedAt: null,
     });

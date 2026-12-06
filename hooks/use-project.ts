@@ -127,6 +127,7 @@ export function useProject() {
       // Optimistic selection so the sidebar doesn't flicker / bounce.
       store.setCurrentProjectId(projectId);
       store.setLoadingProject(true);
+      store.setCanvasSkeleton(true);
       setProjectInUrl(projectId);
 
       try {
@@ -156,6 +157,7 @@ export function useProject() {
       } finally {
         if (seq === loadSeq.current) {
           const state = useCanvasStore.getState();
+          state.setCanvasSkeleton(false);
           // Keep the canvas fallback up while AI generation owns the overlay.
           if (!state.isGeneratingCarousel) {
             state.setLoadingProject(false);
