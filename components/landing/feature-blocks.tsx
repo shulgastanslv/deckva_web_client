@@ -126,73 +126,142 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
 const contrastButton =
   "h-12 rounded-full bg-white px-6 text-[15px] font-medium text-[#050038] hover:bg-white/90 dark:bg-white dark:text-[#050038]";
 
-function SkillCard({ src, label, step }: { src?: string; label: string; step: number }) {
-  const ref = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [missing, setMissing] = useState(false);
-  const [shown, setShown] = useState(false);
+const SKILL_SNAP_CLASS = "landing-skill-snap";
+
+type SkillItem = { src: string; label: string; step: number };
+
+/** One full-viewport stop per clip. Only the visible clip (and its neighbor) decode. */
+function SkillReel({ items }: { items: SkillItem[] }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const activeRef = useRef(-1);
+  const [active, setActive] = useState(-1);
+  const [missing, setMissing] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) setShown(true);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const visible = Boolean(entry?.isIntersecting);
-        if (visible) setShown(true);
-        const video = videoRef.current;
-        if (!video || reduce) return;
-        if (visible) void video.play().catch(() => undefined);
-        else video.pause();
-      },
-      { threshold: 0.35 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    const root = document.documentElement;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const list = listRef.current;
+      if (!list) return;
+      const listRect = list.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (listRect.bottom < -vh * 0.2 || listRect.top > vh * 1.2) {
+        root.classList.remove(SKILL_SNAP_CLASS);
+        if (activeRef.current !== -1) {
+          activeRef.current = -1;
+          setActive(-1);
+        }
+        return;
+      }
+
+      const viewMid = vh * 0.5;
+      let best = -1;
+      let bestDist = Number.POSITIVE_INFINITY;
+      cardRefs.current.forEach((card, index) => {
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        if (rect.bottom < vh * 0.08 || rect.top > vh * 0.92) return;
+        const dist = Math.abs(rect.top + rect.height / 2 - viewMid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = index;
+        }
+      });
+
+      if (!reduce && best !== -1) root.classList.add(SKILL_SNAP_CLASS);
+      else root.classList.remove(SKILL_SNAP_CLASS);
+
+      if (best !== activeRef.current) {
+        activeRef.current = best;
+        setActive(best);
+      }
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      root.classList.remove(SKILL_SNAP_CLASS);
+    };
   }, []);
 
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    videoRefs.current.forEach((video, index) => {
+      if (!video) return;
+      if (!reduce && index === active) void video.play().catch(() => undefined);
+      else video.pause();
+    });
+  }, [active]);
+
   return (
-    <figure
-      ref={ref}
-      className={cn(
-        "relative min-w-0 overflow-hidden rounded-4xl bg-[#050038]/6 dark:bg-muted/40",
-        shown
-          ? "animate-[ui-fade-up_640ms_cubic-bezier(0.23,1,0.32,1)_both]"
-          : "opacity-0",
-      )}
-    >
-      <div className="relative aspect-[16/9] min-h-64 sm:min-h-80">
-        {missing || !src ? null : (
-          <video
-            ref={videoRef}
-            src={src}
-            className="absolute inset-0 h-full w-full object-cover object-center"
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            onError={() => setMissing(true)}
-          />
-        )}
-        {missing ? null : (
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-        )}
-        <figcaption
-          className={cn(
-            "absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-6 py-6 sm:px-8 sm:py-8",
-            missing ? "text-foreground" : "text-white",
-          )}
-        >
-          <span className={cn(landSerif, "max-w-[16ch] text-[1.7rem] leading-[1.05] sm:text-[2.15rem]")}>
-            {label}
-          </span>
-          <span className={cn("shrink-0 text-[13px] tabular-nums", missing ? "text-muted-foreground" : "text-white/70")}>
-            {String(step).padStart(2, "0")}
-          </span>
-        </figcaption>
-      </div>
-    </figure>
+    <ol ref={listRef} className="flex flex-col">
+      {items.map((item, index) => {
+        const near = active >= 0 && Math.abs(index - active) <= 1;
+        const failed = missing[index];
+        return (
+          <li
+            key={item.src}
+            ref={(node) => {
+              cardRefs.current[index] = node;
+            }}
+            className="flex h-[calc(100svh-6rem)] snap-start snap-always items-center scroll-mt-24"
+          >
+            <figure className="relative min-w-0 w-full overflow-hidden rounded-4xl bg-[#050038]/6 dark:bg-muted/40">
+              <div className="relative aspect-[16/9] min-h-64 sm:min-h-80">
+                {near && !failed ? (
+                  <video
+                    ref={(node) => {
+                      videoRefs.current[index] = node;
+                    }}
+                    src={item.src}
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                    muted
+                    loop
+                    playsInline
+                    preload={index === active ? "auto" : "metadata"}
+                    onError={() =>
+                      setMissing((current) => ({ ...current, [index]: true }))
+                    }
+                  />
+                ) : null}
+                {failed ? null : (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"
+                  />
+                )}
+                <figcaption
+                  className={cn(
+                    "absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-6 py-6 sm:px-8 sm:py-8",
+                    failed ? "text-foreground" : "text-white",
+                  )}
+                >
+                  <span className={cn(landSerif, "max-w-[16ch] text-[1.7rem] leading-[1.05] sm:text-[2.15rem]")}>
+                    {item.label}
+                  </span>
+                  <span className={cn("shrink-0 text-[13px] tabular-nums", failed ? "text-muted-foreground" : "text-white/70")}>
+                    {String(item.step).padStart(2, "0")}
+                  </span>
+                </figcaption>
+              </div>
+            </figure>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -327,17 +396,13 @@ export function FeatureBlocks() {
               </div>
 
               {meta.kind === "skills" ? (
-                <ol className={cn("mt-6 flex flex-col gap-6 sm:gap-8", meta.visual)}>
-                  {ASSISTANT_SKILLS.map((skill, step) => (
-                    <li key={skill}>
-                      <SkillCard
-                        src={`/landing/ai_change/${skill}.mp4`}
-                        label={t(`assistant.skills.${skill}`)}
-                        step={step + 1}
-                      />
-                    </li>
-                  ))}
-                </ol>
+                <SkillReel
+                  items={ASSISTANT_SKILLS.map((skill, step) => ({
+                    src: `/landing/ai_change/${skill}.mp4`,
+                    label: t(`assistant.skills.${skill}`),
+                    step: step + 1,
+                  }))}
+                />
               ) : meta.kind === "mobile" ? (
                 <MobileStudioVisual
                   alt={t(`${id}.alt`)}

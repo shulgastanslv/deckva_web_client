@@ -387,3 +387,8 @@
         animation: none;
     }
 }
+
+/* Landing skill videos: snap only while that reel is on screen. */
+html.landing-skill-snap {
+    scroll-snap-type: y proximity;
+}
