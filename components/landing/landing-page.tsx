@@ -41,11 +41,6 @@ const FeatureBlocks = dynamic(
     import("./feature-blocks").then((m) => m.FeatureBlocks),
   { ssr: false },
 );
-const CommunitySection = dynamic(
-  () =>
-    import("./community-section").then((m) => m.CommunitySection),
-  { ssr: false },
-);
 const ExampleCarousels = dynamic(
   () =>
     import("./example-carousels").then((m) => m.ExampleCarousels),
@@ -310,7 +305,6 @@ export function LandingPage() {
         </div>
 
         <div className="land-wash" style={landWash(2, 3)}>
-          <CommunitySection />
           <ExampleCarousels />
         </div>
 

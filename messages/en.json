@@ -973,7 +973,7 @@
           "colors": "Refresh the colors",
           "shorter": "Make it shorter",
           "contrast": "Raise the contrast",
-          "photos": "Place the photos"
+          "photos": "Remove the background"
         }
       },
       "edit": {
