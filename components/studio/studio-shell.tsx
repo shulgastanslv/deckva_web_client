@@ -126,7 +126,7 @@ function StudioShellInner({
         ) : null}
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:gap-3">
-          <StudioUpgradeBanner />
+          <StudioUpgradeBanner className="hidden md:block" />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel">
             <StudioHeader
               onSignIn={onMenuAuth}
