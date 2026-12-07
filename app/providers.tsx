@@ -6,7 +6,6 @@ import * as React from "react";
 import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "@/components/ui/toaster";
-import { CanvasManagerProvider } from "@/context/canvas-manager";
 import { createStudioQueryClient } from "@/lib/studio/queries";
 
 export interface ProvidersProps {
@@ -21,10 +20,8 @@ export function Providers({ children, session }: ProvidersProps) {
     <SessionProvider session={session}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          <CanvasManagerProvider>
-            {children}
-            <Toaster />
-          </CanvasManagerProvider>
+          {children}
+          <Toaster />
         </ThemeProvider>
       </QueryClientProvider>
     </SessionProvider>

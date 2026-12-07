@@ -3,22 +3,13 @@ import type {
   ThreadsReplyData,
 } from "@/components/landing/threads-ui";
 
+/** Phone-sized frames. Full 2160px slides stay on the examples section. */
+const heroFrame = (id: string) => `/landing/examples/sm/${id}.webp`;
+
 export const THREADS_CAROUSELS = {
-  product: [
-    "/landing/examples/1.webp",
-    "/landing/examples/2.webp",
-    "/landing/examples/3.webp",
-  ],
-  launch: [
-    "/landing/examples/4.webp",
-    "/landing/examples/5.webp",
-    "/landing/examples/6.webp",
-  ],
-  tips: [
-    "/landing/examples/7.webp",
-    "/landing/examples/8.webp",
-    "/landing/examples/9.webp",
-  ],
+  product: [heroFrame("1"), heroFrame("2"), heroFrame("3")],
+  launch: [heroFrame("4"), heroFrame("5"), heroFrame("6")],
+  tips: [heroFrame("7"), heroFrame("8"), heroFrame("9")],
 } as const;
 
 export const THREADS_AVATAR = "/post_logo.jpg";

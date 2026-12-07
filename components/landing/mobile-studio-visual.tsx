@@ -3,7 +3,7 @@
 import { PhoneFrame } from "@/components/canvas/phone-frame";
 import { cn } from "@/lib/utils";
 
-/** Native size of `/landing/mobile-editor.png`. */
+/** Native size of `/landing/mobile-editor.webp`. */
 const SHOT = { width: 400, height: 874 } as const;
 
 /** Phone frame with a real mobile-editor screenshot. */
@@ -29,7 +29,7 @@ export function MobileStudioVisual({
         <div className="h-full w-full overflow-hidden pb-[3%]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/landing/mobile-editor.png"
+            src="/landing/mobile-editor.webp"
             alt=""
             width={SHOT.width}
             height={SHOT.height}

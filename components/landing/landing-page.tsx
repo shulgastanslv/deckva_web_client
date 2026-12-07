@@ -1,13 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { ArrowDownIcon as ArrowDown } from "@/components/icons/arrow-down";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { XIcon as X } from "@/components/icons/x";
-import { FaInstagram, FaTelegram, FaThreads } from "react-icons/fa6";
 
 import Logo, { WhiteLogo } from "@/components/logo/logo";
 import { Button } from "@/components/ui/button";
@@ -16,6 +14,15 @@ import {
   landSectionPad,
   landWash,
 } from "@/components/landing/landing-shell";
+import { HeroSection } from "@/components/landing/hero-stage";
+import { FeatureBlocks } from "@/components/landing/feature-blocks";
+import { FaqSection } from "@/components/landing/faq-section";
+import { PricingSection } from "@/components/landing/pricing-section";
+import {
+  InstagramIcon,
+  TelegramIcon,
+  ThreadsIcon,
+} from "@/components/landing/brand-icons";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { trackEvent } from "@/lib/analytics";
@@ -23,48 +30,17 @@ import { SOCIAL_LINKS } from "@/lib/social";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
 
-const AuthModal = dynamic(
-  () => import("@/components/auth").then((m) => m.AuthModal),
-  { ssr: false },
-);
-const HeroSection = dynamic(
-  () => import("./hero-stage").then((m) => m.HeroSection),
-  {
-    ssr: true,
-    loading: () => (
-      <div className="land-wash min-h-[70svh]" style={landWash(0, 1)} />
-    ),
-  },
-);
-const FeatureBlocks = dynamic(
-  () =>
-    import("./feature-blocks").then((m) => m.FeatureBlocks),
-  { ssr: false },
-);
-const ExampleCarousels = dynamic(
-  () =>
-    import("./example-carousels").then((m) => m.ExampleCarousels),
-  { ssr: false },
-);
-const EditorShowcase = dynamic(
-  () =>
-    import("./editor-showcase").then((m) => m.EditorShowcase),
-  { ssr: false },
-);
-const ModelsSection = dynamic(
-  () =>
-    import("./models-section").then((m) => m.ModelsSection),
-  { ssr: false },
-);
-const PricingSection = dynamic(
-  () =>
-    import("./pricing-section").then((m) => m.PricingSection),
-  { ssr: false },
-);
-const FaqSection = dynamic(
-  () => import("./faq-section").then((m) => m.FaqSection),
-  { ssr: false },
-);
+type ExtraModules = {
+  examples: typeof import("./example-carousels");
+  models: typeof import("./models-section");
+  editor: typeof import("./editor-showcase");
+};
+
+const SOCIAL = [
+  { key: "threads", name: "Threads", href: SOCIAL_LINKS.threads, Icon: ThreadsIcon },
+  { key: "telegram", name: "Telegram", href: SOCIAL_LINKS.telegram, Icon: TelegramIcon },
+  { key: "instagram", name: "Instagram", href: SOCIAL_LINKS.instagram, Icon: InstagramIcon },
+] as const;
 
 const FAQ_IDS = [
   "project",
@@ -79,16 +55,14 @@ const FAQ_IDS = [
   "commercial",
 ] as const;
 
-const SOCIAL = [
-  { key: "threads", name: "Threads", href: SOCIAL_LINKS.threads, Icon: FaThreads },
-  { key: "telegram", name: "Telegram", href: SOCIAL_LINKS.telegram, Icon: FaTelegram },
-  { key: "instagram", name: "Instagram", href: SOCIAL_LINKS.instagram, Icon: FaInstagram },
-] as const;
-
 export function LandingPage() {
   const t = useTranslations("landing");
   const [authOpen, setAuthOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [AuthModal, setAuthModal] = useState<
+    typeof import("@/components/auth").AuthModal | null
+  >(null);
+  const [extras, setExtras] = useState<ExtraModules | null>(null);
   const { status } = useSession();
   const signedIn = status === "authenticated";
 
@@ -174,6 +148,40 @@ export function LandingPage() {
   }, []);
 
   useEffect(() => {
+    if (!authOpen || AuthModal) return;
+    let cancelled = false;
+    void import("@/components/auth").then((mod) => {
+      if (!cancelled) setAuthModal(() => mod.AuthModal);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authOpen, AuthModal]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer = 0;
+    const start = () => {
+      timer = window.setTimeout(() => {
+        void Promise.all([
+          import("./example-carousels"),
+          import("./models-section"),
+          import("./editor-showcase"),
+        ]).then(([examples, models, editor]) => {
+          if (!cancelled) setExtras({ examples, models, editor });
+        });
+      }, 200);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("load", start);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!menuOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
@@ -184,7 +192,7 @@ export function LandingPage() {
 
   return (
     <div className="relative bg-[var(--wash-0)]">
-      {authOpen ? (
+      {authOpen && AuthModal ? (
         <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
       ) : null}
 
@@ -305,15 +313,15 @@ export function LandingPage() {
         </div>
 
         <div className="land-wash" style={landWash(2, 3)}>
-          <ExampleCarousels />
+          {extras ? <extras.examples.ExampleCarousels /> : null}
         </div>
 
         <div className="land-wash" style={landWash(3, 4)}>
-          <ModelsSection />
+          {extras ? <extras.models.ModelsSection /> : null}
         </div>
 
         <div className="land-wash" style={landWash(4, 5)}>
-          <EditorShowcase />
+          {extras ? <extras.editor.EditorShowcase /> : null}
         </div>
 
         <div className="land-wash" style={landWash(5, 6)}>

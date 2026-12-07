@@ -76,12 +76,6 @@ export default async function Landing() {
 
   return (
     <>
-      <link
-        rel="preload"
-        as="image"
-        href="/landing/examples/1.webp"
-        fetchPriority="high"
-      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

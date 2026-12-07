@@ -1,0 +1,26 @@
+import type { AbstractIntlMessages } from "next-intl";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Landing HTML only needs these namespaces. The full catalog is ~150KB. */
+export function clientMessagesForPath(
+  pathname: string | null,
+  messages: AbstractIntlMessages,
+): AbstractIntlMessages {
+  if (!pathname) return messages;
+  const path = pathname.split("?")[0] || "/";
+  const marketing =
+    path === "/" || path === "/terms" || path === "/privacy";
+  if (!marketing) return messages;
+
+  const dialogs = messages.dialogs;
+  const auth = isRecord(dialogs) ? dialogs.auth : undefined;
+
+  return {
+    common: messages.common ?? {},
+    landing: messages.landing ?? {},
+    ...(isRecord(auth) ? { dialogs: { auth } } : {}),
+  };
+}

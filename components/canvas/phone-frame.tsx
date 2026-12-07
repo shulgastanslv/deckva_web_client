@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 
 /** Front-facing iPhone 17 Pro silver — screen hole from the frame template. */
 export const IPHONE_17_PRO = {
-  src: "/mockups/iphone-17-pro-silver.png",
+  /** 900px-wide WebP. Screen hole stays transparent; percents below use the 1406 template. */
+  src: "/mockups/iphone-17-pro-silver.webp",
   width: 1406,
   height: 2822,
   screen: { x: 100, y: 100, width: 1206, height: 2622 },
@@ -28,6 +29,10 @@ export function PhoneFrame({
   size = "fluid",
   /** Expand screen hole under the bezel. Keep low so chrome doesn’t spill past the curve. */
   bleed = 12,
+  /** Hero LCP frame: eager + high priority. */
+  priority = false,
+  /** Off-screen frame: don't compete with the LCP image. */
+  defer = false,
 }: {
   children: ReactNode;
   className?: string;
@@ -35,6 +40,8 @@ export function PhoneFrame({
   /** Preset widths for adaptive phone grids */
   size?: keyof typeof SIZE;
   bleed?: number;
+  priority?: boolean;
+  defer?: boolean;
 }) {
   const { width, height, screen } = IPHONE_17_PRO;
 
@@ -65,6 +72,11 @@ export function PhoneFrame({
       <img
         src={IPHONE_17_PRO.src}
         alt=""
+        width={width}
+        height={height}
+        decoding="async"
+        loading={priority ? "eager" : defer ? "lazy" : undefined}
+        fetchPriority={priority ? "high" : defer ? "low" : undefined}
         className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none"
         draggable={false}
       />

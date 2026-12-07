@@ -1,13 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { heroThreadsPosts } from "@/components/landing/threads-content";
@@ -20,8 +13,6 @@ import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
 
 export { PhoneFrame };
-
-const easeOut = [0.22, 1, 0.36, 1] as const;
 
 /** Native phone aspect (width / height). */
 const PHONE_AR = IPHONE_17_PRO.width / IPHONE_17_PRO.height;
@@ -44,19 +35,24 @@ function ThreadsPhone({
 }: {
   posts: ThreadsPostData[];
   autoplay?: boolean;
+  /** Front phone: this frame is the LCP image. */
   priorityMedia?: boolean;
   compact?: boolean;
   className?: string;
 }) {
   return (
-    <PhoneFrame size="fluid" className={cn(phoneShadow, className)}>
+    <PhoneFrame
+      size="fluid"
+      priority={priorityMedia}
+      className={cn(phoneShadow, className)}
+    >
       <ThreadsUI
         posts={posts}
         autoplay={autoplay}
         showReplyBar={false}
         showTabBar
         compact={compact}
-        priorityMedia={priorityMedia}
+        priorityMedia
       />
     </PhoneFrame>
   );
@@ -95,28 +91,15 @@ function PhoneStack({
   front,
   back,
   className,
-  reduceMotion,
-  backX,
-  backRotate,
-  frontX,
-  frontRotate,
 }: {
   front: ThreadsPostData[];
   back: ThreadsPostData[];
   className?: string;
-  reduceMotion: boolean | null;
-  backX?: MotionValue<string>;
-  backRotate?: MotionValue<number>;
-  frontX?: MotionValue<string>;
-  frontRotate?: MotionValue<number>;
 }) {
-  // Mount the back phone after first paint so the hero doesn't double media work.
-  const [showBack, setShowBack] = useState(false);
+  const [autoplay, setAutoplay] = useState(false);
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      startTransition(() => setShowBack(true));
-    });
-    return () => cancelAnimationFrame(id);
+    const playId = window.setTimeout(() => setAutoplay(true), 12000);
+    return () => window.clearTimeout(playId);
   }, []);
 
   return (
@@ -126,74 +109,34 @@ function PhoneStack({
         aspectRatio: `${1} / ${(PHONE_W / PHONE_AR) * STACK_Y}`,
       }}
     >
-      <motion.div
-        className="absolute top-0 left-0 z-[1]"
-        style={{
-          width: `${BACK_PHONE_W * 100}%`,
-          ...(reduceMotion
-            ? { rotate: -6 }
-            : { x: backX, rotate: backRotate }),
-        }}
+      <div
+        className="absolute top-0 left-0 z-[1] -rotate-6"
+        style={{ width: `${BACK_PHONE_W * 100}%` }}
       >
-        {showBack ? (
-          <ThreadsPhone posts={back} compact />
-        ) : (
-          <div
-            aria-hidden
-            className={cn(
-              "aspect-[9/19.5] w-full rounded-[2.6rem] bg-neutral-900/40",
-              phoneShadow,
-            )}
-          />
-        )}
-      </motion.div>
+        <ThreadsPhone posts={back} compact />
+      </div>
 
-      <motion.div
-        className="absolute right-0 bottom-0 z-10"
-        style={{
-          width: `${PHONE_W * 100}%`,
-          ...(reduceMotion
-            ? { rotate: 3 }
-            : { x: frontX, rotate: frontRotate }),
-        }}
+      <div
+        className="absolute right-0 bottom-0 z-10 rotate-[3deg]"
+        style={{ width: `${PHONE_W * 100}%` }}
       >
-        <ThreadsPhone posts={front} autoplay priorityMedia />
-      </motion.div>
+        <ThreadsPhone posts={front} autoplay={autoplay} priorityMedia />
+      </div>
     </div>
   );
 }
 
 export function HeroSection() {
   const t = useTranslations("landing");
-  const reduceMotion = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
   const posts = useHeroPosts();
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-
-  const backX = useTransform(scrollYProgress, [0, 1], ["0%", "-5%"]);
-  const backRotate = useTransform(scrollYProgress, [0, 1], [-6, -12]);
-  const frontX = useTransform(scrollYProgress, [0, 1], ["0%", "4%"]);
-  const frontRotate = useTransform(scrollYProgress, [0, 1], [3, 8]);
 
   return (
     <section
-      ref={sectionRef}
       className="land-wash relative min-h-[70svh] overflow-x-clip text-white"
       style={landWash(0, 1)}
     >
       <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col px-4 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-16 sm:px-6 sm:pb-20 lg:min-h-[100svh] lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:px-8 lg:pb-28 lg:pt-[calc(7rem+env(safe-area-inset-top))] xl:gap-16">
-        <motion.div
-          className="flex w-full shrink-0 flex-col items-start text-left lg:w-[26rem] xl:w-[28rem]"
-          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={
-            reduceMotion ? { duration: 0 } : { duration: 0.65, ease: easeOut }
-          }
-        >
+        <div className="flex w-full shrink-0 flex-col items-start text-left lg:w-[26rem] xl:w-[28rem]">
           <h1 className="max-w-[14ch] text-4xl font-semibold tracking-tight leading-[0.96] sm:text-5xl lg:text-7xl">
             {t("hero.title")}
           </h1>
@@ -224,28 +167,11 @@ export function HeroSection() {
           <p className="mt-3 text-sm text-white/65 sm:mt-4">
             {t("freeLine", { count: DAILY_GENERATION_LIMIT })}
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="mx-auto mt-6 w-[min(100%,24rem)] sm:w-[min(100%,28rem)] lg:mx-0 lg:mt-0 lg:w-[min(100%,30rem)] xl:w-[32rem]"
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { duration: 0.8, delay: 0.1, ease: easeOut }
-          }
-        >
-          <PhoneStack
-            front={posts.front}
-            back={posts.back}
-            reduceMotion={reduceMotion}
-            backX={backX}
-            backRotate={backRotate}
-            frontX={frontX}
-            frontRotate={frontRotate}
-          />
-        </motion.div>
+        <div className="mx-auto mt-6 w-[min(100%,24rem)] sm:w-[min(100%,28rem)] lg:mx-0 lg:mt-0 lg:w-[min(100%,30rem)] xl:w-[32rem]">
+          <PhoneStack front={posts.front} back={posts.back} />
+        </div>
       </div>
     </section>
   );
@@ -258,7 +184,6 @@ export function HeroStage() {
     <PhoneStack
       front={posts.front}
       back={posts.back}
-      reduceMotion
       className="mx-auto w-[min(100%,28rem)]"
     />
   );

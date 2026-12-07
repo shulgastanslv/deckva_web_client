@@ -54,35 +54,19 @@ function framePosition(index: number) {
 
 function ExampleBlock({
   item,
-  active,
   index,
   onOpen,
 }: {
   item: ExampleItem;
-  active: boolean;
   index: number;
   onOpen: (item: ExampleItem) => void;
 }) {
   return (
-    <motion.article
-      aria-hidden={!active}
-      className={cn(
-        "absolute inset-0 overflow-hidden",
-        active ? "pointer-events-auto" : "pointer-events-none",
-      )}
-      initial={false}
-      animate={{
-        opacity: active ? 1 : 0,
-        scale: active ? 1 : 1.04,
-        y: active ? 0 : 22,
-      }}
-      transition={{ duration: 0.6, ease }}
-    >
+    <article className="absolute inset-0 overflow-hidden">
       <button
         type="button"
         className="absolute inset-0 cursor-zoom-in"
         aria-label={item.title}
-        tabIndex={active ? 0 : -1}
         onClick={() => onOpen(item)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -90,11 +74,11 @@ function ExampleBlock({
           src={item.src}
           alt=""
           className={cn("absolute inset-0 h-full w-full object-cover", framePosition(index))}
-          loading={index === 0 ? "eager" : "lazy"}
+          loading="lazy"
           draggable={false}
         />
       </button>
-    </motion.article>
+    </article>
   );
 }
 
@@ -216,13 +200,22 @@ export function ExampleCarousels() {
     offset: ["start start", "end end"],
   });
 
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
-    const next = Math.min(
-      count - 1,
-      Math.max(0, Math.round(value * (count - 1))),
-    );
-    setActive((prev) => (prev === next ? prev : next));
-  });
+  const syncScroll = useCallback(
+    (value: number) => {
+      const nearest = Math.max(
+        0,
+        Math.min(count - 1, Math.round(value * (count - 1))),
+      );
+      setActive((prev) => (prev === nearest ? prev : nearest));
+    },
+    [count],
+  );
+
+  useMotionValueEvent(scrollYProgress, "change", syncScroll);
+
+  useEffect(() => {
+    syncScroll(scrollYProgress.get());
+  }, [scrollYProgress, syncScroll]);
 
   if (reduce) {
     return (
@@ -244,15 +237,14 @@ export function ExampleCarousels() {
       >
         <div className="sticky top-0 flex h-dvh items-center justify-center overflow-hidden px-3 pt-[max(5.25rem,calc(env(safe-area-inset-top)+4.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-[5.5rem] sm:pb-4">
           <div className="relative aspect-[3/4] h-[min(calc(100dvh-7.25rem),calc((100vw-1.5rem)*4/3),52rem)] w-auto max-w-full overflow-hidden rounded-4xl bg-muted/50 sm:h-[min(calc(100dvh-7rem),calc((100vw-2.5rem)*4/3),52rem)]">
-            {items.map((item, index) => (
+            {items[active] ? (
               <ExampleBlock
-                key={item.id}
-                item={item}
-                index={index}
-                active={active === index}
+                key={items[active].id}
+                item={items[active]}
+                index={active}
                 onOpen={setOpen}
               />
-            ))}
+            ) : null}
 
             <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2">
               {items.map((item, index) => (
@@ -260,7 +252,7 @@ export function ExampleCarousels() {
                   key={item.id}
                   aria-hidden
                   className={cn(
-                    "size-2 rounded-full transition-colors duration-300",
+                    "size-2 rounded-full",
                     active === index ? "bg-white" : "bg-white/35",
                   )}
                 />

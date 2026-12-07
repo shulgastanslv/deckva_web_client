@@ -18,8 +18,7 @@ import { RepeatIcon as Repeat2 } from "@/components/icons/repeat";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as Send } from "@/components/icons/send";
 import { UserIcon as User } from "@/components/icons/user";
-import { FaThreads } from "react-icons/fa6";
-import { motion, useReducedMotion } from "motion/react";
+import { ThreadsIcon } from "@/components/landing/brand-icons";
 
 import {
   frames,
@@ -157,8 +156,20 @@ export const DEMO_THREADS_POSTS: ThreadsPostData[] = [
   }),
 ];
 
+function usePrefersReducedMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReduce(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+  return reduce;
+}
+
 function useMediaIndex(count: number, enabled: boolean, start = 0) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const [index, setIndex] = useState(start % Math.max(count, 1));
 
   useEffect(() => {
@@ -240,17 +251,17 @@ function MediaCarousel({
 
   return (
     <div className="relative mt-1.5 w-full overflow-hidden rounded-[12px] bg-neutral-100 aspect-square">
-      <motion.img
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
         key={frame}
         src={frame}
         alt=""
+        width={640}
+        height={800}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={eager ? "high" : "low"}
+        fetchPriority={eager ? "low" : "low"}
         className="absolute inset-0 h-full w-full object-cover"
-        initial={{ opacity: 0.45, scale: 1.02 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       />
       {!single ? (
         <>
@@ -534,7 +545,7 @@ function ThreadsHeader() {
           "absolute left-4 top-1/2 -translate-y-1/2 text-neutral-950",
         )}
       />
-      <FaThreads
+      <ThreadsIcon
         className="size-[18px] shrink-0 text-neutral-950 opacity-90"
         aria-label="Threads"
       />

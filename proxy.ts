@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(AUTH_USER_ID_HEADER);
   requestHeaders.delete(AUTH_USER_ROLE_HEADER);
+  requestHeaders.set("x-deckva-pathname", pathname);
 
   const token = await getToken({
     req: request,

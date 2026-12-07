@@ -8,7 +8,10 @@ import { SITE_URL, ogImage } from "@/lib/seo/og";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
+  display: "swap",
+  adjustFontFallback: true,
   variable: "--font-landing",
+  preload: true,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,6 +61,12 @@ export default function MarketingLayout({
     <div
       className={`${manrope.className} min-h-full bg-land-mist text-land-ink`}
     >
+      <link
+        rel="preload"
+        as="image"
+        href="/mockups/iphone-17-pro-silver.webp"
+        fetchPriority="high"
+      />
       {children}
     </div>
   );

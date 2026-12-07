@@ -1,9 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { motion } from "motion/react";
 
-import { useSectionReveal } from "@/components/landing/reveal";
 import { cn } from "@/lib/utils";
 
 /** Shared outer pad between landing islands */
@@ -46,18 +44,16 @@ export function LandingSection({
   className?: string;
   children: ReactNode;
 }) {
-  const motionProps = useSectionReveal();
   return (
-    <motion.section
+    <section
       id={id}
-      {...motionProps}
       className={cn(
         "mx-auto w-full max-w-[1440px] scroll-mt-32 px-6 py-16 sm:px-10 sm:py-24 lg:px-[120px] lg:py-32",
         className
       )}
     >
       {children}
-    </motion.section>
+    </section>
   );
 }
 
@@ -71,11 +67,9 @@ export function MiroBoard({
   className?: string;
   children: ReactNode;
 }) {
-  const motionProps = useSectionReveal();
   return (
-    <motion.section
+    <section
       id={id}
-      {...motionProps}
       className={cn(
         "scroll-mt-28 overflow-hidden",
         landIsland,
@@ -84,7 +78,7 @@ export function MiroBoard({
       )}
     >
       {children}
-    </motion.section>
+    </section>
   );
 }
 

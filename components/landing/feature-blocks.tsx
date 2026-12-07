@@ -57,7 +57,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     href: "/studio",
     place: "feature_generate",
     kind: "image",
-    src: "/landing/write-topic.png",
+    src: "/landing/write-topic.webp",
     width: 1200,
     height: 700,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
@@ -75,7 +75,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_edit",
     reverse: true,
     kind: "image",
-    src: "/landing/edit-slide.png",
+    src: "/landing/edit-slide.webp",
     width: 739,
     height: 869,
     grid: "lg:grid-cols-[0.75fr_1.5fr] lg:gap-12 xl:gap-14",
@@ -85,7 +85,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     href: "/studio",
     place: "feature_codeblock",
     kind: "image",
-    src: "/landing/code.png",
+    src: "/landing/code.webp",
     width: 1083,
     height: 710,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
@@ -96,7 +96,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_mockups",
     reverse: true,
     kind: "image",
-    src: "/landing/mockups.jpg",
+    src: "/landing/mockups.webp",
     width: 1000,
     height: 1500,
     grid: "lg:grid-cols-[0.85fr_1.15fr] lg:gap-12 xl:gap-14",
@@ -115,7 +115,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_export",
     reverse: true,
     kind: "image",
-    src: "/landing/export.png",
+    src: "/landing/export.webp",
     width: 739,
     height: 869,
     grid: "lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 xl:gap-14",
@@ -232,7 +232,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
                     muted
                     loop
                     playsInline
-                    preload={index === active ? "auto" : "metadata"}
+                    preload="none"
                     onError={() =>
                       setMissing((current) => ({ ...current, [index]: true }))
                     }

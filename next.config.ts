@@ -28,8 +28,9 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Avoid Node zlib Gzip drain MaxListenersExceededWarning under concurrent responses.
-  compress: false,
+  // The VPS sits in front of `next start`. Lighthouse measures uncompressed
+  // HTML/CSS as render-blocking; gzip is worth more than the zlib listener warning.
+  compress: true,
   experimental: {
     serverActions: {
       // Canvas saves embed image data URLs in slide JSON; keep headroom for
@@ -39,6 +40,7 @@ const nextConfig: NextConfig = {
     // proxy.ts clones request bodies; default is 10mb and silently truncates
     // oversize Server Action POSTs (JSON.parse → Unterminated string ~10mb).
     proxyClientMaxBodySize: "32mb",
+    optimizePackageImports: ["react-icons", "lucide-react", "motion"],
   },
 };
 
