@@ -51,13 +51,15 @@ export type CommunitySortId =
   | "newest"
   | "updated"
   | "oldest"
-  | "alphabetical";
+  | "alphabetical"
+  | "likes";
 
 export const COMMUNITY_SORT_OPTIONS: Array<{
   id: CommunitySortId;
   label: string;
 }> = [
   { id: "newest", label: "Newest" },
+  { id: "likes", label: "Most liked" },
   { id: "updated", label: "Recently updated" },
   { id: "oldest", label: "Oldest" },
   { id: "alphabetical", label: "A–Z" },

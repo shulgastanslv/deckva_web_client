@@ -65,6 +65,8 @@ model User {
   connectorEvents  ConnectorEvent[]
   generationDays   GenerationDay[]
   editorChats      EditorChat[]
+  communityReports CommunityReport[]
+  likes            Liked[]
 
   @@index([activeOrganizationId])
 }
@@ -271,8 +273,6 @@ model Project {
   communityCategory String?
   /// Public listing blurb for community / template view.
   communityDescription String? @db.Text
-  /// Short highlight bullets shown on the template page.
-  communityKeyMoments String[] @default([])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   /// Soft-delete: set when moved to Trash; null while active.
@@ -295,6 +295,8 @@ model Project {
   revisions    ProjectRevision[]
   savedBy      SavedProject[]
   editorChats  EditorChat[]
+  reports      CommunityReport[]
+  likes        Liked[]
 
   @@index([userId])
   @@index([userId, updatedAt])
@@ -364,7 +366,13 @@ model Slide {
 model News {
   id        String   @id @default(cuid())
   title     String
+  /// Short lead shown in the news list.
+  excerpt   String   @default("") @db.Text
   body      String   @db.Text
+  /// Cover image data URL.
+  cover     String?  @db.Text
+  /// Extra images shown in the post, data URLs.
+  images    String[] @default([])
   createdAt DateTime @default(now())
 
   authorId String
@@ -393,11 +401,42 @@ model Notification {
   @@index([userId, createdAt])
 }
 
+enum FeedbackSentiment {
+  LIKE
+  DISLIKE
+}
+
+enum CommunityReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+/// A community template flagged by a signed-in user.
+model CommunityReport {
+  id        String                @id @default(cuid())
+  reason    String
+  details   String                @default("") @db.Text
+  status    CommunityReportStatus @default(OPEN)
+  createdAt DateTime              @default(now())
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([projectId])
+  @@index([userId, createdAt])
+}
+
 /// User notes from the studio. Images are data URLs when attached.
 model Feedback {
   id        String   @id @default(cuid())
   message   String   @db.Text
   images    String[] @default([])
+  sentiment FeedbackSentiment?
   createdAt DateTime @default(now())
 
   userId String
@@ -405,6 +444,22 @@ model Feedback {
 
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+/// One like per user per community template.
+model Liked {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([projectId])
+  @@map("liked")
 }
 
 /// Bookmarks / "saved" projects for a user (not ownership).

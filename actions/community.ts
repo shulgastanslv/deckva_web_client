@@ -11,8 +11,13 @@ import {
   type CommunityCategory,
   type CommunitySortId,
 } from "@/lib/community/categories";
-import { normalizeKeyMoments } from "@/lib/community/listing-copy";
+import {
+  guessCommunityCategory,
+  primaryTextFromSlide,
+  suggestListingCopy,
+} from "@/lib/community/listing-copy";
 import { messages } from "@/lib/messages";
+import type { FabricCanvasJSON } from "@/lib/types";
 import { StudioNotify } from "@/lib/notifications/push";
 import { prisma } from "@/lib/prisma";
 import { isPlatformAdmin } from "@/lib/roles";
@@ -38,6 +43,8 @@ export type CommunityProjectListItem = {
   updatedByName: string | null;
   communityStatus: CommunityReviewStatus;
   isOwner: boolean;
+  likeCount: number;
+  liked: boolean;
 };
 
 export type CommunityProjectMeta = {
@@ -46,7 +53,6 @@ export type CommunityProjectMeta = {
   communityStatus: CommunityReviewStatus;
   category: string | null;
   description: string | null;
-  keyMoments: string[];
   publishedAt: string | null;
   communityUpdatedAt: string | null;
   isPublished: boolean;
@@ -69,6 +75,55 @@ async function requireUser() {
   });
 }
 
+function communityListSelect(userId: string | null) {
+  return {
+    id: true,
+    title: true,
+    aspectRatio: true,
+    thumbnail: true,
+    communityCategory: true,
+    publishedAt: true,
+    communityUpdatedAt: true,
+    communityStatus: true,
+    userId: true,
+    user: { select: { name: true, image: true } },
+    communityUpdatedBy: { select: { name: true } },
+    _count: { select: { slides: true, likes: true } },
+    likes: {
+      where: { userId: userId ?? "" },
+      select: { id: true },
+      take: 1,
+    },
+  } satisfies Prisma.ProjectSelect;
+}
+
+type CommunityListRow = Prisma.ProjectGetPayload<{
+  select: ReturnType<typeof communityListSelect>;
+}>;
+
+function toCommunityListItem(
+  row: CommunityListRow,
+  userId: string | null,
+): CommunityProjectListItem {
+  return {
+    id: row.id,
+    title: row.title,
+    aspectRatio: row.aspectRatio,
+    thumbnail: row.thumbnail,
+    category: row.communityCategory,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    communityUpdatedAt: row.communityUpdatedAt?.toISOString() ?? null,
+    slideCount: row._count.slides,
+    authorName: row.user.name,
+    authorImage: row.user.image,
+    updatedByName: row.communityUpdatedBy?.name ?? row.user.name,
+    communityStatus: row.communityStatus as CommunityReviewStatus,
+    isOwner: Boolean(userId && row.userId === userId),
+    likeCount: row._count.likes,
+    liked: row.likes.length > 0,
+  };
+}
+
 function orderByForSort(
   sort: CommunitySortId,
 ): Prisma.ProjectOrderByWithRelationInput[] {
@@ -77,6 +132,8 @@ function orderByForSort(
       return [{ publishedAt: "asc" }, { createdAt: "asc" }];
     case "alphabetical":
       return [{ title: "asc" }];
+    case "likes":
+      return [{ likes: { _count: "desc" } }, { publishedAt: "desc" }];
     case "updated":
       return [{ communityUpdatedAt: "desc" }, { updatedAt: "desc" }];
     case "newest":
@@ -125,39 +182,12 @@ export async function listCommunityProjects(options?: {
       where,
       orderBy: orderByForSort(sort),
       take: 180,
-      select: {
-        id: true,
-        title: true,
-        aspectRatio: true,
-        thumbnail: true,
-        communityCategory: true,
-        publishedAt: true,
-        communityUpdatedAt: true,
-        communityStatus: true,
-        userId: true,
-        user: { select: { name: true, image: true } },
-        communityUpdatedBy: { select: { name: true } },
-        _count: { select: { slides: true } },
-      },
+      select: communityListSelect(user?.id ?? null),
     });
 
     return {
       success: true,
-      projects: rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        aspectRatio: row.aspectRatio,
-        thumbnail: row.thumbnail,
-        category: row.communityCategory,
-        publishedAt: row.publishedAt?.toISOString() ?? null,
-        communityUpdatedAt: row.communityUpdatedAt?.toISOString() ?? null,
-        slideCount: row._count.slides,
-        authorName: row.user.name,
-        authorImage: row.user.image,
-        updatedByName: row.communityUpdatedBy?.name ?? row.user.name,
-        communityStatus: row.communityStatus as CommunityReviewStatus,
-        isOwner: Boolean(user && row.userId === user.id),
-      })),
+      projects: rows.map((row) => toCommunityListItem(row, user?.id ?? null)),
     };
   } catch (err) {
     console.error("listCommunityProjects error:", err);
@@ -185,7 +215,6 @@ export async function getProjectCommunityMeta(
         communityStatus: true,
         communityCategory: true,
         communityDescription: true,
-        communityKeyMoments: true,
         publishedAt: true,
         communityUpdatedAt: true,
         isPublic: true,
@@ -208,7 +237,6 @@ export async function getProjectCommunityMeta(
         communityStatus: project.communityStatus as CommunityReviewStatus,
         category: project.communityCategory,
         description: project.communityDescription,
-        keyMoments: normalizeKeyMoments(project.communityKeyMoments),
         publishedAt: project.publishedAt?.toISOString() ?? null,
         communityUpdatedAt: project.communityUpdatedAt?.toISOString() ?? null,
         isPublished,
@@ -225,7 +253,6 @@ export async function publishProjectToCommunity(input: {
   category: string;
   title?: string;
   description?: string;
-  keyMoments?: string[];
 }): Promise<
   ActionResult<{ communityStatus: CommunityReviewStatus; republished: boolean }>
 > {
@@ -243,18 +270,11 @@ export async function publishProjectToCommunity(input: {
     const title = input.title?.trim().slice(0, 120) || "";
     const description =
       input.description?.replace(/\s+/g, " ").trim().slice(0, 600) || "";
-    const keyMoments = normalizeKeyMoments(input.keyMoments);
     if (!title) {
       return { success: false, error: "Add a title before publishing" };
     }
     if (!description) {
       return { success: false, error: "Add a description before publishing" };
-    }
-    if (keyMoments.length === 0) {
-      return {
-        success: false,
-        error: "Add at least one key moment before publishing",
-      };
     }
 
     const project = await prisma.project.findFirst({
@@ -293,7 +313,6 @@ export async function publishProjectToCommunity(input: {
         isPublic: true,
         communityCategory: input.category as CommunityCategory,
         communityDescription: description,
-        communityKeyMoments: keyMoments,
         communityStatus,
         publishedAt: project.publishedAt ?? now,
         communityUpdatedAt: now,
@@ -390,14 +409,16 @@ export type CommunityPreview = {
   aspectRatio: string;
   category: string | null;
   description: string | null;
-  keyMoments: string[];
   slideCount: number;
+  authorId: string;
   authorName: string | null;
   authorImage: string | null;
   updatedByName: string | null;
   publishedAt: string | null;
   communityUpdatedAt: string | null;
   isOwner: boolean;
+  likeCount: number;
+  liked: boolean;
   slides: Array<string | null>;
 };
 
@@ -431,39 +452,12 @@ export async function listRelatedCommunityProjects(input: {
       where,
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
       take,
-      select: {
-        id: true,
-        title: true,
-        aspectRatio: true,
-        thumbnail: true,
-        communityCategory: true,
-        publishedAt: true,
-        communityUpdatedAt: true,
-        communityStatus: true,
-        userId: true,
-        user: { select: { name: true, image: true } },
-        communityUpdatedBy: { select: { name: true } },
-        _count: { select: { slides: true } },
-      },
+      select: communityListSelect(user?.id ?? null),
     });
 
     return {
       success: true,
-      projects: rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        aspectRatio: row.aspectRatio,
-        thumbnail: row.thumbnail,
-        category: row.communityCategory,
-        publishedAt: row.publishedAt?.toISOString() ?? null,
-        communityUpdatedAt: row.communityUpdatedAt?.toISOString() ?? null,
-        slideCount: row._count.slides,
-        authorName: row.user.name,
-        authorImage: row.user.image,
-        updatedByName: row.communityUpdatedBy?.name ?? row.user.name,
-        communityStatus: row.communityStatus as CommunityReviewStatus,
-        isOwner: Boolean(user && row.userId === user.id),
-      })),
+      projects: rows.map((row) => toCommunityListItem(row, user?.id ?? null)),
     };
   } catch (err) {
     console.error("listRelatedCommunityProjects error:", err);
@@ -496,12 +490,17 @@ export async function getCommunityPreview(
         thumbnail: true,
         communityCategory: true,
         communityDescription: true,
-        communityKeyMoments: true,
         publishedAt: true,
         communityUpdatedAt: true,
         userId: true,
         user: { select: { name: true, image: true } },
         communityUpdatedBy: { select: { name: true } },
+        _count: { select: { likes: true } },
+        likes: {
+          where: { userId: userId ?? "" },
+          select: { id: true },
+          take: 1,
+        },
         slides: {
           orderBy: { order: "asc" },
           select: { thumbnail: true },
@@ -526,14 +525,16 @@ export async function getCommunityPreview(
         aspectRatio: project.aspectRatio,
         category: project.communityCategory,
         description: project.communityDescription,
-        keyMoments: normalizeKeyMoments(project.communityKeyMoments),
         slideCount: slides.length,
+        authorId: project.userId,
         authorName: project.user.name,
         authorImage: project.user.image,
         updatedByName: project.communityUpdatedBy?.name ?? project.user.name,
         publishedAt: project.publishedAt?.toISOString() ?? null,
         communityUpdatedAt: project.communityUpdatedAt?.toISOString() ?? null,
         isOwner: Boolean(userId && project.userId === userId),
+        likeCount: project._count.likes,
+        liked: project.likes.length > 0,
         slides,
       },
     };
@@ -581,7 +582,6 @@ export async function cloneCommunityProject(
         communityStatus: "DRAFT",
         communityCategory: project.communityCategory,
         communityDescription: project.communityDescription,
-        communityKeyMoments: project.communityKeyMoments,
         userId,
         organizationId,
         slides: {
@@ -600,5 +600,145 @@ export async function cloneCommunityProject(
   } catch (err) {
     console.error("cloneCommunityProject error:", err);
     return { success: false, error: messages.errors.duplicateProject };
+  }
+}
+
+/** Fill an empty community description and category from the generated slides. */
+export async function autofillCommunityListing(
+  projectId: string,
+): Promise<ActionResult<object>> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const id = projectId.trim();
+    if (!id) return { success: false, error: messages.errors.projectIdRequired };
+
+    const project = await prisma.project.findFirst({
+      where: { id, userId, trashedAt: null },
+      select: {
+        id: true,
+        title: true,
+        communityCategory: true,
+        communityDescription: true,
+        slides: { orderBy: { order: "asc" }, select: { canvasJSON: true } },
+      },
+    });
+    if (!project) return { success: false, error: messages.errors.projectNotFound };
+
+    const slides = project.slides.map((slide) => ({
+      canvasJSON: slide.canvasJSON as FabricCanvasJSON,
+    }));
+    const copy = suggestListingCopy({ title: project.title, slides });
+    const blob = [
+      project.title,
+      copy.description,
+      ...slides.map((slide) => primaryTextFromSlide(slide.canvasJSON)),
+    ].join("\n");
+    const guessed = guessCommunityCategory(blob);
+
+    const data: Prisma.ProjectUpdateInput = {};
+    if (!project.communityDescription?.trim() && copy.description) {
+      data.communityDescription = copy.description;
+    }
+    if (!project.communityCategory && guessed) {
+      data.communityCategory = guessed;
+    }
+    if (Object.keys(data).length > 0) {
+      await prisma.project.update({ where: { id: project.id }, data });
+    }
+    return { success: true };
+  } catch (err) {
+    console.error("autofillCommunityListing error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+/** Approved templates by one public author. */
+export async function listAuthorCommunityProjects(
+  authorId: string,
+): Promise<ActionResult<{ projects: CommunityProjectListItem[]; authorName: string | null; authorImage: string | null }>> {
+  try {
+    const id = authorId.trim();
+    if (!id) return { success: false, error: messages.errors.projectIdRequired };
+    const user = await requireUser();
+    const author = await prisma.user.findUnique({
+      where: { id },
+      select: { name: true, image: true },
+    });
+    if (!author) return { success: false, error: messages.errors.projectNotFound };
+
+    const rows = await prisma.project.findMany({
+      where: {
+        userId: id,
+        isPublic: true,
+        trashedAt: null,
+        communityStatus: "APPROVED",
+      },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 24,
+      select: communityListSelect(user?.id ?? null),
+    });
+
+    return {
+      success: true,
+      authorName: author.name,
+      authorImage: author.image,
+      projects: rows.map((row) => toCommunityListItem(row, user?.id ?? null)),
+    };
+  } catch (err) {
+    console.error("listAuthorCommunityProjects error:", err);
+    return { success: false, error: messages.errors.loadCommunity };
+  }
+}
+
+/** Toggle the signed-in user's like. One row per user and template. */
+export async function toggleCommunityLike(
+  projectId: string,
+): Promise<ActionResult<{ liked: boolean; likeCount: number }>> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const id = projectId.trim();
+    if (!id) return { success: false, error: messages.errors.projectIdRequired };
+
+    const project = await prisma.project.findFirst({
+      where: {
+        id,
+        isPublic: true,
+        trashedAt: null,
+        communityStatus: "APPROVED",
+      },
+      select: { id: true },
+    });
+    if (!project) return { success: false, error: messages.errors.projectNotFound };
+
+    const where = { userId_projectId: { userId, projectId: id } };
+    const existing = await prisma.liked.findUnique({
+      where,
+      select: { id: true },
+    });
+    if (existing) {
+      await prisma.liked.delete({ where: { id: existing.id } });
+    } else {
+      try {
+        await prisma.liked.create({ data: { userId, projectId: id } });
+      } catch (err) {
+        if (
+          !(err instanceof Prisma.PrismaClientKnownRequestError) ||
+          err.code !== "P2002"
+        ) {
+          throw err;
+        }
+      }
+    }
+
+    const [likeCount, mine] = await Promise.all([
+      prisma.liked.count({ where: { projectId: id } }),
+      prisma.liked.findUnique({ where, select: { id: true } }),
+    ]);
+    return { success: true, liked: Boolean(mine), likeCount };
+  } catch (err) {
+    console.error("toggleCommunityLike error:", err);
+    return { success: false, error: messages.errors.generic };
   }
 }

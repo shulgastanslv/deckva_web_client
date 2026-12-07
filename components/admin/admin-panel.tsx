@@ -15,9 +15,11 @@ import {
   type AdminSection,
 } from "@/components/admin/admin-shell";
 import { AdminCommunity } from "@/components/admin/admin-community";
+import { AdminReports } from "@/components/admin/admin-reports";
 import { AdminUsers } from "@/components/admin/admin-users";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { compressImageFile } from "@/lib/image/file-to-data-url";
 import { cn } from "@/lib/utils";
 
 function DeskForm({
@@ -91,6 +93,151 @@ function DeskForm({
   );
 }
 
+const NEWS_IMAGE_LIMIT = 8;
+
+function NewsForm({
+  onPublish,
+}: {
+  onPublish: (input: {
+    title: string;
+    excerpt: string;
+    body: string;
+    cover: string | null;
+    images: string[];
+  }) => Promise<string | null>;
+}) {
+  const [heading, setHeading] = useState("");
+  const [excerpt, setExcerpt] = useState("");
+  const [body, setBody] = useState("");
+  const [cover, setCover] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const addImages = (files: FileList | null) => {
+    const list = Array.from(files ?? []);
+    if (list.length === 0) return;
+    void Promise.all(list.map((file) => compressImageFile(file))).then((next) => {
+      setImages((current) => [...current, ...next].slice(0, NEWS_IMAGE_LIMIT));
+    });
+  };
+
+  return (
+    <form
+      className="flex w-full max-w-[560px] flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setBusy(true);
+        setMessage(null);
+        void onPublish({ title: heading, excerpt, body, cover, images })
+          .then((error) => {
+            setMessage(error ?? "Sent");
+            if (!error) {
+              setHeading("");
+              setExcerpt("");
+              setBody("");
+              setCover(null);
+              setImages([]);
+            }
+          })
+          .finally(() => setBusy(false));
+      }}
+    >
+      <div>
+        <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Publish news</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          Saved as a blog post and delivered as a notification.
+        </p>
+      </div>
+      <Input
+        value={heading}
+        onChange={(event) => setHeading(event.target.value)}
+        placeholder="Title"
+        className="rounded-md border-none bg-muted/40 px-3.5 shadow-none"
+        required
+      />
+      <Input
+        value={excerpt}
+        onChange={(event) => setExcerpt(event.target.value)}
+        placeholder="Lead"
+        className="rounded-md border-none bg-muted/40 px-3.5 shadow-none"
+      />
+      <textarea
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        placeholder="Post"
+        required
+        rows={6}
+        className="w-full resize-y rounded-md bg-muted/40 px-3.5 py-3 text-[13px] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/20"
+      />
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex h-9 cursor-pointer items-center rounded-md bg-muted/40 px-3.5 text-[13px] text-foreground">
+          Cover
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              void compressImageFile(file).then(setCover);
+            }}
+          />
+        </label>
+        <label className="inline-flex h-9 cursor-pointer items-center rounded-md bg-muted/40 px-3.5 text-[13px] text-foreground">
+          Images
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            onChange={(event) => {
+              addImages(event.target.files);
+              event.target.value = "";
+            }}
+          />
+        </label>
+      </div>
+      {cover ? (
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={cover} alt="" className="h-32 w-full rounded-md object-cover" />
+          <button
+            type="button"
+            onClick={() => setCover(null)}
+            className="absolute top-2 right-2 rounded-md bg-background/90 px-2 py-1 text-[12px] text-foreground"
+          >
+            Remove cover
+          </button>
+        </div>
+      ) : null}
+      {images.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {images.map((src, index) => (
+            <button
+              key={`${index}-${src.slice(0, 32)}`}
+              type="button"
+              onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
+              className="relative size-16 overflow-hidden rounded-md bg-muted/40"
+              title="Remove"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="size-full object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={busy} className="rounded-md px-3.5 text-[13px] font-medium">
+          {busy ? <Loader2 className="size-3.5 animate-spin" /> : "Publish"}
+        </Button>
+        {message ? <span className="text-[13px] text-muted-foreground">{message}</span> : null}
+      </div>
+    </form>
+  );
+}
+
 function FeedList({
   empty,
   children,
@@ -159,14 +306,13 @@ export function AdminPanel({ email }: { email: string }) {
           </div>
         ) : null}
 
+        {section === "reports" ? <AdminReports /> : null}
+
         {section === "news" ? (
           <div className="space-y-10 pt-4">
-            <DeskForm
-              title="Publish news"
-              hint="Saved as news and delivered as a notification."
-              submitLabel="Publish"
-              onSubmit={async (title, body) => {
-                const res = await publishNews({ title, body });
+            <NewsForm
+              onPublish={async (input) => {
+                const res = await publishNews(input);
                 if (!res.success) return "Failed to publish";
                 await reload();
                 return null;
@@ -195,9 +341,26 @@ export function AdminPanel({ email }: { email: string }) {
                           {new Date(item.createdAt).toLocaleString()}
                         </time>
                       </div>
-                      <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
-                        {item.body}
-                      </p>
+                    {item.cover || item.images.length > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {item.cover ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.cover} alt="" className="h-16 w-28 rounded-md object-cover" />
+                        ) : null}
+                        {item.images.map((src, index) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={`${item.id}-${index}`}
+                            src={src}
+                            alt=""
+                            className="size-16 rounded-md object-cover"
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                    <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
                       {item.authorName ? (
                         <p className="mt-2 text-[11px] text-muted-foreground">
                           {item.authorName}
@@ -235,6 +398,9 @@ export function AdminPanel({ email }: { email: string }) {
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {item.userEmail}
                     </p>
+                    {item.sentiment ? (
+                      <p className="mt-2 text-[12px] text-foreground">{item.sentiment === "LIKE" ? "Like" : "Dislike"}</p>
+                    ) : null}
                     <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
                       {item.message}
                     </p>

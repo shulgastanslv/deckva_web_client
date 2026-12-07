@@ -29,9 +29,19 @@ function isPhotoImage(node: Node): boolean {
 }
 
 function isPlaceholderRect(node: Node): boolean {
-  if (typeOf(node) !== "rect") return false;
-  if (node.swibpSlot !== "image") return false;
-  return !SKIP_ROLES.has(roleOf(node));
+  const type = typeOf(node);
+  if (type !== "rect" && type !== "path" && type !== "polygon") return false;
+  const slot = typeof node.swibpSlot === "string" ? node.swibpSlot : "";
+  const role = roleOf(node);
+  if (slot !== "image" && role !== "photo" && role !== "image") return false;
+  return !SKIP_ROLES.has(role);
+}
+
+function isEmptyPhoto(node: Node): boolean {
+  if (!isPhotoImage(node)) return false;
+  if (!hasSrc(node)) return true;
+  const src = String(node.src);
+  return src.length < 12 || /placeholder|about:blank/i.test(src);
 }
 
 type Box = { left: number; top: number; w: number; h: number };
@@ -74,7 +84,7 @@ function collect(objects: Node[], out: Slot[]): void {
           overlaps(box, boxOf(other)),
       );
       if (!filled) out.push({ parent: objects, index, kind: "rect", node });
-    } else if (isPhotoImage(node) && !hasSrc(node)) {
+    } else if (isEmptyPhoto(node)) {
       out.push({ parent: objects, index, kind: "image", node });
     }
     if (Array.isArray(node.objects)) collect(node.objects as Node[], out);
@@ -366,7 +376,16 @@ export async function placeUploadedPhotos(
     if (cursor === before && index === preferIndex) {
       const width = num(slide.canvasJSON.width, 1080) || 1080;
       const height = num(slide.canvasJSON.height, 1080) || 1080;
-      objects.unshift(coverPhoto(photos[cursor]!, sizeAt(cursor), width, height));
+      const image = coverPhoto(photos[cursor]!, sizeAt(cursor), width, height);
+      const backdrop = objects[0];
+      const backdropBox = backdrop ? boxOf(backdrop) : null;
+      const covers =
+        backdrop &&
+        backdropBox &&
+        backdropBox.w >= width * 0.85 &&
+        backdropBox.h >= height * 0.85;
+      if (covers) objects.splice(1, 0, image);
+      else objects.push(image);
       cursor += 1;
     }
   }

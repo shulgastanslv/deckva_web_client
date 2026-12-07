@@ -17,7 +17,7 @@ import {
 import { useSlidesController } from "@/context/canvas-manager";
 import {
   countEmptyImageSlots,
-  placeImagesInEmptySlots,
+  placeUploadedPhotos,
 } from "@/lib/canvas/empty-image-slots";
 import { FILL_IMAGES_EVENT } from "@/lib/canvas/fill-images-request";
 import { scheduleSlideThumbnailHydration } from "@/lib/canvas/thumbnail";
@@ -41,7 +41,6 @@ export function FillImagesDialog() {
 
   useEffect(() => {
     const onOpen = () => {
-      if (countEmptyImageSlots(useCanvasStore.getState().slides) === 0) return;
       setPhotos([]);
       setOpen(true);
     };
@@ -67,9 +66,15 @@ export function FillImagesDialog() {
     setBusy(true);
     try {
       slidesController.saveCurrent({ thumbnail: false });
-      const next = await placeImagesInEmptySlots(
-        useCanvasStore.getState().slides,
+      const state = useCanvasStore.getState();
+      const currentIndex = Math.max(
+        0,
+        state.slides.findIndex((slide) => slide.id === state.currentSlideId),
+      );
+      const next = await placeUploadedPhotos(
+        state.slides,
         photos.map((photo) => photo.src),
+        currentIndex,
       );
       if (!next) {
         notify.error({ title: t("none") });
@@ -106,7 +111,7 @@ export function FillImagesDialog() {
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            {t("body", { count: emptyCount })} {t("hint")}
+            {emptyCount > 0 ? t("body", { count: emptyCount }) : t("bodyEmpty")} {t("hint")}
           </DialogDescription>
         </DialogHeader>
 

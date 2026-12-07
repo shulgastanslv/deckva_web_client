@@ -105,7 +105,11 @@ export function CommunityCategoryDropdown({
           />
         </div>
 
-        <div className="max-h-[280px] overflow-y-auto p-1.5 [scrollbar-width:thin]">
+        <div
+          data-scroll-lock-scrollable=""
+          onWheel={(event) => event.stopPropagation()}
+          className="max-h-[min(18rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]"
+        >
           {includeAll ? (
             <button
               type="button"

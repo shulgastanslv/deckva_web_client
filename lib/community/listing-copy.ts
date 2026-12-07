@@ -1,3 +1,7 @@
+import {
+  COMMUNITY_CATEGORIES,
+  type CommunityCategory,
+} from "@/lib/community/categories";
 import type { FabricCanvasJSON } from "@/lib/types";
 
 const TEXT_TYPES = new Set([
@@ -15,10 +19,36 @@ const SKIP_ROLES = new Set([
   "chrome",
 ]);
 
-function walkText(
-  objects: unknown[],
-  out: string[],
-): void {
+const CATEGORY_HINTS: Array<[CommunityCategory, RegExp]> = [
+  ["AI", /\b(ai|ии|нейро|gpt|llm|machine learning)\b/i],
+  ["Startup", /\b(startup|стартап|founder|фаундер)\b/i],
+  ["Marketing", /\b(marketing|маркетинг|growth|воронк)\b/i],
+  ["Sales", /\b(sales|продаж|outreach)\b/i],
+  ["Design", /\b(design|дизайн|figma|ui|ux)\b/i],
+  ["Branding", /\b(brand|бренд|identity)\b/i],
+  ["Copywriting", /\b(copy|копирайт|headline|заголов)\b/i],
+  ["Social media", /\b(social|соцсет|контент-план)\b/i],
+  ["Threads", /\bthreads\b/i],
+  ["Instagram", /\b(instagram|инстаграм|reels)\b/i],
+  ["Education", /\b(learn|урок|обучен|tutorial|гайд)\b/i],
+  ["How-to", /\b(how to|how-to|как сделать|пошаг)\b/i],
+  ["Career", /\b(career|карьер|резюме|job)\b/i],
+  ["Freelance", /\b(freelance|фриланс|клиент)\b/i],
+  ["Finance", /\b(finance|финанс|бюджет|money|деньг)\b/i],
+  ["Investing", /\b(invest|инвест|портфел)\b/i],
+  ["Health", /\b(health|здоров)\b/i],
+  ["Fitness", /\b(fitness|тренир|workout)\b/i],
+  ["Travel", /\b(travel|путешеств|trip)\b/i],
+  ["Food", /\b(food|рецепт|еда|кухн)\b/i],
+  ["Productivity", /\b(productiv|продуктив|habit|привыч)\b/i],
+  ["Mindset", /\b(mindset|мышлен|habit)\b/i],
+  ["Tech", /\b(tech|технолог|software|разработ)\b/i],
+  ["Product", /\b(product|продукт)\b/i],
+  ["SaaS", /\bsaas\b/i],
+  ["Business", /\b(business|бизнес)\b/i],
+];
+
+function walkText(objects: unknown[], out: string[]): void {
   for (const raw of objects) {
     if (!raw || typeof raw !== "object") continue;
     const obj = raw as {
@@ -49,11 +79,11 @@ export function primaryTextFromSlide(canvasJSON: FabricCanvasJSON | null | undef
   return texts[0] ?? "";
 }
 
-/** Suggest listing description + key moments from the live carousel. */
+/** Suggest a community description from the live carousel. */
 export function suggestListingCopy(input: {
   title: string;
   slides: Array<{ canvasJSON: FabricCanvasJSON }>;
-}): { description: string; keyMoments: string[] } {
+}): { description: string } {
   const title = input.title.trim();
   const lines = input.slides
     .map((slide) => primaryTextFromSlide(slide.canvasJSON))
@@ -70,28 +100,18 @@ export function suggestListingCopy(input: {
   const description =
     unique.find((line) => line.toLowerCase() !== title.toLowerCase())?.slice(0, 280) ??
     unique[0]?.slice(0, 280) ??
-    "";
+    title.slice(0, 280);
 
-  const rest = unique.filter(
-    (line) => line.toLowerCase() !== description.toLowerCase(),
-  );
-  const keyMoments = (rest.length > 0 ? rest : unique)
-    .slice(0, 5)
-    .map((line) => line.slice(0, 120));
-
-  return { description, keyMoments };
+  return { description };
 }
 
-export function normalizeKeyMoments(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const out: string[] = [];
-  for (const item of raw) {
-    if (typeof item !== "string") continue;
-    const text = item.replace(/\s+/g, " ").trim().slice(0, 160);
-    if (!text) continue;
-    if (out.some((u) => u.toLowerCase() === text.toLowerCase())) continue;
-    out.push(text);
-    if (out.length >= 8) break;
+/** Best-effort category from the title and slide copy. */
+export function guessCommunityCategory(text: string): CommunityCategory | null {
+  const source = text.trim();
+  if (!source) return null;
+  for (const [category, pattern] of CATEGORY_HINTS) {
+    if (pattern.test(source)) return category;
   }
-  return out;
+  if ((COMMUNITY_CATEGORIES as readonly string[]).includes("Other")) return "Other";
+  return null;
 }

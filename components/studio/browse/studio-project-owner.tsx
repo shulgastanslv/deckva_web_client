@@ -19,10 +19,10 @@ export function StudioProjectOwner({
       <StudioAvatar
         name={label}
         src={image}
-        className="size-5 text-[9px]"
+        className="size-5 shrink-0 text-[9px]"
       />
       {showName ? (
-        <span className="truncate text-[13px] text-muted-foreground">{label}</span>
+        <span className="truncate text-[13px] leading-5 text-muted-foreground">{label}</span>
       ) : null}
     </span>
   );

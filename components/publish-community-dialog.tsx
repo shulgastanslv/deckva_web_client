@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { CheckIcon as Check } from "@/components/icons/check";
-import { PlusIcon as Plus } from "@/components/icons/plus";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
-import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import {
@@ -19,7 +17,7 @@ import {
   isCommunityCategory,
   type CommunityCategory,
 } from "@/lib/community/categories";
-import { suggestListingCopy } from "@/lib/community/listing-copy";
+import { guessCommunityCategory, suggestListingCopy } from "@/lib/community/listing-copy";
 import {
   Dialog,
   DialogContent,
@@ -48,13 +46,11 @@ interface PublishCommunityDialogProps {
   onAuthRequired?: () => void;
 }
 
-type FieldKey = "title" | "category" | "description" | "moments";
+type FieldKey = "title" | "category" | "description";
 type PendingAction = "publish" | "unpublish";
-type PublishStep = "description" | "moments" | "review";
+type PublishStep = "description" | "review";
 
-const PUBLISH_STEPS: PublishStep[] = ["description", "moments", "review"];
-
-const MAX_MOMENTS = 8;
+const PUBLISH_STEPS: PublishStep[] = ["description", "review"];
 
 async function captureThumbnails(): Promise<Array<string | null>> {
   const state = useCanvasStore.getState();
@@ -139,26 +135,15 @@ export function PublishCommunityDialog({
   const [category, setCategory] = useState<CommunityCategory | "">("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [keyMoments, setKeyMoments] = useState<string[]>([""]);
 
   const touched = useRef({
     title: false,
     description: false,
-    moments: false,
     category: false,
   });
-  const momentRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const focusMoment = useRef<number | null>(null);
 
   const loading = pending !== null;
   const previewSlideId = slides[0]?.id ?? 0;
-
-  useEffect(() => {
-    if (focusMoment.current == null) return;
-    const index = focusMoment.current;
-    focusMoment.current = null;
-    momentRefs.current[index]?.focus();
-  }, [keyMoments.length]);
 
   useEffect(() => {
     if (!open) {
@@ -175,7 +160,6 @@ export function PublishCommunityDialog({
     touched.current = {
       title: false,
       description: false,
-      moments: false,
       category: false,
     };
 
@@ -185,10 +169,23 @@ export function PublishCommunityDialog({
       title: liveTitle,
       slides: live.slides,
     });
+    const slideText = live.slides
+      .map((slide) => {
+        const objects = slide.canvasJSON.objects;
+        if (!Array.isArray(objects)) return "";
+        return objects
+          .map((node) =>
+            node && typeof node === "object" && "text" in node && typeof node.text === "string"
+              ? node.text
+              : "",
+          )
+          .join(" ");
+      })
+      .join(" ");
+    const guessed = guessCommunityCategory(`${liveTitle}\n${suggested.description}\n${slideText}`);
     setTitle(liveTitle);
     setDescription(suggested.description);
-    setKeyMoments(suggested.keyMoments.length > 0 ? suggested.keyMoments : [""]);
-    setCategory("");
+    setCategory(guessed ?? "");
     slidesController?.saveCurrent();
 
     let cancelled = false;
@@ -209,9 +206,6 @@ export function PublishCommunityDialog({
         if (!touched.current.description && res.meta.description?.trim()) {
           setDescription(res.meta.description);
         }
-        if (!touched.current.moments && res.meta.keyMoments.length > 0) {
-          setKeyMoments(res.meta.keyMoments);
-        }
       });
     }
 
@@ -227,7 +221,6 @@ export function PublishCommunityDialog({
   const touch = (field: FieldKey) => {
     if (field === "title") touched.current.title = true;
     if (field === "description") touched.current.description = true;
-    if (field === "moments") touched.current.moments = true;
     if (field === "category") touched.current.category = true;
     setInvalid((current) => (current === field ? null : current));
     setError((current) => (invalid === field || invalid === null ? null : current));
@@ -240,9 +233,10 @@ export function PublishCommunityDialog({
       slides: live.slides,
     });
     touched.current.description = true;
-    touched.current.moments = true;
+    touched.current.category = true;
     if (suggested.description) setDescription(suggested.description);
-    setKeyMoments(suggested.keyMoments.length > 0 ? suggested.keyMoments : [""]);
+    const guessed = guessCommunityCategory(`${title}\n${suggested.description}`);
+    if (guessed) setCategory(guessed);
     setInvalid(null);
     setError(null);
   };
@@ -250,7 +244,6 @@ export function PublishCommunityDialog({
   const listingDraft = () => ({
     title: title.trim(),
     description: description.trim(),
-    keyMoments: keyMoments.map((item) => item.trim()).filter(Boolean),
     category,
   });
 
@@ -269,17 +262,6 @@ export function PublishCommunityDialog({
     if (!draft.description) {
       setInvalid("description");
       setError(t("descriptionRequired"));
-      return false;
-    }
-    setInvalid(null);
-    setError(null);
-    return true;
-  };
-
-  const validateMoments = () => {
-    if (listingDraft().keyMoments.length === 0) {
-      setInvalid("moments");
-      setError(t("keyMomentsRequired"));
       return false;
     }
     setInvalid(null);
@@ -307,37 +289,24 @@ export function PublishCommunityDialog({
       setError(t("descriptionRequired"));
       return null;
     }
-    if (draft.keyMoments.length === 0) {
-      setStep("moments");
-      setInvalid("moments");
-      setError(t("keyMomentsRequired"));
-      return null;
-    }
     setInvalid(null);
     setError(null);
     return {
       title: draft.title,
       description: draft.description,
-      keyMoments: draft.keyMoments,
       category: draft.category,
     };
   };
 
   const goNext = () => {
-    if (step === "description") {
-      if (!validateDescription()) return;
-      setStep("moments");
+    if (step !== "description") return;
+    if (!validateDescription()) return;
+    if (status !== "authenticated") {
+      onAuthRequired?.();
       return;
     }
-    if (step === "moments") {
-      if (status !== "authenticated") {
-        onAuthRequired?.();
-        return;
-      }
-      if (!validateMoments()) return;
-      slidesController?.saveCurrent();
-      setStep("review");
-    }
+    slidesController?.saveCurrent();
+    setStep("review");
   };
 
   const handlePublish = async () => {
@@ -380,11 +349,10 @@ export function PublishCommunityDialog({
         category: payload.category,
         title: payload.title,
         description: payload.description,
-        keyMoments: payload.keyMoments,
       });
       if (!res.success) {
         setError("error" in res ? res.error : messages.errors.publishCommunity);
-        setStep("moments");
+        setStep("description");
         return;
       }
 
@@ -435,11 +403,7 @@ export function PublishCommunityDialog({
   const fieldError = (field: FieldKey) => (invalid === field ? error : null);
   const stepIndex = PUBLISH_STEPS.indexOf(step);
   const stepLabel = (id: PublishStep) =>
-    id === "description"
-      ? t("stepDescription")
-      : id === "moments"
-        ? t("stepMoments")
-        : t("stepReview");
+    id === "description" ? t("stepDescription") : t("stepReview");
 
   return (
     <>
@@ -465,7 +429,6 @@ export function PublishCommunityDialog({
                 invalid === "title" ||
                   invalid === "category" ||
                   invalid === "description",
-                invalid === "moments",
                 false,
               ]}
               onStepSelect={(index) => {
@@ -539,109 +502,17 @@ export function PublishCommunityDialog({
                       setDescription(e.target.value);
                     }}
                   />
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={fillFromSlides}
+                    className="text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                  >
+                    {t("fillFromSlides")}
+                  </button>
                 </Field>
                 </>
-                ) : (
-                <Field
-                  label={t("keyMoments")}
-                  error={fieldError("moments")}
-                  action={
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={fillFromSlides}
-                      className="text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
-                    >
-                      {t("fillFromSlides")}
-                    </button>
-                  }
-                >
-                  <div className="space-y-1.5">
-                    {keyMoments.map((moment, index) => (
-                      <div key={`moment-${index}`} className="flex gap-1.5">
-                        <Input
-                          ref={(node) => {
-                            momentRefs.current[index] = node;
-                          }}
-                          value={moment}
-                          disabled={loading}
-                          aria-invalid={invalid === "moments"}
-                          placeholder={t("keyMomentPlaceholder", {
-                            n: index + 1,
-                          })}
-                          onChange={(e) => {
-                            touch("moments");
-                            const next = [...keyMoments];
-                            next[index] = e.target.value;
-                            setKeyMoments(next);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              if (index < keyMoments.length - 1) {
-                                momentRefs.current[index + 1]?.focus();
-                                return;
-                              }
-                              if (
-                                keyMoments.length >= MAX_MOMENTS ||
-                                !moment.trim()
-                              ) {
-                                return;
-                              }
-                              focusMoment.current = keyMoments.length;
-                              setKeyMoments((prev) => [...prev, ""]);
-                              return;
-                            }
-                            if (
-                              e.key === "Backspace" &&
-                              moment === "" &&
-                              keyMoments.length > 1
-                            ) {
-                              e.preventDefault();
-                              focusMoment.current = Math.max(0, index - 1);
-                              touch("moments");
-                              setKeyMoments((prev) =>
-                                prev.filter((_, i) => i !== index),
-                              );
-                            }
-                          }}
-                        />
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="icon"
-                          disabled={loading || keyMoments.length <= 1}
-                          aria-label={tc("remove")}
-                          onClick={() => {
-                            focusMoment.current = Math.max(0, index - 1);
-                            touch("moments");
-                            setKeyMoments((prev) =>
-                              prev.filter((_, i) => i !== index),
-                            );
-                          }}
-                        >
-                          <X />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                  {keyMoments.length < MAX_MOMENTS ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={loading}
-                      className="px-2.5 text-muted-foreground"
-                      onClick={() => {
-                        focusMoment.current = keyMoments.length;
-                        setKeyMoments((prev) => [...prev, ""]);
-                      }}
-                    >
-                      <Plus />
-                      {t("addKeyMoment")}
-                    </Button>
-                  ) : null}
-                </Field>
-                )}
+                ) : null}
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 border-t border-border/50 px-5 py-3.5">
@@ -663,25 +534,14 @@ export function PublishCommunityDialog({
                     </Button>
                   ) : null}
                   <div className="ml-auto flex gap-2">
-                    {step === "moments" ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={loading}
-                        onClick={() => setStep("description")}
-                      >
-                        {tc("back")}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={loading}
-                        onClick={() => onOpenChange(false)}
-                      >
-                        {tc("cancel")}
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={loading}
+                      onClick={() => onOpenChange(false)}
+                    >
+                      {tc("cancel")}
+                    </Button>
                     <Button
                       type="button"
                       disabled={loading || slides.length === 0}
@@ -701,10 +561,10 @@ export function PublishCommunityDialog({
         open={open && step === "review"}
         initialSlideId={previewSlideId}
         className="z-[70]"
-        stepLabel={`3. ${t("stepReview")}`}
+        stepLabel={`2. ${t("stepReview")}`}
         onClose={() => {
           if (pending === "publish") return;
-          setStep("moments");
+          setStep("description");
         }}
         confirm={{
           cancelLabel: tc("back"),

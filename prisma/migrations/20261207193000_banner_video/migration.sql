@@ -1,0 +1,1 @@
+ALTER TABLE "CommunityBanner" ADD COLUMN IF NOT EXISTS "video" TEXT;

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 
 import type { CommunityProjectListItem } from "@/actions/community";
+import { CommunityLikeButton } from "@/components/studio/browse/community-like-button";
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
 import { StudioProjectThumb } from "@/components/studio/browse/studio-project-thumb";
 import { StudioBadge } from "@/components/studio/ui/studio-badge";
@@ -60,6 +61,15 @@ function CommunityRow({
       <td className="hidden py-2.5 pr-3 align-middle text-[13px] text-muted-foreground md:table-cell">
         {item.aspectRatio}
       </td>
+
+      <td className="py-2.5 pr-2 align-middle" onClick={(event) => event.stopPropagation()}>
+        <CommunityLikeButton
+          projectId={item.id}
+          liked={item.liked}
+          count={item.likeCount}
+          className="h-8 bg-transparent px-1.5 hover:bg-muted/40 dark:bg-transparent"
+        />
+      </td>
     </motion.tr>
   );
 }
@@ -81,6 +91,7 @@ export function CommunityRows({
           <col />
           <col />
           <col />
+          <col />
         </colgroup>
         <thead>
           <tr className="border-b border-border/50 text-[12px] text-muted-foreground">
@@ -95,6 +106,9 @@ export function CommunityRows({
             </th>
             <th className="hidden w-[5.5rem] py-2 pr-3 font-normal md:table-cell" scope="col">
               {t("colRatio")}
+            </th>
+            <th className="w-[5.5rem] py-2 pr-2 font-normal" scope="col">
+              {t("colLikes")}
             </th>
           </tr>
         </thead>

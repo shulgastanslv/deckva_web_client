@@ -33,6 +33,7 @@ import { notify } from "@/lib/notify";
 import { reportError } from "@/lib/report-error";
 import { playCompletionSound } from "@/lib/ui/completion-sound";
 import { countEmptyImageSlots } from "@/lib/canvas/empty-image-slots";
+import { autofillCommunityListing } from "@/actions/community";
 import { requestFillImagesDialog } from "@/lib/canvas/fill-images-request";
 
 function brandKitPayload(): GenerateCarouselBrandKit | undefined {
@@ -318,6 +319,7 @@ export function StudioIntentBootstrap() {
           }
 
           useCanvasStore.getState().markSaved();
+          void autofillCommunityListing(intent.projectId);
           if (countEmptyImageSlots(useCanvasStore.getState().slides) > 0) {
             requestFillImagesDialog();
           }

@@ -177,6 +177,7 @@ export function StudioBrowse() {
 
   const communitySortLabels: Record<CommunitySortId, string> = {
     newest: t("sortNewest"),
+    likes: t("sortLikes"),
     updated: t("sortUpdated"),
     oldest: t("sortOldest"),
     alphabetical: t("sortAZ"),
@@ -257,7 +258,7 @@ export function StudioBrowse() {
       <StudioContentBody className="pt-6 sm:pt-10">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+            <h1 className="text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]">
               {pageTitle}
             </h1>
             <p className="mt-2 text-[14px] text-muted-foreground">

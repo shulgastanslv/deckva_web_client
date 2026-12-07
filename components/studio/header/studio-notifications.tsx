@@ -20,7 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   invalidateStudioNotifications,
   setNotificationInboxSnapshot,
@@ -116,6 +115,11 @@ function MarkdownBody({ source }: { source: string }) {
               {children}
             </a>
           ),
+          img: ({ src, alt }) =>
+            typeof src === "string" && !src.trim().toLowerCase().startsWith("javascript:") ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={src} alt={alt ?? ""} className="w-full rounded-md" />
+            ) : null,
           code: ({ children }) => (
             <code className="rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-[12px]">
               {children}
@@ -146,23 +150,51 @@ function ReadModal({
   item: NotificationItem | null;
   onClose: () => void;
 }) {
+  const article = item?.article?.trim() || item?.body || "";
+  const lead = item?.excerpt?.trim() || "";
+  const showLead = Boolean(lead) && lead !== article && !article.startsWith(lead);
+
   return (
     <Dialog open={!!item} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="flex max-h-[85vh] w-[min(36rem,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl"
+        className="flex max-h-[min(100dvh-2rem,880px)] w-[min(720px,calc(100%-1.5rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
         showCloseButton
       >
-        <DialogHeader className="gap-1 px-6 pt-6 pb-3 text-left">
-          <DialogTitle className="text-xl font-semibold tracking-tight">
-            {item?.title}
-          </DialogTitle>
-          <DialogDescription className="text-[12px] text-muted-foreground">
-            {item ? formatWhen(item.createdAt) : ""}
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea className="max-h-[55vh] flex-1 px-6 pb-6">
-          <MarkdownBody source={item?.body || ""} />
-        </ScrollArea>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {item?.cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.cover}
+              alt=""
+              className="aspect-[16/8] w-full object-cover"
+            />
+          ) : null}
+          <article className="px-6 py-6 sm:px-8 sm:py-8">
+            <DialogHeader className="gap-2 text-left">
+              <DialogTitle className="text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[2rem]">
+                {item?.title}
+              </DialogTitle>
+              <DialogDescription className="text-[13px] text-muted-foreground">
+                {item ? formatWhen(item.createdAt) : ""}
+                {item?.authorName ? ` · ${item.authorName}` : ""}
+              </DialogDescription>
+            </DialogHeader>
+            {showLead ? (
+              <p className="mt-5 text-[16px] leading-relaxed text-foreground/80">{lead}</p>
+            ) : null}
+            {item?.images && item.images.length > 0 ? (
+              <div className="mt-6 flex flex-col gap-3">
+                {item.images.map((src, index) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={`${item.id}-${index}`} src={src} alt="" className="w-full rounded-md" />
+                ))}
+              </div>
+            ) : null}
+            <div className="mt-6">
+              <MarkdownBody source={article} />
+            </div>
+          </article>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -218,8 +250,13 @@ export function StudioNotifications({
       setPreviewProjectId(projectId);
       return;
     }
-    if (source.href && !source.href.includes("/studio/editor")) {
-      window.location.href = source.href;
+    const href = source.href ?? "";
+    if (
+      href &&
+      !href.startsWith("/studio/news") &&
+      (href.startsWith("http") || href.startsWith("/invite"))
+    ) {
+      window.location.href = href;
       return;
     }
     setReadingItem(source);

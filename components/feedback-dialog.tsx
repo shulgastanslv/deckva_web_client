@@ -5,7 +5,9 @@ import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
 import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
-import { submitFeedback } from "@/actions/feedback";
+import { submitFeedback, type FeedbackSentiment } from "@/actions/feedback";
+import { ThumbsDownIcon } from "@/components/icons/thumbs-down";
+import { ThumbsUpIcon } from "@/components/icons/thumbs-up";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 const IMAGE_MAX = 4;
 
@@ -38,6 +41,7 @@ export function FeedbackDialog({
 }) {
   const t = useTranslations("dialogs.feedback");
   const te = useTranslations("errors");
+  const [sentiment, setSentiment] = useState<FeedbackSentiment | null>(null);
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +52,7 @@ export function FeedbackDialog({
   useEffect(() => {
     if (!open) return;
     setMessage("");
+    setSentiment(null);
     setImages([]);
     setError(null);
     setSending(false);
@@ -76,7 +81,7 @@ export function FeedbackDialog({
 
   const sendFeedback = async () => {
     setError(null);
-    const res = await submitFeedback({ message, images });
+    const res = await submitFeedback({ message, images, sentiment });
     if (!res.success) {
       setError((res as { error: string }).error);
       return false;
@@ -131,6 +136,32 @@ export function FeedbackDialog({
             className="flex flex-col gap-3 px-5 pt-3 pb-5"
             onSubmit={(event) => event.preventDefault()}
           >
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={sentiment === "LIKE"}
+                aria-label={t("like")}
+                onClick={() => setSentiment((current) => (current === "LIKE" ? null : "LIKE"))}
+                className={cn(
+                  "inline-flex size-9 items-center justify-center rounded-md",
+                  sentiment === "LIKE" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/40",
+                )}
+              >
+                <ThumbsUpIcon className="size-5" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={sentiment === "DISLIKE"}
+                aria-label={t("dislike")}
+                onClick={() => setSentiment((current) => (current === "DISLIKE" ? null : "DISLIKE"))}
+                className={cn(
+                  "inline-flex size-9 items-center justify-center rounded-md",
+                  sentiment === "DISLIKE" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/40",
+                )}
+              >
+                <ThumbsDownIcon className="size-5" />
+              </button>
+            </div>
             <Textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}

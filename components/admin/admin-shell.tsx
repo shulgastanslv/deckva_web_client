@@ -7,6 +7,7 @@ import { BellIcon as Bell } from "@/components/icons/bell";
 import { LayoutTemplateIcon as LayoutTemplate } from "@/components/icons/layout-template";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { MessageSquareTextIcon as MessageSquareText } from "@/components/icons/message-square-text";
+import { FlagIcon as Flag } from "@/components/icons/flag";
 import { NewspaperIcon as Newspaper } from "@/components/icons/newspaper";
 import { CircleUserIcon as UserCircle } from "@/components/icons/circle-user";
 import { UsersIcon as Users } from "@/components/icons/users";
@@ -21,6 +22,7 @@ export type AdminSection =
   | "users"
   | "notify"
   | "news"
+  | "reports"
   | "feedback";
 
 const NAV: Array<{
@@ -32,6 +34,7 @@ const NAV: Array<{
   { id: "users", label: "Users", icon: UserCircle },
   { id: "notify", label: "Notify", icon: Bell },
   { id: "news", label: "News", icon: Newspaper },
+  { id: "reports", label: "Reports", icon: Flag },
   { id: "feedback", label: "Feedback", icon: MessageSquareText },
 ];
 

@@ -4,7 +4,7 @@ import { StarIcon as Star } from "@/components/icons/star";
 import { useTranslations } from "next-intl";
 
 import type { ProjectListItem } from "@/actions/projects";
-import { formatBoardDate } from "@/components/studio/lib/format";
+import { useCardMeta } from "@/components/studio/lib/card-meta";
 import { StudioProjectMenu } from "@/components/studio/browse/studio-project-menu";
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
 import { cn } from "@/lib/utils";
@@ -106,6 +106,7 @@ export function StudioProjectCard({
   onSelectAll?: () => void;
 }) {
   const tc = useTranslations("common");
+  const metaLine = useCardMeta();
   return (
     <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none">
       <button
@@ -150,12 +151,6 @@ export function StudioProjectCard({
           ) : null}
         </span>
 
-        {project.slideCount > 1 ? (
-          <span className="absolute right-3.5 bottom-3.5 z-[4] rounded-md bg-background/90 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-foreground">
-            {project.slideCount}
-          </span>
-        ) : null}
-
         {project.isSaved ? (
           <span className="absolute bottom-3 left-2 z-[4]">
             <Star
@@ -178,20 +173,18 @@ export function StudioProjectCard({
         />
       </div>
 
-      <button type="button" onClick={onOpen} className="w-full px-0.5 text-left">
-        <p className="truncate text-[13px] font-medium text-foreground">
+      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-1.5 px-0.5 text-left">
+        <p className="truncate text-[13px] font-medium leading-5 text-foreground">
           {project.title || tc("untitled")}
         </p>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <StudioProjectOwner
-            name={project.authorName}
-            image={project.authorImage}
-            className="min-w-0"
-          />
-          <p className="shrink-0 text-[11px] text-muted-foreground">
-            {project.slideCount} · {formatBoardDate(project.updatedAt)}
-          </p>
-        </div>
+        <StudioProjectOwner
+          name={project.authorName}
+          image={project.authorImage}
+          className="h-5 min-w-0 gap-2"
+        />
+        <p className="truncate text-[13px] leading-5 text-muted-foreground">
+          {metaLine.size(project.aspectRatio)} · {metaLine.when(project.updatedAt)}
+        </p>
       </button>
     </article>
   );

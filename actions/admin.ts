@@ -15,7 +15,10 @@ type ActionResult<T extends object = object> =
 export interface NewsItem {
   id: string;
   title: string;
+  excerpt: string;
   body: string;
+  cover: string | null;
+  images: string[];
   createdAt: string;
   authorName: string | null;
 }
@@ -27,6 +30,12 @@ export interface NotificationItem {
   href: string | null;
   createdAt: string;
   read: boolean;
+  /** Full news post, when this inbox row came from the news desk. */
+  cover?: string | null;
+  images?: string[];
+  excerpt?: string | null;
+  article?: string | null;
+  authorName?: string | null;
 }
 
 async function requireAdminId(): Promise<string | null> {
@@ -57,7 +66,10 @@ export async function listPublishedNews(): Promise<ActionResult<{ news: NewsItem
       news: rows.map((row) => ({
         id: row.id,
         title: row.title,
+        excerpt: row.excerpt,
         body: row.body,
+        cover: row.cover,
+        images: row.images,
         createdAt: row.createdAt.toISOString(),
         authorName: row.author.name || row.author.email,
       })),
@@ -81,7 +93,10 @@ export async function listNews(): Promise<ActionResult<{ news: NewsItem[] }>> {
       news: rows.map((row) => ({
         id: row.id,
         title: row.title,
+        excerpt: row.excerpt,
         body: row.body,
+        cover: row.cover,
+        images: row.images,
         createdAt: row.createdAt.toISOString(),
         authorName: row.author.name || row.author.email,
       })),
@@ -92,6 +107,10 @@ export async function listNews(): Promise<ActionResult<{ news: NewsItem[] }>> {
   }
 }
 
+function isDataImage(value: string): boolean {
+  return /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value);
+}
+
 async function notifyEveryone(title: string, body: string, newsId?: string) {
   const users = await prisma.user.findMany({ select: { id: true } });
   if (users.length === 0) return;
@@ -99,28 +118,82 @@ async function notifyEveryone(title: string, body: string, newsId?: string) {
     data: users.map((user) => ({
       title,
       body,
+      href: null,
       userId: user.id,
       newsId: newsId ?? null,
     })),
   });
 }
 
+export async function getNewsPost(
+  id: string,
+): Promise<ActionResult<{ post: NewsItem }>> {
+  try {
+    const row = await prisma.news.findUnique({
+      where: { id },
+      include: { author: { select: { name: true, email: true } } },
+    });
+    if (!row) return { success: false, error: messages.errors.generic };
+    return {
+      success: true,
+      post: {
+        id: row.id,
+        title: row.title,
+        excerpt: row.excerpt,
+        body: row.body,
+        cover: row.cover,
+        images: row.images,
+        createdAt: row.createdAt.toISOString(),
+        authorName: row.author.name || row.author.email,
+      },
+    };
+  } catch (err) {
+    console.error("getNewsPost error:", err);
+    return { success: false, error: messages.errors.loadNews };
+  }
+}
+
+const NEWS_IMAGE_MAX = 8;
+const NEWS_IMAGE_CHARS = 1_500_000;
+
+function takeNewsImage(value: string): string | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  if (!isDataImage(raw) || raw.length > NEWS_IMAGE_CHARS) return null;
+  return raw;
+}
+
 export async function publishNews(input: {
   title: string;
+  excerpt?: string;
   body: string;
+  cover?: string | null;
+  images?: string[];
 }): Promise<ActionResult<{ newsId: string }>> {
   try {
     const authorId = await requireAdminId();
     if (!authorId) return { success: false, error: messages.errors.adminsOnly };
     const title = input.title.trim();
     const body = input.body.trim();
+    const excerpt = (input.excerpt ?? "").trim().slice(0, 280);
     if (!title || !body) return { success: false, error: messages.errors.titleAndTextRequired };
+    let cover: string | null = null;
+    if (typeof input.cover === "string" && input.cover.trim()) {
+      cover = takeNewsImage(input.cover);
+      if (!cover) return { success: false, error: messages.errors.feedbackImages };
+    }
+    const images: string[] = [];
+    for (const item of (input.images ?? []).slice(0, NEWS_IMAGE_MAX)) {
+      const image = takeNewsImage(item);
+      if (!image) return { success: false, error: messages.errors.feedbackImages };
+      images.push(image);
+    }
 
     const news = await prisma.news.create({
-      data: { title, body, authorId },
+      data: { title, excerpt, body, cover, images, authorId },
       select: { id: true },
     });
-    await notifyEveryone(title, body, news.id);
+    await notifyEveryone(title, excerpt || body.slice(0, 180), news.id);
     return { success: true, newsId: news.id };
   } catch (err) {
     console.error("publishNews error:", err);
@@ -196,6 +269,17 @@ export async function listMyNotifications(input?: {
       prisma.notification.findMany({
         where,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        include: {
+          news: {
+            select: {
+              excerpt: true,
+              body: true,
+              cover: true,
+              images: true,
+              author: { select: { name: true, email: true } },
+            },
+          },
+        },
         take: take + 1,
         ...(cursor
           ? {
@@ -218,6 +302,11 @@ export async function listMyNotifications(input?: {
       href: row.href ?? null,
       createdAt: row.createdAt.toISOString(),
       read: row.readAt != null,
+      cover: row.news?.cover ?? null,
+      images: row.news?.images ?? [],
+      excerpt: row.news?.excerpt || null,
+      article: row.news?.body ?? null,
+      authorName: row.news ? row.news.author.name || row.news.author.email : null,
     }));
     return {
       success: true,

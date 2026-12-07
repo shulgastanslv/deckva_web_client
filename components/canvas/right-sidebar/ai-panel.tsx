@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FabricObject } from "fabric";
-import { Contrast, Image as ImageIcon, Palette, PenLine, Shrink, Type } from "lucide-react";
+import { Contrast, Image as ImageIcon, Palette, PenLine, Shrink, Square, Type } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ChevronDownIcon } from "@/components/icons/chevron-down";
@@ -37,11 +37,11 @@ import { ThinkingTrace } from "@/components/thinking-trace";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { relayoutText } from "@/lib/canvas/text-fit";
 import {
-  countEmptyImageSlots,
   parseRemovePhoto,
   placeUploadedPhotos,
   removeSlidePhotos,
 } from "@/lib/canvas/empty-image-slots";
+import { SUGGESTED_FONTS } from "@/lib/fonts/google-fonts";
 import { compressImageFile, fileIsImage } from "@/lib/image/file-to-data-url";
 import { scheduleSlideThumbnailHydration } from "@/lib/canvas/thumbnail";
 import { useCanvasStore } from "@/store/useCanvasStore";
@@ -77,8 +77,10 @@ const NEXT_ITEMS = [
   { id: "rewrite", icon: PenLine, tone: "bg-muted text-foreground", label: "suggestRewrite", prompt: "suggestRewritePrompt" },
   { id: "colors", icon: Palette, tone: "bg-orange-100 text-orange-700 dark:bg-orange-400/15 dark:text-orange-200", label: "suggestColors", prompt: "suggestColorsPrompt" },
   { id: "shorter", icon: Shrink, tone: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200", label: "suggestShorter", prompt: "suggestShorterPrompt" },
+  { id: "fonts", icon: Type, tone: "bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-200", label: "suggestFonts", prompt: "suggestFontsPrompt" },
   { id: "contrast", icon: Contrast, tone: "bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-200", label: "suggestContrast", prompt: "suggestContrastPrompt" },
   { id: "photos", icon: ImageIcon, tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-200", label: "suggestPhotos", prompt: "suggestPhotosPrompt" },
+  { id: "background", icon: Square, tone: "bg-stone-200 text-stone-800 dark:bg-stone-400/15 dark:text-stone-100", label: "suggestBackground", prompt: "suggestBackgroundPrompt" },
 ] as const;
 
 const DECK_ITEMS = [
@@ -88,7 +90,21 @@ const DECK_ITEMS = [
   { id: "rewrite", icon: PenLine, tone: "bg-muted text-foreground", label: "suggestRewrite", prompt: "suggestRewriteDeck" },
   { id: "shorter", icon: Shrink, tone: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200", label: "suggestShorter", prompt: "suggestShorterDeck" },
   { id: "photos", icon: ImageIcon, tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-200", label: "suggestPhotos", prompt: "suggestPhotosDeck" },
+  { id: "background", icon: Square, tone: "bg-stone-200 text-stone-800 dark:bg-stone-400/15 dark:text-stone-100", label: "suggestBackground", prompt: "suggestBackgroundPrompt" },
 ] as const;
+
+type ClarifyKind = "scope" | "font" | "background";
+
+function designQuestionKind(text: string): "font" | "background" | null {
+  const raw = text.toLowerCase();
+  const asksFont = /(font|шрифт|шрыфт)/.test(raw);
+  const asksBackground = /(background|backdrop|фон|фоне)/.test(raw);
+  const namedFont = SUGGESTED_FONTS.some((name) => raw.includes(name.toLowerCase()));
+  const namedBackground = /(#[0-9a-f]{3,8}|dark|light|warm|cool|т[её]мн|светл|т[её]пл|холод)/.test(raw);
+  if (asksFont && !namedFont) return "font";
+  if (asksBackground && !namedBackground) return "background";
+  return null;
+}
 
 function storageKey(projectId: string | null) {
   return `editor_ai_chats:${projectId || "local"}`;
@@ -144,7 +160,6 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   const slidesController = useSlidesController();
   const projectId = useCanvasStore((s) => s.currentProjectId);
   const selected = useCanvasStore((s) => s.selectedObject);
-  const slides = useCanvasStore((s) => s.slides);
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<"thread" | "history">("thread");
@@ -154,7 +169,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [deckHidden, setDeckHidden] = useState(false);
-  const [clarify, setClarify] = useState<{ prompt: string; answer?: QuestionAnswer } | null>(null);
+  const [clarify, setClarify] = useState<{ kind: ClarifyKind; prompt: string; answer?: QuestionAnswer } | null>(null);
   const cancelRef = useRef(false);
   const skillsDismissed = useRef(false);
   const threadRef = useRef<HTMLDivElement>(null);
@@ -348,16 +363,28 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
         ),
       }));
       if (runScope === "selection" && selected) {
-        setClarify({ prompt });
+        setClarify({ kind: "scope", prompt });
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const submit = async (prompt: string, runScope: "selection" | "deck" = scope, citations?: CitationSource[]) => {
+  const submit = async (
+    prompt: string,
+    runScope: "selection" | "deck" = scope,
+    citations?: CitationSource[],
+    resolved = false,
+  ) => {
     const text = prompt.trim();
     if (text.length < 2 || busy || !manager || !slidesController) return;
+    if (!resolved) {
+      const kind = designQuestionKind(text);
+      if (kind) {
+        setClarify({ kind, prompt: text });
+        return;
+      }
+    }
     const cited = citations && citations.length > 0 ? citations : undefined;
     let chatId = active?.id ?? null;
     let created: Chat | null = null;
@@ -524,8 +551,12 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   }));
 
   const runSkill = (id: string, prompt: string) => {
-    if (id === "photos" && countEmptyImageSlots(slides) > 0) {
+    if (id === "photos") {
       requestFillImagesDialog();
+      return;
+    }
+    if (id === "fonts" || id === "background") {
+      setClarify({ kind: id === "fonts" ? "font" : "background", prompt });
       return;
     }
     submit(prompt);
@@ -792,7 +823,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
                 </div>
               ))
               : null}
-            {clarify && scope === "selection" ? (
+            {clarify?.kind === "scope" && scope === "selection" ? (
               <ClarifyingQuestion
                 question={t("nothingQuestion")}
                 options={[
@@ -802,9 +833,39 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
                 answer={clarify.answer}
                 onSkip={() => setClarify(null)}
                 onAnswer={(answer) => {
-                  setClarify({ prompt: clarify.prompt, answer });
+                  setClarify({ kind: "scope", prompt: clarify.prompt, answer });
                   const nextScope = answer.ids.includes("deck") ? "deck" : "selection";
-                  submit(clarify.prompt, nextScope);
+                  submit(clarify.prompt, nextScope, undefined, true);
+                }}
+              />
+            ) : null}
+            {clarify && clarify.kind !== "scope" ? (
+              <ClarifyingQuestion
+                question={clarify.kind === "font" ? t("fontQuestion") : t("backgroundQuestion")}
+                detail={clarify.kind === "font" ? t("fontDetail") : t("backgroundDetail")}
+                options={
+                  clarify.kind === "font"
+                    ? SUGGESTED_FONTS.slice(0, 6).map((name) => ({ id: name, label: name }))
+                    : [
+                        { id: "light", label: t("bgLight") },
+                        { id: "dark", label: t("bgDark") },
+                        { id: "warm", label: t("bgWarm") },
+                        { id: "cool", label: t("bgCool") },
+                      ]
+                }
+                answer={clarify.answer}
+                onSkip={() => {
+                  const prompt = clarify.prompt;
+                  setClarify(null);
+                  submit(prompt, "deck", undefined, true);
+                }}
+                onAnswer={(answer) => {
+                  const choice = answer.labels[0] ?? answer.other ?? "";
+                  const prompt = clarify.kind === "font"
+                    ? `${clarify.prompt}. Use the font ${choice} on the canvas.`
+                    : `${clarify.prompt}. ${choice}`;
+                  setClarify({ ...clarify, answer });
+                  submit(prompt, "deck", undefined, true);
                 }}
               />
             ) : null}

@@ -13,10 +13,13 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   cloneCommunityProject,
   getCommunityPreview,
+  listAuthorCommunityProjects,
   listRelatedCommunityProjects,
   type CommunityPreview,
   type CommunityProjectListItem,
 } from "@/actions/community";
+import { CommunityLikeButton } from "@/components/studio/browse/community-like-button";
+import { ReportTemplateDialog } from "@/components/studio/dialogs/report-template-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -123,6 +126,9 @@ export function CommunityPreviewDialog({
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [profile, setProfile] = useState(false);
+  const [authorProjects, setAuthorProjects] = useState<CommunityProjectListItem[]>([]);
   const shellRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLDivElement>(null);
 
@@ -136,6 +142,9 @@ export function CommunityPreviewDialog({
     setRelated([]);
     setIndex(0);
     setCopied(false);
+    setReportOpen(false);
+    setProfile(false);
+    setAuthorProjects([]);
 
     void getCommunityPreview(projectId)
       .then((res) => {
@@ -244,10 +253,20 @@ export function CommunityPreviewDialog({
 
   const report = () => {
     if (!preview) return;
-    const url = shareUrlFor(preview.id);
-    const subject = encodeURIComponent(preview.title);
-    const body = encodeURIComponent(url);
-    window.location.href = `mailto:shulgastanislav@gmail.com?subject=${subject}&body=${body}`;
+    if (status !== "authenticated") {
+      onAuthRequired?.();
+      return;
+    }
+    setReportOpen(true);
+  };
+
+  const openProfile = () => {
+    if (!preview) return;
+    setProfile(true);
+    setAuthorProjects([]);
+    void listAuthorCommunityProjects(preview.authorId).then((res) => {
+      if (res.success) setAuthorProjects(res.projects);
+    });
   };
 
   const share = async () => {
@@ -276,22 +295,21 @@ export function CommunityPreviewDialog({
       })
     : null;
 
-  const hasDescription =
-    Boolean(preview?.description) || (preview?.keyMoments.length ?? 0) > 0;
+  const hasDescription = Boolean(preview?.description);
   const { maskImage: shellMask } = useScrollEdgeFade(shellRef, {
     size: 56,
     deps: [preview, related, loading],
   });
   const { maskImage: descriptionMask } = useScrollEdgeFade(descriptionRef, {
     size: 24,
-    deps: [preview?.description, preview?.keyMoments],
+    deps: [preview?.description],
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="!flex w-[min(960px,calc(100%-1rem))] max-h-[calc(100dvh-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:w-[min(960px,calc(100%-2rem))] sm:max-w-none"
+        className="!flex w-[min(1080px,calc(100%-1rem))] max-h-[calc(100dvh-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:w-[min(1080px,calc(100%-2rem))] sm:max-w-none"
       >
         <DialogTitle className="sr-only">
           {preview?.title ?? t("title")}
@@ -302,7 +320,7 @@ export function CommunityPreviewDialog({
           className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
           style={fadeStyle(shellMask)}
         >
-        <div className="flex flex-col gap-5 p-4 pt-12 sm:p-5 sm:pt-12 md:grid md:grid-cols-[minmax(0,1fr)_260px] md:items-start md:gap-8">
+        <div className="flex flex-col gap-5 p-4 pt-12 sm:p-5 sm:pt-12 md:grid md:grid-cols-[minmax(0,1fr)_380px] md:items-stretch md:gap-8">
           <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-3">
             <div
               className="relative mx-auto w-[min(100%,calc(min(40dvh,380px)*var(--slide-ar)))] overflow-hidden rounded-2xl bg-muted/30 md:w-[min(100%,calc(min(56dvh,520px)*var(--slide-ar)))]"
@@ -390,7 +408,7 @@ export function CommunityPreviewDialog({
             ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex h-full min-h-0 min-w-0 flex-col gap-4">
             <div className="min-w-0">
               <h2 className="text-xl leading-tight font-semibold tracking-tight break-words wrap-anywhere text-foreground sm:text-2xl">
                 {preview?.title ?? (loading ? t("loading") : t("template"))}
@@ -407,8 +425,64 @@ export function CommunityPreviewDialog({
               ) : null}
             </div>
 
-            {preview ? (
-              <div className="flex items-center gap-2.5">
+            {preview && profile ? (
+              <div className="flex flex-col gap-3">
+                <button
+                  type="button"
+                  onClick={() => setProfile(false)}
+                  className="self-start rounded-md px-2 py-1 text-[13px] text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                >
+                  {t("backToTemplate")}
+                </button>
+                <div className="flex items-center gap-2.5">
+                  <Avatar className="size-10">
+                    <AvatarImage src={preview.authorImage ?? undefined} alt="" referrerPolicy="no-referrer" />
+                    <AvatarFallback className="text-[12px]">
+                      {(preview.authorName ?? "?").slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-medium text-foreground">
+                      {preview.authorName ?? tb("creator")}
+                    </p>
+                    <p className="text-[12px] text-muted-foreground">{t("profileTemplates")}</p>
+                  </div>
+                </div>
+                {authorProjects.length === 0 ? (
+                  <p className="text-[13px] text-muted-foreground">{t("profileEmpty")}</p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    {authorProjects.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setProfile(false);
+                          onSelectProject?.(item.id);
+                        }}
+                        className="aspect-[4/5] overflow-hidden rounded-md bg-muted/40"
+                      >
+                        {item.thumbnail ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.thumbnail} alt="" className="size-full object-cover" draggable={false} />
+                        ) : (
+                          <span className="flex size-full items-center justify-center text-[12px] text-muted-foreground">
+                            {item.title.slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {preview && !profile ? (
+              <button
+                type="button"
+                onClick={openProfile}
+                className="flex items-center gap-2.5 rounded-md text-left hover:bg-muted/40"
+              >
                 <Avatar className="size-8">
                   <AvatarImage
                     src={preview.authorImage ?? undefined}
@@ -431,7 +505,7 @@ export function CommunityPreviewDialog({
                     <p className="text-[12px] text-muted-foreground">{t("author")}</p>
                   )}
                 </div>
-              </div>
+              </button>
             ) : null}
 
             <p className="text-[12px] leading-relaxed text-muted-foreground">
@@ -441,7 +515,7 @@ export function CommunityPreviewDialog({
             {hasDescription ? (
               <div
                 ref={descriptionRef}
-                className="max-h-40 overflow-y-auto overscroll-y-auto"
+                className="h-full min-h-0 flex-1 overflow-y-auto overscroll-y-auto"
                 style={fadeStyle(descriptionMask)}
               >
                 <div className="flex flex-col gap-3 pr-1">
@@ -450,26 +524,23 @@ export function CommunityPreviewDialog({
                       {preview.description}
                     </p>
                   ) : null}
-                  {preview && preview.keyMoments.length > 0 ? (
-                    <ul className="space-y-1.5">
-                      {preview.keyMoments.map((moment) => (
-                        <li
-                          key={moment}
-                          className="flex min-w-0 gap-2 text-[13px] leading-snug text-foreground"
-                        >
-                          <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-foreground/50" />
-                          <span className="min-w-0 break-words wrap-anywhere">
-                            {moment}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
                 </div>
               </div>
             ) : null}
 
             <div className="flex items-center gap-2">
+              {preview ? (
+                <CommunityLikeButton
+                  projectId={preview.id}
+                  liked={preview.liked}
+                  count={preview.likeCount}
+                  onChange={({ liked, count }) =>
+                    setPreview((current) =>
+                      current ? { ...current, liked, likeCount: count } : current,
+                    )
+                  }
+                />
+              ) : null}
               <Button
                 type="button"
                 disabled={!preview || busy || loading}
@@ -477,7 +548,7 @@ export function CommunityPreviewDialog({
                   if (preview?.isOwner) editOwn();
                   else void customize();
                 }}
-                className="min-w-0 flex-1"
+                className="min-w-0 flex-1 overflow-hidden"
               >
                 {busy ? <Loader2 className="size-5 animate-spin" /> : null}
                 {preview?.isOwner ? t("editMyTemplate") : t("customize")}
@@ -515,7 +586,7 @@ export function CommunityPreviewDialog({
 
         {related.length > 0 ? (
           <div className="@container px-4 pb-5 sm:px-5 sm:pb-6">
-            <div className="grid grid-cols-2 gap-2.5 @min-[640px]:grid-cols-4 @min-[640px]:gap-3">
+            <div className="grid grid-cols-2 gap-2.5 @min-[640px]:grid-cols-5 @min-[640px]:gap-3">
               {related.map((item) => (
                 <button
                   key={item.id}
@@ -544,6 +615,11 @@ export function CommunityPreviewDialog({
         ) : null}
         </div>
       </DialogContent>
+      <ReportTemplateDialog
+        projectId={preview?.id ?? null}
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+      />
     </Dialog>
   );
 }

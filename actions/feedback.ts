@@ -11,10 +11,13 @@ const MESSAGE_MAX = 4000;
 const IMAGE_MAX = 4;
 const IMAGE_BYTES_MAX = 2_000_000;
 
+export type FeedbackSentiment = "LIKE" | "DISLIKE";
+
 export type FeedbackItem = {
   id: string;
   message: string;
   images: string[];
+  sentiment: FeedbackSentiment | null;
   createdAt: string;
   userEmail: string;
   userName: string | null;
@@ -33,6 +36,7 @@ function approxBytes(dataUrl: string): number {
 export async function submitFeedback(input: {
   message: string;
   images?: string[];
+  sentiment?: FeedbackSentiment | null;
 }): Promise<{ success: true } | { success: false; error: string }> {
   const userId = await requireUserId();
   if (!userId) return { success: false, error: messages.errors.signInFeedback };
@@ -65,8 +69,12 @@ export async function submitFeedback(input: {
   }
 
   try {
+    const sentiment =
+      input.sentiment === "LIKE" || input.sentiment === "DISLIKE"
+        ? input.sentiment
+        : null;
     await prisma.feedback.create({
-      data: { message, images, userId },
+      data: { message, images, userId, sentiment },
     });
     return { success: true };
   } catch (err) {
@@ -99,6 +107,7 @@ export async function listFeedbacks(): Promise<
         id: row.id,
         message: row.message,
         images: row.images,
+        sentiment: row.sentiment,
         createdAt: row.createdAt.toISOString(),
         userEmail: row.user.email,
         userName: row.user.name,

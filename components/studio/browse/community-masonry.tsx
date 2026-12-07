@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 
 import type { CommunityProjectListItem } from "@/actions/community";
-import { formatBoardDate } from "@/components/studio/lib/format";
+import { CommunityLikeButton } from "@/components/studio/browse/community-like-button";
+import { useCardMeta } from "@/components/studio/lib/card-meta";
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
 import { cn } from "@/lib/utils";
 
@@ -84,11 +85,13 @@ export function CommunityMasonry({
   onOpen: (id: string) => void;
 }) {
   const tc = useTranslations("common");
+  const metaLine = useCardMeta();
 
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => {
-        const when = item.communityUpdatedAt ?? item.publishedAt;
+        const size = metaLine.size(item.aspectRatio);
+        const when = metaLine.when(item.communityUpdatedAt ?? item.publishedAt);
         return (
           <article
             key={item.id}
@@ -100,34 +103,41 @@ export function CommunityMasonry({
               className="relative w-full text-left"
             >
               <CommunityStackPreview item={item} untitled={tc("untitled")} />
-
-              {item.slideCount > 1 ? (
-                <span className="absolute right-3.5 bottom-3.5 z-[4] rounded-md bg-background/90 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-foreground">
-                  {item.slideCount}
-                </span>
-              ) : null}
             </button>
 
-            <button
-              type="button"
-              onClick={() => onOpen(item.id)}
-              className="w-full px-0.5 text-left"
-            >
-              <p className="truncate text-[13px] font-medium text-foreground">
-                {item.title || tc("untitled")}
-              </p>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
-                <StudioProjectOwner
-                  name={item.authorName}
-                  image={item.authorImage}
-                  className="min-w-0"
-                />
-                <p className="shrink-0 text-[11px] text-muted-foreground">
-                  {item.slideCount}
-                  {when ? ` · ${formatBoardDate(when)}` : ""}
+            <div className="flex flex-col gap-1.5 px-0.5">
+              <button
+                type="button"
+                onClick={() => onOpen(item.id)}
+                className="w-full text-left"
+              >
+                <p className="truncate text-[13px] font-medium leading-5 text-foreground">
+                  {item.title || tc("untitled")}
                 </p>
+              </button>
+              <div className="flex h-5 items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpen(item.id)}
+                  className="flex h-5 min-w-0 items-center text-left"
+                >
+                  <StudioProjectOwner
+                    name={item.authorName}
+                    image={item.authorImage}
+                    className="h-5 min-w-0 gap-2"
+                  />
+                </button>
+                <CommunityLikeButton
+                  projectId={item.id}
+                  liked={item.liked}
+                  count={item.likeCount}
+                  dense
+                />
               </div>
-            </button>
+              <p className="truncate text-[13px] leading-5 text-muted-foreground">
+                {size} · {when}
+              </p>
+            </div>
           </article>
         );
       })}
