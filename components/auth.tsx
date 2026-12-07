@@ -9,7 +9,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { ChevronRightIcon as CaretRight } from "@/components/icons/chevron-right";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
@@ -59,15 +59,22 @@ export function AuthModal({
   required = false,
 }: AuthModalProps) {
   const t = useTranslations("dialogs.auth");
+  const { status } = useSession();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<AuthProviderId | null>(null);
   const [captchaPayload, setCaptchaPayload] = useState<string | null>(null);
   const shownAuthError = useRef(false);
 
   useEffect(() => {
+    if (status === "loading") return;
     const code = queryParam("error");
     if (!code || shownAuthError.current) return;
     shownAuthError.current = true;
+    if (status === "authenticated") {
+      stripAuthParams();
+      onOpenChange?.(false);
+      return;
+    }
     setErrorMessage(
       code === "Captcha"
         ? t("captchaFailed")
@@ -77,7 +84,7 @@ export function AuthModal({
     );
     onOpenChange?.(true);
     stripAuthParams();
-  }, [onOpenChange, t]);
+  }, [onOpenChange, status, t]);
 
   const handleOpenChange = (open: boolean) => {
     if (!open && required) return;

@@ -535,12 +535,12 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   const showSuggestions = view === "thread" && (scope === "deck" ? !deckHidden : skillsOpen);
 
   const suggestions = showSuggestions ? (
-      <div className="max-h-52 shrink-0 overflow-y-auto px-3 pb-2 animate-[ui-fade-in_280ms_ease-out_both] motion-reduce:animate-none max-md:max-h-40">
+      <div className="shrink-0 px-3 pb-1 animate-[ui-fade-in_280ms_ease-out_both] motion-reduce:animate-none">
         <div className="flex items-center justify-between gap-2 px-1">
-          <p className="text-[15px] font-medium text-foreground">{scope === "deck" ? t("deckTitle") : t("nextTitle")}</p>
+          <p className="min-w-0 truncate text-[15px] font-medium text-foreground">{scope === "deck" ? t("deckTitle") : t("nextTitle")}</p>
           <button
             type="button"
-            className="h-10 shrink-0 rounded-md px-3 text-[13px] font-normal text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+            className="h-9 shrink-0 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-muted/40 hover:text-foreground"
             onClick={() => {
               if (scope === "deck") {
                 setDeckHidden(true);
@@ -553,7 +553,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
             {t("hideSkills")}
           </button>
         </div>
-        <ul className="mt-2 flex flex-col">
+        <ul className="mt-1 flex flex-col">
           {suggestionItems.map((item, index) => {
             const Icon = item.icon;
             return (
@@ -564,13 +564,13 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
               >
                 <button
                   type="button"
-                  className="flex w-full items-center gap-3 rounded-md px-1 py-1.5 text-left hover:bg-muted/40"
+                  className="flex w-full items-center gap-2.5 rounded-md px-1 py-1 text-left hover:bg-muted/40"
                   onClick={() => runSkill(item.id, t(item.prompt))}
                 >
-                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${item.tone}`}>
+                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${item.tone}`}>
                     <Icon className="size-4 stroke-[1.5]" />
                   </span>
-                  <span className="text-[14px] font-normal text-foreground">{t(item.label)}</span>
+                  <span className="min-w-0 truncate text-[14px] font-normal text-foreground">{t(item.label)}</span>
                 </button>
               </li>
             );
@@ -699,7 +699,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
         <>
           <div
             ref={threadRef}
-            className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] [mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
+            className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
           >
             {active && active.turns.length > 0
               ? active.turns.map((turn) => (
@@ -848,7 +848,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
             </div>
           ) : null}
 
-          <div className="shrink-0 px-2 pb-2">
+          <div className="shrink-0 px-2 pt-1 pb-2">
             <PromptComposer
               value={draft}
               onValueChange={setDraft}

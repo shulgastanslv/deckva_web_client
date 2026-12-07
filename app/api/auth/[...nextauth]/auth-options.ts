@@ -5,6 +5,7 @@ import {
   linkOAuthAccount,
 } from "@/lib/auth/oauth";
 import { ALTCHA_COOKIE, consumeAltchaPass } from "@/lib/auth/altcha";
+import { currentAltchaPass } from "@/lib/auth/altcha-context";
 import { emailIsAdmin } from "@/lib/auth-role";
 import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/lib/roles";
@@ -43,7 +44,11 @@ export const authOptions: AuthOptions = {
   },
   callbacks: {
     async signIn({ account, profile }) {
-      const pass = (await cookies()).get(ALTCHA_COOKIE)?.value;
+      const fromRequest = currentAltchaPass();
+      const pass =
+        fromRequest !== null
+          ? fromRequest
+          : (await cookies()).get(ALTCHA_COOKIE)?.value;
       if (!consumeAltchaPass(pass)) return "/?auth=1&error=Captcha";
 
       const provider = getAuthProviderByNextAuthId(account?.provider);

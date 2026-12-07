@@ -63,11 +63,12 @@ export async function proxy(request: NextRequest) {
   }
 
   // Landing is guests-only — signed-in users go to the studio.
-  // Keep verify/reset/auth query so email links still resolve on /studio.
+  // Keep verify/reset so email links still resolve. Drop auth/error: a duplicate
+  // OAuth callback used to land here with ?error= after the session was already set.
   if (userId && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/studio";
-    const keep = ["verify", "reset", "auth", "error"] as const;
+    const keep = ["verify", "reset"] as const;
     for (const key of [...url.searchParams.keys()]) {
       if (!(keep as readonly string[]).includes(key)) url.searchParams.delete(key);
     }

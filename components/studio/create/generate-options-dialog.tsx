@@ -134,15 +134,15 @@ export function GenerateOptionsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden rounded-3xl border-border/50 p-0 shadow-none sm:max-w-[450px]">
-        <DialogHeader className="px-5 pt-5 text-left">
+      <DialogContent className="flex max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem)] w-[calc(100%-1rem)] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden rounded-3xl border-border/50 p-0 shadow-none max-md:!top-auto max-md:!bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-md:!translate-y-0 sm:max-w-[450px]">
+        <DialogHeader className="shrink-0 px-4 pt-5 pr-12 text-left sm:px-5">
           <DialogTitle className="text-base font-semibold tracking-tight">
             {t("generateDialogTitle")}
           </DialogTitle>
           <DialogDescription>{t("generateDialogSubtitle")}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 px-5 pt-4 pb-5">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-4 pb-5 sm:px-5">
           <StudioDialogField label={t("model")}>
             {canPickModel ? (
               <Select
@@ -197,7 +197,7 @@ export function GenerateOptionsDialog({
             </p>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
             <StudioDialogField label={t("language")}>
               <Select
                 value={language}
@@ -327,7 +327,7 @@ export function GenerateOptionsDialog({
             />
           ) : null}
 
-          <div className="flex gap-2 pt-1">
+          <div className="sticky bottom-0 flex gap-2 bg-background pt-1">
             <Button
               type="button"
               variant="secondary"

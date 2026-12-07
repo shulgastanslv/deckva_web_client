@@ -37,9 +37,11 @@ export function EditorPhoneSheet({
         open
           ? cn(
               tall
-                ? "max-md:h-[min(86dvh,calc(100dvh-5.75rem))]"
-                : "max-md:h-[min(68dvh,calc(100dvh-8.5rem))]",
-              mobileSheetBottom,
+                ? "max-md:top-[max(0.5rem,env(safe-area-inset-top))] max-md:h-auto max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
+                : cn(
+                    "max-md:h-[min(68dvh,calc(100dvh-8.5rem))]",
+                    mobileSheetBottom,
+                  ),
               mobileGlassSheet,
             )
           : "max-md:hidden",
