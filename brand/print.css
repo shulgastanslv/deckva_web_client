@@ -1,0 +1,171 @@
+@page {
+  size: A4;
+  margin: 18mm 16mm 18mm;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  color: #14151c;
+  background: #fff;
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0;
+}
+
+p { margin: 0 0 8px; }
+
+ul, ol { margin: 0 0 12px; padding-left: 18px; }
+li { margin: 0 0 4px; }
+li::marker { color: #8b8fa0; }
+
+a { color: #2f5bff; text-decoration: none; }
+
+.kicker {
+  color: #8b8fa0;
+  font-size: 10pt;
+  font-weight: 400;
+  margin-bottom: 8px;
+}
+
+h1 {
+  font-size: 22pt;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.lead {
+  font-size: 12pt;
+  color: #5c6070;
+  max-width: 38em;
+  margin-bottom: 6px;
+}
+
+.meta {
+  font-size: 9.5pt;
+  color: #8b8fa0;
+  margin-bottom: 18px;
+}
+
+h2 {
+  font-size: 13.5pt;
+  margin: 22px 0 8px;
+}
+
+h3 {
+  font-size: 11.5pt;
+  margin: 14px 0 4px;
+  color: #14151c;
+}
+
+.note, .warn {
+  background: #f4f4f5;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 8px 0 14px;
+  font-size: 10pt;
+  color: #3a3d4a;
+}
+
+.sheet {
+  background: #f4f4f5;
+  border-radius: 8px;
+  padding: 6px 14px;
+  margin: 8px 0 14px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 12px;
+  font-size: 10pt;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 10px 7px 0;
+  border: 0;
+  font-weight: 400;
+}
+
+th {
+  color: #8b8fa0;
+  font-size: 9pt;
+  font-weight: 400;
+  padding-bottom: 2px;
+}
+
+td:first-child,
+th:first-child {
+  color: #6b6f80;
+  width: 34%;
+}
+
+.sheet td:first-child { color: #6b6f80; }
+.sheet td:last-child,
+td:last-child { color: #14151c; }
+
+.sw {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+
+.card {
+  background: #f4f4f5;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.card h3 { margin-top: 0; }
+.card p:last-child { margin-bottom: 0; }
+.card .label {
+  color: #8b8fa0;
+  font-size: 9.5pt;
+  margin-bottom: 4px;
+}
+
+.sign {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sign .card { min-height: 88px; }
+
+code, .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5pt;
+  color: #3a3d4a;
+}
+
+h2, h3, .card, .sheet, .note { break-after: avoid; }
+.card, .sheet, tr, .note { break-inside: avoid; }
+
+footer.doc {
+  margin-top: 26px;
+  font-size: 9pt;
+  color: #8b8fa0;
+}
