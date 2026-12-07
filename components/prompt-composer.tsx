@@ -201,15 +201,29 @@ export function PromptComposer({
   React.useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
   // Grow with the text, up to a scrolling maximum.
+  // Skip the hidden sheet: measuring it writes height 0 and the field never recovers.
   React.useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    const nextH = Math.min(el.scrollHeight, 200);
-    el.style.height = `${nextH}px`;
-    const hasOverflow = el.scrollHeight > nextH + 1;
-    setOverflows(hasOverflow);
-    paint(false);
+    const fit = () => {
+      if (el.clientWidth === 0) return;
+      el.style.height = "auto";
+      const nextH = Math.min(Math.max(el.scrollHeight, 48), 200);
+      el.style.height = `${nextH}px`;
+      setOverflows(el.scrollHeight > nextH + 1);
+      paint(false);
+    };
+    fit();
+    const parent = el.parentElement;
+    if (!parent) return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(parent);
+    return () => observer.disconnect();
   }, [text, paint]);
 
   const submit = () => {
@@ -289,7 +303,7 @@ export function PromptComposer({
           onFocus={onFieldFocus}
           onBlur={onFieldBlur}
           onScroll={() => paint(true)}
-          className={`block max-h-[200px] w-full resize-none bg-transparent px-3.5 pt-3.5 pb-1 text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          className={`block min-h-12 max-h-[200px] w-full resize-none bg-transparent px-3.5 pt-3.5 pb-1 text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed disabled:opacity-60 max-md:text-base [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             overflows ? "pr-5 sm:pr-6" : ""
           }`}
         />

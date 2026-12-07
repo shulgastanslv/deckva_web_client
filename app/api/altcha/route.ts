@@ -1,17 +1,12 @@
 import { NextResponse } from "next/server";
-import {
-  ALTCHA_COOKIE,
-  createAltchaChallenge,
-  issueAltchaPass,
-  verifyAltchaPayload,
-} from "@/lib/auth/altcha";
+
+import { createAltchaChallenge, verifyAltchaPayload } from "@/lib/auth/altcha";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const challenge = await createAltchaChallenge();
-    return NextResponse.json(challenge, {
+    return NextResponse.json(await createAltchaChallenge(), {
       headers: { "cache-control": "no-store" },
     });
   } catch {
@@ -30,13 +25,5 @@ export async function POST(request: Request) {
   if (!(await verifyAltchaPayload(payload))) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(ALTCHA_COOKIE, issueAltchaPass(), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 10 * 60,
-  });
-  return response;
+  return NextResponse.json({ ok: true });
 }

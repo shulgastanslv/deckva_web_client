@@ -63,8 +63,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Landing is guests-only — signed-in users go to the studio.
-  // Keep verify/reset so email links still resolve. Drop auth/error: a duplicate
-  // OAuth callback used to land here with ?error= after the session was already set.
+  // Keep verify/reset so email links still resolve.
   if (userId && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/studio";

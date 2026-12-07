@@ -6,7 +6,6 @@ import { XIcon as X } from "@/components/icons/x";
 import { useTranslations } from "next-intl";
 
 import { submitFeedback } from "@/actions/feedback";
-import { Button37 } from "@/components/shadcn-space/button/button-37";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,6 +41,7 @@ export function FeedbackDialog({
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -50,6 +50,7 @@ export function FeedbackDialog({
     setMessage("");
     setImages([]);
     setError(null);
+    setSending(false);
     setSent(false);
   }, [open]);
 
@@ -186,13 +187,20 @@ export function FeedbackDialog({
                   {t("addImages")}
                 </Button>
               </div>
-              <Button37
-                label={t("send")}
-                sentLabel={t("sent")}
-                disabled={!message.trim()}
-                onSend={sendFeedback}
-                onSent={() => setSent(true)}
-              />
+              <Button
+                type="button"
+                disabled={!message.trim() || sending}
+                onClick={() => {
+                  void (async () => {
+                    setSending(true);
+                    const ok = await sendFeedback();
+                    setSending(false);
+                    if (ok) setSent(true);
+                  })();
+                }}
+              >
+                {t("send")}
+              </Button>
             </div>
 
             {error ? (

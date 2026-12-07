@@ -677,7 +677,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
         </div>
       </div>
 
-      <div className={`flex min-h-0 flex-1 flex-col ${fullscreen ? "mx-auto w-full max-w-lg px-4 pb-6" : ""}`}>
+      <div className={`flex min-h-0 flex-1 flex-col overflow-hidden ${fullscreen ? "mx-auto w-full max-w-lg px-4 pb-6" : ""}`}>
       {view === "history" ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-1">
           <ChatHistory
@@ -697,9 +697,10 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
         </div>
       ) : (
         <>
+          <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto">
           <div
             ref={threadRef}
-            className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
+            className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:flex-none max-md:overflow-visible max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
           >
             {active && active.turns.length > 0
               ? active.turns.map((turn) => (
@@ -847,8 +848,9 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
               />
             </div>
           ) : null}
+          </div>
 
-          <div className="shrink-0 px-2 pt-1 pb-2">
+          <div className="relative z-10 shrink-0 bg-background px-2 pt-1 pb-2">
             <PromptComposer
               value={draft}
               onValueChange={setDraft}
