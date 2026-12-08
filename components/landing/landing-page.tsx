@@ -16,6 +16,7 @@ import {
 } from "@/components/landing/landing-shell";
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
+import { LandingBeat } from "@/components/landing/landing-beat";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import {

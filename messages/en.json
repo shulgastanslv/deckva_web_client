@@ -981,6 +981,11 @@
       "sub": "Write your topic, get slides, edit them, and download when you’re ready.",
       "howLink": "How it works"
     },
+    "beats": {
+      "beforeFeatures": "Write the topic. The slides show up.",
+      "beforeExamples": "This is what a finished carousel looks like.",
+      "beforeFaq": "A few answers before you open the studio."
+    },
     "features": {
       "sectionTitle": "How it works",
       "scrollHint": "Scroll",
@@ -1124,6 +1129,41 @@
           "title": "Ideas for experts",
           "text": "Content for niches — from beauty to styling.",
           "topic": "A carousel: content ideas to sell expert services across niches."
+        },
+        "overnight": {
+          "title": "Failure doesn’t happen overnight",
+          "text": "It builds up from small decisions that seemed harmless.",
+          "topic": "A carousel: failure doesn’t happen overnight — it accumulates from small decisions."
+        },
+        "cracks": {
+          "title": "First, you notice the cracks",
+          "text": "Numbers below target, a late reply, a second reschedule.",
+          "topic": "A carousel: the first warning sign — missed numbers, a late partner, a client rescheduling again."
+        },
+        "warnings": {
+          "title": "Three warning signs",
+          "text": "Name them out loud before the collapse.",
+          "topic": "A carousel: list the three warning signs you see right now."
+        },
+        "shareFails": {
+          "title": "Sharing work failures",
+          "text": "Talking about mistakes is how you learn faster.",
+          "topic": "A carousel: sharing work failures is normal."
+        },
+        "remembered": {
+          "title": "Failures people remember",
+          "text": "A launch crash, a vague conflict, a deal you delayed.",
+          "topic": "A carousel: which work failures people remember most."
+        },
+        "designTools": {
+          "title": "Tools for designers",
+          "text": "Useful sites, without the AI slop.",
+          "topic": "A carousel: useful tools for designers."
+        },
+        "shadcn": {
+          "title": "shadcn/ui",
+          "text": "A foundation for your own design system.",
+          "topic": "A carousel: ui.shadcn.com — components for a design system."
         }
       }
     },

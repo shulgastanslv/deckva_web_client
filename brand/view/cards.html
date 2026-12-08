@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Deckva — веер карточек</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #050505;
+    }
+    body {
+      display: grid;
+      place-items: center;
+    }
+    .poster {
+      container-type: size;
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 42%, #16181f 0%, #050505 62%);
+      font-family: Manrope, "Segoe UI", sans-serif;
+      color: #14151c;
+    }
+    .card {
+      position: absolute;
+      border-radius: 2.2cqi;
+      overflow: hidden;
+      background: #fff;
+      box-shadow:
+        0 1.4cqi 2.8cqi rgba(0, 0, 0, 0.45),
+        0 0.2cqi 0.4cqi rgba(0, 0, 0, 0.25);
+    }
+    .poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, #050505 0%, rgba(5, 5, 5, 0.72) 7%, transparent 24%, transparent 76%, rgba(5, 5, 5, 0.72) 93%, #050505 100%),
+        linear-gradient(180deg, #050505 0%, transparent 18%, transparent 82%, #050505 100%);
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+    .mark {
+      display: block;
+    }
+    .mark path { fill: currentColor; }
+
+    .slide {
+      left: 2cqi;
+      top: 18cqi;
+      width: 16cqi;
+      height: 21cqi;
+      transform: rotate(-16deg);
+      z-index: 1;
+    }
+    .flow {
+      left: 16cqi;
+      top: 16cqi;
+      width: 20cqi;
+      height: 26cqi;
+      transform: rotate(-7deg);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flow p {
+      margin: 0;
+      font-size: 3.8cqi;
+      font-weight: 600;
+      letter-spacing: -0.05em;
+      line-height: 0.92;
+    }
+    .flow span {
+      font-size: 1.45cqi;
+      font-weight: 500;
+      color: #8b8fa0;
+    }
+    .photo {
+      left: 34cqi;
+      top: 9cqi;
+      width: 18cqi;
+      height: 24cqi;
+      transform: rotate(8deg);
+      z-index: 2;
+    }
+    .hero {
+      left: 44cqi;
+      top: 15cqi;
+      width: 24cqi;
+      height: 31cqi;
+      transform: rotate(-2deg);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hero .mark { width: 8.4cqi; height: 8.4cqi; }
+    .hero strong {
+      font-size: 4.4cqi;
+      font-weight: 600;
+      letter-spacing: -0.05em;
+      line-height: 0.9;
+    }
+    .tools {
+      left: 64cqi;
+      top: 11cqi;
+      width: 17cqi;
+      height: 22.5cqi;
+      transform: rotate(6deg);
+      z-index: 4;
+    }
+    .edge {
+      left: 84cqi;
+      top: 14cqi;
+      width: 15cqi;
+      height: 20cqi;
+      transform: rotate(18deg);
+      z-index: 1;
+    }
+    .word {
+      left: 74cqi;
+      top: 22cqi;
+      width: 18cqi;
+      height: 24cqi;
+      transform: rotate(12deg);
+      z-index: 3;
+      display: flex;
+      align-items: flex-end;
+    }
+    .word b {
+      font-size: 4.1cqi;
+      font-weight: 700;
+      letter-spacing: -0.055em;
+      line-height: 0.86;
+    }
+  </style>
+</head>
+<body>
+  <section class="poster" aria-label="Deckva, веер карточек">
+    <article class="card slide">
+      <img src="../../public/landing/examples/9.webp" alt="" />
+    </article>
+    <article class="card flow">
+      <img src="../../public/landing/examples/5.webp" alt="" />
+    </article>
+    <article class="card photo">
+      <img src="../../public/landing/examples/6.webp" alt="" />
+    </article>
+    <article class="card edge">
+      <img src="../../public/landing/examples/7.webp" alt="" />
+    </article>
+    <article class="card hero">
+      <img src="../../public/landing/examples/10.webp" alt="" />
+    </article>
+    <article class="card tools">
+      <img src="../../public/landing/examples/11.webp" alt="" />
+    </article>
+    <article class="card word">
+      <img src="../../public/landing/examples/8.webp" alt="" />
+    </article>
+  </section>
+</body>
+</html>
