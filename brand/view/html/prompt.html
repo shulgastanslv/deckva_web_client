@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Deckva — prompt</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&amp;display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #fff; }
+    body { display: grid; place-items: center; }
+    .stage {
+      container-type: size;
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(calc(100vw * 9 / 16), 100vh);
+      overflow: hidden;
+      background: #fff;
+      font-family: Manrope, sans-serif;
+      color: #14151c;
+    }
+    .stack {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 72cqi;
+      transform: translate(-50%, -50%);
+    }
+    .composer {
+      position: relative;
+      border-radius: 1.25cqi;
+      background: #f2f2f3;
+      padding: 0.28cqi;
+    }
+    .field {
+      position: relative;
+      min-height: 4.6cqi;
+      padding: 0.85cqi 0.95cqi 0.2cqi;
+      font-size: 0.78cqi;
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .typed { display: inline; }
+    .ghost {
+      position: absolute;
+      left: 0.95cqi;
+      top: 0.85cqi;
+      color: #8b8b93;
+    }
+    .caret {
+      display: inline-block;
+      width: 0.06cqi;
+      height: 0.9cqi;
+      margin-left: 0.05cqi;
+      vertical-align: -0.08cqi;
+      background: #14151c;
+      border-radius: 1px;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 0.15cqi;
+      padding: 0.1cqi 0.28cqi 0.28cqi;
+    }
+    .tool {
+      height: 1.85cqi;
+      border: 0;
+      background: transparent;
+      color: #14151c;
+      font-family: inherit;
+      font-size: 0.72cqi;
+      font-weight: 400;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .plus, .clock { width: 1.85cqi; }
+    .clock { color: #8b8b93; }
+    .plus svg, .clock svg, .send svg { width: 1.05cqi; height: 1.05cqi; }
+    .model { gap: 0.38cqi; padding: 0 0.4cqi; border-radius: 0.32cqi; }
+    .model .name { position: relative; height: 0.95cqi; min-width: 6.4cqi; }
+    .model .name span {
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+      line-height: 0.95cqi;
+    }
+    .brand {
+      position: relative;
+      width: 1.05cqi;
+      height: 1.05cqi;
+      flex: 0 0 auto;
+    }
+    .brand svg, .menu svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .menu svg { position: static; width: 1.05cqi; height: 1.05cqi; flex: 0 0 auto; }
+    .send {
+      margin-left: auto;
+      width: 1.85cqi;
+      height: 1.85cqi;
+      border: 0;
+      border-radius: 50%;
+      background: #e4e4e6;
+      color: #8b8b93;
+      position: relative;
+    }
+    .send span { position: absolute; inset: 0; display: grid; place-items: center; }
+    .spinner {
+      width: 0.72cqi;
+      height: 0.72cqi;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0 280deg, currentColor 330deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 0.09cqi), #000 calc(100% - 0.08cqi));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 0.09cqi), #000 calc(100% - 0.08cqi));
+    }
+    .menu {
+      position: absolute;
+      left: 2.35cqi;
+      bottom: calc(100% + 0.35cqi);
+      width: 14.5cqi;
+      padding: 0.28cqi;
+      border-radius: 0.85cqi;
+      background: #fff;
+      transform-origin: 18% 100%;
+    }
+    .menu button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.5cqi;
+      height: 1.9cqi;
+      padding: 0 0.45cqi;
+      border: 0;
+      border-radius: 0.32cqi;
+      background: transparent;
+      color: #14151c;
+      font-family: inherit;
+      font-size: 0.72cqi;
+      font-weight: 400;
+      text-align: left;
+    }
+    .history, .suggest {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35cqi;
+    }
+    .history { margin-top: 0.55cqi; padding: 0 0.1cqi; }
+    .suggest { margin-top: 0.55cqi; }
+    .hint {
+      margin-right: 0.15cqi;
+      font-size: 0.62cqi;
+      font-weight: 400;
+      color: #8b8b93;
+    }
+    .chip {
+      max-width: 11.5cqi;
+      height: 1.55cqi;
+      padding: 0 0.55cqi;
+      border: 0;
+      border-radius: 0.32cqi;
+      background: #f2f2f3;
+      color: #8b8b93;
+      font-family: inherit;
+      font-size: 0.62cqi;
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .suggest .chip { color: #14151c; background: #f3f3f4; }
+  </style>
+</head>
+<body>
+  <section class="stage" aria-label="Поле промпта">
+    <div class="stack" id="stack">
+      <div class="composer">
+        <div class="field">
+          <span class="ghost" id="ghost">О чём будет карусель?</span>
+          <span class="typed" id="typed"></span><span class="caret" id="caret"></span>
+        </div>
+        <div class="bar">
+          <span class="tool plus" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span class="tool model">
+            <span class="brand" id="brand"></span>
+            <span class="name">
+              <span id="nameA">Claude Sonnet</span>
+              <span id="nameB">GPT-4o</span>
+            </span>
+          </span>
+          <span class="tool clock" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 10.42A7.98 7.98 0 1 0 10 2.44A8.66 8.66 0 0 0 4 5L2.6 6.39M2 2.44L2 4.94C2 6.08 2.92 7 4.05 7L6.57 7" />
+              <path d="M10 6.71L10 9.1C10 9.91 10.44 10.66 11.15 11.06L12.56 11.84" />
+            </svg>
+          </span>
+          <span class="send" id="send">
+            <span id="arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5M6 11l6-6 6 6" />
+              </svg>
+            </span>
+            <span id="spin"><i class="spinner"></i></span>
+          </span>
+        </div>
+        <div class="menu" id="menu"></div>
+      </div>
+      <div class="history" id="history"></div>
+      <div class="suggest" id="suggest">
+        <span class="hint">Или возьмите готовую тему</span>
+      </div>
+    </div>
+  </section>
+  <script>
+    const mark = (color, path) =>
+      `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${color}"><path fill="currentColor" d="${path}"/></svg>`;
+    const icons = {
+      claude: mark("#D97757", "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"),
+      openai: mark("#10A37F", "M21.55 10.004a5.416 5.416 0 00-.478-4.501c-1.217-2.09-3.662-3.166-6.05-2.66A5.59 5.59 0 0010.831 1C8.39.995 6.224 2.546 5.473 4.838A5.553 5.553 0 001.76 7.496a5.487 5.487 0 00.691 6.5 5.416 5.416 0 00.477 4.502c1.217 2.09 3.662 3.165 6.05 2.66A5.586 5.586 0 0013.168 23c2.443.006 4.61-1.546 5.361-3.84a5.553 5.553 0 003.715-2.66 5.488 5.488 0 00-.693-6.497v.001zm-8.381 11.558a4.199 4.199 0 01-2.675-.954c.034-.018.093-.05.132-.074l4.44-2.53a.71.71 0 00.364-.623v-6.176l1.877 1.069c.02.01.033.029.036.05v5.115c-.003 2.274-1.87 4.118-4.174 4.123zM4.192 17.78a4.059 4.059 0 01-.498-2.763c.032.02.09.055.131.078l4.44 2.53c.225.13.504.13.73 0l5.42-3.088v2.138a.068.068 0 01-.027.057L9.9 19.288c-1.999 1.136-4.552.46-5.707-1.51h-.001zM3.023 8.216A4.15 4.15 0 015.198 6.41l-.002.151v5.06a.711.711 0 00.364.624l5.42 3.087-1.876 1.07a.067.067 0 01-.063.005l-4.489-2.559c-1.995-1.14-2.679-3.658-1.53-5.63h.001zm15.417 3.54l-5.42-3.088L14.896 7.6a.067.067 0 01.063-.006l4.489 2.557c1.998 1.14 2.683 3.662 1.529 5.633a4.163 4.163 0 01-2.174 1.807V12.38a.71.71 0 00-.363-.623zm1.867-2.773a6.04 6.04 0 00-.132-.078l-4.44-2.53a.731.731 0 00-.729 0l-5.42 3.088V7.325a.068.068 0 01.027-.057L14.1 4.713c2-1.137 4.555-.46 5.707 1.513.487.833.664 1.809.499 2.757h.001zm-11.741 3.81l-1.877-1.068a.065.065 0 01-.036-.051V6.559c.001-2.277 1.873-4.122 4.181-4.12.976 0 1.92.338 2.671.954-.034.018-.092.05-.131.073l-4.44 2.53a.71.71 0 00-.365.623l-.003 6.173v.002zm1.02-2.168L12 9.25l2.414 1.375v2.75L12 14.75l-2.415-1.375v-2.75z"),
+      gemini: mark("#8E75B2", "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"),
+      deepseek: mark("#4D6BFE", "M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"),
+      qwen: mark("#615CED", "M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z"),
+    };
+
+    const models = [
+      { name: "Claude Sonnet", brand: "claude" },
+      { name: "GPT-4o", brand: "openai" },
+      { name: "Gemini Pro", brand: "gemini" },
+      { name: "DeepSeek", brand: "deepseek" },
+      { name: "Qwen", brand: "qwen" },
+    ];
+    const history = [
+      "Как собрать карусель, которую сохраняют: одна задача и понятный порядок",
+      "Чеклист перед публикацией: крючок, доказательство, контраст и ссылка",
+      "Три опоры контента, чтобы не смотреть в пустое поле",
+    ];
+    const suggestions = [
+      { label: "Часы ответов", topic: "Как провести часы ответов прямо в треде Threads: как анонсировать, сколько сидеть и как закрыть." },
+      { label: "Список в закладки", topic: "Чеклист-карусель для Threads: один пункт на слайд, достаточно конкретный, чтобы его сохранили." },
+      { label: "Что сохраняют", topic: "Как собрать карусель для Threads, которую сохраняют: одна задача, понятный порядок и последний слайд, который не стыдно оставить." },
+      { label: "Три опоры", topic: "Выбери три опоры контента, чтобы не смотреть в пустое поле Threads: назови их и дай пример каждой." },
+      { label: "Расползание задачи", topic: "Карусель про объём до старта проекта: что входит, что уже изменение и как сказать нет." },
+    ];
+    const prompt = suggestions[0].topic;
+
+    const brand = document.getElementById("brand");
+    brand.innerHTML = icons.claude + icons.openai;
+    const brandIcons = [...brand.children];
+
+    const menu = document.getElementById("menu");
+    const rows = models.map((model) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.innerHTML = `${icons[model.brand]}<span>${model.name}</span>`;
+      menu.appendChild(el);
+      return el;
+    });
+
+    const historyEl = document.getElementById("history");
+    history.forEach((text) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = text;
+      historyEl.appendChild(chip);
+    });
+
+    const suggestEl = document.getElementById("suggest");
+    const suggestionChips = suggestions.map((item) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = item.label;
+      suggestEl.appendChild(chip);
+      return chip;
+    });
+
+    const ghost = document.getElementById("ghost");
+    const typed = document.getElementById("typed");
+    const caret = document.getElementById("caret");
+    const stack = document.getElementById("stack");
+    const nameA = document.getElementById("nameA");
+    const nameB = document.getElementById("nameB");
+    const send = document.getElementById("send");
+    const arrow = document.getElementById("arrow");
+    const spin = document.getElementById("spin");
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const ease = (v) => 1 - Math.pow(1 - clamp(v, 0, 1), 3);
+    const span = (t, a, b) => ease((t - a) / (b - a));
+
+    function paint(t) {
+      const enter = span(t, 0.05, 0.45);
+      stack.style.opacity = String(enter);
+      stack.style.filter = `blur(${(1 - enter) * 8}px)`;
+
+      const menuIn = span(t, 0.55, 0.95);
+      const menuOut = span(t, 2.15, 2.5);
+      const menuShow = menuIn * (1 - menuOut);
+      menu.style.opacity = String(menuShow);
+      menu.style.filter = `blur(${(1 - menuShow) * 8}px)`;
+      menu.style.transform = `translateY(${(1 - menuIn) * 0.45 + menuOut * 0.25}cqi)`;
+
+      const pick = span(t, 1.25, 1.7);
+      rows.forEach((row, index) => {
+        const on = index === 0 ? 1 - pick : index === 1 ? pick : 0;
+        row.style.background = `rgba(20,21,28,${0.06 * on})`;
+      });
+
+      const swapped = span(t, 2.35, 2.75);
+      nameA.style.opacity = String(1 - swapped);
+      nameA.style.filter = `blur(${swapped * 5}px)`;
+      nameB.style.opacity = String(swapped);
+      nameB.style.filter = `blur(${(1 - swapped) * 5}px)`;
+      brandIcons[0].style.opacity = String(1 - swapped);
+      brandIcons[0].style.filter = `blur(${swapped * 4}px)`;
+      brandIcons[1].style.opacity = String(swapped);
+      brandIcons[1].style.filter = `blur(${(1 - swapped) * 4}px)`;
+
+      const chosen = span(t, 2.85, 3.15);
+      suggestionChips.forEach((chip, index) => {
+        chip.style.background = index === 0 && chosen > 0.05 && t < 5.7 ? "#e7e7e9" : "#f3f3f4";
+      });
+
+      const typeT = span(t, 3.15, 5.55);
+      const count = Math.round(typeT * prompt.length);
+      const typing = t >= 3.15 && t < 5.65;
+      typed.textContent = prompt.slice(0, count);
+      ghost.style.opacity = count === 0 ? "1" : "0";
+      ghost.style.filter = count === 0 ? "none" : "blur(6px)";
+      caret.style.opacity = typing && Math.floor(t * 2.4) % 2 === 0 ? "1" : "0";
+
+      const ready = count > 0 ? 1 : 0;
+      send.style.background = ready ? "#2f5bff" : "#e4e4e6";
+      send.style.color = ready ? "#fff" : "#8b8b93";
+      const press = t >= 5.75 && t < 5.95;
+      send.style.transform = press ? "scale(0.94)" : "none";
+      const waiting = span(t, 5.9, 6.22);
+      arrow.style.opacity = String(1 - waiting);
+      arrow.style.filter = `blur(${waiting * 4}px)`;
+      spin.style.opacity = String(waiting);
+      spin.style.filter = `blur(${(1 - waiting) * 4}px)`;
+      const spinEl = spin.firstElementChild;
+      if (spinEl) spinEl.style.transform = `rotate(${t * 360}deg)`;
+    }
+
+    const query = new URLSearchParams(location.search);
+    let manual = null;
+    window.__deckvaSeek = (value) => {
+      manual = value;
+      paint(value);
+    };
+    if (query.has("render")) paint(Number(query.get("t") || 0));
+    else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const started = performance.now();
+      const frame = (now) => {
+        if (manual == null) paint(((now - started) / 1000) % 8);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    } else paint(0.4);
+  </script>
+</body>
+</html>

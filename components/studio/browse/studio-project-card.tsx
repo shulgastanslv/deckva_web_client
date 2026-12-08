@@ -8,6 +8,7 @@ import { useCardMeta } from "@/components/studio/lib/card-meta";
 import { StudioProjectMenu } from "@/components/studio/browse/studio-project-menu";
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
 import { cn } from "@/lib/utils";
+import { toAspectRatio } from "@/lib/ratio";
 
 function CarouselStackPreview({
   project,
@@ -28,9 +29,9 @@ function CarouselStackPreview({
   );
   const layers = Math.max(1, peekCount);
   const stacked = layers > 1;
-
+  const ratio = toAspectRatio(project.aspectRatio);
   return (
-    <span className="relative block aspect-4/5 w-full">
+    <span className={`relative block aspect-[${ratio}] w-full`} style={{ aspectRatio: ratio }}>
       {stacked
         ? Array.from({ length: layers - 1 }, (_, i) => {
             const depth = layers - 1 - i;
