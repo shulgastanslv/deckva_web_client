@@ -24,6 +24,13 @@ const EXAMPLE_IDS = [
   "story",
   "compare",
   "mistakes",
+  "overnight",
+  "cracks",
+  "warnings",
+  "shareFails",
+  "remembered",
+  "designTools",
+  "shadcn",
 ] as const;
 
 const EXAMPLE_IMAGES = [
@@ -36,6 +43,13 @@ const EXAMPLE_IMAGES = [
   "/landing/examples/7.webp",
   "/landing/examples/8.webp",
   "/landing/examples/9.webp",
+  "/landing/examples/10.webp",
+  "/landing/examples/11.webp",
+  "/landing/examples/12.webp",
+  "/landing/examples/13.webp",
+  "/landing/examples/14.webp",
+  "/landing/examples/15.webp",
+  "/landing/examples/16.webp",
 ] as const;
  
 type ExampleItem = {
@@ -56,10 +70,14 @@ function ExampleBlock({
   item,
   index,
   onOpen,
+  imgRef,
+  onLoad,
 }: {
   item: ExampleItem;
   index: number;
   onOpen: (item: ExampleItem) => void;
+  imgRef?: (node: HTMLImageElement | null) => void;
+  onLoad?: () => void;
 }) {
   return (
     <article className="absolute inset-0 overflow-hidden">
@@ -71,14 +89,68 @@ function ExampleBlock({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={item.src}
           alt=""
           className={cn("absolute inset-0 h-full w-full object-cover", framePosition(index))}
-          loading="lazy"
+          decoding="async"
           draggable={false}
+          onLoad={onLoad}
         />
       </button>
     </article>
+  );
+}
+
+function ExampleFrame({
+  item,
+  index,
+  appear,
+  interactive,
+  onOpen,
+  onSettled,
+}: {
+  item: ExampleItem;
+  index: number;
+  appear: boolean;
+  interactive: boolean;
+  onOpen: (item: ExampleItem) => void;
+  onSettled?: (index: number) => void;
+}) {
+  const [decoded, setDecoded] = useState(!appear);
+
+  const markReady = useCallback((node: HTMLImageElement | null) => {
+    if (node?.complete && node.naturalWidth > 0) setDecoded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!appear || decoded) return;
+    const timer = window.setTimeout(() => setDecoded(true), 1600);
+    return () => window.clearTimeout(timer);
+  }, [appear, decoded]);
+
+  useEffect(() => {
+    if (!appear || !decoded) return;
+    const timer = window.setTimeout(() => onSettled?.(index), 420);
+    return () => window.clearTimeout(timer);
+  }, [appear, decoded, index, onSettled]);
+
+  return (
+    <motion.div
+      className={cn("absolute inset-0", interactive ? "z-[1]" : "pointer-events-none z-0")}
+      aria-hidden={!interactive}
+      initial={appear ? { opacity: 0 } : false}
+      animate={{ opacity: !appear || decoded ? 1 : 0 }}
+      transition={{ duration: appear && decoded ? 0.4 : 0, ease }}
+    >
+      <ExampleBlock
+        item={item}
+        index={index}
+        onOpen={onOpen}
+        imgRef={markReady}
+        onLoad={() => setDecoded(true)}
+      />
+    </motion.div>
   );
 }
 
@@ -202,11 +274,13 @@ export function ExampleCarousels() {
 
   const syncScroll = useCallback(
     (value: number) => {
-      const nearest = Math.max(
-        0,
-        Math.min(count - 1, Math.round(value * (count - 1))),
-      );
-      setActive((prev) => (prev === nearest ? prev : nearest));
+      const pos = value * (count - 1);
+      setActive((prev) => {
+        let next = prev;
+        while (next < count - 1 && pos > next + 0.62) next += 1;
+        while (next > 0 && pos < next - 0.62) next -= 1;
+        return next;
+      });
     },
     [count],
   );
@@ -216,6 +290,40 @@ export function ExampleCarousels() {
   useEffect(() => {
     syncScroll(scrollYProgress.get());
   }, [scrollYProgress, syncScroll]);
+
+  const shownRef = useRef(active);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const [stack, setStack] = useState<number[]>([0]);
+
+  const commit = useCallback((index: number) => {
+    if (activeRef.current !== index) return;
+    shownRef.current = index;
+    setStack((prev) => (prev.length === 1 && prev[0] === index ? prev : [index]));
+  }, []);
+
+  useEffect(() => {
+    if (reduce) return;
+    if (active === shownRef.current) {
+      setStack((prev) => (prev.length === 1 && prev[0] === active ? prev : [active]));
+      return;
+    }
+    const base = shownRef.current;
+    setStack((prev) =>
+      prev.length === 2 && prev[0] === base && prev[1] === active ? prev : [base, active],
+    );
+  }, [active, reduce]);
+
+  useEffect(() => {
+    const ahead = [active - 1, active, active + 1, active + 2];
+    for (const index of ahead) {
+      const src = items[index]?.src;
+      if (!src) continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+    }
+  }, [active, items]);
 
   if (reduce) {
     return (
@@ -235,16 +343,31 @@ export function ExampleCarousels() {
         style={{ height: `${count * 100}vh` }}
         aria-label={t("aria")}
       >
-        <div className="sticky top-0 flex h-dvh items-center justify-center overflow-hidden px-3 pt-[max(5.25rem,calc(env(safe-area-inset-top)+4.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-[5.5rem] sm:pb-4">
+        <motion.div
+          className="sticky top-0 flex h-dvh items-center justify-center overflow-hidden px-3 pt-[max(5.25rem,calc(env(safe-area-inset-top)+4.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-[5.5rem] sm:pb-4"
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.55, ease }}
+        >
           <div className="relative aspect-[3/4] h-[min(calc(100dvh-7.25rem),calc((100vw-1.5rem)*4/3),52rem)] w-auto max-w-full overflow-hidden rounded-4xl bg-muted/50 sm:h-[min(calc(100dvh-7rem),calc((100vw-2.5rem)*4/3),52rem)]">
-            {items[active] ? (
-              <ExampleBlock
-                key={items[active].id}
-                item={items[active]}
-                index={active}
-                onOpen={setOpen}
-              />
-            ) : null}
+            {stack.map((index, layer) => {
+              const item = items[index];
+              if (!item) return null;
+              const isTop = layer === stack.length - 1;
+              const appear = isTop && stack.length > 1;
+              return (
+                <ExampleFrame
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  appear={appear}
+                  interactive={isTop}
+                  onOpen={setOpen}
+                  onSettled={appear ? commit : undefined}
+                />
+              );
+            })}
 
             <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2">
               {items.map((item, index) => (
@@ -252,14 +375,14 @@ export function ExampleCarousels() {
                   key={item.id}
                   aria-hidden
                   className={cn(
-                    "size-2 rounded-full",
+                    "size-2 rounded-full transition-colors duration-300",
                     active === index ? "bg-white" : "bg-white/35",
                   )}
                 />
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
       <ExampleLightbox item={open} onClose={close} />
     </>
