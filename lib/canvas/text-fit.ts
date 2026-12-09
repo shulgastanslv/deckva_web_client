@@ -75,7 +75,21 @@ export function configureTextboxControls(node: FabricObject): void {
     noScaleCache: true,
     // Default FabricObject strokeWidth:1 inflates the border vs wrap width.
     strokeWidth: 0,
+    // Selection chrome must hug glyphs (no extra inset).
+    padding: 0,
   });
+  // Fabric default 1.13 adds air above/below glyphs; keep bounds tight.
+  const textMetrics = t as TextFitNode & {
+    _fontSizeMult?: number;
+    dirty?: boolean;
+    _forceClearCache?: boolean;
+  };
+  if (textMetrics._fontSizeMult !== 1) {
+    textMetrics._fontSizeMult = 1;
+    textMetrics._forceClearCache = true;
+    textMetrics.dirty = true;
+    textMetrics.initDimensions?.();
+  }
   t.setControlsVisibility?.({
     tl: false,
     tr: false,
@@ -152,9 +166,10 @@ export function onTextboxResized(node: FabricObject): void {
   relayoutText(t);
 }
 
+/** Only italics need a little side room so glyphs aren't clipped. */
 function italicPad(fontSize: number, fontStyle?: string): number {
   const italic = fontStyle === "italic" || fontStyle === "oblique";
-  return italic ? Math.ceil(fontSize * 0.3) : 4;
+  return italic ? Math.ceil(fontSize * 0.12) : 0;
 }
 
 /**

@@ -1,4 +1,13 @@
-import { FabricObject } from "fabric";
+import { FabricObject, FabricText } from "fabric";
+
+/**
+ * Fabric's default `_fontSizeMult: 1.13` adds ~13% air above/below glyphs.
+ * Match Figma/Miro-style tight text bounds.
+ */
+FabricText.ownDefaults = {
+  ...FabricText.ownDefaults,
+  _fontSizeMult: 1,
+};
 
 /** Extra fields Fabric must keep in `toJSON` / `loadFromJSON`. */
 const EXTRA = [

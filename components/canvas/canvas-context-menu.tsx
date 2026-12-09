@@ -13,6 +13,7 @@ import { LockIcon as Lock } from "@/components/icons/lock";
 import { UnlockIcon as Unlock } from "@/components/icons/unlock";
 import { PaintbrushIcon as Paintbrush } from "@/components/icons/paintbrush";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
+import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
 import { UngroupIcon as Ungroup } from "@/components/icons/ungroup";
 import { ActiveSelection, type FabricObject } from "fabric";
@@ -39,6 +40,7 @@ import {
   setLayerVisible,
   type LayerObject,
 } from "@/lib/canvas/layers";
+import { openEditorPanel } from "@/lib/canvas/editor-panel";
 import { moveSelectionToSlide } from "@/lib/canvas/move-to-slide";
 import type { CanvasManager } from "@/lib/canvas/manager";
 import {
@@ -448,6 +450,16 @@ export function CanvasContextMenu() {
             }}
           >
             <ArrowRight className="size-5" />
+          </Item>
+          <Item
+            label={t("openInChat")}
+            disabled={!hasSelection}
+            onSelect={() => {
+              close();
+              openEditorPanel("ai");
+            }}
+          >
+            <Sparkles className="size-5 stroke-[1.5]" />
           </Item>
           <div className="my-1.5 h-px bg-border/50" />
           <Item

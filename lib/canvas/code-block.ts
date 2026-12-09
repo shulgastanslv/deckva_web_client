@@ -183,7 +183,7 @@ export const DEFAULT_CODE_OPTIONS: CodeBlockOptions = {
   showBackground: true,
   transparent: false,
   padding: 64,
-  radius: 16,
+  radius: 0,
   fontSize: 28,
   showChrome: true,
   chromeStyle: "macos",

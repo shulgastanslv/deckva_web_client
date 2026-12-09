@@ -378,7 +378,7 @@ export function ProfileSettingsDialog({
               className={cn(
                 "min-h-0 flex-1 overscroll-contain px-5 py-3",
                 section === "statistics"
-                  ? "overflow-y-auto sm:overflow-hidden"
+                  ? "overflow-hidden touch-pan-y"
                   : "overflow-y-auto",
               )}
             >
@@ -473,15 +473,18 @@ export function ProfileSettingsDialog({
                   ) : null}
 
                   {section === "statistics" ? (
-                    <div className="space-y-3">
-                      <GenerationHeatmap
-                        days={usage.days}
-                        stats={usage.stats}
-                        remaining={usage.remaining}
-                        limit={usage.limit}
-                        unlimited={usage.unlimited}
-                      />
-                      <p className="px-0.5 text-[12px] text-muted-foreground">
+                    <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
+                      <div className="min-h-0 flex-1 overflow-hidden">
+                        <GenerationHeatmap
+                          days={usage.days}
+                          stats={usage.stats}
+                          remaining={usage.remaining}
+                          limit={usage.limit}
+                          unlimited={usage.unlimited}
+                          className="h-full"
+                        />
+                      </div>
+                      <p className="shrink-0 px-0.5 text-[12px] text-muted-foreground">
                         {usage.unlimited
                           ? t("unlimitedUsage")
                           : t("dailyUsage", {

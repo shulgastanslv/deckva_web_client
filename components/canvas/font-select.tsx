@@ -186,7 +186,7 @@ export function FontSelect({
               controlField,
               "flex items-center gap-2 py-0 text-left text-foreground transition-colors",
               "hover:bg-muted/60 data-[state=open]:bg-muted/60 disabled:opacity-60",
-              compact ? "w-[9.5rem]" : "w-full",
+              compact ? "w-[12.5rem]" : "w-full",
             )}
           >
             <span
@@ -213,10 +213,10 @@ export function FontSelect({
             requestAnimationFrame(() => searchRef.current?.focus());
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="flex w-[18rem] flex-col gap-0 overflow-hidden rounded-2xl p-1.5 sm:w-[20rem]"
+          className="flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden rounded-2xl p-1.5 sm:w-[26rem]"
           style={{
             maxHeight:
-              "min(20rem, var(--radix-popover-content-available-height))",
+              "min(28rem, var(--radix-popover-content-available-height))",
           }}
         >
           <div className="relative shrink-0">
@@ -233,7 +233,7 @@ export function FontSelect({
             />
           </div>
 
-          <div className="mt-1.5 max-h-56 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mt-1.5 max-h-72 min-h-0 flex-1 overflow-y-auto overscroll-contain sm:max-h-80">
             {loadingList && options.searching && families.length === 0 ? (
               <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" />

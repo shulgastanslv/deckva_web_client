@@ -201,6 +201,79 @@ export async function publishNews(input: {
   }
 }
 
+export async function updateNews(input: {
+  id: string;
+  title: string;
+  excerpt?: string;
+  body: string;
+  cover?: string | null;
+  images?: string[];
+}): Promise<ActionResult<{ newsId: string }>> {
+  try {
+    if (!(await requireAdminId())) return { success: false, error: messages.errors.adminsOnly };
+    const id = input.id.trim();
+    if (!id) return { success: false, error: messages.errors.generic };
+    const title = input.title.trim();
+    const body = input.body.trim();
+    const excerpt = (input.excerpt ?? "").trim().slice(0, 280);
+    if (!title || !body) return { success: false, error: messages.errors.titleAndTextRequired };
+
+    let cover: string | null = null;
+    if (typeof input.cover === "string" && input.cover.trim()) {
+      // Keep existing remote/data URLs; only validate new data images.
+      if (isDataImage(input.cover)) {
+        cover = takeNewsImage(input.cover);
+        if (!cover) return { success: false, error: messages.errors.feedbackImages };
+      } else {
+        cover = input.cover.trim();
+      }
+    }
+
+    const images: string[] = [];
+    for (const item of (input.images ?? []).slice(0, NEWS_IMAGE_MAX)) {
+      const raw = item.trim();
+      if (!raw) continue;
+      if (isDataImage(raw)) {
+        const image = takeNewsImage(raw);
+        if (!image) return { success: false, error: messages.errors.feedbackImages };
+        images.push(image);
+      } else {
+        images.push(raw);
+      }
+    }
+
+    const existing = await prisma.news.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) return { success: false, error: messages.errors.generic };
+
+    await prisma.news.update({
+      where: { id },
+      data: { title, excerpt, body, cover, images },
+    });
+    return { success: true, newsId: id };
+  } catch (err) {
+    console.error("updateNews error:", err);
+    return { success: false, error: messages.errors.publishNews };
+  }
+}
+
+export async function deleteNews(
+  id: string,
+): Promise<ActionResult<object>> {
+  try {
+    if (!(await requireAdminId())) return { success: false, error: messages.errors.adminsOnly };
+    const newsId = id.trim();
+    if (!newsId) return { success: false, error: messages.errors.generic };
+    await prisma.news.delete({ where: { id: newsId } });
+    return { success: true };
+  } catch (err) {
+    console.error("deleteNews error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
 export async function sendNotification(input: {
   title: string;
   body: string;

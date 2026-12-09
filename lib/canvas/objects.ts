@@ -862,8 +862,8 @@ export class ObjectFactory {
       width: 200,
       height: 150,
       fill: this.slotColor("card", "#f1f5f9"),
-      rx: 8,
-      ry: 8,
+      rx: 0,
+      ry: 0,
       ...pos,
     });
     this.mark(rect, { swibpSlot: "card" });
@@ -1045,7 +1045,7 @@ export class ObjectFactory {
     });
 
     tb.initDimensions();
-    const actualWidth = Math.ceil(tb.calcTextWidth()) + 4;
+    const actualWidth = Math.max(1, Math.ceil(tb.calcTextWidth()));
     tb.set({ width: actualWidth });
     setTextResizeMode(tb, "auto-width");
     tb.setCoords();

@@ -61,7 +61,7 @@ export function MultiPanel() {
               api.updateProp("lineHeight", v);
               api.noteStyleEdit();
             }}
-            min={0.8}
+            min={0}
             max={2.5}
             step={0.05}
             decimals={2}

@@ -25,22 +25,28 @@ export function InspectorShell({
   setIsRightCollapsed,
   onPreview,
   onPhonePreview,
+  panelMode = null,
 }: RightSidebarProps) {
   const t = useTranslations("editor.inspector");
   const tAi = useTranslations("editor.ai");
   const api = useInspector();
   const showPanel = !isRightCollapsed;
   const selected = api.selectedObject;
-  const [override, setOverride] = useState<"ai" | "props" | null>(null);
+  const [override, setOverride] = useState<"ai" | "props" | null>(panelMode);
   const previous = useRef(selected);
+
+  useEffect(() => {
+    if (panelMode === "ai" || panelMode === "props") setOverride(panelMode);
+  }, [panelMode]);
 
   useEffect(() => {
     if (previous.current === selected) return;
     previous.current = selected;
-    setOverride(null);
-  }, [selected]);
+    // Fresh selection → object props unless the caller forced AI.
+    setOverride(panelMode === "ai" ? "ai" : selected ? "props" : null);
+  }, [selected, panelMode]);
 
-  const showAi = !selected || override === "ai";
+  const showAi = override === "ai" || (!selected && override !== "props");
   const openAi = () => {
     setOverride("ai");
     setIsRightCollapsed(false);

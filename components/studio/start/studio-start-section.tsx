@@ -108,7 +108,7 @@ export function StudioStartSection({
 
   return (
     <section>
-      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6">
+      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6 ">
         <motion.div
           className="min-w-0"
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
@@ -139,7 +139,10 @@ export function StudioStartSection({
             {t("activationSub")}
           </motion.p>
         </motion.div>
-        <span data-tour="create" className="inline-flex shrink-0 self-start sm:self-center">
+        <span
+          data-tour="create"
+          className="hidden shrink-0 self-start sm:inline-flex sm:self-center"
+        >
           <StudioCreateMenu
             onBlank={onBlank}
             onTemplates={onTemplates}

@@ -7,8 +7,8 @@ import type { ProjectListItem } from "@/actions/projects";
 import { useCardMeta } from "@/components/studio/lib/card-meta";
 import { StudioProjectMenu } from "@/components/studio/browse/studio-project-menu";
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
+import { SlideStackPreview } from "@/components/studio/browse/slide-stack-preview";
 import { cn } from "@/lib/utils";
-import { toAspectRatio } from "@/lib/ratio";
 
 function CarouselStackPreview({
   project,
@@ -23,69 +23,18 @@ function CarouselStackPreview({
       : project.previewUrl
         ? [project.previewUrl]
         : [];
-  const peekCount = Math.min(
-    3,
-    Math.max(urls.length > 0 ? urls.length : 0, Math.min(project.slideCount, 3)),
-  );
-  const layers = Math.max(1, peekCount);
-  const stacked = layers > 1;
-  const ratio = toAspectRatio(project.aspectRatio);
-  return (
-    <span className={`relative block aspect-[${ratio}] w-full`} style={{ aspectRatio: ratio }}>
-      {stacked
-        ? Array.from({ length: layers - 1 }, (_, i) => {
-            const depth = layers - 1 - i;
-            const url = urls[depth] ?? null;
-            return (
-              <span
-                key={`peek-${depth}`}
-                aria-hidden
-                className={cn(
-                  "absolute overflow-hidden rounded-2xl bg-muted/50",
-                  depth === 2 && "inset-0 left-3 top-2.5",
-                  depth === 1 && "inset-0 left-1.5 top-1",
-                )}
-                style={{ zIndex: depth }}
-              >
-                {url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={url}
-                    alt=""
-                    className="size-full object-cover opacity-55"
-                    draggable={false}
-                  />
-                ) : (
-                  <span className="block size-full bg-muted/70" />
-                )}
-              </span>
-            );
-          })
-        : null}
 
-      <span
-        className={cn(
-          "absolute z-[3] overflow-hidden rounded-2xl bg-muted/40 transition-colors group-hover:bg-muted/60",
-          stacked ? "inset-0 right-2.5 bottom-2.5" : "inset-0",
-        )}
-      >
-        {urls[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={urls[0]}
-            alt=""
-            className="size-full object-cover"
-            draggable={false}
-          />
-        ) : (
-          <span className="flex h-full items-center justify-center px-4 text-center">
-            <span className="line-clamp-4 text-[13px] font-medium leading-snug text-muted-foreground">
-              {project.title || untitled}
-            </span>
-          </span>
-        )}
-      </span>
-    </span>
+  return (
+    <SlideStackPreview
+      urls={urls}
+      slideCount={project.slideCount}
+      aspectRatio={project.aspectRatio}
+      empty={
+        <span className="line-clamp-4 text-[13px] font-medium leading-snug text-muted-foreground">
+          {project.title || untitled}
+        </span>
+      }
+    />
   );
 }
 

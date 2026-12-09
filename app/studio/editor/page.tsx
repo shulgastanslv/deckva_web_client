@@ -26,6 +26,7 @@ import { useProject } from "@/hooks/use-project";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useEditorPrefs } from "@/hooks/use-editor-prefs";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
+import { onEditorPanel } from "@/lib/canvas/editor-panel";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
@@ -85,11 +86,15 @@ function ProjectBootstrap() {
 
 export default function CarouselEditor() {
   const tPanels = useTranslations("editor.panels");
+  const tAi = useTranslations("editor.ai");
   const tc = useTranslations("common");
   const [activeNav, setActiveNav] = useState<NavId>("general");
   const { showDotGrid, setShowDotGrid } = useEditorPrefs();
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
   const [isRightCollapsed, setIsRightCollapsed] = useState(false);
+  const [rightPanelMode, setRightPanelMode] = useState<"ai" | "props" | null>(
+    null,
+  );
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewSlideId, setPreviewSlideId] = useState<number>(0);
   const [previewView, setPreviewView] = useState<"slides" | "phone">("slides");
@@ -97,7 +102,39 @@ export default function CarouselEditor() {
   const [canvasChrome, setCanvasChrome] = useState(true);
   const [phoneSheet, setPhoneSheet] = useState<"library" | "style" | null>(null);
   const showSlideNav = useCanvasStore((s) => s.showSlideNav);
+  const selectedObject = useCanvasStore((s) => s.selectedObject);
   const manager = useCanvasManager();
+
+  const openRightPanel = (mode: "ai" | "props") => {
+    setCanvasChrome(true);
+    setFocusMode(false);
+    setIsRightCollapsed(false);
+    setRightPanelMode(mode);
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+      setPhoneSheet("style");
+    }
+  };
+
+  useEffect(
+    () =>
+      onEditorPanel((mode) => {
+        setCanvasChrome(true);
+        setFocusMode(false);
+        setIsRightCollapsed(false);
+        setRightPanelMode(mode);
+        if (window.matchMedia("(max-width: 767px)").matches) {
+          setPhoneSheet("style");
+        }
+      }),
+    [],
+  );
+
+  // Selecting an object opens the inspector (object props) right away.
+  useEffect(() => {
+    if (!selectedObject) return;
+    openRightPanel("props");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to selection identity
+  }, [selectedObject]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -274,7 +311,9 @@ export default function CarouselEditor() {
         {chromeVisible && (
           <EditorPhoneSheet
             open={phoneSheet === "style"}
-            title={tPanels("style")}
+            title={
+              rightPanelMode === "props" ? tPanels("style") : tAi("button")
+            }
             onClose={closePhoneSheet}
             tall
           >
@@ -283,6 +322,7 @@ export default function CarouselEditor() {
               setIsRightCollapsed={setIsRightCollapsed}
               onPreview={() => openPreview("slides")}
               onPhonePreview={() => openPreview("phone")}
+              panelMode={rightPanelMode}
             />
           </EditorPhoneSheet>
         )}
@@ -297,8 +337,11 @@ export default function CarouselEditor() {
             setPhoneSheet((current) => (current === "library" ? null : "library"));
           }}
           onStyle={() => {
-            setIsRightCollapsed(false);
-            setPhoneSheet((current) => (current === "style" ? null : "style"));
+            if (phoneSheet === "style" && rightPanelMode === "ai") {
+              setPhoneSheet(null);
+              return;
+            }
+            openRightPanel("ai");
           }}
         />
       )}

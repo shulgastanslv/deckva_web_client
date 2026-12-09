@@ -1892,6 +1892,7 @@
       "show": "Show element",
       "rename": "Rename layer",
       "moveToNextSlide": "Move to next slide",
+      "openInChat": "Open in chat",
       "layerName": "Layer name",
       "copyStyle": "Copy style",
       "pasteStyle": "Paste style",

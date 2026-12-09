@@ -4,13 +4,14 @@ import {
   Children,
   isValidElement,
   useEffect,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { toAspectRatio } from "@/lib/ratio";
+import { cardSpansWide } from "@/components/studio/browse/slide-stack-preview";
+import { cn } from "@/lib/utils";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -45,60 +46,41 @@ function ratioOf(child: ReactNode): number {
   return 4 / 5;
 }
 
+function gridCols(count: number) {
+  if (count >= 5) return "grid-cols-5";
+  if (count === 3) return "grid-cols-3";
+  return "grid-cols-2";
+}
+
 export function StudioBoardGrid({ children }: { children: ReactNode }) {
   const reduce = useReducedMotion();
   const columnCount = useColumnCount();
   const items = Children.toArray(children);
 
-  const columns = useMemo(() => {
-    const cols: { node: ReactNode; index: number }[][] = Array.from(
-      { length: columnCount },
-      () => [],
-    );
-    const heights = new Array(columnCount).fill(0);
-
-    items.forEach((node, index) => {
-      const ratio = ratioOf(node);
-      // приблизительная высота: картинка (1/ratio) + блок подписи
-      const estimate = 1 / ratio + 0.6;
-
-      let target = 0;
-      for (let i = 1; i < columnCount; i++) {
-        if (heights[i] < heights[target]) target = i;
-      }
-      cols[target].push({ node, index });
-      heights[target] += estimate;
-    });
-
-    return cols;
-  }, [items, columnCount]);
-
   return (
-    <div className="flex items-start gap-5">
-      {columns.map((column, ci) => (
-        <div key={ci} className="flex min-w-0 flex-1 flex-col gap-8">
-          {column.map(({ node, index }) => {
-            const key =
-              isValidElement(node) && node.key != null
-                ? String(node.key)
-                : `board-${index}`;
-            return (
-              <motion.div
-                key={key}
-                initial={reduce ? false : { opacity: 0, y: 14, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{
-                  duration: 0.34,
-                  delay: reduce ? 0 : Math.min(index * 0.045, 0.45),
-                  ease,
-                }}
-              >
-                {node}
-              </motion.div>
-            );
-          })}
-        </div>
-      ))}
+    <div className={cn("grid items-start gap-x-5 gap-y-8", gridCols(columnCount))}>
+      {items.map((node, index) => {
+        const key =
+          isValidElement(node) && node.key != null
+            ? String(node.key)
+            : `board-${index}`;
+        const wide = cardSpansWide(ratioOf(node));
+        return (
+          <motion.div
+            key={key}
+            className={wide ? "col-span-2" : undefined}
+            initial={reduce ? false : { opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{
+              duration: 0.34,
+              delay: reduce ? 0 : Math.min(index * 0.045, 0.45),
+              ease,
+            }}
+          >
+            {node}
+          </motion.div>
+        );
+      })}
     </div>
   );
 }

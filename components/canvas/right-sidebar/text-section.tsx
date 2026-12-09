@@ -114,7 +114,7 @@ export function TextSection() {
           api.updateProp("lineHeight", value);
           api.noteStyleEdit();
         }}
-        min={0.8}
+        min={0}
         max={2.5}
         step={0.05}
         decimals={2}
@@ -126,7 +126,7 @@ export function TextSection() {
           api.updateProp("charSpacing", value);
           api.noteStyleEdit();
         }}
-        min={-200}
+        min={0}
         max={800}
         step={10}
       />

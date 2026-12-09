@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { InfinityIcon } from "@/components/icons/infinity";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -11,6 +11,19 @@ import type {
   GenerationUsageStats,
 } from "@/lib/studio/generations";
 import { cn } from "@/lib/utils";
+
+/** Brush-zoom fights vertical scroll on phones — keep it desktop-only. */
+function useChartZoomEnabled() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const sync = () => setEnabled(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return enabled;
+}
 
 function parseUtc(dayKey: string) {
   return new Date(`${dayKey}T12:00:00.000Z`);
@@ -63,7 +76,12 @@ export function GenerationHeatmap({
 }: Props) {
   const t = useTranslations("dialogs.settings");
   const locale = useLocale();
+  const zoomEnabled = useChartZoomEnabled();
   const [zoom, setZoom] = useState<{ start: number; end: number } | null>(null);
+
+  useEffect(() => {
+    if (!zoomEnabled) setZoom(null);
+  }, [zoomEnabled]);
 
   const series = useMemo(() => {
     const all = days.map((day) => ({
@@ -127,28 +145,32 @@ export function GenerationHeatmap({
             unit={t("generationUnit")}
             previousLabel={t("previousPeriod")}
             locale={locale}
-            onZoom={(range) => setZoom(range)}
+            onZoom={zoomEnabled ? (range) => setZoom(range) : undefined}
             note={(index) => {
               const point = series.points[index];
               if (!point) return null;
               return dayLabel(point.dayKey, locale);
             }}
           />
-          {zoom ? (
-            <div className="mt-2 flex justify-end">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="rounded-md px-2.5 text-[12px] font-normal text-muted-foreground"
-                onClick={() => setZoom(null)}
-              >
-                {t("resetZoom")}
-              </Button>
-            </div>
-          ) : (
-            <p className="mt-2 text-[11px] text-muted-foreground">{t("chartZoomHint")}</p>
-          )}
+          {zoomEnabled ? (
+            zoom ? (
+              <div className="mt-2 flex justify-end">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-md px-2.5 text-[12px] font-normal text-muted-foreground"
+                  onClick={() => setZoom(null)}
+                >
+                  {t("resetZoom")}
+                </Button>
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {t("chartZoomHint")}
+              </p>
+            )
+          ) : null}
         </div>
       ) : null}
 

@@ -807,7 +807,7 @@ export function SelectionToolbar() {
                   <PillSlider
                     label="Line height"
                     value={textState.lineHeight}
-                    min={0.8}
+                    min={0}
                     max={2.5}
                     step={0.05}
                     formatValue={(v) => v.toFixed(2)}
@@ -823,7 +823,7 @@ export function SelectionToolbar() {
                   <PillSlider
                     label="Letter spacing"
                     value={textState.charSpacing}
-                    min={-200}
+                    min={0}
                     max={800}
                     step={10}
                     formatValue={(v) => String(Math.round(v))}

@@ -4,7 +4,7 @@ import { ArrowUndoIcon as Undo2 } from "@/components/icons/arrow-undo";
 import { ArrowRedoIcon as Redo2 } from "@/components/icons/arrow-redo";
 import { HomeIcon } from "@/components/icons/home";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
-import { SlidersIcon as SlidersHorizontal } from "@/components/icons/sliders";
+import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -24,6 +24,7 @@ export function EditorPhoneDock({
   onStyle: () => void;
 }) {
   const t = useTranslations("editor.panels");
+  const tAi = useTranslations("editor.ai");
   const tn = useTranslations("studio.nav");
   const tc = useTranslations("common");
   const manager = useCanvasManager();
@@ -87,14 +88,11 @@ export function EditorPhoneDock({
         <button
           type="button"
           onClick={onStyle}
-          aria-label={t("style")}
+          aria-label={tAi("button")}
           aria-pressed={styleOpen}
           className={itemClass(styleOpen)}
         >
-          <SlidersHorizontal
-            className="size-5 stroke-[1.5]"
-            active={styleOpen}
-          />
+          <Sparkles className="size-5 stroke-[1.5]" />
         </button>
       </nav>
     </div>

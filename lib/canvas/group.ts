@@ -178,6 +178,7 @@ export function stabilizeGroup(group: Group) {
       group.interactive = false;
       group.subTargetCheck = false;
     }
+    group.set({ padding: 0, borderDashArray: undefined });
     configureGroupDragHandle(group);
   }
   const manager = group.layoutManager;
@@ -215,6 +216,10 @@ export function groupSelection(canvas: Canvas): boolean {
     interactive: false,
     subTargetCheck: false,
     layoutManager: quietLayout(),
+    // Figma-like: solid frame, no selection inset around members.
+    padding: 0,
+    borderDashArray: undefined,
+    strokeWidth: 0,
   });
   configureGroupDragHandle(group);
   canvas.add(group);
