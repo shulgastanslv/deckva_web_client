@@ -47,8 +47,8 @@ function ratioOf(child: ReactNode): number {
 }
 
 function gridCols(count: number) {
-  if (count >= 5) return "grid-cols-5";
-  if (count === 3) return "grid-cols-3";
+  if (count >= 5) return "grid-cols-4";
+  if (count === 3) return "grid-cols-2";
   return "grid-cols-2";
 }
 

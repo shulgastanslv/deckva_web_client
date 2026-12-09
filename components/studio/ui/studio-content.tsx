@@ -39,7 +39,7 @@ export function StudioContentBody({
           // pb clears the floating glass dock on phone
           "min-h-full px-4 pt-4 sm:px-6 sm:pt-6 md:px-10 md:pb-12",
           mobileDockClearance,
-          centered && "mx-auto w-full max-w-[1080px]",
+          centered && "mx-auto w-full max-w-[960px]",
           className,
         )}
       >
