@@ -201,7 +201,7 @@ export function StudioHome() {
           topic={topic}
           focusMode={focusMode}
           onBlank={create.openBlank}
-          onTemplates={() => router.push("/studio/browse?tab=community")}
+          onTemplates={() => router.push("/studio/community")}
           onBrandKit={() => router.push("/studio/brand-kit")}
           onConnectors={() => router.push("/studio/connectors")}
           onImportJson={async (file) => {

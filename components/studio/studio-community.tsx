@@ -1,0 +1,162 @@
+"use client";
+
+import { useDeferredValue, useMemo, useState } from "react";
+import { GridIcon as LayoutGrid } from "@/components/icons/grid";
+import { ListIcon as List } from "@/components/icons/list";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { useTranslations } from "next-intl";
+
+import { matchesCommunityLength } from "@/lib/community/categories";
+import { useCommunityProjects } from "@/lib/studio/queries";
+import { AuthModal } from "@/components/auth";
+import {
+  COMMUNITY_DEFAULT_FILTERS,
+  CommunityBrowseFiltersBar,
+  type CommunityBrowseFilters,
+} from "@/components/studio/browse/community-browse-filters";
+import { CommunityMasonry } from "@/components/studio/browse/community-masonry";
+import { CommunityRows } from "@/components/studio/browse/community-rows";
+import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";
+import {
+  StudioContent,
+  StudioContentBody,
+} from "@/components/studio/ui/studio-content";
+import { controlH } from "@/components/ui/control";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+export function StudioCommunity() {
+  const t = useTranslations("studio.browse");
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState<"cards" | "rows">("cards");
+  const [filters, setFilters] = useState<CommunityBrowseFilters>(
+    COMMUNITY_DEFAULT_FILTERS,
+  );
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  const deferredSearch = useDeferredValue(search.trim());
+  const query = useCommunityProjects(
+    {
+      search: deferredSearch || undefined,
+      category: filters.category,
+      aspectRatio: filters.aspect,
+      sort: filters.sort,
+    },
+    true,
+  );
+  const raw = query.data?.projects ?? [];
+  const projects = useMemo(
+    () =>
+      raw.filter((item) =>
+        matchesCommunityLength(item.slideCount, filters.length),
+      ),
+    [raw, filters.length],
+  );
+  const loading = query.isFetching && !query.data;
+  const hasFilters =
+    Boolean(search.trim()) ||
+    filters.category !== "all" ||
+    filters.aspect !== "all" ||
+    filters.length !== "all";
+
+  return (
+    <StudioContent>
+      <StudioContentBody className="pt-6 sm:pt-10">
+        <div className="mb-6">
+          <h1 className="text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]">
+            {t("community")}
+          </h1>
+          <p className="mt-2 text-[14px] text-muted-foreground">
+            {t("communitySub")}
+          </p>
+        </div>
+
+        <div className="mb-5 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div className="relative w-full sm:max-w-64 sm:flex-none">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("searchCommunity")}
+              className="w-full rounded-md border-none bg-muted/40 pr-4 pl-10 text-[13px] shadow-none placeholder:text-muted-foreground/70 focus:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/20"
+            />
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:ml-auto sm:overflow-visible">
+            <CommunityBrowseFiltersBar
+              value={filters}
+              onChange={setFilters}
+              className="shrink-0 flex-nowrap"
+            />
+
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-1",
+                controlH,
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => setView("cards")}
+                aria-label={t("cardsView")}
+                className={cn(
+                  "flex aspect-square h-full items-center justify-center rounded-md transition-colors",
+                  view === "cards"
+                    ? "bg-background text-foreground"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                )}
+              >
+                <LayoutGrid className="size-5 stroke-[1.5]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("rows")}
+                aria-label={t("rowsView")}
+                className={cn(
+                  "flex aspect-square h-full items-center justify-center rounded-md transition-colors",
+                  view === "rows"
+                    ? "bg-background text-foreground"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                )}
+              >
+                <List className="size-5 stroke-[1.5]" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {loading && projects.length === 0 ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className="text-[22px] text-foreground">
+              {hasFilters ? t("nothingMatches") : t("nothingInCommunity")}
+            </p>
+            <p className="mt-2 text-[13px] text-muted-foreground">
+              {t("publishHint")}
+            </p>
+          </div>
+        ) : view === "rows" ? (
+          <CommunityRows items={projects} onOpen={setPreviewId} />
+        ) : (
+          <CommunityMasonry items={projects} onOpen={setPreviewId} />
+        )}
+
+        <CommunityPreviewDialog
+          projectId={previewId}
+          open={Boolean(previewId)}
+          onOpenChange={(next) => {
+            if (!next) setPreviewId(null);
+          }}
+          onAuthRequired={() => setAuthOpen(true)}
+          onSelectProject={setPreviewId}
+        />
+        <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
+      </StudioContentBody>
+    </StudioContent>
+  );
+}

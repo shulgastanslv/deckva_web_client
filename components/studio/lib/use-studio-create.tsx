@@ -118,7 +118,7 @@ export function StudioCreateProvider({
   }, [requireAuth]);
 
   const openCommunity = useCallback(() => {
-    router.push("/studio/browse?tab=community");
+    router.push("/studio/community");
   }, [router]);
 
   const createBlankProject = useCallback(

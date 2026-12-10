@@ -70,7 +70,7 @@ export function StudioTemplateSuggest() {
             {t("empty")}
           </p>
           <Link
-            href="/studio/browse?tab=community"
+            href="/studio/community"
             onClick={() =>
               trackEvent("studio_template_suggest", { action: "browse_empty" })
             }
@@ -93,7 +93,7 @@ export function StudioTemplateSuggest() {
         hint={t("hint")}
         trailing={
           <Link
-            href="/studio/browse?tab=community"
+            href="/studio/community"
             onClick={() =>
               trackEvent("studio_template_suggest", { action: "browse" })
             }
@@ -125,7 +125,7 @@ export function StudioTemplateSuggest() {
         {t.rich("publish", {
           link: (chunks) => (
             <Link
-              href="/studio/browse?tab=community"
+              href="/studio/community"
               onClick={() =>
                 trackEvent("studio_template_suggest", { action: "publish_hint" })
               }

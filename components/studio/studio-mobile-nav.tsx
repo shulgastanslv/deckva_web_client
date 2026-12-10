@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { FolderIcon } from "@/components/icons/folder";
 import { HomeIcon } from "@/components/icons/home";
@@ -22,9 +22,6 @@ function StudioMobileNavInner({
 }) {
   const t = useTranslations("studio.nav");
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const communityTab = searchParams.get("tab") === "community";
-
   const items = [
     {
       href: "/studio",
@@ -36,13 +33,13 @@ function StudioMobileNavInner({
       href: "/studio/browse",
       label: t("projects"),
       icon: FolderIcon,
-      active: pathname.startsWith("/studio/browse") && !communityTab,
+      active: pathname.startsWith("/studio/browse"),
     },
     {
-      href: "/studio/browse?tab=community",
+      href: "/studio/community",
       label: t("community"),
       icon: UsersIcon,
-      active: pathname.startsWith("/studio/browse") && communityTab,
+      active: pathname.startsWith("/studio/community"),
     },
     {
       href: "/studio/brand-kit",

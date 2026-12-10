@@ -15,8 +15,14 @@ import { cn } from "@/lib/utils";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-function getColumnCount(width: number) {
-  // те же брейкпоинты, что были в grid-cols: 2 / 3 / 2 / 3 / 5
+function getColumnCount(width: number, dense: boolean) {
+  if (dense) {
+    if (width >= 1180) return 5;
+    if (width >= 980) return 4;
+    if (width >= 720) return 3;
+    return 2;
+  }
+  // Projects board: 2 / 3 / 2 / 3 / 5 breakpoints (legacy)
   if (width >= 1280) return 5;
   if (width >= 1024) return 3;
   if (width >= 768) return 2;
@@ -24,14 +30,14 @@ function getColumnCount(width: number) {
   return 2;
 }
 
-function useColumnCount() {
-  const [count, setCount] = useState(2);
+function useColumnCount(dense: boolean) {
+  const [count, setCount] = useState(dense ? 4 : 2);
   useEffect(() => {
-    const update = () => setCount(getColumnCount(window.innerWidth));
+    const update = () => setCount(getColumnCount(window.innerWidth, dense));
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, []);
+  }, [dense]);
   return count;
 }
 
@@ -47,24 +53,47 @@ function ratioOf(child: ReactNode): number {
 }
 
 function gridCols(count: number) {
-  if (count >= 5) return "grid-cols-4";
-  if (count === 3) return "grid-cols-2";
-  return "grid-cols-2";
+  switch (count) {
+    case 6:
+      return "grid-cols-5";
+    case 5:
+      return "grid-cols-4";
+    case 4:
+      return "grid-cols-3";
+    case 3:
+      return "grid-cols-2";
+    default:
+      return "grid-cols-2";
+  }
 }
 
-export function StudioBoardGrid({ children }: { children: ReactNode }) {
+export function StudioBoardGrid({
+  children,
+  /** Denser community gallery — up to 5 columns. */
+  dense = false,
+}: {
+  children: ReactNode;
+  dense?: boolean;
+}) {
   const reduce = useReducedMotion();
-  const columnCount = useColumnCount();
+  const columnCount = useColumnCount(dense);
   const items = Children.toArray(children);
 
   return (
-    <div className={cn("grid items-start gap-x-5 gap-y-8", gridCols(columnCount))}>
+    <div
+      className={cn(
+        "grid items-start gap-x-5 gap-y-8",
+        dense && "gap-x-4 gap-y-7",
+        gridCols(columnCount),
+      )}
+    >
       {items.map((node, index) => {
         const key =
           isValidElement(node) && node.key != null
             ? String(node.key)
             : `board-${index}`;
-        const wide = cardSpansWide(ratioOf(node));
+        // Wide spans break a 6-col rhythm — keep one card per cell when dense.
+        const wide = !dense && cardSpansWide(ratioOf(node));
         return (
           <motion.div
             key={key}

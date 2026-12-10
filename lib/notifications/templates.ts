@@ -47,7 +47,7 @@ function fill(template: string, vars: NotifyVars): string {
 }
 
 /** Stable inbox link so the community prompt is sent once per user. */
-export const COMMUNITY_NOTICE_HREF = "/studio/browse?tab=community&notice=templates";
+export const COMMUNITY_NOTICE_HREF = "/studio/community?notice=templates";
 
 function editorHref(template: NotifyTemplateId, vars: NotifyVars): string | null {
   if (template === "communityPost") return COMMUNITY_NOTICE_HREF;

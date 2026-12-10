@@ -145,6 +145,9 @@ function orderByForSort(
 export async function listCommunityProjects(options?: {
   search?: string;
   category?: string | "all";
+  /** Multi-select categories; when set and non-empty, overrides `category`. */
+  categories?: string[];
+  aspectRatio?: string | "all";
   sort?: CommunitySortId;
   status?: CommunityReviewStatus | "all";
   mine?: boolean;
@@ -155,6 +158,10 @@ export async function listCommunityProjects(options?: {
     const search = options?.search?.trim();
     const sort = options?.sort ?? "newest";
     const category = options?.category?.trim();
+    const categories = (options?.categories ?? [])
+      .map((c) => c.trim())
+      .filter(isCommunityCategory);
+    const aspectRatio = options?.aspectRatio?.trim();
     const user = await requireUser();
     const admin = user ? isAdminUser(user) : false;
 
@@ -174,8 +181,14 @@ export async function listCommunityProjects(options?: {
       where.title = { contains: search, mode: "insensitive" };
     }
 
-    if (category && category !== "all" && isCommunityCategory(category)) {
+    if (categories.length > 0) {
+      where.communityCategory = { in: categories };
+    } else if (category && category !== "all" && isCommunityCategory(category)) {
       where.communityCategory = category;
+    }
+
+    if (aspectRatio && aspectRatio !== "all") {
+      where.aspectRatio = aspectRatio;
     }
 
     const rows = await prisma.project.findMany({

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { FolderIcon } from "@/components/icons/folder";
 import { HomeIcon } from "@/components/icons/home";
 import { PaletteIcon } from "@/components/icons/palette";
 import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { TrashIcon } from "@/components/icons/trash";
+import { UsersIcon } from "@/components/icons/users";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -50,7 +50,8 @@ export function StudioSidebarNav() {
       href: "/studio/browse",
       label: t("browse"),
       icon: FoldersIcon,
-      active: pathname.startsWith("/studio/browse"),
+      active:
+        pathname.startsWith("/studio/browse") && currentTab !== "trash",
       subItems: [
         { href: "/studio/browse?tab=all", label: t("projects"), tabId: "all" },
         {
@@ -58,13 +59,13 @@ export function StudioSidebarNav() {
           label: t("starred"),
           tabId: "starred",
         },
-       
-        {
-          href: "/studio/browse?tab=community",
-          label: t("community"),
-          tabId: "community",
-        },
       ],
+    },
+    {
+      href: "/studio/community",
+      label: t("community"),
+      icon: UsersIcon,
+      active: pathname.startsWith("/studio/community"),
     },
     {
       href: "/studio/brand-kit",

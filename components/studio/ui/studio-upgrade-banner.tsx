@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 const SOCIAL_DISMISS_KEY = "studio:social-banner-dismissed";
 const COMMUNITY_DISMISS_KEY = "studio:community-banner-dismissed";
 const LIMIT_DISMISS_KEY = "studio:daily-limit-banner-dismissed";
-const COMMUNITY_HREF = "/studio/browse?tab=community";
+const COMMUNITY_HREF = "/studio/community";
 
 type Slide = {
   id: string;

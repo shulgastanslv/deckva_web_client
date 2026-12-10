@@ -1,12 +1,10 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
-import { GridIcon as LayoutGrid } from "@/components/icons/grid";
-import { ListIcon as List } from "@/components/icons/list";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { TrashIcon as Trash2 } from "@/components/icons/trash";
@@ -18,19 +16,10 @@ import {
   trashProjects,
 } from "@/actions/projects";
 import {
-  COMMUNITY_SORT_OPTIONS,
-  type CommunitySortId,
-} from "@/lib/community/categories";
-import {
-  useCommunityProjects,
   useInvalidateStudioProjects,
   useUserFolders,
   useUserProjects,
 } from "@/lib/studio/queries";
-import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";
-import { CommunityCategoryDropdown } from "@/components/studio/browse/community-category-dropdown";
-import { CommunityMasonry } from "@/components/studio/browse/community-masonry";
-import { CommunityRows } from "@/components/studio/browse/community-rows";
 import { StudioBoardGrid } from "@/components/studio/browse/studio-board-grid";
 import { StudioProjectCard } from "@/components/studio/browse/studio-project-card";
 import { StudioProjectList } from "@/components/studio/browse/studio-project-list";
@@ -39,10 +28,8 @@ import {
   StudioContent,
   StudioContentBody,
 } from "@/components/studio/ui/studio-content";
-import { AuthModal } from "@/components/auth";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { controlH } from "@/components/ui/control";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,16 +37,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StudioViewToggle } from "@/components/studio/ui/studio-view-toggle";
-import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
-type MainTab = "all" | "starred" | "trash" | "community";
+type MainTab = "all" | "starred" | "trash";
 
 function tabFromParam(tabParam: string | null): MainTab {
-  if (tabParam === "starred" || tabParam === "trash" || tabParam === "community") {
-    return tabParam;
-  }
-  if (tabParam === "templates") return "community";
+  if (tabParam === "starred" || tabParam === "trash") return tabParam;
   return "all";
 }
 
@@ -72,16 +55,23 @@ export function StudioBrowse() {
   const { status } = useSession();
   const signedIn = status !== "unauthenticated";
 
+  // Legacy community links → dedicated route
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab !== "community" && tab !== "templates") return;
+    const notice = searchParams.get("notice");
+    const href = notice
+      ? `/studio/community?notice=${encodeURIComponent(notice)}`
+      : "/studio/community";
+    router.replace(href);
+  }, [router, searchParams]);
+
   const [activeTab, setActiveTab] = useState<MainTab>(() =>
     tabFromParam(searchParams.get("tab")),
   );
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"list" | "grid">("list");
-  const [communityView, setCommunityView] = useState<"cards" | "rows">("cards");
   const [sort, setSort] = useState("last-opened");
-  const [communitySort, setCommunitySort] =
-    useState<CommunitySortId>("newest");
-  const [communityCategory, setCommunityCategory] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const folderId = searchParams.get("folder");
@@ -101,8 +91,6 @@ export function StudioBrowse() {
   const loadingProjects =
     signedIn && !projectsQuery.data && !projectsQuery.isError;
   const refreshProjects = useInvalidateStudioProjects();
-  const showProjects =
-    activeTab === "all" || activeTab === "starred" || activeTab === "trash";
 
   const activeFolder = useMemo(
     () => folders.find((f) => f.id === folderId) ?? null,
@@ -138,29 +126,11 @@ export function StudioBrowse() {
     return sorted;
   }, [projects, activeTab, search, sort, tc]);
 
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  const [authOpen, setAuthOpen] = useState(false);
-  const deferredCommunitySearch = useDeferredValue(search.trim());
-  const communityQuery = useCommunityProjects(
-    {
-      search: deferredCommunitySearch || undefined,
-      category: communityCategory,
-      sort: communitySort,
-    },
-    activeTab === "community",
-  );
-  const community = communityQuery.data?.projects ?? [];
-  const loadingCommunity =
-    activeTab === "community" &&
-    communityQuery.isFetching &&
-    !communityQuery.data;
-
   const urlTab = searchParams.get("tab");
   useEffect(() => {
     setActiveTab(tabFromParam(urlTab));
   }, [urlTab]);
 
-  // Clear selection only when the browse context changes — not on every render.
   useEffect(() => {
     setSelectedIds(new Set());
   }, [activeTab, folderId]);
@@ -175,23 +145,13 @@ export function StudioBrowse() {
       window.removeEventListener("studio:sidebar-search", onSidebarSearch);
   }, []);
 
-  const communitySortLabels: Record<CommunitySortId, string> = {
-    newest: t("sortNewest"),
-    likes: t("sortLikes"),
-    updated: t("sortUpdated"),
-    oldest: t("sortOldest"),
-    alphabetical: t("sortAZ"),
-  };
-
   const pageTitle = activeFolder
     ? activeFolder.name
     : activeTab === "starred"
       ? t("starred")
       : activeTab === "trash"
         ? t("trash")
-        : activeTab === "community"
-          ? t("community")
-          : t("projects");
+        : t("projects");
 
   const pageDescription = activeFolder
     ? t("folderSub")
@@ -199,12 +159,7 @@ export function StudioBrowse() {
       ? t("starredSub")
       : activeTab === "trash"
         ? t("trashSub")
-        : activeTab === "community"
-          ? t("communitySub")
-          : t("projectsSub");
-
-  const communitySortLabel =
-    communitySortLabels[communitySort] ?? t("sort");
+        : t("projectsSub");
 
   const openProject = (id: string) => {
     if (inTrash) return;
@@ -269,7 +224,7 @@ export function StudioBrowse() {
             <Button
               type="button"
               variant="ghost"
- className="rounded-md bg-muted/40 px-3 text-[13px] shadow-none hover:bg-muted/60"
+              className="rounded-md bg-muted/40 px-3 text-[13px] shadow-none hover:bg-muted/60"
               onClick={() => void handleEmptyTrash()}
             >
               <Trash2 className="size-5" />
@@ -284,160 +239,51 @@ export function StudioBrowse() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                activeTab === "community"
-                  ? t("searchCommunity")
-                  : t("searchProjects")
-              }
+              placeholder={t("searchProjects")}
               className="w-full rounded-md border-none bg-muted/40 pr-4 pl-10 text-[13px] shadow-none placeholder:text-muted-foreground/70 focus:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/20"
             />
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-            {activeTab === "community" ? (
-              <>
-                <CommunityCategoryDropdown
-                  value={communityCategory}
-                  onChange={setCommunityCategory}
-                />
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
- className="rounded-md border-none bg-muted/40 px-3 text-[13px] shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60"
-                    >
-                      {communitySortLabel}{" "}
-                      <ChevronDown className="ml-1 size-3.5 opacity-50" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-48 rounded-2xl p-1.5"
-                  >
-                    {COMMUNITY_SORT_OPTIONS.map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => setCommunitySort(option.id)}
-                        className="flex cursor-pointer items-center gap-2 rounded-xl text-[13px] focus:bg-muted/50"
-                      >
-                        <div className="flex w-4 items-center justify-center">
-                          {communitySort === option.id ? (
-                            <Check className="size-5" />
-                          ) : null}
-                        </div>
-                        {communitySortLabels[option.id]}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <div
-                  className={cn(
-                    "flex items-center gap-0.5 rounded-md bg-muted/40 p-1",
-                    controlH,
-                  )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="rounded-md border-none bg-muted/40 px-3 text-[13px] shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setCommunityView("cards")}
-                    aria-label={t("cardsView")}
-                    className={cn(
-                      "flex h-full aspect-square items-center justify-center rounded-md transition-colors",
-                      communityView === "cards"
-                        ? "bg-background text-foreground"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                    )}
+                  {t("sort")}{" "}
+                  <ChevronDown className="ml-1 size-3.5 opacity-50" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-48 rounded-2xl p-1.5"
+              >
+                {[
+                  { id: "last-opened", label: t("sortLastOpened") },
+                  { id: "last-modified", label: t("sortLastModified") },
+                  { id: "alphabetical", label: t("sortAlphabetical") },
+                  { id: "last-created", label: t("sortLastCreated") },
+                ].map((option) => (
+                  <DropdownMenuItem
+                    key={option.id}
+                    onClick={() => setSort(option.id)}
+                    className="flex cursor-pointer items-center gap-2 rounded-xl text-[13px] focus:bg-muted/50"
                   >
-                    <LayoutGrid className="size-5 stroke-[1.5]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCommunityView("rows")}
-                    aria-label={t("rowsView")}
-                    className={cn(
-                      "flex h-full aspect-square items-center justify-center rounded-md transition-colors",
-                      communityView === "rows"
-                        ? "bg-background text-foreground"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                    )}
-                  >
-                    <List className="size-5 stroke-[1.5]" />
-                  </button>
-                </div>
-              </>
-            ) : null}
+                    <div className="flex w-4 items-center justify-center">
+                      {sort === option.id ? <Check className="size-5" /> : null}
+                    </div>
+                    {option.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-            {showProjects ? (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
- className="rounded-md border-none bg-muted/40 px-3 text-[13px] shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60"
-                    >
-                      {t("sort")}{" "}
-                      <ChevronDown className="ml-1 size-3.5 opacity-50" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-48 rounded-2xl p-1.5"
-                  >
-                    {[
-                      { id: "last-opened", label: t("sortLastOpened") },
-                      { id: "last-modified", label: t("sortLastModified") },
-                      { id: "alphabetical", label: t("sortAlphabetical") },
-                      { id: "last-created", label: t("sortLastCreated") },
-                    ].map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => setSort(option.id)}
-                        className="flex cursor-pointer items-center gap-2 rounded-xl text-[13px] focus:bg-muted/50"
-                      >
-                        <div className="flex w-4 items-center justify-center">
-                          {sort === option.id ? <Check className="size-5" /> : null}
-                        </div>
-                        {option.label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <StudioViewToggle view={view} onChange={setView} />
-              </>
-            ) : null}
+            <StudioViewToggle view={view} onChange={setView} />
           </div>
         </div>
 
-        {activeTab === "community" ? (
-          loadingCommunity && community.length === 0 ? (
-            <div className="flex justify-center py-20">
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
-            </div>
-          ) : community.length === 0 ? (
-            <div className="py-16 text-center">
-              <p className="text-[22px] text-foreground">
-                {search.trim() || communityCategory !== "all"
-                  ? t("nothingMatches")
-                  : t("nothingInCommunity")}
-              </p>
-              <p className="mt-2 text-[13px] text-muted-foreground">
-                {t("publishHint")}
-              </p>
-            </div>
-          ) : communityView === "rows" ? (
-            <CommunityRows
-              items={community}
-              onOpen={(id) => setPreviewId(id)}
-            />
-          ) : (
-            <CommunityMasonry
-              items={community}
-              onOpen={(id) => setPreviewId(id)}
-            />
-          )
-        ) : loadingProjects && projects.length === 0 ? (
+        {loadingProjects && projects.length === 0 ? (
           <div className="flex justify-center py-20">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           </div>
@@ -448,7 +294,9 @@ export function StudioBrowse() {
               selectedIds={selectedIds}
               inTrash={inTrash}
               onSelectAll={() =>
-                setSelectedIds(new Set(visibleProjects.map((project) => project.id)))
+                setSelectedIds(
+                  new Set(visibleProjects.map((project) => project.id)),
+                )
               }
               onOpen={openProject}
               onToggleSelect={toggleSelect}
@@ -467,7 +315,9 @@ export function StudioBrowse() {
                 onToggleSelect={(opts) => toggleSelect(project.id, opts)}
                 onChanged={refreshProjects}
                 onSelectAll={() =>
-                  setSelectedIds(new Set(visibleProjects.map((item) => item.id)))
+                  setSelectedIds(
+                    new Set(visibleProjects.map((item) => item.id)),
+                  )
                 }
               />
             ))}
@@ -476,7 +326,6 @@ export function StudioBrowse() {
 
         {signedIn &&
         !loadingProjects &&
-        showProjects &&
         visibleProjects.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-[22px] text-foreground">
@@ -506,23 +355,14 @@ export function StudioBrowse() {
           className="mt-8"
           onClear={() => setSelectedIds(new Set())}
           onSelectAll={() =>
-            setSelectedIds(new Set(visibleProjects.map((project) => project.id)))
+            setSelectedIds(
+              new Set(visibleProjects.map((project) => project.id)),
+            )
           }
           onTrash={() => void handleTrashSelected()}
           onRestore={() => void handleRestoreSelected()}
           onDeleteForever={() => void handleDeleteForeverSelected()}
         />
-
-        <CommunityPreviewDialog
-          projectId={previewId}
-          open={Boolean(previewId)}
-          onOpenChange={(next) => {
-            if (!next) setPreviewId(null);
-          }}
-          onAuthRequired={() => setAuthOpen(true)}
-          onSelectProject={setPreviewId}
-        />
-        <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
       </StudioContentBody>
     </StudioContent>
   );
