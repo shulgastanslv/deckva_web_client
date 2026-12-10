@@ -4,7 +4,10 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
-import { ensureCommunityNotice } from "@/actions/notifications";
+import {
+  ensureCommunityNotice,
+  ensureToolsNotices,
+} from "@/actions/notifications";
 import { signalNotificationsChanged } from "@/lib/notifications/client";
 
 import type { GenerationEntitlement } from "@/lib/studio/generations";
@@ -28,21 +31,39 @@ export function StudioSessionCache() {
 
   useEffect(() => {
     if (status !== "authenticated") return;
-    const key = "deckva:community-notice";
-    try {
-      if (sessionStorage.getItem(key) === "1") return;
-    } catch {
-      // sessionStorage can be blocked; the server call is still idempotent.
-    }
-    void ensureCommunityNotice().then((res) => {
-      if (!res.success) return;
+    const communityKey = "deckva:community-notice";
+    const toolsKey = "deckva:tools-notices";
+
+    const mark = (key: string) => {
       try {
         sessionStorage.setItem(key, "1");
       } catch {
         // ignore
       }
-      if (res.created) signalNotificationsChanged();
-    });
+    };
+    const seen = (key: string) => {
+      try {
+        return sessionStorage.getItem(key) === "1";
+      } catch {
+        return false;
+      }
+    };
+
+    if (!seen(communityKey)) {
+      void ensureCommunityNotice().then((res) => {
+        if (!res.success) return;
+        mark(communityKey);
+        if (res.created) signalNotificationsChanged();
+      });
+    }
+
+    if (!seen(toolsKey)) {
+      void ensureToolsNotices().then((res) => {
+        if (!res.success) return;
+        mark(toolsKey);
+        if ((res.created ?? 0) > 0) signalNotificationsChanged();
+      });
+    }
   }, [status]);
 
   useEffect(() => {

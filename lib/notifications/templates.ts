@@ -10,7 +10,11 @@ export type NotifyTemplateId =
   | "exported"
   | "copied"
   | "imported"
-  | "communityPost";
+  | "communityPost"
+  | "toolFromLink"
+  | "toolSeamless"
+  | "toolMockups"
+  | "toolSlidesFromText";
 
 export type NotifyVars = {
   projectId?: string;
@@ -49,8 +53,24 @@ function fill(template: string, vars: NotifyVars): string {
 /** Stable inbox link so the community prompt is sent once per user. */
 export const COMMUNITY_NOTICE_HREF = "/studio/community?notice=templates";
 
+/** One-shot tips about available studio tools (unique href → created once). */
+export const TOOL_NOTICES: ReadonlyArray<{
+  id: Extract<
+    NotifyTemplateId,
+    "toolFromLink" | "toolSeamless" | "toolMockups" | "toolSlidesFromText"
+  >;
+  href: string;
+}> = [
+  { id: "toolFromLink", href: "/studio?notice=tool-from-link" },
+  { id: "toolSeamless", href: "/studio?notice=tool-seamless" },
+  { id: "toolMockups", href: "/studio?notice=tool-mockups" },
+  { id: "toolSlidesFromText", href: "/studio?notice=tool-slides-from-text" },
+];
+
 function editorHref(template: NotifyTemplateId, vars: NotifyVars): string | null {
   if (template === "communityPost") return COMMUNITY_NOTICE_HREF;
+  const tool = TOOL_NOTICES.find((item) => item.id === template);
+  if (tool) return tool.href;
   const id = vars.projectId?.trim();
   return id ? `/studio/editor?project=${id}` : null;
 }

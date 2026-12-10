@@ -1,4 +1,6 @@
-const STORAGE_KEY = "swibp:studio-seamless";
+/**
+ * In-memory seamless slice stash (JPEG data URLs are too large for sessionStorage).
+ */
 
 export type PendingSeamless = {
   projectId: string;
@@ -6,26 +8,29 @@ export type PendingSeamless = {
   slices: string[];
 };
 
+const pending = new Map<string, PendingSeamless>();
+
 export function stashPendingSeamless(payload: PendingSeamless): void {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // ignore quota
+  const slices = payload.slices.filter(Boolean);
+  if (slices.length < 2) {
+    pending.delete(payload.projectId);
+    return;
   }
+  pending.set(payload.projectId, {
+    projectId: payload.projectId,
+    aspectRatio: payload.aspectRatio,
+    slices,
+  });
 }
 
 export function takePendingSeamless(projectId: string): PendingSeamless | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PendingSeamless;
-    if (!parsed || parsed.projectId !== projectId) return null;
-    if (!Array.isArray(parsed.slices) || parsed.slices.length < 2) return null;
-    sessionStorage.removeItem(STORAGE_KEY);
-    return parsed;
-  } catch {
-    return null;
-  }
+  const value = pending.get(projectId) ?? null;
+  if (!value) return null;
+  pending.delete(projectId);
+  if (!Array.isArray(value.slices) || value.slices.length < 2) return null;
+  return value;
+}
+
+export function peekPendingSeamless(projectId: string): PendingSeamless | null {
+  return pending.get(projectId) ?? null;
 }

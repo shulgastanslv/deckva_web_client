@@ -1433,6 +1433,22 @@
       "title": "Post a template to Community",
       "body": "Public projects are listed in Community. Share a carousel so others can use it as a template."
     },
+    "toolFromLink": {
+      "title": "Tool: From article link",
+      "body": "Paste a blog URL in + → Tools. Deckva builds a slide plan you can edit before design."
+    },
+    "toolSeamless": {
+      "title": "Tool: Seamless photo split",
+      "body": "Turn one wide photo into a swipe across slides. Open + → Tools → Seamless photo split."
+    },
+    "toolMockups": {
+      "title": "Tool: Device mockups",
+      "body": "Drop phone frames and fill screenshots in the editor Tools panel — finish product carousels faster."
+    },
+    "toolSlidesFromText": {
+      "title": "Tool: Slides from text",
+      "body": "Paste an outline — each line becomes a slide. Find it in the editor Tools panel."
+    },
     "exporting": "Exporting…",
     "saved": "Saved"
   },
@@ -2378,6 +2394,7 @@
       "fullscreen": "Full screen",
       "exitFullscreen": "Exit full screen",
       "openInspector": "Inspector",
+      "emptyTitle": "Ready to edit",
       "empty": "Describe a change to the copy, colors, or type.",
       "thinking": "Editing",
       "plan": "Edit",

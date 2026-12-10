@@ -6,6 +6,7 @@ import { StudioNotify } from "@/lib/notifications/push";
 import { prisma } from "@/lib/prisma";
 import {
   COMMUNITY_NOTICE_HREF,
+  TOOL_NOTICES,
   type NotifyTemplateId,
   type NotifyVars,
 } from "@/lib/notifications/templates";
@@ -63,6 +64,37 @@ export async function ensureCommunityNotice(): Promise<
     return { success: true, created: true };
   } catch (err) {
     console.error("ensureCommunityNotice error:", err);
+    return { success: false, error: messages.errors.sendNotification };
+  }
+}
+
+/** Seed inbox tips about available tools (once per tip href). */
+export async function ensureToolsNotices(): Promise<
+  ActionResult & { created?: number }
+> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const hrefs = TOOL_NOTICES.map((item) => item.href);
+    const existing = await prisma.notification.findMany({
+      where: { userId, href: { in: hrefs } },
+      select: { href: true },
+    });
+    const have = new Set(
+      existing.map((row) => row.href).filter((href): href is string => Boolean(href)),
+    );
+
+    let created = 0;
+    for (const tip of TOOL_NOTICES) {
+      if (have.has(tip.href)) continue;
+      await StudioNotify.push(userId, tip.id);
+      created += 1;
+    }
+
+    return { success: true, created };
+  } catch (err) {
+    console.error("ensureToolsNotices error:", err);
     return { success: false, error: messages.errors.sendNotification };
   }
 }

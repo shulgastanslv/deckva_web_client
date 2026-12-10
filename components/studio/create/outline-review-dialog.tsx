@@ -102,53 +102,65 @@ export function OutlineReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="border-b border-border/40 px-5 py-4 text-left">
-          <DialogTitle>Plan the carousel</DialogTitle>
-          <DialogDescription>
+      <DialogContent
+        className={cn(
+          "flex w-full flex-col gap-0 overflow-hidden p-0",
+          "max-h-[100dvh] max-w-[calc(100%-1rem)] rounded-2xl",
+          "sm:max-h-[min(90dvh,880px)] sm:max-w-3xl sm:rounded-3xl",
+        )}
+      >
+        <DialogHeader className="shrink-0 border-b border-border/40 px-4 py-3.5 text-left sm:px-5 sm:py-4">
+          <DialogTitle className="pr-8">Plan the carousel</DialogTitle>
+          <DialogDescription className="text-[12px] sm:text-[13px]">
             Edit the outline from the article, then generate the design.
             {draft.sourceTitle ? ` Source: ${draft.sourceTitle}` : null}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          <div className="space-y-1.5">
-            <p className="text-[12px] text-muted-foreground">Topic</p>
-            <Input
-              value={draft.topic}
-              onChange={(e) =>
-                setDraft((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        topic: e.target.value,
-                        seedText: rebuildSeed({ ...prev, topic: e.target.value }),
-                      }
-                    : prev,
-                )
-              }
-            />
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-[12px] text-muted-foreground">Summary</p>
-            <Textarea
-              value={draft.summary}
-              rows={2}
-              onChange={(e) =>
-                setDraft((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        summary: e.target.value,
-                        seedText: rebuildSeed({
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+            <div className="space-y-1.5 sm:col-span-2">
+              <p className="text-[12px] text-muted-foreground">Topic</p>
+              <Input
+                value={draft.topic}
+                onChange={(e) =>
+                  setDraft((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          topic: e.target.value,
+                          seedText: rebuildSeed({
+                            ...prev,
+                            topic: e.target.value,
+                          }),
+                        }
+                      : prev,
+                  )
+                }
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <p className="text-[12px] text-muted-foreground">Summary</p>
+              <Textarea
+                value={draft.summary}
+                rows={3}
+                className="min-h-20 resize-y"
+                onChange={(e) =>
+                  setDraft((prev) =>
+                    prev
+                      ? {
                           ...prev,
                           summary: e.target.value,
-                        }),
-                      }
-                    : prev,
-                )
-              }
-            />
+                          seedText: rebuildSeed({
+                            ...prev,
+                            summary: e.target.value,
+                          }),
+                        }
+                      : prev,
+                  )
+                }
+              />
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -160,7 +172,9 @@ export function OutlineReviewDialog({
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[12px] font-medium text-muted-foreground">
                     Slide {index + 1}
-                    <span className="ml-2 font-normal opacity-70">{slide.role}</span>
+                    <span className="ml-2 font-normal opacity-70">
+                      {slide.role}
+                    </span>
                   </p>
                   <Button
                     type="button"
@@ -176,13 +190,17 @@ export function OutlineReviewDialog({
                 <Input
                   placeholder="Headline"
                   value={slide.heading}
-                  onChange={(e) => updateSlide(index, { heading: e.target.value })}
+                  onChange={(e) =>
+                    updateSlide(index, { heading: e.target.value })
+                  }
                 />
                 <Textarea
                   placeholder="Supporting line"
                   rows={2}
                   value={slide.body}
-                  onChange={(e) => updateSlide(index, { body: e.target.value })}
+                  onChange={(e) =>
+                    updateSlide(index, { body: e.target.value })
+                  }
                 />
               </div>
             ))}
@@ -201,45 +219,54 @@ export function OutlineReviewDialog({
           </Button>
 
           <div className="space-y-1.5 border-t border-border/40 pt-4">
-            <p className="text-[12px] text-muted-foreground">Post caption (draft)</p>
+            <p className="text-[12px] text-muted-foreground">
+              Post caption (draft)
+            </p>
             <Textarea
               rows={3}
               value={draft.caption}
               onChange={(e) =>
-                setDraft((prev) => (prev ? { ...prev, caption: e.target.value } : prev))
-              }
-            />
-            <Input
-              placeholder="CTA"
-              value={draft.cta}
-              onChange={(e) =>
-                setDraft((prev) => (prev ? { ...prev, cta: e.target.value } : prev))
-              }
-            />
-            <Input
-              placeholder="hashtags (space separated)"
-              value={draft.hashtags.map((tag) => `#${tag}`).join(" ")}
-              onChange={(e) =>
                 setDraft((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        hashtags: e.target.value
-                          .split(/\s+/)
-                          .map((tag) => tag.replace(/^#/, "").trim())
-                          .filter(Boolean),
-                      }
-                    : prev,
+                  prev ? { ...prev, caption: e.target.value } : prev,
                 )
               }
             />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input
+                placeholder="CTA"
+                value={draft.cta}
+                onChange={(e) =>
+                  setDraft((prev) =>
+                    prev ? { ...prev, cta: e.target.value } : prev,
+                  )
+                }
+              />
+              <Input
+                placeholder="hashtags (space separated)"
+                value={draft.hashtags.map((tag) => `#${tag}`).join(" ")}
+                onChange={(e) =>
+                  setDraft((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          hashtags: e.target.value
+                            .split(/\s+/)
+                            .map((tag) => tag.replace(/^#/, "").trim())
+                            .filter(Boolean),
+                        }
+                      : prev,
+                  )
+                }
+              />
+            </div>
           </div>
         </div>
 
-        <DialogFooter className="border-t border-border/40 px-5 py-3">
+        <DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t border-border/40 px-4 py-3 sm:flex-row sm:px-5">
           <Button
             type="button"
             variant="ghost"
+            className="w-full sm:w-auto"
             disabled={busy}
             onClick={() => onOpenChange(false)}
           >
@@ -247,6 +274,7 @@ export function OutlineReviewDialog({
           </Button>
           <Button
             type="button"
+            className="w-full sm:w-auto"
             disabled={busy || draft.slides.every((s) => !s.heading.trim())}
             onClick={() =>
               onConfirm({
@@ -255,7 +283,11 @@ export function OutlineReviewDialog({
                 slides: draft.slides.map((slide, i, all) => ({
                   ...slide,
                   role:
-                    i === 0 ? "cover" : i === all.length - 1 ? "cta" : slide.role || "point",
+                    i === 0
+                      ? "cover"
+                      : i === all.length - 1
+                        ? "cta"
+                        : slide.role || "point",
                 })),
               })
             }

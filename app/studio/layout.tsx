@@ -3,7 +3,6 @@ import { Inter, Instrument_Serif, Cormorant_Garamond } from "next/font/google";
 
 import { GenerationErrorOverlay } from "@/components/dev/generation-error-overlay";
 import { StudioOnboarding } from "@/components/studio/onboarding/studio-onboarding";
-import { StudioCookiesNotice } from "@/components/studio/studio-cookies-notice";
 import { StudioSessionCache } from "@/components/studio/studio-session-cache";
 import { StudioTourHost } from "@/components/studio/tour/studio-tour-host";
 import { CanvasManagerProvider } from "@/context/canvas-manager";
@@ -71,7 +70,6 @@ export default function StudioLayout({
     >
       <CanvasManagerProvider>
         <StudioSessionCache />
-        <StudioCookiesNotice />
         <StudioOnboarding />
         <StudioTourHost />
         <GenerationErrorOverlay />

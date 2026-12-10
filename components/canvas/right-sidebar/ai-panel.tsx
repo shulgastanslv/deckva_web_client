@@ -794,12 +794,17 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
           <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto">
           <div
             ref={threadRef}
-            className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:flex-none max-md:overflow-visible max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
+            className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:flex-none max-md:overflow-visible max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
           >
             {!active || active.turns.length === 0 ? (
-              <p className="px-1 py-6 text-center text-[13px] text-muted-foreground">
-                {t("empty")}
-              </p>
+              <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
+                <p className="text-[15px] font-medium tracking-tight text-foreground">
+                  {t("emptyTitle")}
+                </p>
+                <p className="mt-2 max-w-[16rem] text-[13px] leading-relaxed text-muted-foreground">
+                  {t("empty")}
+                </p>
+              </div>
             ) : null}
             {active && active.turns.length > 0
               ? active.turns.map((turn) => (

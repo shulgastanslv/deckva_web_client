@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
 import { LinkIcon as Link2 } from "@/components/icons/link";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { MailIcon as Mail } from "@/components/icons/mail";
 import { UserPlusIcon as UserPlus } from "@/components/icons/user-plus";
+import { UsersIcon as Users } from "@/components/icons/users";
 import { useTranslations } from "next-intl";
 
 import {
@@ -233,8 +233,8 @@ export function InviteMembersDialog() {
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <>
+                  <Users className="size-4 stroke-[1.5]" />
                   {t("send")}
-                  <ArrowRight className="size-3.5 opacity-70" />
                 </>
               )}
             </Button>

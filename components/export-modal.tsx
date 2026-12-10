@@ -450,8 +450,8 @@ export function ExportModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[400px]">
-        <DialogHeader className="space-y-1 px-5 pt-5 text-left">
+      <DialogContent className="flex max-h-[100dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[min(92dvh,900px)] sm:max-w-[420px] sm:rounded-3xl">
+        <DialogHeader className="shrink-0 space-y-1 px-5 pt-5 text-left">
           <DialogTitle className="text-base font-semibold tracking-tight">
             {t("title")}
           </DialogTitle>
@@ -464,6 +464,7 @@ export function ExportModal({
           </p>
         </DialogHeader>
 
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {preview ? (
           <div className="mx-5 mt-4 overflow-hidden rounded-2xl bg-muted/40">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -742,8 +743,9 @@ export function ExportModal({
         {error && (
           <p className="px-5 pb-2 text-[13px] text-destructive">{error}</p>
         )}
+        </div>
 
-        <div className="flex gap-2 px-5 pb-5">
+        <div className="flex shrink-0 gap-2 border-t border-border/40 px-5 py-4">
           <Button
             type="button"
             variant="outline"

@@ -7,7 +7,6 @@ import { CheckIcon as Check } from "@/components/icons/check";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { SearchIcon as Search } from "@/components/icons/search";
-import { SquareIcon as Square } from "@/components/icons/square";
 import { XIcon as X } from "@/components/icons/x";
 
 import {
@@ -204,7 +203,6 @@ export function CommunityBrowseFiltersBar({
         label={t("colFormat")}
         valueLabel={aspectShort[value.aspect]}
         active={value.aspect !== "all"}
-        icon={<Square className="stroke-[1.5]" />}
       >
         {COMMUNITY_ASPECT_OPTIONS.map((id) => (
           <DropdownMenuItem
