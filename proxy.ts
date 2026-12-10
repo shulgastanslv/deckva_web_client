@@ -47,6 +47,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // `/agent` stays public — secret query gate issues the session cookie there.
   const needsAuth =
     pathname === "/studio" ||
     pathname.startsWith("/studio/") ||
