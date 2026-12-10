@@ -29,6 +29,7 @@ import { reportError } from "@/lib/report-error";
 import { stashPendingCover } from "@/lib/studio/pending-cover";
 import { stashPendingMedia } from "@/lib/studio/pending-attachments";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
+import { stashPendingSeamless } from "@/lib/studio/pending-seamless";
 import { seedGeneratingDeck } from "@/lib/studio/generating-deck";
 import { primeCompletionSound } from "@/lib/ui/completion-sound";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
@@ -202,7 +203,7 @@ export function StudioCreateProvider({
       try {
         const topic = input.topic.trim();
         const aspectRatio: RatioKey = input.aspectRatio ?? "4:5";
-        const slidesCount = Math.min(10, Math.max(1, input.slidesCount ?? 7));
+        const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 7));
         const language = input.language?.trim() || inferPromptLanguage(topic);
         const showHandle = input.showHandle !== false;
         const handle = showHandle
@@ -284,8 +285,74 @@ export function StudioCreateProvider({
     [router, session?.user?.email, session?.user?.name, canGenerate],
   );
 
+  const createSeamlessCarousel = useCallback(
+    async (input: {
+      slices: string[];
+      aspectRatio: RatioKey;
+      isPublic?: boolean;
+    }) => {
+      const slices = input.slices.filter(Boolean);
+      if (slices.length < 2) {
+        notify.error("Need at least 2 slides for a seamless split");
+        return;
+      }
+      setGenerating(true);
+      setGenerateError(null);
+      try {
+        const aspectRatio = input.aspectRatio;
+        const slidesCount = Math.min(20, slices.length);
+        const created = await createProject({
+          title: "Seamless carousel",
+          aspectRatio,
+          slidesCount,
+          isPublic: input.isPublic,
+        });
+        if (!created.success) {
+          notify.error(messages.errors.createCarousel);
+          setGenerateError(messages.errors.createCarousel);
+          return;
+        }
+        stashPendingSeamless({
+          projectId: created.projectId,
+          aspectRatio,
+          slices: slices.slice(0, slidesCount),
+        });
+        stashStudioIntent({ type: "new" });
+        seedGeneratingDeck({
+          projectId: created.projectId,
+          title: "Seamless carousel",
+          aspectRatio,
+          slidesCount,
+        });
+        trackEvent("carousel_created", {
+          projectId: created.projectId,
+          slidesCount,
+          aspectRatio,
+          mode: "seamless",
+        });
+        router.push(`/studio/editor?project=${created.projectId}`);
+      } catch (err) {
+        reportError(err, messages.errors.createCarousel);
+        setGenerateError(
+          err instanceof Error ? err.message : messages.errors.createCarousel,
+        );
+      } finally {
+        setGenerating(false);
+      }
+    },
+    [router],
+  );
+
   const generateFromPrompt = useCallback(
     async (input: StudioPromptSubmit) => {
+      if (input.mode === "seamless" && input.seamlessSlices?.length) {
+        await createSeamlessCarousel({
+          slices: input.seamlessSlices,
+          aspectRatio: (input.aspectRatio as RatioKey | undefined) ?? "4:5",
+          isPublic: input.isPublic,
+        });
+        return;
+      }
       await generateCarousel({
         topic: input.topic,
         modelId: input.modelId,
@@ -303,7 +370,7 @@ export function StudioCreateProvider({
         isPublic: input.isPublic,
       });
     },
-    [generateCarousel],
+    [createSeamlessCarousel, generateCarousel],
   );
 
   const value = useMemo<StudioCreateValue>(

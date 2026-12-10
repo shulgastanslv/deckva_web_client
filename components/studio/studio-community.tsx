@@ -1,13 +1,20 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { GridIcon as LayoutGrid } from "@/components/icons/grid";
 import { ListIcon as List } from "@/components/icons/list";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { useTranslations } from "next-intl";
 
-import { matchesCommunityLength } from "@/lib/community/categories";
+import {
+  isCommunityAspect,
+  isCommunityCategory,
+  isCommunityLength,
+  matchesCommunityLength,
+  type CommunitySortId,
+} from "@/lib/community/categories";
 import { useCommunityProjects } from "@/lib/studio/queries";
 import { AuthModal } from "@/components/auth";
 import {
@@ -26,15 +33,53 @@ import { controlH } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+const SORT_IDS = new Set<CommunitySortId>([
+  "newest",
+  "updated",
+  "oldest",
+  "alphabetical",
+  "likes",
+]);
+
+function filtersFromSearchParams(
+  params: URLSearchParams,
+): CommunityBrowseFilters {
+  const categoryRaw = params.get("category")?.trim() ?? "";
+  const aspectRaw = params.get("aspect")?.trim() ?? "";
+  const lengthRaw = params.get("length")?.trim() ?? "";
+  const sortRaw = params.get("sort")?.trim() ?? "";
+
+  return {
+    category:
+      categoryRaw === "all" || isCommunityCategory(categoryRaw)
+        ? categoryRaw || "all"
+        : COMMUNITY_DEFAULT_FILTERS.category,
+    aspect: isCommunityAspect(aspectRaw)
+      ? aspectRaw
+      : COMMUNITY_DEFAULT_FILTERS.aspect,
+    length: isCommunityLength(lengthRaw)
+      ? lengthRaw
+      : COMMUNITY_DEFAULT_FILTERS.length,
+    sort: SORT_IDS.has(sortRaw as CommunitySortId)
+      ? (sortRaw as CommunitySortId)
+      : COMMUNITY_DEFAULT_FILTERS.sort,
+  };
+}
+
 export function StudioCommunity() {
   const t = useTranslations("studio.browse");
+  const searchParams = useSearchParams();
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"cards" | "rows">("cards");
-  const [filters, setFilters] = useState<CommunityBrowseFilters>(
-    COMMUNITY_DEFAULT_FILTERS,
+  const [filters, setFilters] = useState<CommunityBrowseFilters>(() =>
+    filtersFromSearchParams(searchParams),
   );
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    setFilters(filtersFromSearchParams(searchParams));
+  }, [searchParams]);
 
   const deferredSearch = useDeferredValue(search.trim());
   const query = useCommunityProjects(

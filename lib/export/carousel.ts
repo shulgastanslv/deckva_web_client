@@ -4,8 +4,8 @@ import { withRemoteImageCors } from "@/lib/canvas/image-cors";
 import { refreshCanvasFonts } from "@/lib/canvas/paint-live";
 import { preloadSlideFonts } from "@/lib/fonts/slide-fonts";
 
-export type ExportFormat = "png" | "jpeg" | "pdf";
-export type ImageExportFormat = Exclude<ExportFormat, "pdf">;
+export type ExportFormat = "png" | "jpeg" | "pdf" | "webm" | "gif";
+export type ImageExportFormat = "png" | "jpeg";
 
 export interface RenderedSlide {
   index: number;

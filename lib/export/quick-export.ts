@@ -7,7 +7,7 @@ import {
 } from "@/lib/export/carousel";
 import type { FabricCanvasJSON } from "@/lib/types";
 
-export type QuickExportFormat = ExportFormat;
+export type QuickExportFormat = Exclude<ExportFormat, "webm" | "gif">;
 
 /** PNG / JPEG ZIP or PDF @2x — shared by File menu and project card menu. */
 export async function quickExportSlides(input: {
@@ -17,7 +17,7 @@ export async function quickExportSlides(input: {
   format: QuickExportFormat;
 }): Promise<void> {
   const imageFormat: ImageExportFormat =
-    input.format === "pdf" ? "png" : input.format;
+    input.format === "jpeg" ? "jpeg" : "png";
   const rendered = await renderSlidesToImages(input.slides, input.size, {
     format: imageFormat,
     quality: imageFormat === "jpeg" ? 0.92 : 1,

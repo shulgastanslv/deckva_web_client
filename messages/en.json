@@ -238,7 +238,12 @@
     "templateSuggest": {
       "label": "Or start from a template",
       "hint": "Open a public carousel, remix it, keep what works.",
-      "browse": "Browse library",
+      "browse": "Library",
+      "browseAll": "Browse all",
+      "libraryFormats": "Format",
+      "libraryGroupSocial": "Social",
+      "libraryGroupBusiness": "Business",
+      "libraryGroupCraft": "Craft",
       "empty": "The template library is ready — publish a public project to fill it.",
       "publish": "Made something good? <link>Publish it to the library</link> from the editor."
     },
@@ -594,6 +599,12 @@
       "importJson": "Import JSON",
       "importFigma": "Import from Figma",
       "connectors": "Connectors",
+      "tools": "Tools",
+      "fromLink": "From article link",
+      "fromLinkHint": "Paste a URL → edit the slide plan → generate",
+      "seamlessSplit": "Seamless photo split",
+      "seamlessSplitHint": "One wide photo across 2–20 swipe slides",
+      "signInRequired": "Sign in to use this tool",
       "exploreCommunity": "Explore community",
       "blankDialogTitle": "New blank project",
       "blankDialogSubtitle": "Name the carousel, pick a ratio, and choose how many slides to start with.",
@@ -813,12 +824,17 @@
     "prompt": {
       "add": "Add",
       "addFiles": "Add files",
+      "fromLink": "From article link",
+      "fromLinkHint": "Paste a URL → edit the slide plan → generate",
+      "seamlessSplit": "Seamless photo split",
+      "seamlessSplitHint": "One wide photo across 2–20 swipe slides",
       "addAssets": "Add assets",
       "recentAssets": "Recent assets",
       "noRecentAssets": "No saved assets yet. Upload files or save images from the editor.",
       "recentPhoto": "Recent photo",
       "assetAlreadyAdded": "That asset is already attached",
       "skills": "Skills",
+      "tools": "Tools",
       "skillGroups": {
         "sell": "Sell",
         "teach": "Teach",
@@ -1719,6 +1735,8 @@
     },
     "fileMenu": {
       "file": "File",
+      "animation": "Animation",
+      "newAnimation": "New Animation",
       "name": "Name",
       "canvasSize": "Canvas size",
       "projectName": "Project name",
@@ -2148,6 +2166,12 @@
           "description": "Bottom dots for carousel position.",
           "long": "Drop a row of progress dots that reflect the current slide index in the carousel.",
           "run": "Add dots"
+        },
+        "photoSplitter": {
+          "title": "Seamless photo split",
+          "description": "Cut one wide photo into 2–20 swipe slides.",
+          "long": "Upload a panorama or wide shot. Deckva slices it into equal carousel frames so the image continues as people swipe.",
+          "run": "Split photo"
         }
       },
       "workspace": {
@@ -2530,11 +2554,11 @@
       "thisSlide": "This slide"
     },
     "publicSuggest": {
-      "title": "Share this carousel?",
-      "body": "Make it public so others can find it in Community and open the share link.",
+      "title": "Ready to share?",
+      "description": "Make this carousel public so anyone with the link can view it.",
       "makePublic": "Make public",
-      "notNow": "Not now",
-      "dontShowAgain": "Don't show again"
+      "publishing": "Publishing…",
+      "notNow": "Not now"
     }
   },
   "dialogs": {

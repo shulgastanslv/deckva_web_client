@@ -1,6 +1,10 @@
 export type ToolCategory = "chrome" | "content" | "devices";
 
-export type StudioToolId = "mockups" | "progress-dots" | "slides-from-text";
+export type StudioToolId =
+  | "mockups"
+  | "progress-dots"
+  | "slides-from-text"
+  | "photo-splitter";
 
 export interface StudioTool {
   id: StudioToolId;
@@ -69,6 +73,21 @@ export const STUDIO_TOOLS: StudioTool[] = [
     likedBy: "96",
     image: "/tools/progress-dots.png",
     runLabel: "Add dots",
+  },
+  {
+    id: "photo-splitter",
+    title: "Seamless photo split",
+    description: "Cut one wide photo into 2–20 swipe slides.",
+    longDescription:
+      "Upload a panorama or wide shot. Deckva slices it into equal carousel frames so the image continues as people swipe.",
+    category: "content",
+    author: "Deckva",
+    authorInitial: "D",
+    usedBy: "1.2k",
+    likedBy: "180",
+    image: "/tools/slides-from-text.jpg",
+    suggested: true,
+    runLabel: "Split photo",
   },
 ];
 

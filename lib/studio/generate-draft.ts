@@ -36,7 +36,7 @@ export function readGenerateDraft(): GenerateDraft | null {
     const aspectRatio = asRatio(parsed.aspectRatio);
     const slidesCount =
       typeof parsed.slidesCount === "number"
-        ? Math.min(10, Math.max(1, Math.round(parsed.slidesCount)))
+        ? Math.min(20, Math.max(1, Math.round(parsed.slidesCount)))
         : null;
     const handle = typeof parsed.handle === "string" ? parsed.handle : null;
     if (!language || !aspectRatio || slidesCount == null || handle == null) {

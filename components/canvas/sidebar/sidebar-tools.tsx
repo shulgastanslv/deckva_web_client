@@ -33,6 +33,7 @@ const CATALOG_KEY: Record<StudioToolId, string> = {
   mockups: "mockups",
   "slides-from-text": "slidesFromText",
   "progress-dots": "progressDots",
+  "photo-splitter": "photoSplitter",
 };
 
 type TranslateFn = (key: string) => string;

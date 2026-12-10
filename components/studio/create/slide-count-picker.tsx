@@ -2,7 +2,9 @@
 
 import { ReasoningEffort } from "@/components/ui/reasoning-effort/ReasoningEffort";
 
-export const SLIDE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+export const SLIDE_COUNT_OPTIONS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+] as const;
 
 const MIN_SLIDES = SLIDE_COUNT_OPTIONS[0];
 const MAX_SLIDES = SLIDE_COUNT_OPTIONS[SLIDE_COUNT_OPTIONS.length - 1];
@@ -15,7 +17,7 @@ type Props = {
   ariaLabel?: string;
 };
 
-/** Slide count on the stepped effort slider. Stays between 1 and 10. */
+/** Slide count on the stepped effort slider. Stays between 1 and 20. */
 export function SlideCountPicker({ value, onChange, disabled, ariaLabel }: Props) {
   const index = Math.min(
     MAX_SLIDES,

@@ -26,6 +26,7 @@ function currentDocument(): DocumentMeta {
     palette: state.palette,
     textStyles: state.textStyles,
     chrome: state.chrome,
+    ...(state.postPack ? { postPack: state.postPack } : {}),
   };
 }
 

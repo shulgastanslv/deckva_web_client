@@ -17,6 +17,8 @@ import {
 import { editCarouselUpstream } from "@/lib/ai/edit";
 import type { EditDocument, EditPatch } from "@/lib/ai/edit-document";
 import { listAiModelsUpstream } from "@/lib/ai/models";
+import { outlineFromUrlUpstream } from "@/lib/ai/outline";
+import type { CarouselOutline, OutlineFromUrlInput } from "@/lib/ai/types";
 import {
   AiUpstreamError,
   toSerializableDebug,
@@ -137,6 +139,34 @@ export async function generateCarousel(
       messages.errors.generateCarousel,
     );
     console.warn("[generateCarousel] failed:", message);
+    return { success: false, error: message, debug: actionDebug(error) };
+  }
+}
+
+export type OutlineFromUrlActionResult =
+  | { success: true; data: CarouselOutline }
+  | { success: false; error: string; debug?: UpstreamErrorDetail };
+
+/** Fetch article URL → editable slide outline. Does not spend a generation. */
+export async function outlineFromUrl(
+  input: OutlineFromUrlInput,
+): Promise<OutlineFromUrlActionResult> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const url = input.url.trim();
+    if (url.length < 8) {
+      return { success: false, error: "Paste a full article URL" };
+    }
+    const data = await outlineFromUrlUpstream({
+      ...input,
+      url,
+      userId,
+    });
+    return { success: true, data };
+  } catch (error) {
+    const message = actionErrorMessage(error, "Couldn't build an outline from that link");
+    console.warn("[outlineFromUrl] failed:", message);
     return { success: false, error: message, debug: actionDebug(error) };
   }
 }

@@ -4,12 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
 import { LayoutTemplateIcon as LayoutTemplate } from "@/components/icons/layout-template";
 
 import type { CommunityProjectListItem } from "@/actions/community";
 import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";
 import { SlideStackPreview } from "@/components/studio/browse/slide-stack-preview";
+import {
+  StudioLibraryLink,
+  StudioLibraryMenu,
+  communityLibraryHref,
+} from "@/components/studio/start/studio-library-menu";
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
 import { useCommunityProjects } from "@/lib/studio/queries";
 import { trackEvent } from "@/lib/analytics";
@@ -69,16 +73,7 @@ export function StudioTemplateSuggest() {
           <p className="min-w-0 flex-1 text-[13px] leading-snug text-muted-foreground">
             {t("empty")}
           </p>
-          <Link
-            href="/studio/community"
-            onClick={() =>
-              trackEvent("studio_template_suggest", { action: "browse_empty" })
-            }
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted/50 px-3 text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70"
-          >
-            {t("browse")}
-            <ArrowRight className="size-3.5 opacity-60" />
-          </Link>
+          <StudioLibraryLink className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted/50 px-3 text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70" />
         </div>
       </section>
     );
@@ -91,18 +86,7 @@ export function StudioTemplateSuggest() {
       <StudioSectionHeader
         title={t("label")}
         hint={t("hint")}
-        trailing={
-          <Link
-            href="/studio/community"
-            onClick={() =>
-              trackEvent("studio_template_suggest", { action: "browse" })
-            }
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
-          >
-            {t("browse")}
-            <ArrowRight className="size-3.5 opacity-60" />
-          </Link>
-        }
+        trailing={<StudioLibraryMenu />}
       />
 
       <div className="flex gap-5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -125,7 +109,7 @@ export function StudioTemplateSuggest() {
         {t.rich("publish", {
           link: (chunks) => (
             <Link
-              href="/studio/community"
+              href={communityLibraryHref()}
               onClick={() =>
                 trackEvent("studio_template_suggest", { action: "publish_hint" })
               }

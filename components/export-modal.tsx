@@ -36,10 +36,27 @@ import {
   type RenderedSlide,
 } from "@/lib/export/carousel";
 import {
+  exportCarouselGif,
+  exportCarouselWebm,
+} from "@/lib/export/video";
+import {
   blobToShareFile,
   canNativeShareFiles,
   nativeShareFiles,
 } from "@/lib/share/social";
+import { checkSafeZoneRisk } from "@/lib/export/safe-zone";
+import {
+  SLIDE_TRANSITIONS,
+  type SlideTransitionId,
+} from "@/lib/export/video-transitions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PillSlider } from "@/components/ui/pill-slider";
 
 interface ExportModalProps {
   open: boolean;
@@ -106,6 +123,9 @@ export function ExportModal({
   const markedSlideIds = useCanvasStore((s) => s.markedSlideIds);
   const canvasDimensions = useCanvasStore((s) => s.canvasDimensions);
   const projectTitle = useCanvasStore((s) => s.projectTitle);
+  const postPack = useCanvasStore((s) => s.postPack);
+  const showSafeZone = useCanvasStore((s) => s.showSafeZone);
+  const setShowSafeZone = useCanvasStore((s) => s.setShowSafeZone);
   const { status } = useSession();
   const { currentProjectId, persist } = useProject();
 
@@ -124,6 +144,9 @@ export function ExportModal({
   const [linkBusy, setLinkBusy] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [nativeShareOk, setNativeShareOk] = useState(false);
+  const [secondsPerSlide, setSecondsPerSlide] = useState(2);
+  const [transitionSeconds, setTransitionSeconds] = useState(0.45);
+  const [transition, setTransition] = useState<SlideTransitionId>("fade");
 
   const abortRef = useRef<AbortController | null>(null);
   const initialScopeRef = useRef(initialScope);
@@ -226,7 +249,17 @@ export function ExportModal({
     }
   };
 
-  const imageFormat: ImageExportFormat = format === "pdf" ? "png" : format;
+  const imageFormat: ImageExportFormat =
+    format === "jpeg" ? "jpeg" : "png";
+  const isVideo = format === "webm" || format === "gif";
+  const safeZoneRisk = useMemo(
+    () =>
+      checkSafeZoneRisk(
+        exportSlides.map((s) => s.canvasJSON),
+        canvasDimensions,
+      ),
+    [exportSlides, canvasDimensions],
+  );
 
   const renderExport = async (): Promise<RenderedSlide[] | null> => {
     if (exportSlides.length === 0) return null;
@@ -272,10 +305,69 @@ export function ExportModal({
 
   const handleDownload = async () => {
     if (exporting || exportSlides.length === 0) return;
-    const rendered = await renderExport();
-    if (!rendered || rendered.length === 0) return;
     const state = useCanvasStore.getState();
     const title = state.projectTitle;
+
+    if (isVideo) {
+      slidesController?.saveCurrent();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setExporting(true);
+      setProgress(0);
+      setError(null);
+      setDone(false);
+      try {
+        const payload = state.slides
+          .filter((slide) => exportSlides.some((chosen) => chosen.id === slide.id))
+          .map((s) => ({ id: s.id, canvasJSON: s.canvasJSON }));
+        const onProgress = (doneCount: number, total: number) => {
+          setProgress(Math.round((doneCount / total) * 100));
+        };
+        const videoOpts = {
+          title,
+          secondsPerSlide,
+          transitionSeconds,
+          transition,
+          onProgress,
+          signal: controller.signal,
+        };
+        if (format === "gif") {
+          await exportCarouselGif(payload, state.canvasDimensions, {
+            ...videoOpts,
+            multiplier: Math.min(1, scale),
+          });
+        } else {
+          await exportCarouselWebm(payload, state.canvasDimensions, {
+            ...videoOpts,
+            multiplier: scale,
+          });
+        }
+        trackEvent("carousel_exported", {
+          pack: format,
+          format,
+          slides: payload.length,
+        });
+        void pushMyNotification("exported", {
+          projectId: state.currentProjectId ?? undefined,
+          title,
+        });
+        setDone(true);
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          const message =
+            err instanceof Error ? err.message : messages.errors.exportFailed;
+          reportError(err, message);
+          setError(message);
+        }
+      } finally {
+        setExporting(false);
+        abortRef.current = null;
+      }
+      return;
+    }
+
+    const rendered = await renderExport();
+    if (!rendered || rendered.length === 0) return;
     if (format === "pdf") {
       await downloadSlidesAsPdf(rendered, title, {
         width: state.canvasDimensions.width * scale,
@@ -425,22 +517,91 @@ export function ExportModal({
                   { value: "png", label: t("png") },
                   { value: "jpeg", label: t("jpeg") },
                   { value: "pdf", label: t("pdf") },
+                  { value: "webm", label: "Video" },
+                  { value: "gif", label: "GIF" },
                 ]}
               />
             </div>
-            <div className="space-y-1.5">
-              <FieldLabel>{t("scale")}</FieldLabel>
-              <Segmented
-                value={scale}
-                disabled={busy}
-                onChange={(v) => setScale(v as ScaleOption)}
-                options={[
-                  { value: 1, label: "1×" },
-                  { value: 2, label: "2×" },
-                ]}
-              />
-            </div>
-            {format !== "pdf" ? (
+            {!isVideo ? (
+              <div className="space-y-1.5">
+                <FieldLabel>{t("scale")}</FieldLabel>
+                <Segmented
+                  value={scale}
+                  disabled={busy}
+                  onChange={(v) => setScale(v as ScaleOption)}
+                  options={[
+                    { value: 1, label: "1×" },
+                    { value: 2, label: "2×" },
+                  ]}
+                />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <FieldLabel>Transition</FieldLabel>
+                  <Select
+                    value={transition}
+                    onValueChange={(value) =>
+                      setTransition(value as SlideTransitionId)
+                    }
+                    disabled={busy}
+                  >
+                    <SelectTrigger className="w-full rounded-md">
+                      <SelectValue
+                        placeholder="Transition"
+                      >
+                        {
+                          SLIDE_TRANSITIONS.find(
+                            (item) => item.id === transition,
+                          )?.label
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent position="popper" className="w-(--radix-select-trigger-width)">
+                      {SLIDE_TRANSITIONS.map((item) => (
+                        <SelectItem
+                          key={item.id}
+                          value={item.id}
+                          className="rounded-md"
+                        >
+                          <span className="flex min-w-0 flex-col items-start gap-0.5 py-0.5">
+                            <span>{item.label}</span>
+                            <span className="text-[11px] font-normal text-muted-foreground">
+                              {item.hint}
+                            </span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <PillSlider
+                  label="Seconds / slide"
+                  value={secondsPerSlide}
+                  min={0.6}
+                  max={5}
+                  step={0.1}
+                  suffix="s"
+                  formatValue={(n) => n.toFixed(1)}
+                  disabled={busy}
+                  onValueChange={setSecondsPerSlide}
+                />
+                {transition !== "none" ? (
+                  <PillSlider
+                    label="Transition length"
+                    value={transitionSeconds}
+                    min={0.15}
+                    max={1.2}
+                    step={0.05}
+                    suffix="s"
+                    formatValue={(n) => n.toFixed(2)}
+                    disabled={busy}
+                    onValueChange={setTransitionSeconds}
+                  />
+                ) : null}
+              </div>
+            )}
+            {format !== "pdf" && !isVideo ? (
               <div className="space-y-1.5">
                 <FieldLabel>{t("pack")}</FieldLabel>
                 <Segmented
@@ -453,9 +614,66 @@ export function ExportModal({
                   ]}
                 />
               </div>
-            ) : (
+            ) : format === "pdf" ? (
               <p className="text-[13px] text-muted-foreground">{t("pdfHint")}</p>
-            )}
+            ) : null}
+            {safeZoneRisk.risky ? (
+              <div className="space-y-2 rounded-md bg-amber-500/10 px-3 py-2 text-[13px] text-foreground">
+                <p>
+                  {safeZoneRisk.count} text block
+                  {safeZoneRisk.count === 1 ? "" : "s"} may sit in Instagram&apos;s
+                  crop or chrome. Check the safe zone before posting.
+                </p>
+                {!showSafeZone ? (
+                  <button
+                    type="button"
+                    className="text-[13px] font-medium text-foreground underline-offset-2 hover:underline"
+                    onClick={() => setShowSafeZone(true)}
+                  >
+                    Show safe zone on canvas
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {postPack && (postPack.caption || postPack.hashtags.length || postPack.cta) ? (
+              <div className="space-y-2 rounded-md bg-muted/40 px-3 py-2">
+                <FieldLabel>Post text</FieldLabel>
+                {postPack.caption ? (
+                  <p className="whitespace-pre-wrap text-[13px] text-foreground">
+                    {postPack.caption}
+                  </p>
+                ) : null}
+                {postPack.cta ? (
+                  <p className="text-[13px] text-muted-foreground">CTA: {postPack.cta}</p>
+                ) : null}
+                {postPack.hashtags.length > 0 ? (
+                  <p className="text-[13px] text-muted-foreground">
+                    {postPack.hashtags.map((tag) => `#${tag}`).join(" ")}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-md"
+                  onClick={() => {
+                    const text = [
+                      postPack.caption,
+                      postPack.cta,
+                      postPack.hashtags.map((tag) => `#${tag}`).join(" "),
+                    ]
+                      .filter(Boolean)
+                      .join("\n\n");
+                    void navigator.clipboard.writeText(text);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1600);
+                  }}
+                >
+                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                  Copy caption
+                </Button>
+              </div>
+            ) : null}
             {scope === "marked" && exportSlides.length === 0 && (
               <p className="text-[13px] text-muted-foreground">
                 {t("markHint")}

@@ -59,7 +59,14 @@ import {
   GenerateOptionsDialog,
   pickRandomHandle,
 } from "@/components/studio/create/generate-options-dialog";
-import type { AiModelInfo } from "@/lib/ai/types";
+import { OutlineReviewDialog } from "@/components/studio/create/outline-review-dialog";
+import { ArticleLinkDialog } from "@/components/studio/create/article-link-dialog";
+import { SeamlessSplitDialog } from "@/components/studio/create/seamless-split-dialog";
+import { outlineFromUrl } from "@/actions/ai";
+import type { AiModelInfo, CarouselOutline } from "@/lib/ai/types";
+import { LinkIcon as LinkIcon } from "@/components/icons/link";
+import { ImagesIcon as Images } from "@/components/icons/images";
+import { WrenchIcon as Wrench } from "@/components/icons/wrench";
 import { trackEvent } from "@/lib/analytics";
 import type { ConnectorProviderId } from "@/lib/connectors/types";
 import {
@@ -268,6 +275,17 @@ async function readTextFile(file: File): Promise<string> {
   return text.replace(/\s+/g, " ").trim().slice(0, MAX_TEXT_CHARS);
 }
 
+function looksLikeHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function StudioPrompt({
   onSubmit,
   disabled,
@@ -312,6 +330,11 @@ export function StudioPrompt({
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [outlineBusy, setOutlineBusy] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outline, setOutline] = useState<CarouselOutline | null>(null);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [seamlessDialogOpen, setSeamlessDialogOpen] = useState(false);
   const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
   const [thinkStartedAt, setThinkStartedAt] = useState<number | undefined>();
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -742,15 +765,84 @@ export function StudioPrompt({
     const readyAttachments = attachments.filter(
       (item) => item.status === "ready" && item.payload,
     );
+    const trimmed = value.trim();
+    if (looksLikeHttpUrl(trimmed)) {
+      void (async () => {
+        setOutlineBusy(true);
+        try {
+          const result = await outlineFromUrl({
+            url: trimmed,
+            language,
+            slidesCount,
+            modelId: selected?.modelId,
+          });
+          if (result.success === false) {
+            toast.error(result.error);
+            return;
+          }
+          setOutline(result.data);
+          setOptionsOpen(false);
+          setOutlineOpen(true);
+        } catch (err) {
+          toast.error(
+            err instanceof Error ? err.message : "Couldn't build an outline",
+          );
+        } finally {
+          setOutlineBusy(false);
+        }
+      })();
+      return;
+    }
     void submitGenerated(readyAttachments);
+  };
+
+  const confirmOutline = (next: CarouselOutline) => {
+    setOutlineOpen(false);
+    setOutline(next);
+    setValue(next.topic || next.title || value);
+    setSlidesCount(Math.min(20, Math.max(1, next.slides.length || slidesCount)));
+    const readyAttachments = attachments.filter(
+      (item) => item.status === "ready" && item.payload,
+    );
+    void submitGenerated(readyAttachments, {
+      topicOverride: next.topic || next.title,
+      outlineSeed: next.seedText,
+      outlinePack: {
+        caption: next.caption,
+        hashtags: next.hashtags,
+        cta: next.cta,
+      },
+    });
   };
 
   const submitGenerated = async (
     readyAttachments: PromptAttachment[],
+    extras?: {
+      topicOverride?: string;
+      outlineSeed?: string;
+      outlinePack?: { caption: string; hashtags: string[]; cta: string };
+    },
   ) => {
-    const seedText = readyAttachments
+    const trimmed = value.trim();
+    const attachmentSeed = readyAttachments
       .filter((a) => a.kind === "text")
       .map((a) => `Attached “${a.name}”: ${a.payload}`)
+      .join("\n\n");
+    const packSeed = extras?.outlinePack
+      ? [
+          extras.outlinePack.caption
+            ? `Caption draft: ${extras.outlinePack.caption}`
+            : "",
+          extras.outlinePack.cta ? `CTA: ${extras.outlinePack.cta}` : "",
+          extras.outlinePack.hashtags.length
+            ? `Hashtags: ${extras.outlinePack.hashtags.map((tag) => `#${tag}`).join(" ")}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : "";
+    const seedText = [extras?.outlineSeed, packSeed, attachmentSeed]
+      .filter(Boolean)
       .join("\n\n")
       .slice(0, 8000);
     const attachedImages = readyAttachments
@@ -805,12 +897,13 @@ export function StudioPrompt({
     }
     // Skill structure is applied on the AI server via skillId; slidesCount
     // comes from the dialog control (skill pick seeds the default).
-    const shaped = applyPromptSkill(trimmed, skillId);
+    const topicForRun = (extras?.topicOverride || trimmed).trim();
+    const shaped = applyPromptSkill(topicForRun, skillId);
 
-    setHistory(pushHistory(trimmed));
+    setHistory(pushHistory(topicForRun));
     setOptionsOpen(false);
     writeGenerateDraft({
-      topic: trimmed,
+      topic: topicForRun,
       language,
       aspectRatio,
       slidesCount,
@@ -831,11 +924,13 @@ export function StudioPrompt({
       useBrandKit,
     });
     void onSubmit({
-      topic: trimmed,
+      topic: topicForRun,
       modelId: selected?.modelId,
       cover,
       skillId: shaped.skillId ?? skillId ?? undefined,
-      slidesCount,
+      slidesCount: extras?.outlineSeed
+        ? Math.min(20, Math.max(1, outline?.slides.length || slidesCount))
+        : slidesCount,
       language,
       handle: showHandle ? handle : undefined,
       showHandle,
@@ -1107,6 +1202,52 @@ export function StudioPrompt({
                         </DropdownMenuSub>
                       );
                     })}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
+                    <Wrench className={menuIconClass} />
+                    <span className="flex-1 text-left">{t("prompt.tools")}</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent
+                    sideOffset={8}
+                    collisionPadding={12}
+                    className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                  >
+                    <DropdownMenuItem
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                      onSelect={() => {
+                        setPlusOpen(false);
+                        setLinkDialogOpen(true);
+                      }}
+                    >
+                      <LinkIcon className={menuIconClass} />
+                      <span className="min-w-0 flex-1 text-left">
+                        <span className="block text-foreground">
+                          {t("prompt.fromLink")}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {t("prompt.fromLinkHint")}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                      onSelect={() => {
+                        setPlusOpen(false);
+                        setSeamlessDialogOpen(true);
+                      }}
+                    >
+                      <Images className={menuIconClass} />
+                      <span className="min-w-0 flex-1 text-left">
+                        <span className="block text-foreground">
+                          {t("prompt.seamlessSplit")}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {t("prompt.seamlessSplitHint")}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSub>
@@ -1586,7 +1727,7 @@ export function StudioPrompt({
       <GenerateOptionsDialog
         open={optionsOpen}
         onOpenChange={setOptionsOpen}
-        busy={busy}
+        busy={busy || outlineBusy}
         topic={value}
         onTopicChange={setValue}
         language={language}
@@ -1619,6 +1760,44 @@ export function StudioPrompt({
             : undefined
         }
         onConfirm={confirmGenerate}
+      />
+
+      <OutlineReviewDialog
+        open={outlineOpen}
+        outline={outline}
+        busy={busy || attaching}
+        onOpenChange={setOutlineOpen}
+        onConfirm={confirmOutline}
+      />
+
+      <ArticleLinkDialog
+        open={linkDialogOpen}
+        busy={outlineBusy || busy}
+        onOpenChange={setLinkDialogOpen}
+        onConfirm={(url) => {
+          setLinkDialogOpen(false);
+          setValue(url);
+          setHandle(pickRandomHandle());
+          setOptionsOpen(true);
+        }}
+      />
+
+      <SeamlessSplitDialog
+        open={seamlessDialogOpen}
+        busy={busy}
+        onOpenChange={setSeamlessDialogOpen}
+        onConfirm={({ slices, aspectRatio, slidesCount }) => {
+          setSeamlessDialogOpen(false);
+          void onSubmit({
+            topic: "Seamless carousel",
+            mode: "seamless",
+            seamlessSlices: slices,
+            aspectRatio,
+            slidesCount,
+            language,
+            isPublic,
+          });
+        }}
       />
     </div>
   );

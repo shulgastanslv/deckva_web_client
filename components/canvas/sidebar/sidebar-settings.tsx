@@ -100,6 +100,8 @@ export function SidebarSettings({ showDotGrid, setShowDotGrid }: SidebarSettings
   const setGridRows = useCanvasStore((s) => s.setGridRows);
   const setGridMargin = useCanvasStore((s) => s.setGridMargin);
   const setSnapToGrid = useCanvasStore((s) => s.setSnapToGrid);
+  const showSafeZone = useCanvasStore((s) => s.showSafeZone);
+  const setShowSafeZone = useCanvasStore((s) => s.setShowSafeZone);
 
   const t = useTranslations("editor.settings");
   const tg = useTranslations("editor.grid");
@@ -113,6 +115,13 @@ export function SidebarSettings({ showDotGrid, setShowDotGrid }: SidebarSettings
         label={t("dotGrid")}
         checked={showDotGrid}
         onCheckedChange={setShowDotGrid}
+      />
+
+      <SettingRow
+        label="Instagram safe zone"
+        hint="Profile-grid crop (~34px sides) and lower UI chrome. Keep text inside the clear area."
+        checked={showSafeZone}
+        onCheckedChange={setShowSafeZone}
       />
 
       <SettingRow

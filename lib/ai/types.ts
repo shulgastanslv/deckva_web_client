@@ -49,6 +49,12 @@ export type GenerateCarouselInput = {
   brandKit?: GenerateCarouselBrandKit;
 };
 
+export type CarouselPostPack = {
+  caption: string;
+  hashtags: string[];
+  cta: string;
+};
+
 export type GenerateCarouselResult = {
   coraRunId: string;
   title: string;
@@ -57,6 +63,34 @@ export type GenerateCarouselResult = {
   height: number;
   slides: FabricCanvasJSON[];
   palette?: AiPalette;
+  postPack?: CarouselPostPack;
   modelId: string;
   entitlement: GenerationEntitlement;
+};
+
+export type OutlineSlide = {
+  role: string;
+  heading: string;
+  body: string;
+};
+
+export type CarouselOutline = {
+  sourceUrl: string;
+  sourceTitle: string;
+  topic: string;
+  title: string;
+  summary: string;
+  slides: OutlineSlide[];
+  caption: string;
+  hashtags: string[];
+  cta: string;
+  seedText: string;
+  modelId: string;
+};
+
+export type OutlineFromUrlInput = {
+  url: string;
+  language?: string;
+  slidesCount?: number;
+  modelId?: string;
 };

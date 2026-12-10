@@ -15,11 +15,15 @@ import { prepareCanvasSlides } from "@/lib/ai/prepare-slides";
 import type { GenerateCarouselBrandKit } from "@/lib/ai/types";
 import { takePendingCover } from "@/lib/studio/pending-cover";
 import { takePendingMedia } from "@/lib/studio/pending-attachments";
+import { takePendingSeamless } from "@/lib/studio/pending-seamless";
+import { seamlessSlidesFromDataUrls } from "@/lib/canvas/seamless-split";
 import {
   peekStudioIntent,
   takeStudioIntent,
   type StudioGenerateIntent,
 } from "@/lib/studio/pending-intent";
+import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
+import { isRatioKey } from "@/lib/templates/parse";
 import { brandKitFonts, loadBrandKit } from "@/lib/studio/brand-kit";
 import { openGenerationErrorOverlay } from "@/lib/studio/generation-error-store";
 import { seedGeneratingDeck } from "@/lib/studio/generating-deck";
@@ -145,6 +149,63 @@ export function StudioIntentBootstrap() {
 
     const projectId = searchParams.get("project");
     const pending = peekStudioIntent();
+    const seamless =
+      projectId ? takePendingSeamless(projectId) : null;
+
+    if (projectId && seamless) {
+      ran.current = true;
+      takeStudioIntent();
+      void (async () => {
+        try {
+          await slidesController.loadCurrent();
+          const ratio: RatioKey = isRatioKey(seamless.aspectRatio)
+            ? seamless.aspectRatio
+            : "4:5";
+          const size = CANVAS_RATIOS[ratio];
+          const fabricSlides = seamlessSlidesFromDataUrls(seamless.slices, size);
+          await applyPayload({
+            title: "Seamless carousel",
+            aspectRatio: ratio,
+            slides: fabricSlides,
+            prepared: true,
+          });
+          const snap = useCanvasStore.getState();
+          snap.setProjectTitle("Seamless carousel");
+          const saved = await persistGeneratedCarousel(projectId, {
+            title: "Seamless carousel",
+            aspectRatio: ratio,
+            width: size.width,
+            height: size.height,
+            slides: snap.slides.map((slide) => ({
+              canvasJSON: slide.canvasJSON,
+              thumbnail: slide.thumbnail ?? null,
+            })),
+            document: {
+              palette: snap.palette,
+              textStyles: snap.textStyles,
+              chrome: snap.chrome,
+            },
+          });
+          if (saved) {
+            useCanvasStore.getState().markSaved();
+            playCompletionSound();
+          } else {
+            toastSaveFailure();
+          }
+        } catch (error) {
+          toastGenerationFailure(error);
+          try {
+            await loadProject(projectId);
+          } catch {
+            /* ignore */
+          }
+        } finally {
+          useCanvasStore.getState().setGeneratingCarousel(false);
+          useCanvasStore.getState().setCanvasSkeleton(false);
+        }
+      })();
+      return;
+    }
 
     if (
       projectId &&
@@ -286,6 +347,9 @@ export function StudioIntentBootstrap() {
           if (result.palette) {
             next.setPalette(aiPaletteToProjectPalette(result.palette));
           }
+          if (result.postPack) {
+            next.setPostPack(result.postPack);
+          }
 
           // Thumbs stay out of this body. They are stored one slide at a time.
           const snap = useCanvasStore.getState();
@@ -304,6 +368,7 @@ export function StudioIntentBootstrap() {
                 palette: snap.palette,
                 textStyles: snap.textStyles,
                 chrome: snap.chrome,
+                ...(snap.postPack ? { postPack: snap.postPack } : {}),
               },
             });
           } catch (error) {

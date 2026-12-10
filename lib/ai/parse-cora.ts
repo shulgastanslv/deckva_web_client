@@ -1,8 +1,22 @@
 import { parseAiPalette, type AiPalette } from "@/lib/ai/generate-palette";
 import { normalizeFabricSlide } from "@/lib/ai/normalize-fabric";
-import type { GenerateCarouselResult } from "@/lib/ai/types";
+import type { CarouselPostPack, GenerateCarouselResult } from "@/lib/ai/types";
 import type { FabricCanvasJSON, RatioKey } from "@/lib/types";
 import { isRatioKey } from "@/lib/templates/parse";
+
+function parsePostPack(value: unknown): CarouselPostPack | undefined {
+  if (!isRecord(value)) return undefined;
+  const caption = typeof value.caption === "string" ? value.caption.trim() : "";
+  const cta = typeof value.cta === "string" ? value.cta.trim() : "";
+  const hashtags = Array.isArray(value.hashtags)
+    ? value.hashtags
+        .filter((tag): tag is string => typeof tag === "string")
+        .map((tag) => tag.trim().replace(/^#/, ""))
+        .filter(Boolean)
+    : [];
+  if (!caption && !cta && hashtags.length === 0) return undefined;
+  return { caption, hashtags, cta };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -68,6 +82,8 @@ export function parseCoraCarouselPayload(
     palette = undefined;
   }
 
+  const postPack = parsePostPack(payload.postPack);
+
   return {
     coraRunId:
       typeof payload.coraRunId === "string" ? payload.coraRunId : "cor_unknown",
@@ -77,6 +93,7 @@ export function parseCoraCarouselPayload(
     height,
     slides,
     palette,
+    ...(postPack ? { postPack } : {}),
     modelId:
       typeof payload.modelId === "string" ? payload.modelId : "unknown",
   };

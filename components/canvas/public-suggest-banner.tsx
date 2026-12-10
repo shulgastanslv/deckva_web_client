@@ -2,44 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { XIcon as X } from "@/components/icons/x";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
 
 import { setProjectPublic } from "@/actions/projects";
 import { Button } from "@/components/ui/button";
 import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
 import { reportError } from "@/lib/report-error";
 import { messages } from "@/lib/messages";
+import { cn } from "@/lib/utils";
 import { useCanvasStore } from "@/store/useCanvasStore";
 
-const DISMISS_KEY = "deckva.public-suggest.dismissed";
-
-function isPermanentlyDismissed() {
-  if (typeof window === "undefined") return true;
-  try {
-    return window.localStorage.getItem(DISMISS_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markPermanentlyDismissed() {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, "1");
-  } catch {
-    // ignore quota / private mode
-  }
-}
-
-/**
- * Soft tip on each editor visit for private projects.
- * "Not now" hides for this visit; "Don't show again" persists in localStorage.
- */
+/** Soft tip on each editor visit for private projects. Dismiss hides for this visit. */
 export function PublicSuggestBanner() {
   const t = useTranslations("editor.publicSuggest");
   const projectId = useCanvasStore((s) => s.currentProjectId);
   const isPublic = useCanvasStore((s) => s.projectIsPublic);
   const isLoading = useCanvasStore((s) => s.isLoadingProject);
   const [ready, setReady] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [hiddenForVisit, setHiddenForVisit] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -47,28 +27,31 @@ export function PublicSuggestBanner() {
     setReady(true);
   }, []);
 
-  // Fresh project visit → allow the tip again (unless permanently dismissed).
   useEffect(() => {
     setHiddenForVisit(false);
   }, [projectId]);
 
-  if (!ready || !projectId || isLoading || isPublic || hiddenForVisit) {
-    return null;
-  }
-  if (isPermanentlyDismissed()) return null;
+  const show =
+    ready && Boolean(projectId) && !isLoading && !isPublic && !hiddenForVisit;
 
-  const dismissVisit = () => setHiddenForVisit(true);
+  useEffect(() => {
+    if (!show) {
+      setVisible(false);
+      return;
+    }
+    const id = window.setTimeout(() => setVisible(true), 40);
+    return () => window.clearTimeout(id);
+  }, [show]);
 
-  const dismissForever = () => {
-    markPermanentlyDismissed();
-    setHiddenForVisit(true);
-  };
+  if (!show) return null;
+
+  const dismiss = () => setHiddenForVisit(true);
 
   const makePublic = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const res = await setProjectPublic(projectId, true);
+      const res = await setProjectPublic(projectId!, true);
       if (res.success === false) {
         reportError(new Error(res.error), res.error);
         return;
@@ -84,52 +67,59 @@ export function PublicSuggestBanner() {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 md:bottom-5">
-      <div className="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-md bg-background px-3.5 py-3 shadow-sm ring-1 ring-border/50 dark:ring-border/50">
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-foreground">{t("title")}</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-            {t("body")}
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-md px-3 text-[13px] font-normal"
-              disabled={busy}
-              onClick={() => void makePublic()}
-            >
-              {t("makePublic")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="rounded-md px-3 text-[13px] font-normal"
-              disabled={busy}
-              onClick={dismissVisit}
-            >
-              {t("notNow")}
-            </Button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={dismissForever}
-              className="rounded-md px-2.5 py-1.5 text-[12px] font-normal text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-            >
-              {t("dontShowAgain")}
-            </button>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 md:bottom-6">
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "pointer-events-auto w-full max-w-[22rem] origin-bottom rounded-2xl bg-background p-3.5 shadow-sm ring-1 ring-border/50",
+          "transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+          visible
+            ? "translate-y-0 opacity-100"
+            : "translate-y-2 opacity-0",
+        )}
+      >
+        <div className="flex gap-3">
+          <div
+            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/50 text-foreground"
+            aria-hidden
+          >
+            <Globe className="size-5 stroke-[1.5]" />
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-3">
+            <div>
+              <p className="text-[13px] font-medium leading-snug text-foreground">
+                {t("title")}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                {t("description")}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                className="rounded-md px-3 text-[13px] font-normal"
+                disabled={busy}
+                onClick={() => void makePublic()}
+              >
+                {busy ? t("publishing") : t("makePublic")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-md px-2.5 text-[13px] font-normal text-muted-foreground"
+                disabled={busy}
+                onClick={dismiss}
+              >
+                {t("notNow")}
+              </Button>
+            </div>
           </div>
         </div>
-        <button
-          type="button"
-          aria-label={t("notNow")}
-          disabled={busy}
-          onClick={dismissVisit}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-        >
-          <X className="size-4 stroke-[1.5]" />
-        </button>
       </div>
     </div>
   );

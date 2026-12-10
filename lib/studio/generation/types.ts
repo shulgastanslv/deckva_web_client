@@ -28,4 +28,7 @@ export type StudioPromptSubmit = {
   useBrandKit?: boolean;
   /** When true, the new project is listed in Community. */
   isPublic?: boolean;
+  /** Create a seamless swipe carousel from sliced photo data URLs. */
+  mode?: "generate" | "seamless";
+  seamlessSlices?: string[];
 };

@@ -48,6 +48,10 @@ import {
   type StudioTool,
   type StudioToolId,
 } from "@/lib/studio/tools-catalog";
+import {
+  seamlessSlidesFromDataUrls,
+  sliceImageToDataUrls,
+} from "@/lib/canvas/seamless-split";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { cn } from "@/lib/utils";
 
@@ -77,21 +81,29 @@ const DEVICE_OPTIONS: { id: FrameKind; label: string }[] = [
 const ROW_COUNTS = [3, 4, 5] as const;
 
 
-const CATALOG_KEY: Record<StudioToolId, "mockups" | "slidesFromText" | "progressDots"> = {
+const CATALOG_KEY: Partial<
+  Record<StudioToolId, "mockups" | "slidesFromText" | "progressDots" | "photoSplitter">
+> = {
   mockups: "mockups",
   "slides-from-text": "slidesFromText",
   "progress-dots": "progressDots",
+  "photo-splitter": "photoSplitter",
 };
 
 function localizeCatalogTool(tool: StudioTool, t: (key: string) => string): StudioTool {
   const key = CATALOG_KEY[tool.id];
-  return {
-    ...tool,
-    title: t(`catalog.${key}.title`),
-    description: t(`catalog.${key}.description`),
-    longDescription: t(`catalog.${key}.long`),
-    runLabel: t(`catalog.${key}.run`),
-  };
+  if (!key) return tool;
+  try {
+    return {
+      ...tool,
+      title: t(`catalog.${key}.title`),
+      description: t(`catalog.${key}.description`),
+      longDescription: t(`catalog.${key}.long`),
+      runLabel: t(`catalog.${key}.run`),
+    };
+  } catch {
+    return tool;
+  }
 }
 
 function FieldLabel({ children }: { children: ReactNode }) {
@@ -580,9 +592,128 @@ export function ToolPanel({ id }: { id: StudioToolId }) {
       return <ProgressDotsPanel />;
     case "slides-from-text":
       return <SlidesFromTextPanel />;
+    case "photo-splitter":
+      return <PhotoSplitterPanel />;
     default:
       return null;
   }
+}
+
+function PhotoSplitterPanel() {
+  const slidesController = useSlidesController();
+  const dims = useCanvasStore((s) => s.canvasDimensions);
+  const [fileUrl, setFileUrl] = useState<string>("");
+  const [count, setCount] = useState(5);
+  const [axis, setAxis] = useState<"horizontal" | "vertical">("horizontal");
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const run = async () => {
+    if (!fileUrl || !slidesController) return;
+    setBusy(true);
+    try {
+      const slices = await sliceImageToDataUrls(
+        fileUrl,
+        count,
+        { width: dims.width, height: dims.height },
+        axis,
+      );
+      const fabricSlides = seamlessSlidesFromDataUrls(slices, dims);
+      const next = fabricSlides.map((canvasJSON, index) => ({
+        id: index + 1,
+        canvasJSON,
+        thumbnail: null as string | null,
+      }));
+      const state = useCanvasStore.getState();
+      state.setSlides(next);
+      state.setCurrentSlideId(1);
+      state.setDirty(true);
+      await slidesController.loadCurrent();
+      scheduleSlideThumbnailHydration();
+    } catch (error) {
+      reportError(error, "Couldn't split that photo");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className={sidebarHint}>
+        One wide photo becomes a seamless swipe across 2–20 slides.
+      </p>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          void fileToDataUrl(file).then(setFileUrl);
+        }}
+      />
+      <button
+        type="button"
+        className={cn(sidebarActionBtn, "w-full")}
+        onClick={() => inputRef.current?.click()}
+      >
+        {fileUrl ? "Change photo" : "Choose photo"}
+      </button>
+      {fileUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={fileUrl}
+          alt=""
+          className="max-h-28 w-full rounded-md object-cover"
+        />
+      ) : null}
+      <div className="space-y-1.5">
+        <FieldLabel>Slides ({count})</FieldLabel>
+        <input
+          type="range"
+          min={2}
+          max={20}
+          value={count}
+          onChange={(e) => setCount(Number(e.target.value))}
+          className="w-full"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <FieldLabel>Direction</FieldLabel>
+        <Select
+          value={axis}
+          onValueChange={(next) => {
+            if (next === "horizontal" || next === "vertical") setAxis(next);
+          }}
+        >
+          <SelectTrigger className={sidebarSelectTrigger}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            <SelectItem value="horizontal" className="text-[13px]">
+              Left → right
+            </SelectItem>
+            <SelectItem value="vertical" className="text-[13px]">
+              Top → bottom
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <button
+        type="button"
+        disabled={!fileUrl || busy || !slidesController}
+        onClick={() => void run()}
+        className={cn(sidebarActionBtn, "w-full")}
+      >
+        {busy ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          `Split into ${count} slides`
+        )}
+      </button>
+    </div>
+  );
 }
 
 /** Figma-style floating tool panel (popover), not a modal dialog. */

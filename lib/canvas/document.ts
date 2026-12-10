@@ -26,10 +26,18 @@ export interface ProjectPalette {
   card: string;
 }
 
+export type DocumentPostPack = {
+  caption: string;
+  hashtags: string[];
+  cta: string;
+};
+
 export interface DocumentMeta {
   palette: ProjectPalette;
   textStyles: Record<TextStyleId, TextStyleDef>;
   chrome: ChromeTemplate[];
+  /** Feed caption pack from CORA (optional). */
+  postPack?: DocumentPostPack;
 }
 
 export const PALETTE_SLOTS: { id: PaletteSlot; label: string }[] = [
@@ -102,10 +110,27 @@ export function normalizeDocument(value: unknown): DocumentMeta {
       };
     }
   }
+  let postPack: DocumentPostPack | undefined;
+  if (raw.postPack && typeof raw.postPack === "object") {
+    const pack = raw.postPack as Partial<DocumentPostPack>;
+    const caption = typeof pack.caption === "string" ? pack.caption.trim() : "";
+    const cta = typeof pack.cta === "string" ? pack.cta.trim() : "";
+    const hashtags = Array.isArray(pack.hashtags)
+      ? pack.hashtags
+          .filter((tag): tag is string => typeof tag === "string")
+          .map((tag) => tag.trim().replace(/^#/, ""))
+          .filter(Boolean)
+      : [];
+    if (caption || cta || hashtags.length > 0) {
+      postPack = { caption, hashtags, cta };
+    }
+  }
+
   return {
     palette,
     textStyles,
     chrome: Array.isArray(raw.chrome) ? raw.chrome.filter(isChromeTemplate) : [],
+    ...(postPack ? { postPack } : {}),
   };
 }
 
