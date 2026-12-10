@@ -124,7 +124,7 @@ export function StudioProjectCard({
       </div>
 
       <button type="button" onClick={onOpen} className="flex w-full flex-col gap-1.5 px-0.5 text-left">
-        <p className="truncate text-[13px] font-medium leading-5 text-foreground">
+        <p className="truncate text-[15px] font-medium leading-5 tracking-tight text-foreground">
           {project.title || tc("untitled")}
         </p>
         <StudioProjectOwner

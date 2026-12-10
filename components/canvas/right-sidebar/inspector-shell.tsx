@@ -43,7 +43,14 @@ export function InspectorShell({
     if (previous.current === selected) return;
     previous.current = selected;
     // Fresh selection → object props unless the caller forced AI.
-    setOverride(panelMode === "ai" ? "ai" : selected ? "props" : null);
+    // Keep props when the phone Style sheet asked for them (no auto-flip to AI).
+    setOverride(
+      panelMode === "ai"
+        ? "ai"
+        : panelMode === "props" || selected
+          ? "props"
+          : null,
+    );
   }, [selected, panelMode]);
 
   const showAi = override === "ai" || (!selected && override !== "props");

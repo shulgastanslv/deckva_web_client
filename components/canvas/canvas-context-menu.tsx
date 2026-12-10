@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightIcon as ArrowRight } from "@/components/icons/arrow-right";
 import { ClipboardIcon as ClipboardPaste } from "@/components/icons/clipboard";
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { CopyPlusIcon as CopyPlus } from "@/components/icons/copy-plus";
 import { EyeIcon as Eye } from "@/components/icons/eye";
 import { EyeOffIcon as EyeOff } from "@/components/icons/eye-off";
-import { GroupIcon as Group } from "@/components/icons/group";
+import { GroupIcon } from "@/components/icons/group";
 import { LockIcon as Lock } from "@/components/icons/lock";
 import { UnlockIcon as Unlock } from "@/components/icons/unlock";
 import { PaintbrushIcon as Paintbrush } from "@/components/icons/paintbrush";
@@ -22,7 +21,7 @@ import {
   BringForwardIcon,
   SendBackwardIcon,
 } from "@/components/canvas/layer-order-icons";
-import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
+import { useCanvasManager } from "@/context/canvas-manager";
 import { formatShortcut } from "@/lib/keyboard/platform";
 import {
   hasRememberedSelection,
@@ -41,14 +40,12 @@ import {
   type LayerObject,
 } from "@/lib/canvas/layers";
 import { openEditorPanel } from "@/lib/canvas/editor-panel";
-import { moveSelectionToSlide } from "@/lib/canvas/move-to-slide";
 import type { CanvasManager } from "@/lib/canvas/manager";
 import {
   copyStyleFromSelection,
   hasCopiedStyle,
   pasteObjectStyle,
 } from "@/lib/canvas/style-clipboard";
-import { useCanvasStore } from "@/store/useCanvasStore";
 import { cn } from "@/lib/utils";
 
 type ContextOpt = { e: Event; target?: FabricObject | null };
@@ -104,7 +101,7 @@ function Item({
   disabled?: boolean;
   destructive?: boolean;
   onSelect: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -129,14 +126,20 @@ function Item({
   );
 }
 
+function Separator() {
+  return (
+    <div role="separator" className="my-1.5 h-px bg-border/50" />
+  );
+}
+
+function Group({ children }: { children: ReactNode }) {
+  return <div role="group">{children}</div>;
+}
 
 export function CanvasContextMenu() {
   const t = useTranslations("editor.contextMenu");
   const tc = useTranslations("common");
   const manager = useCanvasManager();
-  const slides = useSlidesController();
-  const slideList = useCanvasStore((s) => s.slides);
-  const currentSlideId = useCanvasStore((s) => s.currentSlideId);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [shift, setShift] = useState({ x: 0, y: 0 });
   const [renaming, setRenaming] = useState(false);
@@ -144,12 +147,6 @@ export function CanvasContextMenu() {
   const panelRef = useRef<HTMLDivElement>(null);
   const renameTarget = useRef<FabricObject | null>(null);
   const skipRename = useRef(false);
-
-  const nextSlideId = (() => {
-    const index = slideList.findIndex((slide) => slide.id === currentSlideId);
-    if (index < 0) return null;
-    return slideList[index + 1]?.id ?? null;
-  })();
 
   useEffect(() => {
     if (!manager) return;
@@ -321,156 +318,155 @@ export function CanvasContextMenu() {
         />
       ) : (
         <>
-          <Item
-            label={t("moveForward")}
-            disabled={!hasSelection}
-            onSelect={() => run(() => stepOrder(manager, "forward"))}
-          >
-            <BringForwardIcon />
-          </Item>
-          <Item
-            label={t("moveBack")}
-            disabled={!hasSelection}
-            onSelect={() => run(() => stepOrder(manager, "backward"))}
-          >
-            <SendBackwardIcon />
-          </Item>
-          <div className="my-1.5 h-px bg-border/50" />
-          <Item
-            label={tc("copy")}
-            shortcut={formatShortcut("mod", "C")}
-            disabled={!hasSelection}
-            onSelect={() => {
-              rememberSelection(canvas);
-              close();
-            }}
-          >
-            <Copy className="size-5" />
-          </Item>
-          <Item
-            label={tc("paste")}
-            shortcut={formatShortcut("mod", "V")}
-            disabled={!menu.canPaste}
-            onSelect={() => {
-              close();
-              void pasteRemembered(canvas);
-            }}
-          >
-            <ClipboardPaste className="size-5" />
-          </Item>
-          <Item
-            label={tc("duplicate")}
-            shortcut={formatShortcut("mod", "D")}
-            disabled={!hasSelection}
-            onSelect={() => {
-              manager.objects.duplicateSelected();
-              close();
-            }}
-          >
-            <CopyPlus className="size-5" />
-          </Item>
-          <div className="my-1.5 h-px bg-border/50" />
-          <Item
-            label={tc("group")}
-            shortcut={formatShortcut("mod", "G")}
-            disabled={!canGroup}
-            onSelect={() => run(() => groupSelection(manager.canvas))}
-          >
-            <Group className="size-5 stroke-[1.5]" />
-          </Item>
-          <Item
-            label={canBreakGroup && (active as { swibpRole?: string } | null)?.swibpRole === "code"
-              ? t("breakCodeBlock")
-              : tc("ungroup")}
-            shortcut={formatShortcut("mod", "shift", "G")}
-            disabled={!canBreakGroup}
-            onSelect={() => run(() => ungroupSelection(manager.canvas))}
-          >
-            <Ungroup className="size-5 stroke-[1.5]" />
-          </Item>
-          <div className="my-1.5 h-px bg-border/50" />
-          <Item
-            label={t("copyStyle")}
-            shortcut={formatShortcut("mod", "shift", "C")}
-            disabled={!hasSelection}
-            onSelect={() => {
-              copyStyleFromSelection(canvas);
-              close();
-            }}
-          >
-            <Paintbrush className="size-5 stroke-[1.5]" />
-          </Item>
-          <Item
-            label={t("pasteStyle")}
-            shortcut={formatShortcut("mod", "shift", "V")}
-            disabled={!hasSelection || !styleCopied}
-            onSelect={() => run(() => pasteObjectStyle(manager.canvas))}
-          >
-            <ClipboardPaste className="size-5 stroke-[1.5]" />
-          </Item>
-          <div className="my-1.5 h-px bg-border/50" />
-          <Item
-            label={locked ? tc("unlock") : tc("lock")}
-            disabled={!hasSelection}
-            onSelect={() =>
-              run(() => {
-                for (const obj of selected) setLayerLocked(obj, !locked);
-              })
-            }
-          >
-            {locked ? <Unlock className="size-5" /> : <Lock className="size-5" />}
-          </Item>
-          <Item
-            label={hidden ? t("show") : t("hide")}
-            disabled={!hasSelection}
-            onSelect={() =>
-              run(() => {
-                for (const obj of selected) setLayerVisible(obj, hidden);
-                if (!hidden) canvas.discardActiveObject();
-              })
-            }
-          >
-            {hidden ? <Eye className="size-5" /> : <EyeOff className="size-5" />}
-          </Item>
-          <Item label={t("rename")} disabled={!single} onSelect={startRename}>
-            <Pencil className="size-5" />
-          </Item>
-          <Item
-            label={t("moveToNextSlide")}
-            disabled={!hasSelection || nextSlideId == null || !slides}
-            onSelect={() => {
-              if (!slides || nextSlideId == null) return;
-              close();
-              void moveSelectionToSlide({
-                manager,
-                slides,
-                targetId: nextSlideId,
-                fromSide: "right",
-              });
-            }}
-          >
-            <ArrowRight className="size-5" />
-          </Item>
-          <Item
-            label={t("openInChat")}
-            disabled={!hasSelection}
-            onSelect={() => {
-              close();
-              openEditorPanel("ai");
-            }}
-          >
-            <Sparkles className="size-5 stroke-[1.5]" />
-          </Item>
-          <div className="my-1.5 h-px bg-border/50" />
-          <Item
-            label={tc("delete")}
-            shortcut="Del"
-            destructive
-            disabled={!hasSelection}
-            onSelect={() => run(() => manager.objects.deleteSelected())}
-          >
-            <Trash2 className="size-5" />
-          </Item>
+          <Group>
+            <Item
+              label={t("moveForward")}
+              disabled={!hasSelection}
+              onSelect={() => run(() => stepOrder(manager, "forward"))}
+            >
+              <BringForwardIcon />
+            </Item>
+            <Item
+              label={t("moveBack")}
+              disabled={!hasSelection}
+              onSelect={() => run(() => stepOrder(manager, "backward"))}
+            >
+              <SendBackwardIcon />
+            </Item>
+          </Group>
+          <Separator />
+          <Group>
+            <Item
+              label={tc("copy")}
+              shortcut={formatShortcut("mod", "C")}
+              disabled={!hasSelection}
+              onSelect={() => {
+                rememberSelection(canvas);
+                close();
+              }}
+            >
+              <Copy className="size-5" />
+            </Item>
+            <Item
+              label={tc("paste")}
+              shortcut={formatShortcut("mod", "V")}
+              disabled={!menu.canPaste}
+              onSelect={() => {
+                close();
+                void pasteRemembered(canvas);
+              }}
+            >
+              <ClipboardPaste className="size-5" />
+            </Item>
+            <Item
+              label={tc("duplicate")}
+              shortcut={formatShortcut("mod", "D")}
+              disabled={!hasSelection}
+              onSelect={() => {
+                manager.objects.duplicateSelected();
+                close();
+              }}
+            >
+              <CopyPlus className="size-5" />
+            </Item>
+          </Group>
+          <Separator />
+          <Group>
+            <Item
+              label={tc("group")}
+              shortcut={formatShortcut("mod", "G")}
+              disabled={!canGroup}
+              onSelect={() => run(() => groupSelection(manager.canvas))}
+            >
+              <GroupIcon className="size-5 stroke-[1.5]" />
+            </Item>
+            <Item
+              label={
+                canBreakGroup &&
+                (active as { swibpRole?: string } | null)?.swibpRole === "code"
+                  ? t("breakCodeBlock")
+                  : tc("ungroup")
+              }
+              shortcut={formatShortcut("mod", "shift", "G")}
+              disabled={!canBreakGroup}
+              onSelect={() => run(() => ungroupSelection(manager.canvas))}
+            >
+              <Ungroup className="size-5 stroke-[1.5]" />
+            </Item>
+          </Group>
+          <Separator />
+          <Group>
+            <Item
+              label={t("copyStyle")}
+              shortcut={formatShortcut("mod", "shift", "C")}
+              disabled={!hasSelection}
+              onSelect={() => {
+                copyStyleFromSelection(canvas);
+                close();
+              }}
+            >
+              <Paintbrush className="size-5 stroke-[1.5]" />
+            </Item>
+            <Item
+              label={t("pasteStyle")}
+              shortcut={formatShortcut("mod", "shift", "V")}
+              disabled={!hasSelection || !styleCopied}
+              onSelect={() => run(() => pasteObjectStyle(manager.canvas))}
+            >
+              <ClipboardPaste className="size-5 stroke-[1.5]" />
+            </Item>
+          </Group>
+          <Separator />
+          <Group>
+            <Item
+              label={locked ? tc("unlock") : tc("lock")}
+              disabled={!hasSelection}
+              onSelect={() =>
+                run(() => {
+                  for (const obj of selected) setLayerLocked(obj, !locked);
+                })
+              }
+            >
+              {locked ? <Unlock className="size-5" /> : <Lock className="size-5" />}
+            </Item>
+            <Item
+              label={hidden ? t("show") : t("hide")}
+              disabled={!hasSelection}
+              onSelect={() =>
+                run(() => {
+                  for (const obj of selected) setLayerVisible(obj, hidden);
+                  if (!hidden) canvas.discardActiveObject();
+                })
+              }
+            >
+              {hidden ? <Eye className="size-5" /> : <EyeOff className="size-5" />}
+            </Item>
+            <Item label={t("rename")} disabled={!single} onSelect={startRename}>
+              <Pencil className="size-5" />
+            </Item>
+            <Item
+              label={t("openInChat")}
+              disabled={!hasSelection}
+              onSelect={() => {
+                close();
+                openEditorPanel("ai");
+              }}
+            >
+              <Sparkles className="size-5 stroke-[1.5]" />
+            </Item>
+          </Group>
+          <Separator />
+          <Group>
+            <Item
+              label={tc("delete")}
+              shortcut="Del"
+              destructive
+              disabled={!hasSelection}
+              onSelect={() => run(() => manager.objects.deleteSelected())}
+            >
+              <Trash2 className="size-5" />
+            </Item>
+          </Group>
         </>
       )}
     </div>,

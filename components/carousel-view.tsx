@@ -1,16 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import Link from "next/link";
 import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
-import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
-import { trackEvent } from "@/lib/analytics";
 import type { RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -172,7 +169,7 @@ function SlideNavButton({
 }
 
 export function CarouselView({
-  title,
+  title: _title,
   aspectRatio,
   slides,
 }: {
@@ -180,14 +177,10 @@ export function CarouselView({
   aspectRatio: RatioKey;
   slides: Array<string | null>;
 }) {
-  const t = useTranslations("share");
   const [index, setIndex] = useState(0);
   const safeSlides = slides.length > 0 ? slides : [null];
   const count = safeSlides.length;
   const current = safeSlides[Math.min(index, count - 1)] ?? null;
-  const studioHref = title.trim()
-    ? `/studio?topic=${encodeURIComponent(title.trim())}`
-    : "/studio";
   const hasPager = count > 1;
 
   useEffect(() => {
@@ -216,13 +209,9 @@ export function CarouselView({
     }
   }, [index, count, slides]);
 
-  const shownTitle = title.trim();
-
   return (
     <div className="flex min-h-dvh flex-col overflow-hidden bg-muted/20 text-foreground">
       <ViewHeader />
-
-    
 
       <main className="relative min-h-0 w-full flex-1 overflow-hidden">
         <div

@@ -97,7 +97,7 @@ export function CommunitySection() {
               className="mt-6 h-12 rounded-full bg-white px-6 text-[15px] font-medium text-[#050038] hover:bg-white/90 sm:mt-8 dark:bg-white dark:text-[#050038]"
             >
               <a
-                href="/studio/browse"
+                href="/studio/browse?tab=community"
                 onClick={() =>
                   trackEvent("landing_cta_click", { place: "community" })
                 }

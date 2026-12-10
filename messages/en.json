@@ -235,6 +235,13 @@
     },
     "tryStarter": "Or start from a ready topic",
     "tryStarterHint": "A ready topic drops a structure into the prompt, so you can generate without a blank page.",
+    "templateSuggest": {
+      "label": "Or start from a template",
+      "hint": "Open a public carousel, remix it, keep what works.",
+      "browse": "Browse library",
+      "empty": "The template library is ready — publish a public project to fill it.",
+      "publish": "Made something good? <link>Publish it to the library</link> from the editor."
+    },
     "makeLikeThis": "Make one like this",
     "recent": "Recent",
     "recentHint": "Carousels you worked on lately. Open one to keep editing.",
@@ -943,6 +950,7 @@
       "seeIt": "Studio",
       "thePost": "The post",
       "examples": "Examples",
+      "templates": "Templates",
       "price": "Pricing",
       "questions": "FAQ",
       "models": "Models"

@@ -3,7 +3,6 @@
 import { useRef, type ReactNode } from "react";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CompassIcon as Compass } from "@/components/icons/compass";
-import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
 import { PaletteIcon as Palette } from "@/components/icons/palette";
 import { PlugIcon } from "@/components/icons/plug";
 import { UploadIcon as Upload } from "@/components/icons/upload";
@@ -36,7 +35,6 @@ function FigmaMark({ className }: { className?: string }) {
 }
 
 export function StudioCreateMenu({
-  onBlank,
   onTemplates,
   onBrandKit,
   onConnectors,
@@ -65,7 +63,6 @@ export function StudioCreateMenu({
   const importRef = useRef<HTMLInputElement>(null);
   const triggerLabel = label ?? t("create");
 
-  const handleBlank = onBlank ?? create.openBlank;
   const handleFigma = onImportFigma ?? create.openFigmaImport;
 
   return (
@@ -104,11 +101,6 @@ export function StudioCreateMenu({
           sideOffset={8}
           className="w-56 rounded-2xl p-1.5"
         >
-          <DropdownMenuItem className={itemClass} onClick={handleBlank}>
-            <FilePlus className="size-4 text-muted-foreground" />
-            {t("blankProject")}
-          </DropdownMenuItem>
-
           {onBrandKit ? (
             <DropdownMenuItem className={itemClass} onClick={onBrandKit}>
               <Palette className="size-4 text-muted-foreground" />
@@ -123,7 +115,9 @@ export function StudioCreateMenu({
             </DropdownMenuItem>
           ) : null}
 
-          <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+          {onBrandKit || onConnectors ? (
+            <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+          ) : null}
 
           <DropdownMenuItem className={itemClass} onClick={handleFigma}>
             <FigmaMark className="h-4 w-[11px]" />

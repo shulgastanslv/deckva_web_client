@@ -143,9 +143,9 @@ export function InviteMembersDialog() {
     >
       <DialogTrigger asChild>
         <Button
-          variant="default"
+          variant="secondary"
           size="sm"
-          className="rounded-md px-3.5 text-[13px] font-medium"
+          className="rounded-md border-none bg-muted/40 px-3.5 text-[13px] font-normal shadow-none hover:bg-muted/60"
         >
           <UserPlus className="size-5 stroke-[1.5]" />
           {t("title")}

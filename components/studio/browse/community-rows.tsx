@@ -39,7 +39,7 @@ function CommunityRow({
         <div className="flex min-w-0 max-w-full items-center gap-3 text-left">
           <StudioProjectThumb project={item} />
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[14px] font-medium text-foreground">
+            <span className="truncate text-[15px] font-medium tracking-tight text-foreground">
               {item.title}
             </span>
             {item.category ? <StudioBadge>{item.category}</StudioBadge> : null}

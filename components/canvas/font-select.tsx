@@ -30,6 +30,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useIsPhone } from "@/hooks/use-is-phone";
 
 interface FontSelectProps {
   value: string;
@@ -52,6 +53,7 @@ export function FontSelect({
   className,
 }: FontSelectProps) {
   const t = useTranslations("editor.typography");
+  const isPhone = useIsPhone();
   const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -204,19 +206,28 @@ export function FontSelect({
         </PopoverTrigger>
 
         <PopoverContent
-          align="start"
-          side={compact ? "bottom" : "left"}
-          sideOffset={24}
-          collisionPadding={14}
+          align={isPhone ? "center" : "start"}
+          side={compact || isPhone ? "top" : "left"}
+          sideOffset={isPhone ? 10 : 24}
+          collisionPadding={isPhone ? 12 : 14}
+          avoidCollisions
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             requestAnimationFrame(() => searchRef.current?.focus());
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden rounded-2xl p-1.5 sm:w-[26rem]"
+          onWheel={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
+          className={cn(
+            "flex flex-col gap-0 overflow-hidden rounded-2xl p-1.5",
+            isPhone
+              ? "w-[min(22rem,calc(100vw-1.25rem))]"
+              : "w-[min(22rem,calc(100vw-1.5rem))] sm:w-[26rem]",
+          )}
           style={{
-            maxHeight:
-              "min(28rem, var(--radix-popover-content-available-height))",
+            maxHeight: isPhone
+              ? "min(22rem, var(--radix-popover-content-available-height, 70dvh))"
+              : "min(28rem, var(--radix-popover-content-available-height))",
           }}
         >
           <div className="relative shrink-0">
@@ -233,7 +244,7 @@ export function FontSelect({
             />
           </div>
 
-          <div className="mt-1.5 max-h-72 min-h-0 flex-1 overflow-y-auto overscroll-contain sm:max-h-80">
+          <div className="mt-1.5 max-h-[min(16rem,50dvh)] min-h-0 flex-1 overflow-y-auto overscroll-contain sm:max-h-80">
             {loadingList && options.searching && families.length === 0 ? (
               <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" />

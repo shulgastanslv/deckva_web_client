@@ -129,9 +129,12 @@ export default function CarouselEditor() {
     [],
   );
 
-  // Selecting an object opens the inspector (object props) right away.
+  // Desktop: selecting an object opens the inspector. Phone: only via dock button.
   useEffect(() => {
     if (!selectedObject) return;
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+      return;
+    }
     openRightPanel("props");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to selection identity
   }, [selectedObject]);
@@ -147,7 +150,7 @@ export default function CarouselEditor() {
           el.isContentEditable);
       const editing = manager?.getActiveObject() as { isEditing?: boolean } | null;
       if (typing || editing?.isEditing) return;
-      if (document.querySelector("[role='dialog'][data-state='open'], [data-slot='select-content'], [data-slot='dropdown-menu-content']")) {
+      if (document.querySelector("[role='dialog'][data-state='open'], [data-slot='select-content'], [data-slot='dropdown-menu-content'], [data-slot='popover-content']")) {
         return;
       }
 
@@ -331,12 +334,20 @@ export default function CarouselEditor() {
       {chromeVisible && (
         <EditorPhoneDock
           libraryOpen={phoneSheet === "library"}
-          styleOpen={phoneSheet === "style"}
+          styleOpen={phoneSheet === "style" && rightPanelMode === "props"}
+          aiOpen={phoneSheet === "style" && rightPanelMode === "ai"}
           onLibrary={() => {
             setIsLeftCollapsed(false);
             setPhoneSheet((current) => (current === "library" ? null : "library"));
           }}
           onStyle={() => {
+            if (phoneSheet === "style" && rightPanelMode === "props") {
+              setPhoneSheet(null);
+              return;
+            }
+            openRightPanel("props");
+          }}
+          onAi={() => {
             if (phoneSheet === "style" && rightPanelMode === "ai") {
               setPhoneSheet(null);
               return;

@@ -16,6 +16,7 @@ import {
 } from "@/components/landing/landing-shell";
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
+import { CommunitySection } from "@/components/landing/community-section";
 import { LandingBeat } from "@/components/landing/landing-beat";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
@@ -84,6 +85,7 @@ export function LandingPage() {
     () => [
       { name: t("nav.how"), link: "#features" },
       { name: t("nav.examples"), link: "#examples" },
+      { name: t("nav.templates"), link: "#community" },
       { name: t("nav.models"), link: "#models" },
       { name: t("nav.seeIt"), link: "#studio" },
       { name: t("nav.price"), link: "#pricing" },
@@ -102,6 +104,7 @@ export function LandingPage() {
           { name: t("ctaStudio"), href: "/studio" },
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.examples"), href: "#examples" },
+          { name: t("nav.templates"), href: "#community" },
           { name: t("nav.models"), href: "#models" },
           { name: t("nav.seeIt"), href: "#studio" },
           { name: t("nav.price"), href: "#pricing" },
@@ -112,6 +115,7 @@ export function LandingPage() {
         links: [
           { name: t("menu.startingLines"), href: "#features" },
           { name: t("nav.examples"), href: "#examples" },
+          { name: t("nav.templates"), href: "#community" },
           { name: t("menu.aiGeneration"), href: "#models" },
           { name: t("nav.price"), href: "#pricing" },
         ],
@@ -318,14 +322,18 @@ export function LandingPage() {
         </div>
 
         <div className="land-wash" style={landWash(3, 4)}>
-          {extras ? <extras.models.ModelsSection /> : null}
+          <CommunitySection />
         </div>
 
         <div className="land-wash" style={landWash(4, 5)}>
-          {extras ? <extras.editor.EditorShowcase /> : null}
+          {extras ? <extras.models.ModelsSection /> : null}
         </div>
 
         <div className="land-wash" style={landWash(5, 6)}>
+          {extras ? <extras.editor.EditorShowcase /> : null}
+        </div>
+
+        <div className="land-wash" style={landWash(6, 7)}>
           <div
             className={cn(
               "mx-auto flex w-full max-w-[1200px] flex-col gap-2 sm:gap-3",
@@ -345,7 +353,7 @@ export function LandingPage() {
 
       <section
         className="land-wash relative lg:h-[140vh]"
-        style={landWash(6, 7)}
+        style={landWash(7, 7)}
       >
         <div
           className={cn(

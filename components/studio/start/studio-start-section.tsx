@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { StudioCreateMenu } from "@/components/studio/create/studio-create-menu";
 import { StudioPrompt } from "@/components/studio/studio-prompt";
+import { StudioTemplateSuggest } from "@/components/studio/start/studio-template-suggest";
 import {
   Tooltip,
   TooltipContent,
@@ -42,7 +43,6 @@ function firstNameFrom(name?: string | null) {
 export function StudioStartSection({
   name,
   topic,
-  onBlank,
   onTemplates,
   onBrandKit,
   onConnectors,
@@ -54,7 +54,7 @@ export function StudioStartSection({
 }: {
   name?: string | null;
   topic?: string;
-  onBlank: () => void;
+  onBlank?: () => void;
   onTemplates: () => void;
   onBrandKit?: () => void;
   onConnectors?: () => void;
@@ -144,7 +144,6 @@ export function StudioStartSection({
           className="hidden shrink-0 self-start sm:inline-flex sm:self-center"
         >
           <StudioCreateMenu
-            onBlank={onBlank}
             onTemplates={onTemplates}
             onBrandKit={onBrandKit}
             onConnectors={onConnectors}
@@ -205,6 +204,8 @@ export function StudioStartSection({
           })}
         </div>
       ) : null}
+
+      <StudioTemplateSuggest />
     </section>
   );
 }

@@ -11,7 +11,9 @@ import { SITE_URL, ogImage } from "@/lib/seo/og";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
+  display: "swap",
   variable: "--font-studio-sans",
+  preload: true,
 });
 
 const instrumentSerif = Instrument_Serif({
@@ -64,7 +66,7 @@ export default function StudioLayout({
 }) {
   return (
     <div
-      className={`${inter.variable} ${instrumentSerif.variable} ${cormorantGaramond.variable} ${inter.className} h-dvh antialiased`}
+      className={`${inter.variable} ${instrumentSerif.variable} ${cormorantGaramond.variable} ${inter.className} h-dvh font-sans antialiased`}
     >
       <CanvasManagerProvider>
         <StudioSessionCache />

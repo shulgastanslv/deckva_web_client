@@ -105,7 +105,7 @@ export function StudioProjectRow({
         >
           <StudioProjectThumb project={project} />
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[14px] font-medium text-foreground">
+            <span className="truncate text-[15px] font-medium tracking-tight text-foreground">
               {project.title || tc("untitled")}
             </span>
             {project.isSaved ? <StudioBadge>{t("starred")}</StudioBadge> : null}

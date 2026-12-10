@@ -15,6 +15,8 @@ import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
 import { XIcon as X } from "@/components/icons/x";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
+import { VoiceInput } from "@/components/voice-input";
+import { useLocalDictate } from "@/components/use-local-dictate";
 import { FilesIcon } from "../icons/files";
 import { listMediaAssets, type MediaAssetDTO } from "@/actions/assets";
 import { disconnectConnectorAction } from "@/actions/connectors";
@@ -281,6 +283,7 @@ export function StudioPrompt({
 }) {
   const t = useTranslations("studio");
   const tc = useTranslations("common");
+  const tVoice = useTranslations("editor.ai");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { status } = useSession();
@@ -296,6 +299,9 @@ export function StudioPrompt({
   const connectors = connectorsQuery.data?.connectors ?? [];
 
   const [value, setValue] = useState(initialTopic);
+  const dictate = useLocalDictate((said) => {
+    setValue((prev) => (prev.trim() ? `${prev.trim()} ${said}` : said));
+  }, locale === "en" ? "english" : "russian");
   const [modelId, setModelId] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyQuery, setHistoryQuery] = useState("");
@@ -1469,7 +1475,29 @@ export function StudioPrompt({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-0.5">
+            <VoiceInput
+              className="min-w-0 flex-1"
+              align="end"
+              status={disabled || busy ? "idle" : dictate.status}
+              level={dictate.level}
+              startedAt={dictate.startedAt}
+              onStart={disabled || busy ? undefined : () => void dictate.start()}
+              onStop={dictate.stop}
+              onCancel={dictate.cancel}
+              labels={{
+                dictate: tVoice("dictate"),
+                stop: tVoice("dictateStop"),
+                transcribing: tVoice("transcribing"),
+                listening: tVoice("listening"),
+                cancel: tVoice("cancel"),
+                blockedTitle: tVoice("micBlocked"),
+                blockedBody: tVoice("micBlockedHint"),
+                missedTitle: tVoice("micMissed"),
+                missedBody: tVoice("micMissedHint"),
+                tryAgain: tVoice("tryAgain"),
+              }}
+            />
             <button
               type="button"
               disabled={!canSend}

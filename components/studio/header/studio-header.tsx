@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";
+import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import { StudioNotifications } from "@/components/studio/header/studio-notifications";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { Button } from "@/components/ui/button";
@@ -24,9 +26,11 @@ export function StudioHeader({
 }) {
   const t = useTranslations("common");
   const tn = useTranslations("studio.nav");
+  const tCreate = useTranslations("studio.create");
   const router = useRouter();
   const { status } = useSession();
   const signedIn = status === "authenticated";
+  const create = useStudioCreate();
 
   return (
     <header className="flex shrink-0 items-center justify-between gap-2 bg-background px-3.5 mt-2 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:rounded-2xl md:bg-studio-panel md:px-6 md:py-4">
@@ -70,6 +74,19 @@ export function StudioHeader({
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <div className="hidden items-center gap-2 md:flex">
           <KeyboardShortcutsMenu />
+          {signedIn ? (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              data-tour="create"
+              className="rounded-md px-3.5 text-[13px] font-medium"
+              onClick={create.openBlank}
+            >
+              <FilePlus className="size-5 stroke-[1.5]" />
+              {tCreate("blankProject")}
+            </Button>
+          ) : null}
           <InviteMembersDialog />
         </div>
         <StudioNotifications />
