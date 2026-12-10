@@ -328,6 +328,9 @@ export function StudioPrompt({
   const [showHandle, setShowHandle] = useState(true);
   const [useBrandKit, setUseBrandKit] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
+  const [promptFocused, setPromptFocused] = useState(false);
+  const [placeholderIndex, setPlaceholderIndex] = useState(1);
+  const [placeholderReady, setPlaceholderReady] = useState(false);
   const [connectorBusy, setConnectorBusy] = useState<ConnectorProviderId | null>(
     null,
   );
@@ -373,6 +376,25 @@ export function StudioPrompt({
       return models[0]?.modelId ?? "";
     });
   }, [models]);
+
+  useEffect(() => {
+    setPlaceholderIndex(1 + Math.floor(Math.random() * 20));
+    setPlaceholderReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!placeholderReady || value.trim() || promptFocused || disabled || busy) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setPlaceholderIndex((prev) => (prev >= 20 ? 1 : prev + 1));
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [placeholderReady, value, promptFocused, disabled, busy]);
+
+  const rotatingPlaceholder = t(
+    `placeholderCarouselVariants.${placeholderIndex}`,
+  );
 
   useEffect(() => {
     if (!optionsOpen) return;
@@ -890,34 +912,48 @@ export function StudioPrompt({
           </div>
         ) : null}
 
-        <textarea
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onPaste={(e) => {
-            const files = Array.from(e.clipboardData?.files ?? []).filter(
-              (file) =>
-                fileIsImage(file) ||
-                file.type.startsWith("text/") ||
-                /\.(txt|md|markdown|csv)$/i.test(file.name),
-            );
-            if (files.length === 0) return;
-            e.preventDefault();
-            void addFiles(files);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+        <div className="relative">
+          {!value.trim() ? (
+            <span
+              key={placeholderIndex}
+              aria-hidden
+              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] text-[15px] leading-relaxed text-muted-foreground animate-[ui-fade-in_320ms_ease-out_both] motion-reduce:animate-none"
+            >
+              {rotatingPlaceholder}
+            </span>
+          ) : null}
+          <textarea
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onFocus={() => setPromptFocused(true)}
+            onBlur={() => setPromptFocused(false)}
+            onPaste={(e) => {
+              const files = Array.from(e.clipboardData?.files ?? []).filter(
+                (file) =>
+                  fileIsImage(file) ||
+                  file.type.startsWith("text/") ||
+                  /\.(txt|md|markdown|csv)$/i.test(file.name),
+              );
+              if (files.length === 0) return;
               e.preventDefault();
-              openOptions();
-            }
-          }}
-          rows={2}
-          disabled={disabled || busy}
-          placeholder={t("placeholderCarousel")}
-          className={cn(
-            "field-sizing-content min-h-[88px] max-h-[160px] w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-2 text-[15px] leading-relaxed text-foreground outline-none",
-            "placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60",
-          )}
-        />
+              void addFiles(files);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                openOptions();
+              }
+            }}
+            rows={2}
+            disabled={disabled || busy}
+            placeholder=""
+            aria-label={rotatingPlaceholder}
+            className={cn(
+              "relative z-[2] field-sizing-content min-h-[88px] max-h-[160px] w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-2 text-[15px] leading-relaxed text-foreground outline-none",
+              "disabled:cursor-not-allowed disabled:opacity-60",
+            )}
+          />
+        </div>
 
         <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
           <div className="flex min-w-0 items-center gap-1">

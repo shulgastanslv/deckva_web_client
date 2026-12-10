@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -23,6 +24,9 @@ import { trackEvent } from "@/lib/analytics";
 
 /** Last key in `studio.greetingExtra`. Index 0 stays the time-of-day line. */
 const GREETING_EXTRA_LAST = 37;
+
+/** Hero art width in px. Change this to resize the start image. */
+const START_HERO_WIDTH = 340;
 
 const greetingEase = [0.22, 1, 0.36, 1] as const;
 
@@ -108,7 +112,7 @@ export function StudioStartSection({
 
   return (
     <section>
-      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6 ">
+      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6">
         <motion.div
           className="min-w-0"
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}

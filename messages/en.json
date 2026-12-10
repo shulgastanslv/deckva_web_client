@@ -983,6 +983,28 @@
       "emailPrivacy": "We’ll never share or sell your email.",
       "notNow": "Not now",
       "optIn": "Opt In"
+    },
+    "placeholderCarouselVariants": {
+      "1": "What should this carousel be about?",
+      "2": "A 5-slide tip for beginners…",
+      "3": "Myth vs truth in your niche…",
+      "4": "Before / after of one habit…",
+      "5": "A short checklist people can save…",
+      "6": "One mistake everyone makes…",
+      "7": "Explain a concept in plain words…",
+      "8": "A mini case study with numbers…",
+      "9": "Hot take + three reasons why…",
+      "10": "A week plan for a new skill…",
+      "11": "Product launch teaser in 6 slides…",
+      "12": "FAQ that answers the real objections…",
+      "13": "Thread-style story with a punchline…",
+      "14": "Compare two approaches side by side…",
+      "15": "A how-to with one clear CTA…",
+      "16": "Behind the scenes of your process…",
+      "17": "A toolkit list with short notes…",
+      "18": "What I’d tell my past self…",
+      "19": "A carousel that sells without hard sell…",
+      "20": "Turn this brief into clean slides…"
     }
   },
   "landing": {
