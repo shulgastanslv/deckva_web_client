@@ -1,8 +1,11 @@
 "use server";
 
-import { requireUserId } from "@/lib/auth/session";
+import { promises as fs } from "fs";
+import type { Dirent } from "fs";
+import path from "path";
 import { revalidatePath } from "next/cache";
 
+import { requireUserId } from "@/lib/auth/session";
 import { messages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 
@@ -18,6 +21,102 @@ export type MediaAssetDTO = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Built-in images from `public/assets` (png / jpg), including nested folders. */
+export type SystemAssetDTO = {
+  /** Relative posix path from `public/assets`, e.g. `icons/social/like.png`. */
+  id: string;
+  name: string;
+  url: string;
+  /** Parent folder relative path (`""` = root). */
+  folder: string;
+};
+
+export type SystemFolderDTO = {
+  /** Relative posix path, e.g. `icons/social`. */
+  id: string;
+  name: string;
+  /** Parent folder relative path (`""` = root). */
+  parent: string;
+};
+
+const SYSTEM_ASSETS_DIR = path.join(process.cwd(), "public", "assets");
+const SYSTEM_IMAGE_EXT = new Set([".png", ".jpg", ".jpeg"]);
+const MAX_SYSTEM_DEPTH = 8;
+
+function toPosixRel(rel: string): string {
+  return rel.split(path.sep).join("/");
+}
+
+function publicAssetUrl(relPosix: string): string {
+  return `/assets/${relPosix
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}`;
+}
+
+function isInsideSystemRoot(absPath: string): boolean {
+  const root = path.resolve(SYSTEM_ASSETS_DIR);
+  const target = path.resolve(absPath);
+  return target === root || target.startsWith(`${root}${path.sep}`);
+}
+
+async function walkSystemAssets(
+  absDir: string,
+  relDir: string,
+  depth: number,
+  assets: SystemAssetDTO[],
+  folders: SystemFolderDTO[],
+): Promise<void> {
+  if (depth > MAX_SYSTEM_DEPTH) return;
+  if (!isInsideSystemRoot(absDir)) return;
+
+  let entries: Dirent[];
+  try {
+    entries = await fs.readdir(absDir, { withFileTypes: true });
+  } catch (err) {
+    const code =
+      typeof err === "object" && err && "code" in err
+        ? (err as { code?: string }).code
+        : undefined;
+    if (code === "ENOENT") return;
+    throw err;
+  }
+
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) continue;
+
+    const absPath = path.join(absDir, entry.name);
+    if (!isInsideSystemRoot(absPath)) continue;
+
+    const relPosix = toPosixRel(
+      relDir ? path.join(relDir, entry.name) : entry.name,
+    );
+
+    if (entry.isDirectory()) {
+      folders.push({
+        id: relPosix,
+        name: entry.name,
+        parent: relDir,
+      });
+      await walkSystemAssets(absPath, relPosix, depth + 1, assets, folders);
+      continue;
+    }
+
+    if (!entry.isFile()) continue;
+    const ext = path.extname(entry.name).toLowerCase();
+    if (!SYSTEM_IMAGE_EXT.has(ext)) continue;
+
+    assets.push({
+      id: relPosix,
+      name: path.basename(entry.name, ext) || entry.name,
+      url: publicAssetUrl(relPosix),
+      folder: relDir,
+    });
+  }
+}
 
 type ActionResult<T extends object = object> =
   | ({ success: true } & T)
@@ -74,6 +173,54 @@ function estimateBytes(dataUrl: string): number {
 function mimeFromDataUrl(dataUrl: string): string {
   const match = /^data:([^;]+);/i.exec(dataUrl);
   return match?.[1] || "image/png";
+}
+
+export async function listSystemAssets(input?: {
+  query?: string;
+}): Promise<
+  ActionResult<{ assets: SystemAssetDTO[]; folders: SystemFolderDTO[] }>
+> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const query =
+      typeof input?.query === "string" ? input.query.trim().toLowerCase() : "";
+
+    const assets: SystemAssetDTO[] = [];
+    const folders: SystemFolderDTO[] = [];
+    await walkSystemAssets(SYSTEM_ASSETS_DIR, "", 0, assets, folders);
+
+    assets.sort((a, b) => a.id.localeCompare(b.id));
+    folders.sort((a, b) => a.id.localeCompare(b.id));
+
+    if (!query) {
+      return { success: true, assets, folders };
+    }
+
+    const filteredAssets = assets.filter(
+      (asset) =>
+        asset.name.toLowerCase().includes(query) ||
+        asset.id.toLowerCase().includes(query) ||
+        asset.folder.toLowerCase().includes(query),
+    );
+    const folderIds = new Set(filteredAssets.map((asset) => asset.folder));
+    const filteredFolders = folders.filter(
+      (folder) =>
+        folderIds.has(folder.id) ||
+        folder.name.toLowerCase().includes(query) ||
+        folder.id.toLowerCase().includes(query),
+    );
+
+    return {
+      success: true,
+      assets: filteredAssets,
+      folders: filteredFolders,
+    };
+  } catch (err) {
+    console.error("listSystemAssets:", err);
+    return { success: false, error: messages.errors.loadAssets };
+  }
 }
 
 export async function listMediaAssets(input?: {

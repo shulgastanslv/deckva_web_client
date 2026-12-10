@@ -22,8 +22,11 @@ import {
   deleteMediaAsset,
   importLegacyAssets,
   listMediaAssets,
+  listSystemAssets,
   updateMediaAsset,
   type MediaAssetDTO,
+  type SystemAssetDTO,
+  type SystemFolderDTO,
 } from "@/actions/assets";
 import {
   importGoogleDriveFileAction,
@@ -42,6 +45,10 @@ import {
   sidebarSegmentedItem,
   sidebarSegmentedItemIdle,
 } from "@/components/canvas/sidebar/sidebar-ui";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
+import { FolderIcon as Folder } from "@/components/icons/folder";
+import { PackageIcon as Package } from "@/components/icons/package";
 import { BrandIcon } from "@/components/studio/brand-icon";
 import {
   Dialog,
@@ -67,7 +74,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const LEGACY_IMPORT_KEY = "deckva.user-assets.imported";
-type AssetSource = "library" | "google-drive";
+type AssetSource = "system" | "library" | "google-drive";
 
 function driveThumbUrl(fileId: string) {
   return `/api/connectors/google-drive/files/${encodeURIComponent(fileId)}?thumb=1`;
@@ -91,15 +98,19 @@ export function SidebarAssets() {
   const t = useTranslations("editor.assets");
   const manager = useCanvasManager();
   const [assets, setAssets] = useState<MediaAssetDTO[]>([]);
+  const [systemAssets, setSystemAssets] = useState<SystemAssetDTO[]>([]);
+  const [systemFolders, setSystemFolders] = useState<SystemFolderDTO[]>([]);
+  const [systemPath, setSystemPath] = useState("");
   const [allTags, setAllTags] = useState<string[]>([]);
   const [logos, setLogos] = useState<BrandKitLogo[]>([]);
   const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [source, setSource] = useState<AssetSource>("library");
+  const [source, setSource] = useState<AssetSource>("system");
   const [driveConnected, setDriveConnected] = useState(false);
   const [driveFiles, setDriveFiles] = useState<GoogleDriveImageFile[]>([]);
   const [driveNextPage, setDriveNextPage] = useState<string | null>(null);
   const [driveLoading, setDriveLoading] = useState(false);
+  const [systemLoading, setSystemLoading] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,6 +135,24 @@ export function SidebarAssets() {
     setError(null);
   });
 
+  const refreshSystem = useEffectEvent(async (opts?: { query?: string }) => {
+    setSystemLoading(true);
+    try {
+      const result = await listSystemAssets({
+        query: opts?.query ?? query,
+      });
+      if (result.success === false) {
+        setError(result.error);
+        return;
+      }
+      setSystemAssets(result.assets);
+      setSystemFolders(result.folders);
+      setError(null);
+    } finally {
+      setSystemLoading(false);
+    }
+  });
+
   const refreshDrive = useEffectEvent(async (opts?: {
     query?: string;
     pageToken?: string | null;
@@ -143,7 +172,6 @@ export function SidebarAssets() {
       if (!result.connected) {
         setDriveFiles([]);
         setDriveNextPage(null);
-        if (source === "google-drive") setSource("library");
         return;
       }
       setDriveFiles((prev) =>
@@ -199,7 +227,7 @@ export function SidebarAssets() {
       }
       if (!cancelled) {
         startTransition(() => {
-          void refresh({ query, tag: activeTag });
+          void refreshSystem({ query });
         });
       }
     })();
@@ -219,6 +247,8 @@ export function SidebarAssets() {
       startTransition(() => {
         if (source === "google-drive") {
           void refreshDrive({ query, pageToken: null, append: false });
+        } else if (source === "system") {
+          void refreshSystem({ query });
         } else {
           void refresh({ query, tag: activeTag });
         }
@@ -348,13 +378,38 @@ export function SidebarAssets() {
     await refresh();
   };
 
-  const showDrive = driveConnected;
   const filterValue =
+    source === "system"
+      ? "system"
+      : source === "google-drive"
+        ? "google-drive"
+        : activeTag
+          ? `tag:${activeTag}`
+          : "library";
+
+  const searchPlaceholder =
     source === "google-drive"
-      ? "google-drive"
-      : activeTag
-        ? `tag:${activeTag}`
-        : "library";
+      ? t("googleDrive")
+      : source === "system"
+        ? t("searchSystem")
+        : t("searchNameOrTag");
+
+  const systemSearchActive = query.trim().length > 0;
+  const systemChildFolders = systemSearchActive
+    ? []
+    : systemFolders.filter((folder) => folder.parent === systemPath);
+  const systemFiles = systemSearchActive
+    ? systemAssets
+    : systemAssets.filter((asset) => asset.folder === systemPath);
+  const systemBreadcrumbs = systemPath
+    ? systemPath.split("/").filter(Boolean)
+    : [];
+  const systemParentPath =
+    systemBreadcrumbs.length <= 1
+      ? ""
+      : systemBreadcrumbs.slice(0, -1).join("/");
+  const systemHasContent =
+    systemChildFolders.length > 0 || systemFiles.length > 0;
 
   return (
     <div className={cn(sidebarPanel, "overflow-hidden")}>
@@ -364,9 +419,7 @@ export function SidebarAssets() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              source === "google-drive" ? t("googleDrive") : t("searchNameOrTag")
-            }
+            placeholder={searchPlaceholder}
             className={cn(sidebarFieldInput, "pl-10 pr-10")}
           />
           {query ? (
@@ -380,66 +433,70 @@ export function SidebarAssets() {
             </button>
           ) : null}
         </div>
-        {showDrive || allTags.length > 0 ? (
-          <FilterMenu
-            value={filterValue}
-            defaultValue="library"
-            ariaLabel={t("filterSource")}
-            onChange={(id) => {
-              if (id === "google-drive") {
-                setActiveTag(null);
-                setDriveFiles([]);
-                setDriveNextPage(null);
-                setSource("google-drive");
-                return;
-              }
-              setSource("library");
-              if (id === "library") {
-                setActiveTag(null);
-                return;
-              }
-              if (id.startsWith("tag:")) {
-                setActiveTag(id.slice(4));
-              }
-            }}
-            groups={[
-              ...(showDrive
-                ? [
-                    {
-                      options: [
-                        {
-                          id: "library",
-                          label: t("library"),
-                          icon: <Images className="size-4 stroke-[1.5]" />,
-                        },
-                        {
-                          id: "google-drive",
-                          label: t("googleDrive"),
-                          icon: (
-                            <BrandIcon brand="googledrive" className="size-4" />
-                          ),
-                        },
-                      ],
-                    },
-                  ]
-                : []),
-              ...(source === "library" && allTags.length > 0
-                ? [
-                    {
-                      label: t("tags"),
-                      options: [
-                        { id: "library", label: t("allTags") },
-                        ...allTags.map((tag) => ({
-                          id: `tag:${tag}`,
-                          label: `#${tag}`,
-                        })),
-                      ],
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        ) : null}
+        <FilterMenu
+          value={filterValue}
+          defaultValue="system"
+          ariaLabel={t("filterSource")}
+          onChange={(id) => {
+            if (id === "system") {
+              setActiveTag(null);
+              setSystemPath("");
+              setSource("system");
+              return;
+            }
+            if (id === "google-drive") {
+              setActiveTag(null);
+              setDriveFiles([]);
+              setDriveNextPage(null);
+              setSource("google-drive");
+              return;
+            }
+            setSource("library");
+            if (id === "library") {
+              setActiveTag(null);
+              return;
+            }
+            if (id.startsWith("tag:")) {
+              setActiveTag(id.slice(4));
+            }
+          }}
+          groups={[
+            {
+              label: t("source"),
+              options: [
+                {
+                  id: "system",
+                  label: t("system"),
+                  icon: <Package className="size-4 stroke-[1.5]" />,
+                },
+                {
+                  id: "library",
+                  label: t("own"),
+                  icon: <Images className="size-4 stroke-[1.5]" />,
+                },
+                {
+                  id: "google-drive",
+                  label: t("googleDrive"),
+                  icon: <BrandIcon brand="googledrive" className="size-4" />,
+                },
+              ],
+            },
+            ...(source === "library" && allTags.length > 0
+              ? [
+                  {
+                    label: t("tags"),
+                    options: [
+                      { id: "library", label: t("allTags") },
+                      ...allTags.map((tag) => ({
+                        id: `tag:${tag}`,
+                        label: `#${tag}`,
+                      })),
+                    ],
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
 
       {source === "library" ? (
@@ -454,8 +511,124 @@ export function SidebarAssets() {
 
       {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
 
-      {source === "google-drive" ? (
-        driveLoading && driveFiles.length === 0 ? (
+      {source === "system" ? (
+        systemLoading &&
+        systemAssets.length === 0 &&
+        systemFolders.length === 0 ? (
+          <div className="flex justify-center py-10">
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <>
+            {!systemSearchActive && systemPath ? (
+              <div className="flex min-w-0 items-center gap-1">
+                <button
+                  type="button"
+                  title={t("systemUp")}
+                  onClick={() => setSystemPath(systemParentPath)}
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/25 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                >
+                  <ChevronLeft className="size-3.5" />
+                </button>
+                <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden text-[12px] text-muted-foreground">
+                  <button
+                    type="button"
+                    onClick={() => setSystemPath("")}
+                    className="truncate rounded-md px-1.5 py-1 hover:bg-muted/40 hover:text-foreground"
+                  >
+                    {t("system")}
+                  </button>
+                  {systemBreadcrumbs.map((segment, index) => {
+                    const pathTo = systemBreadcrumbs
+                      .slice(0, index + 1)
+                      .join("/");
+                    const isLast = index === systemBreadcrumbs.length - 1;
+                    return (
+                      <span key={pathTo} className="flex min-w-0 items-center gap-0.5">
+                        <ChevronRight className="size-3 shrink-0 opacity-50" />
+                        {isLast ? (
+                          <span className="truncate px-1.5 py-1 text-foreground">
+                            {segment}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSystemPath(pathTo)}
+                            className="truncate rounded-md px-1.5 py-1 hover:bg-muted/40 hover:text-foreground"
+                          >
+                            {segment}
+                          </button>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {!systemHasContent ? (
+              <p className="py-8 text-center text-[13px] text-muted-foreground">
+                {systemSearchActive
+                  ? t("systemSearchEmpty")
+                  : systemPath
+                    ? t("systemFolderEmpty")
+                    : t("systemEmpty")}
+              </p>
+            ) : (
+              <>
+                {systemChildFolders.length > 0 ? (
+                  <GallerySection
+                    title={`${t("systemFolders")} · ${systemChildFolders.length}`}
+                  >
+                    {systemChildFolders.map((folder) => (
+                      <FolderTile
+                        key={folder.id}
+                        name={folder.name}
+                        onOpen={() => setSystemPath(folder.id)}
+                      />
+                    ))}
+                  </GallerySection>
+                ) : null}
+
+                {systemFiles.length > 0 ? (
+                  <GallerySection
+                    title={`${
+                      systemSearchActive
+                        ? t("system")
+                        : systemPath
+                          ? systemBreadcrumbs[systemBreadcrumbs.length - 1] ||
+                            t("system")
+                          : t("system")
+                    } · ${systemFiles.length}`}
+                  >
+                    {systemFiles.map((item) => (
+                      <AssetTile
+                        key={item.id}
+                        name={
+                          systemSearchActive && item.folder
+                            ? `${item.folder}/${item.name}`
+                            : item.name
+                        }
+                        dataUrl={item.url}
+                        busy={loadingId === item.id}
+                        disabled={loadingId !== null}
+                        onAdd={() =>
+                          void addToCanvas({ id: item.id, dataUrl: item.url })
+                        }
+                      />
+                    ))}
+                  </GallerySection>
+                ) : null}
+              </>
+            )}
+          </>
+        )
+      ) : source === "google-drive" ? (
+        !driveConnected ? (
+          <p className="py-8 text-center text-[13px] text-muted-foreground">
+            {t("driveDisconnected")}
+          </p>
+        ) : driveLoading && driveFiles.length === 0 ? (
           <div className="flex justify-center py-10">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           </div>
@@ -526,7 +699,7 @@ export function SidebarAssets() {
               </p>
             ) : null
           ) : (
-            <GallerySection title={`${t("library")} · ${assets.length}`}>
+            <GallerySection title={`${t("own")} · ${assets.length}`}>
               {assets.map((item) => (
                 <AssetTile
                   key={item.id}
@@ -670,6 +843,31 @@ export function SidebarAssets() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function FolderTile({
+  name,
+  onOpen,
+}: {
+  name: string;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={name}
+      onClick={onOpen}
+      className={cn(
+        "flex aspect-square min-w-0 w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-muted/50 p-2 transition-colors dark:bg-muted/30",
+        "hover:bg-muted/80 dark:hover:bg-muted/40",
+      )}
+    >
+      <Folder className="size-6 stroke-[1.5] text-muted-foreground" />
+      <span className="line-clamp-2 w-full px-0.5 text-center text-[11px] leading-tight text-foreground">
+        {name}
+      </span>
+    </button>
   );
 }
 
