@@ -8,7 +8,7 @@ const emptyCanvas = (): FabricCanvasJSON => ({
 });
 
 export function makePlaceholderSlides(count: number): SlideItem[] {
-  const n = Math.min(20, Math.max(1, Math.round(count)));
+  const n = Math.min(10, Math.max(1, Math.round(count)));
   return Array.from({ length: n }, (_, i) => ({
     id: i + 1,
     canvasJSON: emptyCanvas(),

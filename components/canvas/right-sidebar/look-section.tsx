@@ -15,10 +15,21 @@ export function LookSection() {
   const api = useInspector();
   if (!api.formValues) return null;
   const values = api.formValues;
+  const locked = Boolean(values.isLocked);
 
   return (
     <>
       <CollapsibleGroup id="rs-appearance" title={t("appearance")} defaultOpen={false}>
+        <div className="flex items-center justify-between gap-3">
+          <FieldLabel>{locked ? t("unlock") : t("lock")}</FieldLabel>
+          <SidebarTip label={locked ? t("unlock") : t("lock")}>
+            <Switch
+              checked={locked}
+              onCheckedChange={() => api.toggleLock()}
+              aria-label={locked ? t("unlock") : t("lock")}
+            />
+          </SidebarTip>
+        </div>
         <NumberField
           label={t("opacity")}
           value={Math.round(values.opacity * 100)}

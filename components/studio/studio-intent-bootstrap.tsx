@@ -161,8 +161,21 @@ export function StudioIntentBootstrap() {
           const ratio: RatioKey = isRatioKey(seamless.aspectRatio)
             ? seamless.aspectRatio
             : "4:5";
-          const size = CANVAS_RATIOS[ratio];
-          const fabricSlides = seamlessSlidesFromDataUrls(seamless.slices, size);
+          const preset = CANVAS_RATIOS[ratio];
+          const size = {
+            width:
+              typeof seamless.width === "number" && seamless.width > 0
+                ? Math.round(seamless.width)
+                : preset.width,
+            height:
+              typeof seamless.height === "number" && seamless.height > 0
+                ? Math.round(seamless.height)
+                : preset.height,
+          };
+          const fabricSlides = seamlessSlidesFromDataUrls(
+            seamless.slices,
+            size,
+          );
           await applyPayload({
             title: "Seamless carousel",
             aspectRatio: ratio,
@@ -170,13 +183,15 @@ export function StudioIntentBootstrap() {
             prepared: true,
           });
           const snap = useCanvasStore.getState();
+          snap.setCanvasDimensions(size);
           snap.setProjectTitle("Seamless carousel");
+          await slidesController.loadCurrent();
           const saved = await persistGeneratedCarousel(projectId, {
             title: "Seamless carousel",
             aspectRatio: ratio,
             width: size.width,
             height: size.height,
-            slides: snap.slides.map((slide) => ({
+            slides: useCanvasStore.getState().slides.map((slide) => ({
               canvasJSON: slide.canvasJSON,
               thumbnail: slide.thumbnail ?? null,
             })),

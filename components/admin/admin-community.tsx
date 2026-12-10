@@ -7,6 +7,7 @@ import { SearchIcon as Search } from "@/components/icons/search";
 import Link from "next/link";
 
 import {
+  adminRemoveCommunityProject,
   listCommunityProjects,
   setCommunityReviewStatus,
   type CommunityProjectListItem,
@@ -77,6 +78,29 @@ export function AdminCommunity() {
     }
   };
 
+  const removeFromCommunity = async (item: CommunityProjectListItem) => {
+    if (
+      !window.confirm(
+        `Remove “${item.title}” from Community? The owner keeps the project.`,
+      )
+    ) {
+      return;
+    }
+    setBusyId(item.id);
+    setMessage(null);
+    try {
+      const res = await adminRemoveCommunityProject(item.id);
+      if (!res.success) {
+        setMessage("Failed to remove from Community");
+        return;
+      }
+      setMessage("Removed from Community");
+      await load();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="flex w-full max-w-[720px] flex-col gap-4 px-0 py-8">
       <div>
@@ -84,7 +108,7 @@ export function AdminCommunity() {
           Community moderation
         </h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          Approve or reject public carousel submissions.
+          Approve, reject, or remove public carousel submissions.
         </p>
       </div>
 
@@ -152,12 +176,12 @@ export function AdminCommunity() {
                 <ExternalLink className="size-3.5" />
                 View
               </Link>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 <Button
                   type="button"
                   size="sm"
- className={cn(
-                    "rounded-full",
+                  className={cn(
+                    "rounded-md",
                     item.communityStatus === "APPROVED" && "opacity-50",
                   )}
                   disabled={busyId === item.id}
@@ -169,11 +193,21 @@ export function AdminCommunity() {
                   type="button"
                   variant="secondary"
                   size="sm"
- className="rounded-full"
+                  className="rounded-md"
                   disabled={busyId === item.id}
                   onClick={() => void review(item.id, "REJECTED")}
                 >
                   Reject
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-md text-destructive hover:text-destructive"
+                  disabled={busyId === item.id}
+                  onClick={() => void removeFromCommunity(item)}
+                >
+                  Delete
                 </Button>
               </div>
             </li>

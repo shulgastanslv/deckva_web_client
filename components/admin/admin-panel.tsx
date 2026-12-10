@@ -4,11 +4,15 @@ import { useEffect, useState } from "react";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 import {
+  deleteAdminNotificationCampaign,
   deleteNews,
+  listAdminNotificationCampaigns,
   listNews,
   publishNews,
   sendNotification,
+  updateAdminNotificationCampaign,
   updateNews,
+  type AdminNotificationCampaign,
   type NewsItem,
 } from "@/actions/admin";
 import { listFeedbacks, type FeedbackItem } from "@/actions/feedback";
@@ -27,21 +31,37 @@ import { Input } from "@/components/ui/input";
 import { compressImageFile } from "@/lib/image/file-to-data-url";
 import { cn } from "@/lib/utils";
 
-function DeskForm({
-  title,
-  hint,
-  submitLabel,
-  onSubmit,
+function NotifyForm({
+  editing,
+  onCancelEdit,
+  onSend,
+  onUpdate,
 }: {
-  title: string;
-  hint: string;
-  submitLabel: string;
-  onSubmit: (title: string, body: string) => Promise<string | null>;
+  editing: AdminNotificationCampaign | null;
+  onCancelEdit: () => void;
+  onSend: (title: string, body: string) => Promise<string | null>;
+  onUpdate: (
+    id: string,
+    title: string,
+    body: string,
+  ) => Promise<string | null>;
 }) {
   const [heading, setHeading] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editing) {
+      setHeading("");
+      setBody("");
+      setMessage(null);
+      return;
+    }
+    setHeading(editing.title);
+    setBody(editing.body);
+    setMessage(null);
+  }, [editing]);
 
   return (
     <form
@@ -50,22 +70,47 @@ function DeskForm({
         event.preventDefault();
         setBusy(true);
         setMessage(null);
-        void onSubmit(heading, body)
+        const job = editing
+          ? onUpdate(editing.id, heading, body)
+          : onSend(heading, body);
+        void job
           .then((error) => {
-            setMessage(error ?? "Sent");
+            setMessage(error ?? (editing ? "Saved" : "Sent"));
             if (!error) {
               setHeading("");
               setBody("");
+              if (editing) onCancelEdit();
             }
           })
           .finally(() => setBusy(false));
       }}
     >
-      <div>
-        <h2 className="text-[18px] font-semibold tracking-tight text-foreground">
-          {title}
-        </h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">{hint}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-[18px] font-semibold tracking-tight text-foreground">
+            {editing ? "Edit notification" : "Send notification"}
+          </h2>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {editing
+              ? "Updates this broadcast for every recipient."
+              : "Shows up in the bell. Not saved as news."}
+          </p>
+        </div>
+        {editing ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="shrink-0 rounded-md px-3 text-[13px] font-normal"
+            onClick={() => {
+              onCancelEdit();
+              setHeading("");
+              setBody("");
+              setMessage(null);
+            }}
+          >
+            Cancel
+          </Button>
+        ) : null}
       </div>
       <Input
         value={heading}
@@ -86,9 +131,15 @@ function DeskForm({
         <Button
           type="submit"
           disabled={busy}
- className="rounded-md px-3.5 text-[13px] font-medium"
+          className="rounded-md px-3.5 text-[13px] font-medium"
         >
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : submitLabel}
+          {busy ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : editing ? (
+            "Save"
+          ) : (
+            "Send"
+          )}
         </Button>
         {message ? (
           <span className="text-[13px] text-muted-foreground">{message}</span>
@@ -329,7 +380,10 @@ function FeedList({
 export function AdminPanel({ email }: { email: string }) {
   const [section, setSection] = useState<AdminSection>("analytics");
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [campaigns, setCampaigns] = useState<AdminNotificationCampaign[]>([]);
   const [editingNews, setEditingNews] = useState<NewsItem | null>(null);
+  const [editingCampaign, setEditingCampaign] =
+    useState<AdminNotificationCampaign | null>(null);
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -337,12 +391,14 @@ export function AdminPanel({ email }: { email: string }) {
   const reload = async () => {
     setLoading(true);
     try {
-      const [newsRes, feedbackRes] = await Promise.all([
+      const [newsRes, feedbackRes, campaignRes] = await Promise.all([
         listNews(),
         listFeedbacks(),
+        listAdminNotificationCampaigns(),
       ]);
       if (newsRes.success) setNews(newsRes.news);
       if (feedbackRes.success) setFeedbacks(feedbackRes.items);
+      if (campaignRes.success) setCampaigns(campaignRes.campaigns);
     } finally {
       setLoading(false);
     }
@@ -360,6 +416,7 @@ export function AdminPanel({ email }: { email: string }) {
       onSectionChange={(next) => {
         setSection(next);
         if (next !== "news") setEditingNews(null);
+        if (next !== "notify") setEditingCampaign(null);
       }}
     >
     
@@ -371,16 +428,111 @@ export function AdminPanel({ email }: { email: string }) {
         {section === "users" ? <AdminUsers /> : null}
 
         {section === "notify" ? (
-          <div className="pt-4">
-            <DeskForm
-              title="Send notification"
-              hint="Shows up in the bell. Not saved as news."
-              submitLabel="Send"
-              onSubmit={async (title, body) => {
+          <div className="space-y-10 pt-4">
+            <NotifyForm
+              editing={editingCampaign}
+              onCancelEdit={() => setEditingCampaign(null)}
+              onSend={async (title, body) => {
                 const res = await sendNotification({ title, body });
-                return res.success ? null : "Failed to send";
+                if (!res.success) return "Failed to send";
+                await reload();
+                return null;
+              }}
+              onUpdate={async (id, title, body) => {
+                const res = await updateAdminNotificationCampaign({
+                  id,
+                  title,
+                  body,
+                });
+                if (!res.success) return "Failed to save";
+                await reload();
+                return null;
               }}
             />
+            <section>
+              <h3 className="mb-3 text-[13px] font-semibold text-foreground">
+                Recent broadcasts
+              </h3>
+              {loading && campaigns.length === 0 ? (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <FeedList empty={campaigns.length === 0}>
+                  {campaigns.map((item) => (
+                    <li
+                      key={item.id}
+                      className={cn(
+                        "rounded-2xl bg-muted/50 px-4 py-3.5",
+                        editingCampaign?.id === item.id &&
+                          "ring-1 ring-foreground/20",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-foreground">
+                            {item.title}
+                          </p>
+                          <time className="mt-0.5 block text-[11px] text-muted-foreground">
+                            {new Date(item.createdAt).toLocaleString()}
+                            {` · ${item.recipientCount} recipients`}
+                          </time>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="rounded-md px-2.5 text-[12px] font-normal"
+                            onClick={() => {
+                              setEditingCampaign(item);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={busyId === item.id}
+                            className="rounded-md px-2.5 text-[12px] font-normal text-destructive hover:text-destructive"
+                            onClick={() => {
+                              if (
+                                !window.confirm(
+                                  `Delete “${item.title}” for all recipients?`,
+                                )
+                              ) {
+                                return;
+                              }
+                              setBusyId(item.id);
+                              void deleteAdminNotificationCampaign(item.id)
+                                .then(async (res) => {
+                                  if (!res.success) return;
+                                  if (editingCampaign?.id === item.id) {
+                                    setEditingCampaign(null);
+                                  }
+                                  await reload();
+                                })
+                                .finally(() => setBusyId(null));
+                            }}
+                          >
+                            {busyId === item.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              "Delete"
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
+                        {item.body}
+                      </p>
+                    </li>
+                  ))}
+                </FeedList>
+              )}
+            </section>
           </div>
         ) : null}
 

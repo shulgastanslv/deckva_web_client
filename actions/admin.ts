@@ -252,6 +252,10 @@ export async function updateNews(input: {
       where: { id },
       data: { title, excerpt, body, cover, images },
     });
+    await prisma.notification.updateMany({
+      where: { newsId: id },
+      data: { title, body: excerpt || body.slice(0, 180) },
+    });
     return { success: true, newsId: id };
   } catch (err) {
     console.error("updateNews error:", err);
@@ -266,6 +270,7 @@ export async function deleteNews(
     if (!(await requireAdminId())) return { success: false, error: messages.errors.adminsOnly };
     const newsId = id.trim();
     if (!newsId) return { success: false, error: messages.errors.generic };
+    await prisma.notification.deleteMany({ where: { newsId } });
     await prisma.news.delete({ where: { id: newsId } });
     return { success: true };
   } catch (err) {
@@ -306,6 +311,157 @@ const PROJECT_NOISE_TITLES = new Set([
   "Копія створана",
   "Імпарт завершаны",
 ]);
+
+/** One admin broadcast (fan-out rows share title/body/createdAt second). */
+export interface AdminNotificationCampaign {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  recipientCount: number;
+}
+
+function campaignBucketKey(title: string, body: string, createdAt: Date): string {
+  return `${title}\u0000${body}\u0000${createdAt.toISOString().slice(0, 19)}`;
+}
+
+export async function listAdminNotificationCampaigns(): Promise<
+  ActionResult<{ campaigns: AdminNotificationCampaign[] }>
+> {
+  try {
+    if (!(await requireAdminId())) {
+      return { success: false, error: messages.errors.adminsOnly };
+    }
+    const rows = await prisma.notification.findMany({
+      where: {
+        newsId: null,
+        title: { notIn: Array.from(PROJECT_NOISE_TITLES) },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 2500,
+      select: { id: true, title: true, body: true, createdAt: true },
+    });
+
+    const groups = new Map<
+      string,
+      {
+        id: string;
+        title: string;
+        body: string;
+        createdAt: Date;
+        recipientCount: number;
+      }
+    >();
+    for (const row of rows) {
+      const key = campaignBucketKey(row.title, row.body, row.createdAt);
+      const existing = groups.get(key);
+      if (existing) {
+        existing.recipientCount += 1;
+        continue;
+      }
+      groups.set(key, {
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        createdAt: row.createdAt,
+        recipientCount: 1,
+      });
+    }
+
+    const campaigns = Array.from(groups.values())
+      // Prefer real broadcasts; keep singles so a failed/partial send is still editable.
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 40)
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        createdAt: item.createdAt.toISOString(),
+        recipientCount: item.recipientCount,
+      }));
+
+    return { success: true, campaigns };
+  } catch (err) {
+    console.error("listAdminNotificationCampaigns error:", err);
+    return { success: false, error: messages.errors.loadNotifications };
+  }
+}
+
+async function resolveCampaignSeed(id: string) {
+  const seed = await prisma.notification.findFirst({
+    where: { id, newsId: null },
+    select: { id: true, title: true, body: true, createdAt: true },
+  });
+  if (!seed) return null;
+  const start = new Date(seed.createdAt);
+  start.setMilliseconds(0);
+  const end = new Date(start.getTime() + 1000);
+  return { seed, start, end };
+}
+
+export async function updateAdminNotificationCampaign(input: {
+  id: string;
+  title: string;
+  body: string;
+}): Promise<ActionResult<{ updated: number }>> {
+  try {
+    if (!(await requireAdminId())) {
+      return { success: false, error: messages.errors.adminsOnly };
+    }
+    const id = input.id.trim();
+    const title = input.title.trim();
+    const body = input.body.trim();
+    if (!id) return { success: false, error: messages.errors.generic };
+    if (!title || !body) {
+      return { success: false, error: messages.errors.titleAndTextRequired };
+    }
+
+    const resolved = await resolveCampaignSeed(id);
+    if (!resolved) return { success: false, error: messages.errors.generic };
+
+    const result = await prisma.notification.updateMany({
+      where: {
+        newsId: null,
+        title: resolved.seed.title,
+        body: resolved.seed.body,
+        createdAt: { gte: resolved.start, lt: resolved.end },
+      },
+      data: { title, body },
+    });
+    return { success: true, updated: result.count };
+  } catch (err) {
+    console.error("updateAdminNotificationCampaign error:", err);
+    return { success: false, error: messages.errors.updateNotifications };
+  }
+}
+
+export async function deleteAdminNotificationCampaign(
+  id: string,
+): Promise<ActionResult<{ deleted: number }>> {
+  try {
+    if (!(await requireAdminId())) {
+      return { success: false, error: messages.errors.adminsOnly };
+    }
+    const notificationId = id.trim();
+    if (!notificationId) return { success: false, error: messages.errors.generic };
+
+    const resolved = await resolveCampaignSeed(notificationId);
+    if (!resolved) return { success: false, error: messages.errors.generic };
+
+    const result = await prisma.notification.deleteMany({
+      where: {
+        newsId: null,
+        title: resolved.seed.title,
+        body: resolved.seed.body,
+        createdAt: { gte: resolved.start, lt: resolved.end },
+      },
+    });
+    return { success: true, deleted: result.count };
+  } catch (err) {
+    console.error("deleteAdminNotificationCampaign error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
 
 export async function listMyNotifications(input?: {
   cursor?: string | null;

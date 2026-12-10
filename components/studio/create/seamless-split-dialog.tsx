@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PillSlider } from "@/components/ui/pill-slider";
-import { fileToDataUrl } from "@/lib/image/file-to-data-url";
-import { sliceImageToDataUrls } from "@/lib/canvas/seamless-split";
+import { ChoosePhotoDropdown } from "@/components/studio/create/choose-photo-dropdown";
+import { SeamlessCropPreview } from "@/components/studio/create/seamless-crop-preview";
+import {
+  sliceImageToDataUrls,
+  type SeamlessCropFrame,
+  type SeamlessLayout,
+} from "@/lib/canvas/seamless-split";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+/** Keep full photo detail for crop/slice (matches fileToDataUrl default). */
+const PHOTO_MAX_EDGE = 4096;
 
 type Props = {
   open: boolean;
@@ -33,6 +41,9 @@ type Props = {
     slices: string[];
     aspectRatio: RatioKey;
     slidesCount: number;
+    layout: SeamlessLayout;
+    width: number;
+    height: number;
   }) => void;
 };
 
@@ -42,32 +53,57 @@ export function SeamlessSplitDialog({
   onOpenChange,
   onConfirm,
 }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [fileUrl, setFileUrl] = useState("");
   const [count, setCount] = useState(5);
-  const [axis, setAxis] = useState<"horizontal" | "vertical">("horizontal");
+  const [layout, setLayout] = useState<SeamlessLayout>("panorama");
   const [ratio, setRatio] = useState<RatioKey>("4:5");
+  const [zoom, setZoom] = useState(1);
+  const [frame, setFrame] = useState<SeamlessCropFrame | null>(null);
   const [working, setWorking] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setFileUrl("");
       setWorking(false);
+      setFrame(null);
+      setZoom(1);
     }
   }, [open]);
+
+  useEffect(() => {
+    setZoom(1);
+    setFrame(null);
+  }, [fileUrl, count, layout, ratio]);
+
+  const slideSize = useMemo(() => {
+    const size = CANVAS_RATIOS[ratio];
+    return { width: size.width, height: size.height };
+  }, [ratio]);
+
+  const onFrameChange = useCallback((next: SeamlessCropFrame) => {
+    setFrame(next);
+  }, []);
 
   const run = async () => {
     if (!fileUrl || working || busy) return;
     setWorking(true);
     try {
-      const size = CANVAS_RATIOS[ratio];
-      const slices = await sliceImageToDataUrls(
+      const { dataUrls, width, height } = await sliceImageToDataUrls(
         fileUrl,
         count,
-        { width: size.width, height: size.height },
-        axis,
+        slideSize,
+        "horizontal",
+        layout,
+        frame,
       );
-      onConfirm({ slices, aspectRatio: ratio, slidesCount: slices.length });
+      onConfirm({
+        slices: dataUrls,
+        aspectRatio: ratio,
+        slidesCount: dataUrls.length,
+        layout,
+        width,
+        height,
+      });
     } finally {
       setWorking(false);
     }
@@ -75,95 +111,110 @@ export function SeamlessSplitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md gap-0 p-0">
+      <DialogContent className="max-w-lg gap-0 p-0">
         <DialogHeader className="border-b border-border/40 px-5 py-4 text-left">
           <DialogTitle className="flex items-center gap-2">
             <Images className="size-5 stroke-[1.5]" />
             Seamless photo split
           </DialogTitle>
           <DialogDescription>
-            One wide photo becomes a swipe that continues across slides.
+            Place the crop, check the numbered blocks, then create the carousel.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 px-5 py-4">
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              void fileToDataUrl(file).then(setFileUrl);
-            }}
+        <div className="max-h-[min(70dvh,36rem)] space-y-3 overflow-y-auto px-5 py-4">
+          <ChoosePhotoDropdown
+            value={fileUrl || null}
+            onChange={setFileUrl}
+            disabled={working || busy}
+            maxEdge={PHOTO_MAX_EDGE}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full rounded-md"
-            onClick={() => inputRef.current?.click()}
-          >
-            {fileUrl ? "Change photo" : "Choose photo"}
-          </Button>
+
           {fileUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <SeamlessCropPreview
               src={fileUrl}
-              alt=""
-              className="max-h-36 w-full rounded-md object-cover"
+              count={count}
+              axis="horizontal"
+              layout={layout}
+              slideSize={slideSize}
+              zoom={zoom}
+              onFrameChange={onFrameChange}
             />
           ) : null}
+
+          <div className="space-y-1.5">
+            <p className="text-[12px] text-muted-foreground">Crop</p>
+            <Select
+              value={layout}
+              onValueChange={(next) => {
+                if (next === "panorama" || next === "collage") setLayout(next);
+              }}
+            >
+              <SelectTrigger className="w-full rounded-md">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                position="popper"
+                className="w-(--radix-select-trigger-width)"
+              >
+                <SelectItem value="panorama">Panorama</SelectItem>
+                <SelectItem value="collage">Collage</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {layout === "panorama"
+                ? "One continuous swipe — drag to choose what stays in each slide."
+                : "Grid tiles — drag to choose which part of the photo fills the collage."}
+            </p>
+          </div>
 
           <PillSlider
             label="Slides"
             value={count}
             min={2}
-            max={20}
+            max={10}
             step={1}
             onValueChange={setCount}
           />
 
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <p className="text-[12px] text-muted-foreground">Direction</p>
-              <Select
-                value={axis}
-                onValueChange={(next) => {
-                  if (next === "horizontal" || next === "vertical") setAxis(next);
-                }}
+          {fileUrl ? (
+            <PillSlider
+              label="Zoom"
+              value={zoom}
+              min={1}
+              max={3}
+              step={0.05}
+              onValueChange={setZoom}
+            />
+          ) : null}
+
+          <div className="space-y-1.5">
+            <p className="text-[12px] text-muted-foreground">Ratio</p>
+            <Select
+              value={ratio}
+              onValueChange={(next) => {
+                if ((STUDIO_RATIO_KEYS as readonly string[]).includes(next)) {
+                  setRatio(next as RatioKey);
+                }
+              }}
+            >
+              <SelectTrigger className="w-full rounded-md">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                position="popper"
+                className="w-(--radix-select-trigger-width)"
               >
-                <SelectTrigger className="w-full rounded-md">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper" className="w-(--radix-select-trigger-width)">
-                  <SelectItem value="horizontal">Left → right</SelectItem>
-                  <SelectItem value="vertical">Top → bottom</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-[12px] text-muted-foreground">Ratio</p>
-              <Select
-                value={ratio}
-                onValueChange={(next) => {
-                  if ((STUDIO_RATIO_KEYS as readonly string[]).includes(next)) {
-                    setRatio(next as RatioKey);
-                  }
-                }}
-              >
-                <SelectTrigger className="w-full rounded-md">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper" className="w-(--radix-select-trigger-width)">
-                  {STUDIO_RATIO_KEYS.map((key) => (
-                    <SelectItem key={key} value={key}>
-                      {key}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                {STUDIO_RATIO_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {key}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              Tiles export at the photo’s full crop resolution for that ratio.
+            </p>
           </div>
         </div>
 
@@ -178,12 +229,12 @@ export function SeamlessSplitDialog({
           </Button>
           <Button
             type="button"
-            disabled={!fileUrl || working || busy}
+            disabled={!fileUrl || !frame || working || busy}
             className={cn("rounded-md")}
             onClick={() => void run()}
           >
             {working ? <Loader2 className="size-4 animate-spin" /> : null}
-            Split into {count}
+            Create carousel
           </Button>
         </DialogFooter>
       </DialogContent>

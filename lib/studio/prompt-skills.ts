@@ -31,6 +31,7 @@ const LEGACY_SKILL_ALIASES: Record<string, PromptSkillId> = {
   manifesto: "aesthetic",
   niches: "aesthetic",
   lookbook: "aesthetic",
+  brand: "aesthetic",
 };
 
 const SKILL_BY_ID: Record<PromptSkillId, PromptSkill> = {

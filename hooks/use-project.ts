@@ -123,6 +123,13 @@ export function useProject() {
       if (store.currentProjectId === projectId && !store.isLoadingProject) {
         return { success: true as const };
       }
+      // In-memory create (seamless / AI) owns this project — don't clobber it.
+      if (
+        store.currentProjectId === projectId &&
+        store.isGeneratingCarousel
+      ) {
+        return { success: true as const };
+      }
 
       const seq = ++loadSeq.current;
       // Optimistic selection so the sidebar doesn't flicker / bounce.
@@ -137,6 +144,14 @@ export function useProject() {
           return { success: false as const, error: messages.errors.cancelled };
         }
 
+        // Bootstrap may have taken over while we were fetching.
+        if (
+          useCanvasStore.getState().isGeneratingCarousel &&
+          useCanvasStore.getState().currentProjectId === projectId
+        ) {
+          return { success: true as const };
+        }
+
         if (!res.success) {
           return { success: false as const, error: messages.errors.loadProject };
         }
@@ -145,6 +160,9 @@ export function useProject() {
         store.loadProjectState(res.project);
         if (seq !== loadSeq.current) {
           return { success: false as const, error: messages.errors.cancelled };
+        }
+        if (useCanvasStore.getState().isGeneratingCarousel) {
+          return { success: true as const };
         }
 
         await slidesController?.loadCurrent();

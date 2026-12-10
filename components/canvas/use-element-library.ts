@@ -40,6 +40,8 @@ export interface ElementSection {
 export const FRAME_ITEMS = [
   { kind: "iphone18pro", label: "iPhone 18 Pro", src: "/mockups/thumbnails/iphone_18_pro.webp" },
   { kind: "iphone18promax", label: "iPhone 18 Pro Max", src: "/mockups/thumbnails/iphone_18_pro_max.webp" },
+  { kind: "iphoneDuoClose", label: "iPhone Duo closed", src: "/mockups/thumbnails/iphone_duo_closed.webp" },
+  { kind: "iphoneDuoOpen", label: "iPhone Duo open", src: "/mockups/thumbnails/iphone_duo_open.webp" },
   { kind: "iphone17pro", label: "iPhone 17 Pro", src: "/mockups/thumbnails/iphone_17_pro.webp" },
   { kind: "iphone17promax", label: "iPhone 17 Pro Max", src: "/mockups/thumbnails/iphone_17_pro_max.webp" },
   { kind: "iphoneAir", label: "iPhone Air", src: "/mockups/thumbnails/iphone_air.webp" },
@@ -54,7 +56,7 @@ export const FRAME_ITEMS = [
   { kind: "iphone13pro", label: "iPhone 13 Pro", src: "/mockups/thumbnails/iphone_13_pro.webp" },
   { kind: "android", label: "Android", src: "/mockups/thumbnails/pixel_7.webp" },
   { kind: "ipadA16", label: "iPad A16", src: "/mockups/thumbnails/ipad_a16.webp" },
-  { kind: "ipadPro13M4", label: "iPad A17", src: "/mockups/thumbnails/ipad_pro_13_m4.webp" },
+  { kind: "ipadPro13M4", label: "iPad Pro 13 M4", src: "/mockups/thumbnails/ipad_pro_13_m4.webp" },
   { kind: "ipadPro12", label: "iPad Pro 12", src: "/mockups/thumbnails/ipad_pro_12.9.webp" },
   { kind: "ipadAir", label: "iPad Air", src: "/mockups/thumbnails/ipad_air.webp" },
   { kind: "ipadMini", label: "iPad Mini", src: "/mockups/thumbnails/ipad_mini.webp" },
@@ -64,9 +66,8 @@ export const FRAME_ITEMS = [
   { kind: "macbookair13gen4", label: "MacBook Air 13 Gen 4", src: "/mockups/thumbnails/macbook_air_13_gen_4.webp" },
   { kind: "imac24", label: "iMac 24", src: "/mockups/thumbnails/imac_24.webp" },
   { kind: "proDisplayXDR", label: "Pro Display XDR", src: "/mockups/thumbnails/pro_display_xdr.webp" },
-  { kind: "studioDisplayXDR", label: "Studio Display XDR", src: "/mockups/thumbnails/studio_display.webp" },
+  { kind: "studioDisplayXDR", label: "Studio Display", src: "/mockups/thumbnails/studio_display.webp" },
   { kind: "appleWatchSeries10", label: "Apple Watch Series 10", src: "/mockups/thumbnails/apple_watch_10_42mm_aluminum_sport_band.webp" },
-
 ] as const;
 
 export function useElementLibrary() {

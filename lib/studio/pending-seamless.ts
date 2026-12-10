@@ -6,6 +6,9 @@ export type PendingSeamless = {
   projectId: string;
   aspectRatio: string;
   slices: string[];
+  /** Native tile size from the photo crop (preserves quality). */
+  width?: number;
+  height?: number;
 };
 
 const pending = new Map<string, PendingSeamless>();
@@ -20,6 +23,8 @@ export function stashPendingSeamless(payload: PendingSeamless): void {
     projectId: payload.projectId,
     aspectRatio: payload.aspectRatio,
     slices,
+    width: payload.width,
+    height: payload.height,
   });
 }
 

@@ -416,6 +416,47 @@ export async function setCommunityReviewStatus(
   }
 }
 
+/** Admin: take a project off Community (keeps the owner's draft). */
+export async function adminRemoveCommunityProject(
+  projectId: string,
+): Promise<ActionResult<object>> {
+  try {
+    const user = await requireUser();
+    if (!user || !isAdminUser(user)) {
+      return { success: false, error: messages.errors.unauthorized };
+    }
+    const id = projectId.trim();
+    if (!id) return { success: false, error: messages.errors.projectIdRequired };
+
+    const project = await prisma.project.findFirst({
+      where: { id, trashedAt: null },
+      select: { id: true },
+    });
+    if (!project) {
+      return { success: false, error: messages.errors.projectNotFound };
+    }
+
+    await prisma.project.update({
+      where: { id },
+      data: {
+        isPublic: false,
+        publishedAt: null,
+        communityUpdatedAt: null,
+        communityUpdatedById: null,
+        communityStatus: "DRAFT",
+      },
+    });
+
+    revalidatePath("/studio/browse");
+    revalidatePath("/admin");
+    revalidatePath(`/view/${id}`);
+    return { success: true };
+  } catch (err) {
+    console.error("adminRemoveCommunityProject error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
 export type CommunityPreview = {
   id: string;
   title: string;

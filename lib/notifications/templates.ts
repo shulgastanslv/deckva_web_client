@@ -57,7 +57,10 @@ export const COMMUNITY_NOTICE_HREF = "/studio/community?notice=templates";
 export const TOOL_NOTICES: ReadonlyArray<{
   id: Extract<
     NotifyTemplateId,
-    "toolFromLink" | "toolSeamless" | "toolMockups" | "toolSlidesFromText"
+    | "toolFromLink"
+    | "toolSeamless"
+    | "toolMockups"
+    | "toolSlidesFromText"
   >;
   href: string;
 }> = [

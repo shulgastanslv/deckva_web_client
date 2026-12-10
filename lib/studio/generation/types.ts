@@ -31,4 +31,7 @@ export type StudioPromptSubmit = {
   /** Create a seamless swipe carousel from sliced photo data URLs. */
   mode?: "generate" | "seamless";
   seamlessSlices?: string[];
+  /** Native tile size from the photo crop (preserves quality). */
+  seamlessWidth?: number;
+  seamlessHeight?: number;
 };

@@ -603,7 +603,7 @@
       "fromLink": "From article link",
       "fromLinkHint": "Paste a URL → edit the slide plan → generate",
       "seamlessSplit": "Seamless photo split",
-      "seamlessSplitHint": "One wide photo across 2–20 swipe slides",
+      "seamlessSplitHint": "One wide photo across 2–10 swipe slides",
       "signInRequired": "Sign in to use this tool",
       "exploreCommunity": "Explore community",
       "blankDialogTitle": "New blank project",
@@ -827,7 +827,7 @@
       "fromLink": "From article link",
       "fromLinkHint": "Paste a URL → edit the slide plan → generate",
       "seamlessSplit": "Seamless photo split",
-      "seamlessSplitHint": "One wide photo across 2–20 swipe slides",
+      "seamlessSplitHint": "One wide photo across 2–10 swipe slides",
       "addAssets": "Add assets",
       "recentAssets": "Recent assets",
       "noRecentAssets": "No saved assets yet. Upload files or save images from the editor.",
@@ -1037,6 +1037,7 @@
   "landing": {
     "nav": {
       "how": "How it works",
+      "tools": "Tools",
       "seeIt": "Studio",
       "thePost": "The post",
       "examples": "Examples",
@@ -1156,14 +1157,54 @@
         "alt": "Phone showing the mobile carousel editor"
       },
       "export": {
-        "title": "Download a ready post",
+        "title": "Export in the format you need",
         "points": [
-          "One slide as PNG, or the full set as ZIP",
-          "No watermarks",
-          "One project from idea to file"
+          "PNG, JPG, PDF, GIF, video (WebM), and ZIP",
+          "No watermarks on any download",
+          "One project from idea to publishable file"
         ],
         "cta": "See pricing",
         "alt": "Download step preview"
+      }
+    },
+    "tools": {
+      "eyebrow": "Tools",
+      "sectionTitle": "Three ways in, besides a blank prompt",
+      "lead": "A link, a photo cut, or a post draft — pick the starting point that already matches the work.",
+      "footerCta": "Open studio",
+      "footerHint": "Same studio for every tool.",
+      "article": {
+        "title": "From an article link",
+        "body": "Paste a public URL. Edit the slide outline. Then build the carousel from that plan.",
+        "points": [
+          "Paste a public blog or article URL",
+          "Get a slide outline you can edit before design",
+          "Then generate the carousel in one go"
+        ],
+        "cta": "Start from a link",
+        "alt": "Article link to carousel preview"
+      },
+      "photoSplit": {
+        "title": "One photo, many slides",
+        "body": "Crop a panorama or collage once. The swipe keeps the image continuous across frames.",
+        "points": [
+          "Panorama or collage crop on a single image",
+          "Swipe continues the photo from frame to frame",
+          "Drag, zoom, and check the numbered blocks before create"
+        ],
+        "cta": "Split a photo",
+        "alt": "Seamless photo split preview"
+      },
+      "postPack": {
+        "title": "Caption and hashtags with the set",
+        "body": "When the slides are ready, so is the post text — caption, tags, and a short CTA to copy.",
+        "points": [
+          "Draft the post text that goes with the carousel",
+          "Hashtags and a short CTA land next to the slides",
+          "Copy and publish without rewriting the whole pack"
+        ],
+        "cta": "See in studio",
+        "alt": "Post caption and hashtags preview"
       }
     },
     "community": {
@@ -1300,7 +1341,7 @@
       },
       "output": {
         "q": "What do I download?",
-        "a": "A PNG of one slide, or a ZIP of the whole carousel. No watermarks."
+        "a": "PNG or JPG for slides, PDF for a multi-page file, GIF or video for motion, and ZIP for the full set. No watermarks."
       },
       "price": {
         "q": "How much does it cost?",
@@ -1320,7 +1361,7 @@
       },
       "formats": {
         "q": "What export formats do I get?",
-        "a": "A single slide as PNG, or the full carousel as a ZIP — sized for social posts."
+        "a": "PNG, JPG, PDF, GIF, video (WebM), and ZIP — pick the pack that fits the channel."
       },
       "credits": {
         "q": "How do generations work?",
@@ -2185,7 +2226,7 @@
         },
         "photoSplitter": {
           "title": "Seamless photo split",
-          "description": "Cut one wide photo into 2–20 swipe slides.",
+          "description": "Cut one wide photo into 2–10 swipe slides.",
           "long": "Upload a panorama or wide shot. Deckva slices it into equal carousel frames so the image continues as people swipe.",
           "run": "Split photo"
         }

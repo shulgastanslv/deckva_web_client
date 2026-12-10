@@ -6,6 +6,7 @@ export const IMAGE_ATTACH_MAX_BYTES = 25 * 1024 * 1024;
 const IMAGE_NAME = /\.(png|jpe?g|gif|webp|heic|heif|avif|bmp)$/i;
 
 export function fileIsImage(file: File) {
+  // Mobile galleries often leave `type` empty / octet-stream — also trust the filename.
   return file.type.startsWith("image/") || IMAGE_NAME.test(file.name);
 }
 

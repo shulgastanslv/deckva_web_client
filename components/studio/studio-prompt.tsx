@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { ClockIcon as Clock3 } from "@/components/icons/clock";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
@@ -55,6 +57,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { controlH, controlSize } from "@/components/ui/control";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import {
   GenerateOptionsDialog,
   pickRandomHandle,
@@ -96,7 +99,7 @@ import {
 } from "@/components/attachment-chip";
 import { ThinkingIndicator } from "@/components/thinking-indicator";
 
-const PROMPT_LANGUAGES = ["ru", "en", "be"] as const;
+const PROMPT_LANGUAGES = ["ru", "en"] as const;
 
 const MODEL_KEY = "studio_ai_model";
 const HISTORY_KEY = "studio_prompt_recents";
@@ -111,34 +114,15 @@ function aestheticMinImages(slides: number) {
   return Math.max(1, Math.min(MAX_ATTACHMENTS, slides));
 }
 
-const ATTACH_ACCEPT =
-  "image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.txt,.md,.markdown,.csv,text/plain";
+/**
+ * Keep accept simple — long MIME/extension lists break the gallery picker
+ * on several mobile browsers (Samsung Internet, older Chrome/WebView).
+ */
+const ATTACH_ACCEPT = "image/*,text/plain,.txt,.md,.markdown,.csv,.heic,.heif";
 
-/** Label for a file input that stays mounted outside the menu. An input inside the menu unmounts when it closes and drops the picked files. */
-function AttachFilesLabel({
-  inputId,
-  disabled,
-  children,
-  className,
-}: {
-  inputId: string;
-  disabled: boolean;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <label
-      htmlFor={disabled ? undefined : inputId}
-      className={cn(
-        "flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] hover:bg-muted/50",
-        disabled && "pointer-events-none opacity-50",
-        className,
-      )}
-    >
-      {children}
-    </label>
-  );
-}
+/** Visually hidden but still “present” for iOS/Android file pickers (`display:none` breaks them). */
+const fileInputClass =
+  "absolute h-px w-px overflow-hidden border-0 p-0 opacity-0 [clip:rect(0,0,0,0)]";
 
 type ModelFilter = "all" | BrandKey;
 
@@ -308,6 +292,7 @@ export function StudioPrompt({
   const signedIn = status === "authenticated";
   const appliedTopic = useRef(false);
   const fileInputId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const modelSearchRef = useRef<HTMLInputElement>(null);
   const historySearchRef = useRef<HTMLInputElement>(null);
 
@@ -328,7 +313,13 @@ export function StudioPrompt({
   const [modelQuery, setModelQuery] = useState("");
   const [modelFilter, setModelFilter] = useState<ModelFilter>("all");
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const isPhone = useIsPhone();
+  const mobilePlus = isPhone === true;
   const [plusOpen, setPlusOpen] = useState(false);
+  const [plusPanel, setPlusPanel] = useState<
+    "root" | "skills" | "tools" | "connectors" | "assets"
+  >("root");
+  const [skillGroupId, setSkillGroupId] = useState<string | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [outlineBusy, setOutlineBusy] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
@@ -380,7 +371,6 @@ export function StudioPrompt({
       // ignore
     }
     if (draft) {
-      if (draft.topic && !initialTopic) setValue(draft.topic);
       setLanguage(draft.language);
       setAspectRatio(draft.aspectRatio);
       setSlidesCount(draft.slidesCount);
@@ -422,7 +412,6 @@ export function StudioPrompt({
   useEffect(() => {
     if (!optionsOpen) return;
     writeGenerateDraft({
-      topic: value,
       language,
       aspectRatio,
       slidesCount,
@@ -434,7 +423,6 @@ export function StudioPrompt({
     });
   }, [
     optionsOpen,
-    value,
     language,
     aspectRatio,
     slidesCount,
@@ -488,11 +476,35 @@ export function StudioPrompt({
 
   const filesFull = attaching || attachments.length >= MAX_ATTACHMENTS;
 
-  const onPickFiles = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    event.target.value = "";
+  const closePlusMenu = () => {
     setPlusOpen(false);
+    setPlusPanel("root");
+    setSkillGroupId(null);
     setAssetsOpen(false);
+  };
+
+  const openPlusPanel = (
+    panel: "root" | "skills" | "tools" | "connectors" | "assets",
+  ) => {
+    setPlusPanel(panel);
+    setSkillGroupId(null);
+    setAssetsOpen(panel === "assets");
+  };
+
+  const openAttachPicker = () => {
+    const input = fileInputRef.current;
+    if (!input || filesFull) return;
+    // Same-file re-pick must clear first; do it before opening the sheet.
+    input.value = "";
+    input.click();
+  };
+
+  const onPickFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    // Copy before reset — FileList is live on some mobile browsers.
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    closePlusMenu();
+    if (files.length === 0) return;
     void addFiles(files);
   };
 
@@ -691,7 +703,7 @@ export function StudioPrompt({
       },
     ]);
     if (!coverUrl) setCoverUrl(item.dataUrl);
-    setPlusOpen(false);
+    closePlusMenu();
     trackEvent("prompt_asset_attached", { source: "library" });
   };
 
@@ -800,7 +812,7 @@ export function StudioPrompt({
     setOutlineOpen(false);
     setOutline(next);
     setValue(next.topic || next.title || value);
-    setSlidesCount(Math.min(20, Math.max(1, next.slides.length || slidesCount)));
+    setSlidesCount(Math.min(10, Math.max(1, next.slides.length || slidesCount)));
     const readyAttachments = attachments.filter(
       (item) => item.status === "ready" && item.payload,
     );
@@ -821,6 +833,8 @@ export function StudioPrompt({
       topicOverride?: string;
       outlineSeed?: string;
       outlinePack?: { caption: string; hashtags: string[]; cta: string };
+      skillOverride?: PromptSkillId;
+      useBrandKitOverride?: boolean;
     },
   ) => {
     const trimmed = value.trim();
@@ -898,19 +912,20 @@ export function StudioPrompt({
     // Skill structure is applied on the AI server via skillId; slidesCount
     // comes from the dialog control (skill pick seeds the default).
     const topicForRun = (extras?.topicOverride || trimmed).trim();
-    const shaped = applyPromptSkill(topicForRun, skillId);
+    const activeSkill = extras?.skillOverride ?? skillId;
+    const activeBrandKit = extras?.useBrandKitOverride ?? useBrandKit;
+    const shaped = applyPromptSkill(topicForRun, activeSkill);
 
     setHistory(pushHistory(topicForRun));
     setOptionsOpen(false);
     writeGenerateDraft({
-      topic: topicForRun,
       language,
       aspectRatio,
       slidesCount,
       handle,
       showHandle,
       modelId: selected?.modelId,
-      useBrandKit,
+      useBrandKit: activeBrandKit,
       isPublic,
     });
     trackEvent("prompt_submitted", {
@@ -920,16 +935,16 @@ export function StudioPrompt({
       language,
       aspectRatio,
       slidesCount,
-      skillId: skillId ?? shaped.skillId ?? null,
-      useBrandKit,
+      skillId: activeSkill ?? shaped.skillId ?? null,
+      useBrandKit: activeBrandKit,
     });
     void onSubmit({
       topic: topicForRun,
       modelId: selected?.modelId,
       cover,
-      skillId: shaped.skillId ?? skillId ?? undefined,
+      skillId: shaped.skillId ?? activeSkill ?? undefined,
       slidesCount: extras?.outlineSeed
-        ? Math.min(20, Math.max(1, outline?.slides.length || slidesCount))
+        ? Math.min(10, Math.max(1, outline?.slides.length || slidesCount))
         : slidesCount,
       language,
       handle: showHandle ? handle : undefined,
@@ -942,7 +957,7 @@ export function StudioPrompt({
         kind: a.kind,
         payload: a.payload,
       })),
-      useBrandKit,
+      useBrandKit: activeBrandKit,
       isPublic,
     });
   };
@@ -1053,14 +1068,27 @@ export function StudioPrompt({
         <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
           <div className="flex min-w-0 items-center gap-1">
             <input
+              ref={fileInputRef}
               id={fileInputId}
               type="file"
               multiple
               accept={ATTACH_ACCEPT}
-              className="fixed top-0 left-0 h-px w-px opacity-0"
+              className={fileInputClass}
+              tabIndex={-1}
+              aria-hidden
               onChange={onPickFiles}
             />
-            <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
+            <DropdownMenu
+              open={plusOpen}
+              onOpenChange={(open) => {
+                setPlusOpen(open);
+                if (!open) {
+                  setPlusPanel("root");
+                  setSkillGroupId(null);
+                  setAssetsOpen(false);
+                }
+              }}
+            >
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
@@ -1076,351 +1104,746 @@ export function StudioPrompt({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
+                side="top"
                 sideOffset={8}
                 collisionPadding={12}
-                className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                className="w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
                 onCloseAutoFocus={(event) => event.preventDefault()}
               >
-                <AttachFilesLabel inputId={fileInputId} disabled={filesFull}>
-                  <FilesIcon className="size-5" />
-                  <span className="flex min-w-0 flex-col items-start">
-                    <span>{t("prompt.addFiles")}</span>
-                    <span className="text-[11px] font-normal text-muted-foreground">
-                      {t("prompt.fileSizeHint")}
-                    </span>
-                  </span>
-                </AttachFilesLabel>
-                <DropdownMenuSeparator className="my-1 bg-border/50" />
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
-                    <ScrollText className={menuIconClass} />
-                    <span className="flex-1 text-left">{t("prompt.skills")}</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent
-                    sideOffset={8}
-                    collisionPadding={12}
-                    className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
-                  >
-                    {skillGroups.map((group) => {
-                      const groupActive = group.skills.some(
-                        (s) => s.id === skillId,
-                      );
+                {/* Shared: add files */}
+                {(!mobilePlus || plusPanel === "root") && (
+                  <>
+                    <DropdownMenuItem
+                      disabled={filesFull}
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        openAttachPicker();
+                      }}
+                    >
+                      <FilesIcon className="size-5" />
+                      <span className="flex min-w-0 flex-col items-start">
+                        <span>{t("prompt.addFiles")}</span>
+                        <span className="text-[11px] font-normal text-muted-foreground">
+                          {t("prompt.fileSizeHint")}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="my-1 bg-border/50" />
+                  </>
+                )}
 
-                      if (group.skills.length === 1) {
-                        const skill = group.skills[0]!;
-                        const active = skillId === skill.id;
-                        return (
-                          <DropdownMenuItem
-                            key={group.id}
-                            className={cn(
-                              "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50",
-                              active && "bg-muted/50",
-                            )}
-                            onSelect={() => {
-                              const next =
-                                skillId === skill.id ? null : skill.id;
-                              pickSkill(next);
-                              trackEvent("prompt_skill_selected", {
-                                skillId: next,
-                              });
-                            }}
+                {/* Mobile: drill-down panels */}
+                {mobilePlus ? (
+                  <>
+                    {plusPanel !== "root" ? (
+                      <button
+                        type="button"
+                        className="mb-1 flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-normal text-foreground hover:bg-muted/50"
+                        onClick={() => {
+                          if (skillGroupId) {
+                            setSkillGroupId(null);
+                            return;
+                          }
+                          openPlusPanel("root");
+                        }}
+                      >
+                        <ChevronLeft className="size-3.5 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate text-left">
+                          {skillGroupId
+                            ? t(`prompt.skillGroups.${skillGroupId}`)
+                            : plusPanel === "skills"
+                              ? t("prompt.skills")
+                              : plusPanel === "tools"
+                                ? t("prompt.tools")
+                                : plusPanel === "connectors"
+                                  ? t("prompt.connectors")
+                                  : t("prompt.addAssets")}
+                        </span>
+                      </button>
+                    ) : null}
+
+                    {plusPanel === "root"
+                      ? (
+                          [
+                            {
+                              id: "skills" as const,
+                              icon: <ScrollText className={menuIconClass} />,
+                              label: t("prompt.skills"),
+                            },
+                            {
+                              id: "tools" as const,
+                              icon: <Wrench className={menuIconClass} />,
+                              label: t("prompt.tools"),
+                            },
+                            {
+                              id: "connectors" as const,
+                              icon: <PlugsIcon className={menuIconClass} />,
+                              label: t("prompt.connectors"),
+                            },
+                            {
+                              id: "assets" as const,
+                              icon: <Shapes className={menuIconClass} />,
+                              label: t("prompt.addAssets"),
+                            },
+                          ] as const
+                        ).map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-foreground hover:bg-muted/50"
+                            onClick={() => openPlusPanel(item.id)}
                           >
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-foreground">
-                                {t(`prompt.skillItems.${skill.id}.label`)}
-                              </span>
-                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                                {t(`prompt.skillItems.${skill.id}.hint`)}
-                              </span>
+                            {item.icon}
+                            <span className="min-w-0 flex-1 text-left">
+                              {item.label}
                             </span>
-                            {active ? (
-                              <Check
-                                className="size-4 shrink-0 text-foreground"
-                               
-                              />
-                            ) : null}
-                          </DropdownMenuItem>
-                        );
-                      }
-                      return (
-                        <DropdownMenuSub key={group.id}>
-                          <DropdownMenuSubTrigger
-                            className={cn(
-                              "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50 data-[state=open]:bg-muted/50",
-                              groupActive && "bg-muted/40",
-                            )}
-                          >
-                            <span className="flex-1 text-left">
-                              {t(`prompt.skillGroups.${group.id}`)}
+                            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                          </button>
+                        ))
+                      : null}
+
+                    {plusPanel === "skills" && !skillGroupId
+                      ? skillGroups.map((group) => {
+                          const groupActive = group.skills.some(
+                            (s) => s.id === skillId,
+                          );
+                          if (group.skills.length === 1) {
+                            const skill = group.skills[0]!;
+                            const active = skillId === skill.id;
+                            return (
+                              <DropdownMenuItem
+                                key={group.id}
+                                className={cn(
+                                  "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50",
+                                  active && "bg-muted/50",
+                                )}
+                                onSelect={() => {
+                                  const next =
+                                    skillId === skill.id ? null : skill.id;
+                                  pickSkill(next);
+                                  trackEvent("prompt_skill_selected", {
+                                    skillId: next,
+                                  });
+                                  closePlusMenu();
+                                }}
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-foreground">
+                                    {t(`prompt.skillItems.${skill.id}.label`)}
+                                  </span>
+                                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                    {t(`prompt.skillItems.${skill.id}.hint`)}
+                                  </span>
+                                </span>
+                                {active ? (
+                                  <Check className="size-4 shrink-0 text-foreground" />
+                                ) : null}
+                              </DropdownMenuItem>
+                            );
+                          }
+                          return (
+                            <button
+                              key={group.id}
+                              type="button"
+                              className={cn(
+                                "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-foreground hover:bg-muted/50",
+                                groupActive && "bg-muted/40",
+                              )}
+                              onClick={() => setSkillGroupId(group.id)}
+                            >
+                              <span className="min-w-0 flex-1 text-left">
+                                {t(`prompt.skillGroups.${group.id}`)}
+                              </span>
+                              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                            </button>
+                          );
+                        })
+                      : null}
+
+                    {plusPanel === "skills" && skillGroupId
+                      ? skillGroups
+                          .find((group) => group.id === skillGroupId)
+                          ?.skills.map((skill) => {
+                            const active = skillId === skill.id;
+                            return (
+                              <DropdownMenuItem
+                                key={skill.id}
+                                className={cn(
+                                  "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50",
+                                  active && "bg-muted/50",
+                                )}
+                                onSelect={() => {
+                                  const next =
+                                    skillId === skill.id ? null : skill.id;
+                                  pickSkill(next);
+                                  trackEvent("prompt_skill_selected", {
+                                    skillId: next,
+                                  });
+                                  closePlusMenu();
+                                }}
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-foreground">
+                                    {t(`prompt.skillItems.${skill.id}.label`)}
+                                  </span>
+                                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                    {t(`prompt.skillItems.${skill.id}.hint`)}
+                                  </span>
+                                </span>
+                                {active ? (
+                                  <Check className="size-4 shrink-0 text-foreground" />
+                                ) : null}
+                              </DropdownMenuItem>
+                            );
+                          })
+                      : null}
+
+                    {plusPanel === "tools" ? (
+                      <>
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                          onSelect={() => {
+                            closePlusMenu();
+                            setLinkDialogOpen(true);
+                          }}
+                        >
+                          <LinkIcon className={menuIconClass} />
+                          <span className="min-w-0 flex-1 text-left">
+                            <span className="block text-foreground">
+                              {t("prompt.fromLink")}
                             </span>
-                          </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent
-                            sideOffset={8}
-                            collisionPadding={12}
-                            className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
-                          >
-                            {group.skills.map((skill) => {
-                              const active = skillId === skill.id;
-                              return (
-                                <DropdownMenuItem
-                                  key={skill.id}
-                                  className={cn(
-                                    "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50",
-                                    active && "bg-muted/50",
-                                  )}
-                                  onSelect={() => {
-                                    const next =
-                                      skillId === skill.id ? null : skill.id;
-                                    pickSkill(next);
-                                    trackEvent("prompt_skill_selected", {
-                                      skillId: next,
-                                    });
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {t("prompt.fromLinkHint")}
+                            </span>
+                          </span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                          onSelect={() => {
+                            closePlusMenu();
+                            setSeamlessDialogOpen(true);
+                          }}
+                        >
+                          <Images className={menuIconClass} />
+                          <span className="min-w-0 flex-1 text-left">
+                            <span className="block text-foreground">
+                              {t("prompt.seamlessSplit")}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {t("prompt.seamlessSplitHint")}
+                            </span>
+                          </span>
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+
+                    {plusPanel === "connectors" ? (
+                      <>
+                        {CONNECTORS.map((item) => {
+                          const state = connectorById.get(item.id);
+                          const connected = state?.status === "connected";
+                          const needsReconnect =
+                            state?.status === "error" ||
+                            state?.status === "expired";
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-2.5 rounded-md px-2 py-2"
+                            >
+                              <BrandIcon brand={item.brand} />
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-medium text-foreground">
+                                  {item.label}
+                                </div>
+                                {connected && state?.displayName ? (
+                                  <div className="truncate text-[11px] text-muted-foreground">
+                                    {state.displayName}
+                                  </div>
+                                ) : needsReconnect ? (
+                                  <div className="text-[11px] text-destructive">
+                                    {t(
+                                      `prompt.connectorStatus.${state.status}`,
+                                    )}
+                                  </div>
+                                ) : null}
+                              </div>
+                              {connected ? (
+                                <button
+                                  type="button"
+                                  disabled={connectorBusy === item.id}
+                                  className="h-7 shrink-0 rounded-md bg-muted/40 px-2.5 text-[12px] font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    void disconnectProvider(item.id);
                                   }}
                                 >
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block text-foreground">
-                                      {t(
-                                        `prompt.skillItems.${skill.id}.label`,
-                                      )}
-                                    </span>
-                                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                                      {t(
-                                        `prompt.skillItems.${skill.id}.hint`,
-                                      )}
-                                    </span>
-                                  </span>
-                                  {active ? (
-                                    <Check
-                                      className="size-4 shrink-0 text-foreground"
-                                     
-                                    />
-                                  ) : null}
-                                </DropdownMenuItem>
-                              );
-                            })}
-                          </DropdownMenuSubContent>
-                        </DropdownMenuSub>
-                      );
-                    })}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
-                    <Wrench className={menuIconClass} />
-                    <span className="flex-1 text-left">{t("prompt.tools")}</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent
-                    sideOffset={8}
-                    collisionPadding={12}
-                    className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
-                  >
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
-                      onSelect={() => {
-                        setPlusOpen(false);
-                        setLinkDialogOpen(true);
-                      }}
-                    >
-                      <LinkIcon className={menuIconClass} />
-                      <span className="min-w-0 flex-1 text-left">
-                        <span className="block text-foreground">
-                          {t("prompt.fromLink")}
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                          {t("prompt.fromLinkHint")}
-                        </span>
-                      </span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
-                      onSelect={() => {
-                        setPlusOpen(false);
-                        setSeamlessDialogOpen(true);
-                      }}
-                    >
-                      <Images className={menuIconClass} />
-                      <span className="min-w-0 flex-1 text-left">
-                        <span className="block text-foreground">
-                          {t("prompt.seamlessSplit")}
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                          {t("prompt.seamlessSplitHint")}
-                        </span>
-                      </span>
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
-                    <PlugsIcon className={menuIconClass} />
-                    <span className="flex-1 text-left">
-                      {t("prompt.connectors")}
-                    </span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent
-                    sideOffset={8}
-                    collisionPadding={12}
-                    className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-2"
-                  >
-                    {CONNECTORS.map((item) => {
-                      const state = connectorById.get(item.id);
-                      const connected = state?.status === "connected";
-                      const needsReconnect =
-                        state?.status === "error" || state?.status === "expired";
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center gap-2.5 rounded-md px-2 py-2"
-                        >
-                          <BrandIcon brand={item.brand} />
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-[13px] font-medium text-foreground">
-                              {item.label}
-                            </div>
-                            {connected && state?.displayName ? (
-                              <div className="truncate text-[11px] text-muted-foreground">
-                                {state.displayName}
-                              </div>
-                            ) : needsReconnect ? (
-                              <div className="text-[11px] text-destructive">
-                                {t(`prompt.connectorStatus.${state.status}`)}
-                              </div>
-                            ) : null}
-                          </div>
-                          {connected ? (
-                            <button
-                              type="button"
-                              disabled={connectorBusy === item.id}
-                              className="h-7 shrink-0 rounded-md bg-muted/40 px-2.5 text-[12px] font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                void disconnectProvider(item.id);
-                              }}
-                            >
-                              {connectorBusy === item.id ? (
-                                <Loader2 className="size-3.5 animate-spin" />
+                                  {connectorBusy === item.id ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : (
+                                    t("prompt.disconnect")
+                                  )}
+                                </button>
                               ) : (
-                                t("prompt.disconnect")
+                                <button
+                                  type="button"
+                                  className="h-7 shrink-0 rounded-md bg-muted/40 px-2.5 text-[12px] font-medium text-foreground hover:bg-muted/60"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    connectProvider(item.id);
+                                  }}
+                                >
+                                  {needsReconnect
+                                    ? t("prompt.reconnect")
+                                    : t("prompt.connect")}
+                                </button>
                               )}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="h-7 shrink-0 rounded-md bg-muted/40 px-2.5 text-[12px] font-medium text-foreground hover:bg-muted/60"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                connectProvider(item.id);
-                              }}
-                            >
-                              {needsReconnect
-                                ? t("prompt.reconnect")
-                                : t("prompt.connect")}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                    <DropdownMenuItem
-                      asChild
-                      className="mt-1 rounded-md px-2.5 py-2 text-[13px]"
-                    >
-                      <Link href="/studio/connectors">
-                        {t("prompt.manageConnectors")}
-                      </Link>
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuSub onOpenChange={setAssetsOpen}>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
-                    <Shapes className={menuIconClass} />
-                    <span className="flex-1 text-left">
-                      {t("prompt.addAssets")}
-                    </span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent
-                    sideOffset={8}
-                    collisionPadding={12}
-                    className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
-                  >
-                    <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-normal text-muted-foreground">
-                      {t("prompt.recentAssets")}
-                    </DropdownMenuLabel>
-                    {assetsLoading ? (
-                      <div className="flex items-center justify-center gap-2 px-2.5 py-6 text-[12px] text-muted-foreground">
-                        <Loader2 className="size-3.5 animate-spin" />
-                        {tc("loading")}
-                      </div>
-                    ) : libraryAssets.length === 0 && recentPhotos.length === 0 ? (
-                      <div className="px-2.5 py-4 text-[12px] leading-snug text-muted-foreground">
-                        {t("prompt.noRecentAssets")}
-                      </div>
-                    ) : (
-                      <div className="max-h-64 overflow-y-auto">
-                        {libraryAssets.map((asset) => (
-                          <DropdownMenuItem
-                            key={asset.id}
-                            className="cursor-pointer gap-2.5 rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50"
-                            onSelect={(event) => {
-                              event.preventDefault();
-                              addAssetAttachment({
-                                id: asset.id,
-                                name: asset.name,
-                                dataUrl: asset.dataUrl,
-                              });
-                            }}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={asset.dataUrl}
-                              alt=""
-                              className="size-8 shrink-0 rounded-md object-cover bg-muted/40"
-                            />
-                            <span className="min-w-0 flex-1 truncate">
-                              {asset.name}
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                        {libraryAssets.length === 0
-                          ? recentPhotos.map((photo) => (
+                            </div>
+                          );
+                        })}
+                        <DropdownMenuItem
+                          asChild
+                          className="mt-1 rounded-md px-2.5 py-2 text-[13px]"
+                        >
+                          <Link href="/studio/connectors">
+                            {t("prompt.manageConnectors")}
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+
+                    {plusPanel === "assets" ? (
+                      <>
+                        <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-normal text-muted-foreground">
+                          {t("prompt.recentAssets")}
+                        </DropdownMenuLabel>
+                        {assetsLoading ? (
+                          <div className="flex items-center justify-center gap-2 px-2.5 py-6 text-[12px] text-muted-foreground">
+                            <Loader2 className="size-3.5 animate-spin" />
+                            {tc("loading")}
+                          </div>
+                        ) : libraryAssets.length === 0 &&
+                          recentPhotos.length === 0 ? (
+                          <div className="px-2.5 py-4 text-[12px] leading-snug text-muted-foreground">
+                            {t("prompt.noRecentAssets")}
+                          </div>
+                        ) : (
+                          <div className="max-h-64 overflow-y-auto">
+                            {libraryAssets.map((asset) => (
                               <DropdownMenuItem
-                                key={photo.id}
+                                key={asset.id}
                                 className="cursor-pointer gap-2.5 rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50"
                                 onSelect={(event) => {
                                   event.preventDefault();
                                   addAssetAttachment({
-                                    id: photo.id,
-                                    name: t("prompt.recentPhoto"),
-                                    dataUrl: photo.placeSrc || photo.src,
+                                    id: asset.id,
+                                    name: asset.name,
+                                    dataUrl: asset.dataUrl,
                                   });
                                 }}
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                  src={photo.src}
+                                  src={asset.dataUrl}
                                   alt=""
                                   className="size-8 shrink-0 rounded-md object-cover bg-muted/40"
                                 />
                                 <span className="min-w-0 flex-1 truncate">
-                                  {t("prompt.recentPhoto")}
+                                  {asset.name}
                                 </span>
                               </DropdownMenuItem>
-                            ))
-                          : null}
-                      </div>
-                    )}
-                    <DropdownMenuSeparator />
-                    <AttachFilesLabel
-                      inputId={fileInputId}
-                      disabled={filesFull}
-                      className="font-normal"
+                            ))}
+                            {libraryAssets.length === 0
+                              ? recentPhotos.map((photo) => (
+                                  <DropdownMenuItem
+                                    key={photo.id}
+                                    className="cursor-pointer gap-2.5 rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50"
+                                    onSelect={(event) => {
+                                      event.preventDefault();
+                                      addAssetAttachment({
+                                        id: photo.id,
+                                        name: t("prompt.recentPhoto"),
+                                        dataUrl: photo.placeSrc || photo.src,
+                                      });
+                                    }}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={photo.src}
+                                      alt=""
+                                      className="size-8 shrink-0 rounded-md object-cover bg-muted/40"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {t("prompt.recentPhoto")}
+                                    </span>
+                                  </DropdownMenuItem>
+                                ))
+                              : null}
+                          </div>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          disabled={filesFull}
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                          onSelect={(event) => {
+                            event.preventDefault();
+                            openAttachPicker();
+                          }}
+                        >
+                          <Paperclip className="size-4 shrink-0" />
+                          {t("prompt.addFiles")}
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {/* Desktop: side flyout submenus */}
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
+                        <ScrollText className={menuIconClass} />
+                        <span className="flex-1 text-left">
+                          {t("prompt.skills")}
+                        </span>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={8}
+                        collisionPadding={12}
+                        className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                      >
+                        {skillGroups.map((group) => {
+                          const groupActive = group.skills.some(
+                            (s) => s.id === skillId,
+                          );
+                          if (group.skills.length === 1) {
+                            const skill = group.skills[0]!;
+                            const active = skillId === skill.id;
+                            return (
+                              <DropdownMenuItem
+                                key={group.id}
+                                className={cn(
+                                  "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50",
+                                  active && "bg-muted/50",
+                                )}
+                                onSelect={() => {
+                                  const next =
+                                    skillId === skill.id ? null : skill.id;
+                                  pickSkill(next);
+                                  trackEvent("prompt_skill_selected", {
+                                    skillId: next,
+                                  });
+                                }}
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-foreground">
+                                    {t(`prompt.skillItems.${skill.id}.label`)}
+                                  </span>
+                                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                    {t(`prompt.skillItems.${skill.id}.hint`)}
+                                  </span>
+                                </span>
+                                {active ? (
+                                  <Check className="size-4 shrink-0 text-foreground" />
+                                ) : null}
+                              </DropdownMenuItem>
+                            );
+                          }
+                          return (
+                            <DropdownMenuSub key={group.id}>
+                              <DropdownMenuSubTrigger
+                                className={cn(
+                                  "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50 data-[state=open]:bg-muted/50",
+                                  groupActive && "bg-muted/40",
+                                )}
+                              >
+                                <span className="flex-1 text-left">
+                                  {t(`prompt.skillGroups.${group.id}`)}
+                                </span>
+                              </DropdownMenuSubTrigger>
+                              <DropdownMenuSubContent
+                                sideOffset={8}
+                                collisionPadding={12}
+                                className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                              >
+                                {group.skills.map((skill) => {
+                                  const active = skillId === skill.id;
+                                  return (
+                                    <DropdownMenuItem
+                                      key={skill.id}
+                                      className={cn(
+                                        "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50",
+                                        active && "bg-muted/50",
+                                      )}
+                                      onSelect={() => {
+                                        const next =
+                                          skillId === skill.id
+                                            ? null
+                                            : skill.id;
+                                        pickSkill(next);
+                                        trackEvent("prompt_skill_selected", {
+                                          skillId: next,
+                                        });
+                                      }}
+                                    >
+                                      <span className="min-w-0 flex-1">
+                                        <span className="block text-foreground">
+                                          {t(
+                                            `prompt.skillItems.${skill.id}.label`,
+                                          )}
+                                        </span>
+                                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                          {t(
+                                            `prompt.skillItems.${skill.id}.hint`,
+                                          )}
+                                        </span>
+                                      </span>
+                                      {active ? (
+                                        <Check className="size-4 shrink-0 text-foreground" />
+                                      ) : null}
+                                    </DropdownMenuItem>
+                                  );
+                                })}
+                              </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                          );
+                        })}
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
+                        <Wrench className={menuIconClass} />
+                        <span className="flex-1 text-left">
+                          {t("prompt.tools")}
+                        </span>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={8}
+                        collisionPadding={12}
+                        className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                      >
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                          onSelect={() => {
+                            closePlusMenu();
+                            setLinkDialogOpen(true);
+                          }}
+                        >
+                          <LinkIcon className={menuIconClass} />
+                          <span className="min-w-0 flex-1 text-left">
+                            <span className="block text-foreground">
+                              {t("prompt.fromLink")}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {t("prompt.fromLinkHint")}
+                            </span>
+                          </span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                          onSelect={() => {
+                            closePlusMenu();
+                            setSeamlessDialogOpen(true);
+                          }}
+                        >
+                          <Images className={menuIconClass} />
+                          <span className="min-w-0 flex-1 text-left">
+                            <span className="block text-foreground">
+                              {t("prompt.seamlessSplit")}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {t("prompt.seamlessSplitHint")}
+                            </span>
+                          </span>
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
+                        <PlugsIcon className={menuIconClass} />
+                        <span className="flex-1 text-left">
+                          {t("prompt.connectors")}
+                        </span>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={8}
+                        collisionPadding={12}
+                        className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-2"
+                      >
+                        {CONNECTORS.map((item) => {
+                          const state = connectorById.get(item.id);
+                          const connected = state?.status === "connected";
+                          const needsReconnect =
+                            state?.status === "error" ||
+                            state?.status === "expired";
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-2.5 rounded-md px-2 py-2"
+                            >
+                              <BrandIcon brand={item.brand} />
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-medium text-foreground">
+                                  {item.label}
+                                </div>
+                                {connected && state?.displayName ? (
+                                  <div className="truncate text-[11px] text-muted-foreground">
+                                    {state.displayName}
+                                  </div>
+                                ) : needsReconnect ? (
+                                  <div className="text-[11px] text-destructive">
+                                    {t(
+                                      `prompt.connectorStatus.${state.status}`,
+                                    )}
+                                  </div>
+                                ) : null}
+                              </div>
+                              {connected ? (
+                                <button
+                                  type="button"
+                                  disabled={connectorBusy === item.id}
+                                  className="h-7 shrink-0 rounded-md bg-muted/40 px-2.5 text-[12px] font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    void disconnectProvider(item.id);
+                                  }}
+                                >
+                                  {connectorBusy === item.id ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : (
+                                    t("prompt.disconnect")
+                                  )}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="h-7 shrink-0 rounded-md bg-muted/40 px-2.5 text-[12px] font-medium text-foreground hover:bg-muted/60"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    connectProvider(item.id);
+                                  }}
+                                >
+                                  {needsReconnect
+                                    ? t("prompt.reconnect")
+                                    : t("prompt.connect")}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                        <DropdownMenuItem
+                          asChild
+                          className="mt-1 rounded-md px-2.5 py-2 text-[13px]"
+                        >
+                          <Link href="/studio/connectors">
+                            {t("prompt.manageConnectors")}
+                          </Link>
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+
+                    <DropdownMenuSub
+                      onOpenChange={(open) => setAssetsOpen(open)}
                     >
-                      <Paperclip />
-                      {t("prompt.addFiles")}
-                    </AttachFilesLabel>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] focus:bg-muted/50 data-[state=open]:bg-muted/50">
+                        <Shapes className={menuIconClass} />
+                        <span className="flex-1 text-left">
+                          {t("prompt.addAssets")}
+                        </span>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={8}
+                        collisionPadding={12}
+                        className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
+                      >
+                        <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-normal text-muted-foreground">
+                          {t("prompt.recentAssets")}
+                        </DropdownMenuLabel>
+                        {assetsLoading ? (
+                          <div className="flex items-center justify-center gap-2 px-2.5 py-6 text-[12px] text-muted-foreground">
+                            <Loader2 className="size-3.5 animate-spin" />
+                            {tc("loading")}
+                          </div>
+                        ) : libraryAssets.length === 0 &&
+                          recentPhotos.length === 0 ? (
+                          <div className="px-2.5 py-4 text-[12px] leading-snug text-muted-foreground">
+                            {t("prompt.noRecentAssets")}
+                          </div>
+                        ) : (
+                          <div className="max-h-64 overflow-y-auto">
+                            {libraryAssets.map((asset) => (
+                              <DropdownMenuItem
+                                key={asset.id}
+                                className="cursor-pointer gap-2.5 rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50"
+                                onSelect={(event) => {
+                                  event.preventDefault();
+                                  addAssetAttachment({
+                                    id: asset.id,
+                                    name: asset.name,
+                                    dataUrl: asset.dataUrl,
+                                  });
+                                }}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={asset.dataUrl}
+                                  alt=""
+                                  className="size-8 shrink-0 rounded-md object-cover bg-muted/40"
+                                />
+                                <span className="min-w-0 flex-1 truncate">
+                                  {asset.name}
+                                </span>
+                              </DropdownMenuItem>
+                            ))}
+                            {libraryAssets.length === 0
+                              ? recentPhotos.map((photo) => (
+                                  <DropdownMenuItem
+                                    key={photo.id}
+                                    className="cursor-pointer gap-2.5 rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50"
+                                    onSelect={(event) => {
+                                      event.preventDefault();
+                                      addAssetAttachment({
+                                        id: photo.id,
+                                        name: t("prompt.recentPhoto"),
+                                        dataUrl: photo.placeSrc || photo.src,
+                                      });
+                                    }}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={photo.src}
+                                      alt=""
+                                      className="size-8 shrink-0 rounded-md object-cover bg-muted/40"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {t("prompt.recentPhoto")}
+                                    </span>
+                                  </DropdownMenuItem>
+                                ))
+                              : null}
+                          </div>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          disabled={filesFull}
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                          onSelect={(event) => {
+                            event.preventDefault();
+                            openAttachPicker();
+                          }}
+                        >
+                          <Paperclip className="size-4 shrink-0" />
+                          {t("prompt.addFiles")}
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -1786,12 +2209,24 @@ export function StudioPrompt({
         open={seamlessDialogOpen}
         busy={busy}
         onOpenChange={setSeamlessDialogOpen}
-        onConfirm={({ slices, aspectRatio, slidesCount }) => {
+        onConfirm={({
+          slices,
+          aspectRatio,
+          slidesCount,
+          layout,
+          width,
+          height,
+        }) => {
           setSeamlessDialogOpen(false);
           void onSubmit({
-            topic: "Seamless carousel",
+            topic:
+              layout === "collage"
+                ? "Collage carousel"
+                : "Seamless carousel",
             mode: "seamless",
             seamlessSlices: slices,
+            seamlessWidth: width,
+            seamlessHeight: height,
             aspectRatio,
             slidesCount,
             language,

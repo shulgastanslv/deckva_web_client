@@ -7,8 +7,9 @@ export type RightSidebarProps = {
   setIsRightCollapsed: (v: boolean) => void;
   onPreview?: () => void;
   onPhonePreview?: () => void;
-  /** Force AI or object props when the right panel opens. */
+  /** Exclusive right-rail mode: chat or object inspector. */
   panelMode?: "ai" | "props" | null;
+  onPanelModeChange?: (mode: "ai" | "props") => void;
 };
 
 export type InspectedProperties = {

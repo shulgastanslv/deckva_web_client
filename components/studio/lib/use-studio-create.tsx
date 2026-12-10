@@ -203,7 +203,7 @@ export function StudioCreateProvider({
       try {
         const topic = input.topic.trim();
         const aspectRatio: RatioKey = input.aspectRatio ?? "4:5";
-        const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 7));
+        const slidesCount = Math.min(10, Math.max(1, input.slidesCount ?? 7));
         const language = input.language?.trim() || inferPromptLanguage(topic);
         const showHandle = input.showHandle !== false;
         const handle = showHandle
@@ -289,7 +289,10 @@ export function StudioCreateProvider({
     async (input: {
       slices: string[];
       aspectRatio: RatioKey;
+      width?: number;
+      height?: number;
       isPublic?: boolean;
+      title?: string;
     }) => {
       const slices = input.slices.filter(Boolean);
       if (slices.length < 2) {
@@ -300,11 +303,14 @@ export function StudioCreateProvider({
       setGenerateError(null);
       try {
         const aspectRatio = input.aspectRatio;
-        const slidesCount = Math.min(20, slices.length);
+        const slidesCount = Math.min(10, slices.length);
+        const title = input.title?.trim() || "Seamless carousel";
         const created = await createProject({
-          title: "Seamless carousel",
+          title,
           aspectRatio,
           slidesCount,
+          width: input.width,
+          height: input.height,
           isPublic: input.isPublic,
         });
         if (!created.success) {
@@ -316,11 +322,13 @@ export function StudioCreateProvider({
           projectId: created.projectId,
           aspectRatio,
           slices: slices.slice(0, slidesCount),
+          width: input.width,
+          height: input.height,
         });
         stashStudioIntent({ type: "new" });
         seedGeneratingDeck({
           projectId: created.projectId,
-          title: "Seamless carousel",
+          title,
           aspectRatio,
           slidesCount,
         });
@@ -349,7 +357,10 @@ export function StudioCreateProvider({
         await createSeamlessCarousel({
           slices: input.seamlessSlices,
           aspectRatio: (input.aspectRatio as RatioKey | undefined) ?? "4:5",
+          width: input.seamlessWidth,
+          height: input.seamlessHeight,
           isPublic: input.isPublic,
+          title: input.topic,
         });
         return;
       }

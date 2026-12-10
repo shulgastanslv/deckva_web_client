@@ -1,10 +1,11 @@
-import { getCookie, setCookie, removeCookie } from "@/lib/cookies";
+import { getCookie, removeCookie } from "@/lib/cookies";
 import { STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 
-export const GENERATE_DRAFT_COOKIE = "deckva.generateDraft";
+/** Legacy cookie — cleared on read/write so the prompt never comes from cookies. */
+const LEGACY_COOKIE = "deckva.generateDraft";
+const STORAGE_KEY = "deckva.generateDraft";
 
 export type GenerateDraft = {
-  topic?: string;
   language: string;
   aspectRatio: RatioKey;
   slidesCount: number;
@@ -15,7 +16,7 @@ export type GenerateDraft = {
   isPublic?: boolean;
 };
 
-const PROMPT_LANGUAGES = new Set(["ru", "en", "be"]);
+const PROMPT_LANGUAGES = new Set(["ru", "en"]);
 
 function asRatio(value: unknown): RatioKey | null {
   return typeof value === "string" &&
@@ -24,29 +25,28 @@ function asRatio(value: unknown): RatioKey | null {
     : null;
 }
 
-export function readGenerateDraft(): GenerateDraft | null {
-  const raw = getCookie(GENERATE_DRAFT_COOKIE);
-  if (!raw) return null;
+function parseDraft(raw: string): GenerateDraft | null {
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const rawLanguage =
+      typeof parsed.language === "string" ? parsed.language : null;
+    // Legacy drafts used `be` — fold into Russian for generation.
     const language =
-      typeof parsed.language === "string" && PROMPT_LANGUAGES.has(parsed.language)
-        ? parsed.language
-        : null;
+      rawLanguage && PROMPT_LANGUAGES.has(rawLanguage)
+        ? rawLanguage
+        : rawLanguage === "be"
+          ? "ru"
+          : null;
     const aspectRatio = asRatio(parsed.aspectRatio);
     const slidesCount =
       typeof parsed.slidesCount === "number"
-        ? Math.min(20, Math.max(1, Math.round(parsed.slidesCount)))
+        ? Math.min(10, Math.max(1, Math.round(parsed.slidesCount)))
         : null;
     const handle = typeof parsed.handle === "string" ? parsed.handle : null;
     if (!language || !aspectRatio || slidesCount == null || handle == null) {
       return null;
     }
     return {
-      topic:
-        typeof parsed.topic === "string"
-          ? parsed.topic.slice(0, 1800)
-          : undefined,
       language,
       aspectRatio,
       slidesCount,
@@ -64,16 +64,48 @@ export function readGenerateDraft(): GenerateDraft | null {
   }
 }
 
+function dropLegacyCookie() {
+  removeCookie(LEGACY_COOKIE);
+}
+
+export function readGenerateDraft(): GenerateDraft | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const fromLs = localStorage.getItem(STORAGE_KEY);
+    if (fromLs) {
+      dropLegacyCookie();
+      return parseDraft(fromLs);
+    }
+  } catch {
+    // private mode / blocked storage
+  }
+
+  const fromCookie = getCookie(LEGACY_COOKIE);
+  dropLegacyCookie();
+  if (!fromCookie) return null;
+
+  const draft = parseDraft(fromCookie);
+  if (draft) writeGenerateDraft(draft);
+  return draft;
+}
+
 export function writeGenerateDraft(draft: GenerateDraft): void {
-  setCookie(
-    GENERATE_DRAFT_COOKIE,
-    JSON.stringify({
-      ...draft,
-      topic: draft.topic?.slice(0, 1800),
-    }),
-  );
+  dropLegacyCookie();
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // ignore quota / private mode
+  }
 }
 
 export function clearGenerateDraft(): void {
-  removeCookie(GENERATE_DRAFT_COOKIE);
+  dropLegacyCookie();
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
 }

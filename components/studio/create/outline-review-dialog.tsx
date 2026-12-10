@@ -68,7 +68,7 @@ export function OutlineReviewDialog({
 
   const addSlide = () => {
     setDraft((prev) => {
-      if (!prev || prev.slides.length >= 20) return prev;
+      if (!prev || prev.slides.length >= 10) return prev;
       const slides = [
         ...prev.slides.slice(0, -1),
         { role: "point", heading: "", body: "" },
@@ -211,7 +211,7 @@ export function OutlineReviewDialog({
             variant="secondary"
             size="sm"
             className="rounded-md"
-            disabled={draft.slides.length >= 20}
+            disabled={draft.slides.length >= 10}
             onClick={addSlide}
           >
             <Plus className={cn("size-4")} />

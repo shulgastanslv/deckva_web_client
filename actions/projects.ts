@@ -213,6 +213,9 @@ export async function createProject(input?: {
   title?: string;
   aspectRatio?: RatioKey;
   slidesCount?: number;
+  /** Override preset size (e.g. photo-split tiles at native crop resolution). */
+  width?: number;
+  height?: number;
   /** Public projects are listed in Community. Defaults to private. */
   isPublic?: boolean;
 }): Promise<ActionResult<{ projectId: string; project: ProjectDetail }>> {
@@ -227,7 +230,17 @@ export async function createProject(input?: {
     const organizationId = org.organization.id;
 
     const aspectRatio = input?.aspectRatio ?? "4:5";
-    const dims = CANVAS_RATIOS[aspectRatio] ?? CANVAS_RATIOS["4:5"];
+    const preset = CANVAS_RATIOS[aspectRatio] ?? CANVAS_RATIOS["4:5"];
+    const dims = {
+      width:
+        typeof input?.width === "number" && input.width > 0
+          ? Math.round(input.width)
+          : preset.width,
+      height:
+        typeof input?.height === "number" && input.height > 0
+          ? Math.round(input.height)
+          : preset.height,
+    };
     const title = input?.title?.trim() || "Untitled Carousel";
     const slidesCount = Math.min(
       20,
@@ -495,9 +508,17 @@ export async function saveProject(
       return { success: false, error: messages.errors.projectNotFound };
     }
 
-    const dims =
-      CANVAS_RATIOS[input.aspectRatio] ??
-      ({ width: input.width, height: input.height } as const);
+    const preset = CANVAS_RATIOS[input.aspectRatio];
+    const dims = {
+      width:
+        typeof input.width === "number" && input.width > 0
+          ? Math.round(input.width)
+          : (preset?.width ?? 1080),
+      height:
+        typeof input.height === "number" && input.height > 0
+          ? Math.round(input.height)
+          : (preset?.height ?? 1350),
+    };
 
     const title = input.title.trim() || "Untitled Carousel";
     const slideRows = input.slides.map((slide, order) => ({
@@ -748,9 +769,17 @@ export async function saveAsNewProject(
       return { success: false, error: messages.errors.slideRequired };
     }
 
-    const dims =
-      CANVAS_RATIOS[input.aspectRatio] ??
-      ({ width: input.width, height: input.height } as const);
+    const preset = CANVAS_RATIOS[input.aspectRatio];
+    const dims = {
+      width:
+        typeof input.width === "number" && input.width > 0
+          ? Math.round(input.width)
+          : (preset?.width ?? 1080),
+      height:
+        typeof input.height === "number" && input.height > 0
+          ? Math.round(input.height)
+          : (preset?.height ?? 1350),
+    };
 
     const org = await ensureUserOrganization();
     const organizationId = org.success ? org.organization.id : null;

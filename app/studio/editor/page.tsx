@@ -26,6 +26,7 @@ import { useCanvasStore } from "@/store/useCanvasStore";
 import { useProject } from "@/hooks/use-project";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useEditorPrefs } from "@/hooks/use-editor-prefs";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { useCanvasManager, useSlidesController } from "@/context/canvas-manager";
 import { onEditorPanel } from "@/lib/canvas/editor-panel";
 import { cn } from "@/lib/utils";
@@ -42,11 +43,10 @@ function ProjectBootstrap() {
     if (!projectId) return;
     const store = useCanvasStore.getState();
     if (store.currentProjectId === projectId && !store.isLoadingProject) return;
+    // Seamless / generate / any seeded create owns the first paint.
+    if (store.isGeneratingCarousel) return;
     const intent = peekStudioIntent();
-    if (
-      store.isGeneratingCarousel ||
-      (intent?.type === "generate" && intent.projectId === projectId)
-    ) {
+    if (intent?.type === "generate" && intent.projectId === projectId) {
       return;
     }
     store.setCanvasSkeleton(true);
@@ -60,12 +60,12 @@ function ProjectBootstrap() {
     // Already showing this project — don't reload.
     if (store.currentProjectId === projectId && !store.isLoadingProject) return;
 
-    // Generate intent owns the first load — keep the canvas fallback for AI.
-    if (store.isGeneratingCarousel) {
-      const intent = peekStudioIntent();
-      if (intent?.type === "generate" && intent.projectId === projectId) {
-        return;
-      }
+    // Seeded create (AI, seamless split, …) owns the first load — don't
+    // fetch blank slides from the server and wipe the in-memory deck.
+    if (store.isGeneratingCarousel) return;
+    const intent = peekStudioIntent();
+    if (intent?.type === "generate" && intent.projectId === projectId) {
+      return;
     }
 
     void loadProject(projectId);
@@ -89,10 +89,13 @@ export default function CarouselEditor() {
   const tPanels = useTranslations("editor.panels");
   const tAi = useTranslations("editor.ai");
   const tc = useTranslations("common");
+  const isPhone = useIsPhone();
   const [activeNav, setActiveNav] = useState<NavId>("general");
   const { showDotGrid, setShowDotGrid } = useEditorPrefs();
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
-  const [isRightCollapsed, setIsRightCollapsed] = useState(false);
+  // Open on desktop by default; stay collapsed on phone until the dock opens it.
+  const [isRightCollapsed, setIsRightCollapsed] = useState(true);
+  const [rightDefaultReady, setRightDefaultReady] = useState(false);
   const [rightPanelMode, setRightPanelMode] = useState<"ai" | "props" | null>(
     null,
   );
@@ -106,12 +109,18 @@ export default function CarouselEditor() {
   const selectedObject = useCanvasStore((s) => s.selectedObject);
   const manager = useCanvasManager();
 
+  useEffect(() => {
+    if (isPhone === null || rightDefaultReady) return;
+    setIsRightCollapsed(isPhone);
+    setRightDefaultReady(true);
+  }, [isPhone, rightDefaultReady]);
+
   const openRightPanel = (mode: "ai" | "props") => {
     setCanvasChrome(true);
     setFocusMode(false);
     setIsRightCollapsed(false);
     setRightPanelMode(mode);
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+    if (isPhone) {
       setPhoneSheet("style");
     }
   };
@@ -130,15 +139,13 @@ export default function CarouselEditor() {
     [],
   );
 
-  // Desktop: selecting an object opens the inspector. Phone: only via dock button.
+  // Desktop: selecting opens the inspector — but never steals an open chat.
   useEffect(() => {
-    if (!selectedObject) return;
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
-      return;
-    }
+    if (!selectedObject || isPhone !== false) return;
+    if (!isRightCollapsed && rightPanelMode === "ai") return;
     openRightPanel("props");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to selection identity
-  }, [selectedObject]);
+  }, [selectedObject, isPhone]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -179,11 +186,14 @@ export default function CarouselEditor() {
       if (event.key === "\\" && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         if (focusMode) return;
+        const phone = window.matchMedia("(max-width: 767px)").matches;
         setCanvasChrome((open) => {
           const next = !open;
           if (next) {
             setIsLeftCollapsed(false);
-            setIsRightCollapsed(false);
+            // Phone keeps the inspector sheet closed; dock opens it.
+            setIsRightCollapsed(phone);
+            if (phone) setPhoneSheet(null);
           } else {
             setIsLeftCollapsed(true);
             setIsRightCollapsed(true);
@@ -227,7 +237,9 @@ export default function CarouselEditor() {
   const showChrome = () => {
     setCanvasChrome(true);
     setIsLeftCollapsed(false);
-    setIsRightCollapsed(false);
+    // Desktop restores the inspector; phone stays closed until dock.
+    setIsRightCollapsed(isPhone === true);
+    if (isPhone) setPhoneSheet(null);
   };
 
   const chromeVisible = !focusMode && canvasChrome;
@@ -327,6 +339,7 @@ export default function CarouselEditor() {
               onPreview={() => openPreview("slides")}
               onPhonePreview={() => openPreview("phone")}
               panelMode={rightPanelMode}
+              onPanelModeChange={setRightPanelMode}
             />
           </EditorPhoneSheet>
         )}

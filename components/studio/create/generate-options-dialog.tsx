@@ -37,7 +37,7 @@ import type { AiModelInfo } from "@/lib/ai/types";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const PROMPT_LANGUAGES = ["ru", "en", "be"] as const;
+const PROMPT_LANGUAGES = ["ru", "en"] as const;
 const RATIO_OPTIONS = STUDIO_RATIO_KEYS;
 const HANDLE_SEEDS = [
   "@coach",
@@ -200,7 +200,7 @@ export function GenerateOptionsDialog({
           <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
             <StudioDialogField label={t("language")}>
               <Select
-                value={language}
+                value={language === "en" ? "en" : "ru"}
                 disabled={locked}
                 onValueChange={onLanguageChange}
               >

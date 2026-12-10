@@ -43,6 +43,7 @@ type ProjectStore = ProjectSlice & {
   setSlides: (slides: SlideItem[]) => void;
   setCurrentSlideId: (id: number) => void;
   setCurrentRatio: (ratio: RatioKey) => void;
+  canvasDimensions: { width: number; height: number };
   replaceDocument?: (input: unknown) => void;
 };
 
@@ -87,7 +88,16 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
     ),
   markSaved: () => set({ isDirty: false, lastSavedAt: new Date().toISOString() }),
 
-  loadProjectState: ({ id, title, aspectRatio, slides, document, isPublic }) => {
+  loadProjectState: ({
+    id,
+    title,
+    aspectRatio,
+    width,
+    height,
+    slides,
+    document,
+    isPublic,
+  }) => {
     const hydrated =
       slides.length > 0
         ? slides
@@ -96,6 +106,21 @@ export const createProjectSlice: StateCreator<ProjectStore, [], [], ProjectSlice
     get().setSlides(hydrated);
     get().setCurrentSlideId(hydrated[0].id);
     get().setCurrentRatio(aspectRatio);
+    // Keep saved pixel size when it differs from the ratio preset (photo-split).
+    // Write dimensions via `set` (shared root store) — do not import useCanvasStore here.
+    if (
+      typeof width === "number" &&
+      width > 0 &&
+      typeof height === "number" &&
+      height > 0
+    ) {
+      set({
+        canvasDimensions: {
+          width: Math.round(width),
+          height: Math.round(height),
+        },
+      } as Partial<ProjectStore>);
+    }
     get().replaceDocument?.(document ?? null);
 
     set({

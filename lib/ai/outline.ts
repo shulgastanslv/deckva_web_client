@@ -63,7 +63,7 @@ export async function outlineFromUrlUpstream(
       userId,
       url,
       language: input.language?.trim() || "en",
-      slidesCount: Math.min(20, Math.max(1, input.slidesCount ?? 7)),
+      slidesCount: Math.min(10, Math.max(1, input.slidesCount ?? 7)),
       ...(input.modelId?.trim() ? { modelId: input.modelId.trim() } : {}),
     },
     { timeoutMs: 120_000, label: "Article outline" },

@@ -77,7 +77,7 @@ export const STUDIO_TOOLS: StudioTool[] = [
   {
     id: "photo-splitter",
     title: "Seamless photo split",
-    description: "Cut one wide photo into 2–20 swipe slides.",
+    description: "Cut one wide photo into 2–10 swipe slides.",
     longDescription:
       "Upload a panorama or wide shot. Deckva slices it into equal carousel frames so the image continues as people swipe.",
     category: "content",

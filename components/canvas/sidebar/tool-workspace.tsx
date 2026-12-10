@@ -40,6 +40,7 @@ import {
   buildRankedMockupSlides,
   fillMockupsFromImages,
 } from "@/lib/canvas/mockup-batch";
+import { ChoosePhotoDropdown } from "@/components/studio/create/choose-photo-dropdown";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
@@ -51,6 +52,7 @@ import {
 import {
   seamlessSlidesFromDataUrls,
   sliceImageToDataUrls,
+  type SeamlessLayout,
 } from "@/lib/canvas/seamless-split";
 import { useCanvasStore } from "@/store/useCanvasStore";
 import { cn } from "@/lib/utils";
@@ -604,21 +606,24 @@ function PhotoSplitterPanel() {
   const dims = useCanvasStore((s) => s.canvasDimensions);
   const [fileUrl, setFileUrl] = useState<string>("");
   const [count, setCount] = useState(5);
-  const [axis, setAxis] = useState<"horizontal" | "vertical">("horizontal");
+  const [layout, setLayout] = useState<SeamlessLayout>("panorama");
   const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const run = async () => {
     if (!fileUrl || !slidesController) return;
     setBusy(true);
     try {
-      const slices = await sliceImageToDataUrls(
+      const { dataUrls, width, height } = await sliceImageToDataUrls(
         fileUrl,
         count,
         { width: dims.width, height: dims.height },
-        axis,
+        "horizontal",
+        layout,
       );
-      const fabricSlides = seamlessSlidesFromDataUrls(slices, dims);
+      const fabricSlides = seamlessSlidesFromDataUrls(dataUrls, dims, {
+        width,
+        height,
+      });
       const next = fabricSlides.map((canvasJSON, index) => ({
         id: index + 1,
         canvasJSON,
@@ -640,26 +645,14 @@ function PhotoSplitterPanel() {
   return (
     <div className="space-y-3">
       <p className={sidebarHint}>
-        One wide photo becomes a seamless swipe across 2–20 slides.
+        Crop one photo into slides — panorama swipe or collage grid.
       </p>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (!file) return;
-          void fileToDataUrl(file).then(setFileUrl);
-        }}
+      <ChoosePhotoDropdown
+        value={fileUrl || null}
+        onChange={setFileUrl}
+        disabled={busy}
+        maxEdge={4096}
       />
-      <button
-        type="button"
-        className={cn(sidebarActionBtn, "w-full")}
-        onClick={() => inputRef.current?.click()}
-      >
-        {fileUrl ? "Change photo" : "Choose photo"}
-      </button>
       {fileUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -669,36 +662,36 @@ function PhotoSplitterPanel() {
         />
       ) : null}
       <div className="space-y-1.5">
-        <FieldLabel>Slides ({count})</FieldLabel>
-        <input
-          type="range"
-          min={2}
-          max={20}
-          value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
-          className="w-full"
-        />
-      </div>
-      <div className="space-y-1.5">
-        <FieldLabel>Direction</FieldLabel>
+        <FieldLabel>Crop</FieldLabel>
         <Select
-          value={axis}
+          value={layout}
           onValueChange={(next) => {
-            if (next === "horizontal" || next === "vertical") setAxis(next);
+            if (next === "panorama" || next === "collage") setLayout(next);
           }}
         >
           <SelectTrigger className={sidebarSelectTrigger}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper">
-            <SelectItem value="horizontal" className="text-[13px]">
-              Left → right
+            <SelectItem value="panorama" className="text-[13px]">
+              Panorama
             </SelectItem>
-            <SelectItem value="vertical" className="text-[13px]">
-              Top → bottom
+            <SelectItem value="collage" className="text-[13px]">
+              Collage
             </SelectItem>
           </SelectContent>
         </Select>
+      </div>
+      <div className="space-y-1.5">
+        <FieldLabel>Slides ({count})</FieldLabel>
+        <input
+          type="range"
+          min={2}
+          max={10}
+          value={count}
+          onChange={(e) => setCount(Number(e.target.value))}
+          className="w-full"
+        />
       </div>
       <button
         type="button"
@@ -709,7 +702,7 @@ function PhotoSplitterPanel() {
         {busy ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (
-          `Split into ${count} slides`
+          "Create carousel"
         )}
       </button>
     </div>

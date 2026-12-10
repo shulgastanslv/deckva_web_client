@@ -24,7 +24,7 @@ export async function generateCarouselUpstream(
   if (!userId) throw new Error("Sign in to generate");
 
   const aspectRatio = input.aspectRatio ?? "4:5";
-  const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 7));
+  const slidesCount = Math.min(10, Math.max(1, input.slidesCount ?? 7));
   const language = input.language?.trim() || inferPromptLanguage(topic);
   const showHandle = input.showHandle !== false;
   const handle = showHandle ? normalizeHandle(input.handle) : "";
