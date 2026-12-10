@@ -7,6 +7,7 @@ import {
   agentSessionCookieOptions,
   encodeAgentSessionToken,
   ensureAgentUser,
+  requestPublicOrigin,
   verifyAgentAccessKey,
 } from "@/lib/auth/agent";
 
@@ -31,13 +32,13 @@ export async function GET(request: NextRequest) {
   try {
     const user = await ensureAgentUser();
     const token = await encodeAgentSessionToken(user);
-    const redirectTo = new URL("/studio", request.url);
-    const response = NextResponse.redirect(redirectTo);
+    const origin = requestPublicOrigin(request);
+    const response = NextResponse.redirect(new URL("/studio", origin));
 
     response.cookies.set(
-      agentSessionCookieName(),
+      agentSessionCookieName(request),
       token,
-      agentSessionCookieOptions(),
+      agentSessionCookieOptions(request),
     );
 
     return response;
