@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, Pencil, Pin, PinOff, Search, SquarePen, Trash2, X } from "lucide-react";
 
 /* ─────────────────────────────────────────────────────────
@@ -26,6 +27,8 @@ export interface ChatSummary {
   id: string;
   /** Empty while the title is being generated. */
   title?: string;
+  /** Last prompt snippet for the history list. */
+  preview?: string;
   updatedAt: number | Date;
   pinned?: boolean;
   /** True while the title is being generated. */
@@ -45,6 +48,7 @@ export interface ChatHistoryProps extends Omit<React.HTMLAttributes<HTMLElement>
   undoWindow?: number;
   searchable?: boolean;
   defaultQuery?: string;
+  loading?: boolean;
 }
 
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
@@ -100,13 +104,40 @@ function Arrive({ id, isFresh, reduced, children }: { id: string; isFresh: (id: 
 const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
-function bucket(date: Date, today: number) {
+type HistoryLabels = {
+  pinned: string;
+  today: string;
+  yesterday: string;
+  previous7: string;
+  previous30: string;
+  justNow: string;
+  minutesAgo: (count: number) => string;
+  hoursAgo: (count: number) => string;
+  daysAgo: (count: number) => string;
+  newChat: string;
+};
+
+function bucket(date: Date, today: number, labels: HistoryLabels, locale: string) {
   const days = Math.round((today - startOfDay(date)) / DAY);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return "Previous 7 days";
-  if (days < 30) return "Previous 30 days";
-  return date.toLocaleDateString("en-US", { month: "long", year: new Date(today).getFullYear() === date.getFullYear() ? undefined : "numeric" });
+  if (days <= 0) return labels.today;
+  if (days === 1) return labels.yesterday;
+  if (days < 7) return labels.previous7;
+  if (days < 30) return labels.previous30;
+  return date.toLocaleDateString(locale, {
+    month: "long",
+    year: new Date(today).getFullYear() === date.getFullYear() ? undefined : "numeric",
+  });
+}
+
+function relativeWhen(value: number | Date, labels: HistoryLabels) {
+  const at = +new Date(value);
+  if (!Number.isFinite(at) || at <= 0) return "";
+  const delta = Date.now() - at;
+  if (delta < 60_000) return labels.justNow;
+  if (delta < 3_600_000) return labels.minutesAgo(Math.max(1, Math.floor(delta / 60_000)));
+  if (delta < DAY) return labels.hoursAgo(Math.max(1, Math.floor(delta / 3_600_000)));
+  if (delta < 7 * DAY) return labels.daysAgo(Math.max(1, Math.floor(delta / DAY)));
+  return "";
 }
 
 function Mark({ text, query }: { text: string; query: string }) {
@@ -154,6 +185,7 @@ function Row({
   query,
   reduced,
   deleted,
+  labels,
   onSelect,
   onRename,
   onPin,
@@ -165,14 +197,29 @@ function Row({
   query: string;
   reduced: boolean;
   deleted: boolean;
+  labels: HistoryLabels & {
+    deleted: string;
+    undo: string;
+    rename: string;
+    pin: string;
+    unpin: string;
+    delete: string;
+    saveTitle: string;
+    chatTitle: string;
+  };
   onSelect: () => void;
   onRename?: (title: string) => void;
   onPin?: () => void;
   onDelete?: () => void;
   onUndo: () => void;
 }) {
-  const generating = Boolean(chat.generating || !chat.title);
-  const title = useArrivingTitle(chat.title, generating, reduced);
+  const generating = Boolean(chat.generating);
+  const title = useArrivingTitle(
+    chat.title?.trim() ? chat.title : generating ? undefined : labels.newChat,
+    generating,
+    reduced,
+  );
+  const when = relativeWhen(chat.updatedAt, labels);
   const [renaming, setRenaming] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const fieldRef = React.useRef<HTMLInputElement>(null);
@@ -238,7 +285,7 @@ function Row({
   // One surface: the row, its rename field and its "deleted" note are layers of the same box.
   return (
     <div
-      className={`group/row relative flex h-10 items-center rounded-md shadow-none transition-colors duration-200 ${
+      className={`group/row relative flex min-h-12 items-center rounded-md shadow-none transition-colors duration-200 ${
         mode === "renaming"
           ? "bg-transparent"
           : mode === "deleted"
@@ -251,7 +298,7 @@ function Row({
       <div
         ref={rowContentRef}
         inert={mode !== "row"}
-        className="flex h-10 min-w-0 flex-1 items-center"
+        className="flex min-h-12 min-w-0 flex-1 items-center"
         style={layer(mode === "row", reduced)}
       >
         <button
@@ -260,17 +307,32 @@ function Row({
           data-chat=""
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
-          className={`cursor-pointer flex h-10 min-w-0 flex-1 items-center rounded-md pl-3.5 pr-2 text-left text-[13px] font-normal outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/20 ${active ? "text-foreground" : "text-foreground/80"}`}
+          className={`cursor-pointer flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md py-2 pl-3.5 pr-2 text-left outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/20 ${active ? "text-foreground" : "text-foreground/80"}`}
         >
-          <span className="min-w-0 flex-1 truncate">
-            {generating ? <span className={SHIMMER}>New chat</span> : <Mark text={title} query={query} />}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-normal">
+              {generating ? <span className={SHIMMER}>{labels.newChat}</span> : <Mark text={title} query={query} />}
+            </span>
+            {when ? (
+              <span className="shrink-0 text-[11px] text-muted-foreground">{when}</span>
+            ) : null}
           </span>
+          {chat.preview ? (
+            <span className="min-w-0 truncate text-[11.5px] text-muted-foreground">
+              <Mark text={chat.preview} query={query} />
+            </span>
+          ) : null}
         </button>
         {!generating && (onPin || onRename || onDelete) && (
           <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-md opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-muted/60 via-muted/40 to-transparent">
             <span className="pointer-events-auto flex items-center gap-0.5">
               {onPin && (
-                <button type="button" aria-label={chat.pinned ? `Unpin ${chat.title}` : `Pin ${chat.title}`} onClick={onPin} className={`cursor-pointer relative ${ICON}`}>
+                <button
+                  type="button"
+                  aria-label={chat.pinned ? labels.unpin : labels.pin}
+                  onClick={onPin}
+                  className={`cursor-pointer relative ${ICON}`}
+                >
                   <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(!chat.pinned, reduced)}>
                     <Pin />
                   </span>
@@ -282,7 +344,7 @@ function Row({
               {onRename && (
                 <button
                   type="button"
-                  aria-label={`Rename ${chat.title}`}
+                  aria-label={labels.rename}
                   onClick={() => {
                     setDraft(chat.title ?? "");
                     setRenaming(true);
@@ -293,7 +355,12 @@ function Row({
                 </button>
               )}
               {onDelete && (
-                <button type="button" aria-label={`Delete ${chat.title}`} onClick={onDelete} className={`cursor-pointer ${ICON} hover:text-red-600`}>
+                <button
+                  type="button"
+                  aria-label={labels.delete}
+                  onClick={onDelete}
+                  className={`cursor-pointer ${ICON} hover:text-red-600`}
+                >
                   <Trash2 />
                 </button>
               )}
@@ -307,7 +374,7 @@ function Row({
           <input
             ref={fieldRef}
             value={draft}
-            aria-label="Chat title"
+            aria-label={labels.chatTitle}
             tabIndex={mode === "renaming" ? 0 : -1}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => mode === "renaming" && save()}
@@ -327,7 +394,7 @@ function Row({
           />
           <button
             type="button"
-            aria-label="Save title"
+            aria-label={labels.saveTitle}
             tabIndex={mode === "renaming" ? 0 : -1}
             onMouseDown={(e) => {
               // Prevent input from blurring before save click fires
@@ -349,10 +416,10 @@ function Row({
         style={layer(mode === "deleted", reduced)}
       >
         <span role="status" className="truncate">
-          {deleted ? "Chat deleted" : ""}
+          {deleted ? labels.deleted : ""}
         </span>
         <button type="button" onClick={onUndo} className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground ${FOCUS}`}>
-          Undo
+          {labels.undo}
         </button>
       </div>
     </div>
@@ -370,9 +437,12 @@ export function ChatHistory({
   undoWindow = 5000,
   searchable = true,
   defaultQuery = "",
+  loading = false,
   className = "",
   ...props
 }: ChatHistoryProps) {
+  const t = useTranslations("editor.ai.historyPanel");
+  const locale = useLocale();
   const reduced = useReducedMotion();
   const [query, setQuery] = React.useState(defaultQuery);
   const [deleted, setDeleted] = React.useState<Set<string>>(() => new Set());
@@ -387,6 +457,30 @@ export function ChatHistory({
   }, []);
   const snapshot = React.useRef<{ at: number; tops: Map<string, number> } | null>(null);
   const [today, setToday] = React.useState(() => startOfDay(new Date()));
+
+  const labels = React.useMemo(
+    () => ({
+      pinned: t("pinned"),
+      today: t("today"),
+      yesterday: t("yesterday"),
+      previous7: t("previous7"),
+      previous30: t("previous30"),
+      justNow: t("justNow"),
+      minutesAgo: (count: number) => t("minutesAgo", { count }),
+      hoursAgo: (count: number) => t("hoursAgo", { count }),
+      daysAgo: (count: number) => t("daysAgo", { count }),
+      newChat: t("newChat"),
+      deleted: t("deleted"),
+      undo: t("undo"),
+      rename: t("rename"),
+      pin: t("pin"),
+      unpin: t("unpin"),
+      delete: t("delete"),
+      saveTitle: t("saveTitle"),
+      chatTitle: t("chatTitle"),
+    }),
+    [t],
+  );
 
   // Just before a reorder (a pin, a search keystroke), note where every row is...
   const capture = () => {
@@ -446,13 +540,23 @@ export function ChatHistory({
   };
 
   const q = query.trim().toLowerCase();
-  const visible = chats.filter((c) => !q || (c.title ?? "").toLowerCase().includes(q));
+  const visible = chats.filter((c) => {
+    if (!q) return true;
+    return (
+      (c.title ?? "").toLowerCase().includes(q) ||
+      (c.preview ?? "").toLowerCase().includes(q)
+    );
+  });
   const groups = new Map<string, ChatSummary[]>();
   for (const chat of [...visible].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))) {
-    const name = chat.pinned ? "Pinned" : bucket(new Date(chat.updatedAt), today);
+    const name = chat.pinned
+      ? labels.pinned
+      : bucket(new Date(chat.updatedAt), today, labels, locale);
     groups.set(name, [...(groups.get(name) ?? []), chat]);
   }
-  const ordered = [...groups.entries()].sort(([a], [b]) => (a === "Pinned" ? -1 : b === "Pinned" ? 1 : 0));
+  const ordered = [...groups.entries()].sort(([a], [b]) =>
+    a === labels.pinned ? -1 : b === labels.pinned ? 1 : 0,
+  );
 
   // Up and down move between chats.
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -467,7 +571,7 @@ export function ChatHistory({
   };
 
   return (
-    <nav aria-label="Chat history" onKeyDown={onKeyDown} className={`flex min-h-0 flex-col ${className}`} {...props}>
+    <nav aria-label={t("title")} onKeyDown={onKeyDown} className={`flex min-h-0 flex-col ${className}`} {...props}>
       {(searchable || onNew) && (
         <div className="flex items-center gap-1.5 pb-2">
           {searchable && (
@@ -485,14 +589,14 @@ export function ChatHistory({
                   capture();
                   setQuery("");
                 }}
-                placeholder="Search chats"
-                aria-label="Search chats"
+                placeholder={t("search")}
+                aria-label={t("search")}
                 className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={t("clearSearch")}
                   onClick={() => {
                     capture();
                     setQuery("");
@@ -507,7 +611,7 @@ export function ChatHistory({
           {onNew && (
             <button
               type="button"
-              aria-label="New chat"
+              aria-label={t("newChat")}
               onClick={onNew}
               className={`cursor-pointer flex size-10 shrink-0 items-center justify-center rounded-md border-none text-muted-foreground shadow-none transition-colors hover:bg-muted/60 hover:text-foreground [&_svg]:size-5 [&_svg]:stroke-[1.5] ${FOCUS}`}
             >
@@ -518,12 +622,22 @@ export function ChatHistory({
       )}
 
       <div ref={listRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
-        {ordered.length === 0 && (
+        {loading ? (
           <p role="status" className="px-3 py-6 text-center text-[12.5px] text-muted-foreground">
-            {q ? `No chats match “${query.trim()}”` : "No chats yet"}
+            {t("loading")}
           </p>
-        )}
-        {ordered.map(([name, items]) => (
+        ) : ordered.length === 0 ? (
+          <div role="status" className="px-3 py-8 text-center">
+            <p className="text-[13px] text-muted-foreground">
+              {q ? t("noMatch", { query: query.trim() }) : t("empty")}
+            </p>
+            {!q ? (
+              <p className="mt-1 text-[12px] text-muted-foreground/80">{t("emptyHint")}</p>
+            ) : null}
+          </div>
+        ) : null}
+        {!loading &&
+          ordered.map(([name, items]) => (
           <section key={name} aria-label={name} className="pb-2">
             <h3 className="px-3 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground">{name}</h3>
             <ul>
@@ -546,6 +660,7 @@ export function ChatHistory({
                         query={q}
                         reduced={reduced}
                         deleted={deleted.has(chat.id)}
+                        labels={labels}
                         onSelect={() => onSelect(chat.id)}
                         onRename={onRename ? (title) => onRename(chat.id, title) : undefined}
                         onPin={

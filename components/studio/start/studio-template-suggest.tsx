@@ -13,7 +13,6 @@ import { SlideStackPreview } from "@/components/studio/browse/slide-stack-previe
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
 import { useCommunityProjects } from "@/lib/studio/queries";
 import { trackEvent } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
 
 function TemplateThumb({
   item,
@@ -26,19 +25,21 @@ function TemplateThumb({
     <button
       type="button"
       onClick={onOpen}
-      className="group flex w-[12.5rem] shrink-0 flex-col gap-2.5 text-left sm:w-[15rem]"
+      className="group flex w-[calc((100%-1.25rem)/2)] shrink-0 cursor-pointer flex-col gap-2.5 text-left transition-opacity duration-200 hover:opacity-90 xl:w-[calc((100%-3.75rem)/4)]"
     >
-      <SlideStackPreview
-        urls={item.thumbnail ? [item.thumbnail] : []}
-        slideCount={item.slideCount}
-        aspectRatio={item.aspectRatio || "4:5"}
-        empty={
-          <span className="line-clamp-4 text-[13px] font-medium leading-snug text-muted-foreground">
-            {item.title}
-          </span>
-        }
-      />
-      <span className="truncate px-0.5 text-[15px] font-medium leading-5 tracking-tight text-foreground">
+      <span className="transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]">
+        <SlideStackPreview
+          urls={item.thumbnail ? [item.thumbnail] : []}
+          slideCount={item.slideCount}
+          aspectRatio={item.aspectRatio || "4:5"}
+          empty={
+            <span className="line-clamp-4 text-[13px] font-medium leading-snug text-muted-foreground">
+              {item.title}
+            </span>
+          }
+        />
+      </span>
+      <span className="truncate px-0.5 text-[15px] font-medium leading-5 tracking-tight text-foreground transition-colors duration-200 group-hover:text-foreground/70">
         {item.title}
       </span>
     </button>
@@ -55,7 +56,7 @@ export function StudioTemplateSuggest() {
     { sort: "likes", category: "all" },
     signedIn,
   );
-  const items = (communityQuery.data?.projects ?? []).slice(0, 6);
+  const items = (communityQuery.data?.projects ?? []).slice(0, 12);
   const ready = !communityQuery.isLoading;
 
   if (!signedIn) return null;
@@ -104,11 +105,7 @@ export function StudioTemplateSuggest() {
         }
       />
 
-      <div
-        className={cn(
-          "flex gap-5 overflow-x-auto pb-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        )}
-      >
+      <div className="flex gap-5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => (
           <TemplateThumb
             key={item.id}

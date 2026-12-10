@@ -29,7 +29,7 @@ export function StudioSidebar({
         className,
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-3 z-50">
+      <div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-y-auto pt-3">
         <StudioOrgSwitcher />
         <StudioSidebarSearch
           search={search}

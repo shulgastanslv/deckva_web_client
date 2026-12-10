@@ -16,6 +16,7 @@ import {
   AdminShell,
   type AdminSection,
 } from "@/components/admin/admin-shell";
+import { AdminAnalytics } from "@/components/admin/admin-analytics";
 import { AdminCommunity } from "@/components/admin/admin-community";
 import { AdminReports } from "@/components/admin/admin-reports";
 import { AdminUsers } from "@/components/admin/admin-users";
@@ -326,7 +327,7 @@ function FeedList({
 }
 
 export function AdminPanel({ email }: { email: string }) {
-  const [section, setSection] = useState<AdminSection>("community");
+  const [section, setSection] = useState<AdminSection>("analytics");
   const [news, setNews] = useState<NewsItem[]>([]);
   const [editingNews, setEditingNews] = useState<NewsItem | null>(null);
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
@@ -363,6 +364,8 @@ export function AdminPanel({ email }: { email: string }) {
     >
     
       <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 md:px-8">
+        {section === "analytics" ? <AdminAnalytics /> : null}
+
         {section === "community" ? <AdminCommunity /> : null}
 
         {section === "users" ? <AdminUsers /> : null}

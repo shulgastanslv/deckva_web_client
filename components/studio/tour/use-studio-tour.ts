@@ -22,6 +22,7 @@ import {
   type TourStepDef,
   type TourStepId,
 } from "@/lib/studio/tour";
+import { isOnboardingBlocking } from "@/lib/studio/onboarding";
 
 async function ensureEditorProject(): Promise<string | null> {
   const cached = readTourProjectId();
@@ -113,47 +114,58 @@ export function useStudioTour() {
     }
     if (!pathname?.startsWith("/studio")) return;
 
-    const fromQuery = shouldForceTourFromQuery(searchParams);
-    if (fromQuery) {
-      armTourForce();
-      stripPlayNowFromUrl();
-      // /studio/editor?playNow=1 jumps straight into editor steps.
-      const area = pathnameTourArea(pathname);
-      const start =
-        area === "editor"
-          ? TOUR_STEPS.findIndex((s) => s.area === "editor")
-          : 0;
-      writeTourStepIndex(start >= 0 ? start : 0);
-    }
-
-    const forced = isTourForced();
-    if (!forced && isTourDone()) {
-      setActive(false);
-      return;
-    }
-
-    const area = pathnameTourArea(pathname);
-    if (area === "other") {
-      setActive(false);
-      return;
-    }
-
-    // Persist step across navigations (and first-run) via sessionStorage.
-    let index = readTourStepIndex();
-    const def = tourStepAt(index);
-    if (def && def.area !== area) {
-      if (area === "editor") {
-        const editorStart = TOUR_STEPS.findIndex((s) => s.area === "editor");
-        index = editorStart >= 0 ? Math.max(index, editorStart) : index;
-      } else if (area === "home" && def.area === "editor") {
-        const bridge = TOUR_STEPS.findIndex((s) => s.id === "openEditor");
-        index = bridge >= 0 ? Math.min(index, bridge) : index;
+    const sync = () => {
+      if (isOnboardingBlocking()) {
+        setActive(false);
+        return;
       }
-    }
 
-    writeTourStepIndex(index);
-    setStepIndex(index);
-    setActive(true);
+      const fromQuery = shouldForceTourFromQuery(searchParams);
+      if (fromQuery) {
+        armTourForce();
+        stripPlayNowFromUrl();
+        // /studio/editor?playNow=1 jumps straight into editor steps.
+        const area = pathnameTourArea(pathname);
+        const start =
+          area === "editor"
+            ? TOUR_STEPS.findIndex((s) => s.area === "editor")
+            : 0;
+        writeTourStepIndex(start >= 0 ? start : 0);
+      }
+
+      const forced = isTourForced();
+      if (!forced && isTourDone()) {
+        setActive(false);
+        return;
+      }
+
+      const area = pathnameTourArea(pathname);
+      if (area === "other") {
+        setActive(false);
+        return;
+      }
+
+      // Persist step across navigations (and first-run) via sessionStorage.
+      let index = readTourStepIndex();
+      const def = tourStepAt(index);
+      if (def && def.area !== area) {
+        if (area === "editor") {
+          const editorStart = TOUR_STEPS.findIndex((s) => s.area === "editor");
+          index = editorStart >= 0 ? Math.max(index, editorStart) : index;
+        } else if (area === "home" && def.area === "editor") {
+          const bridge = TOUR_STEPS.findIndex((s) => s.id === "openEditor");
+          index = bridge >= 0 ? Math.min(index, bridge) : index;
+        }
+      }
+
+      writeTourStepIndex(index);
+      setStepIndex(index);
+      setActive(true);
+    };
+
+    sync();
+    window.addEventListener("studio:onboarding-done", sync);
+    return () => window.removeEventListener("studio:onboarding-done", sync);
   }, [status, pathname, searchParams]);
 
   return {

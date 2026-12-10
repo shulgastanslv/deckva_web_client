@@ -25,11 +25,11 @@ function CommunityCard({
   const when = metaLine.when(item.communityUpdatedAt ?? item.publishedAt);
 
   return (
-    <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none">
+    <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none transition-opacity duration-200 hover:opacity-90">
       <button
         type="button"
         onClick={() => onOpen(item.id)}
-        className="relative w-full text-left"
+        className="relative w-full cursor-pointer text-left transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]"
       >
         <SlideStackPreview
           urls={item.thumbnail ? [item.thumbnail] : []}
@@ -47,9 +47,9 @@ function CommunityCard({
         <button
           type="button"
           onClick={() => onOpen(item.id)}
-          className="w-full text-left"
+          className="w-full cursor-pointer text-left"
         >
-          <p className="truncate text-[15px] font-medium leading-5 tracking-tight text-foreground">
+          <p className="truncate text-[15px] font-medium leading-5 tracking-tight text-foreground transition-colors duration-200 group-hover:text-foreground/70">
             {item.title || tc("untitled")}
           </p>
         </button>
@@ -57,7 +57,7 @@ function CommunityCard({
           <button
             type="button"
             onClick={() => onOpen(item.id)}
-            className="flex h-5 min-w-0 items-center text-left"
+            className="flex h-5 min-w-0 cursor-pointer items-center text-left"
           >
             <StudioProjectOwner
               name={item.authorName}

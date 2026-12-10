@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
+import { LayoutTemplateIcon as LayoutTemplate } from "@/components/icons/layout-template";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { SearchIcon } from "@/components/icons/search";
 import { useTranslations } from "next-intl";
@@ -15,6 +18,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+const itemClass =
+  "cursor-pointer gap-2.5 rounded-md px-3 py-2.5 text-[13px] font-normal focus:bg-muted/50";
+
 export function StudioSidebarSearch({
   search,
   onSearchChange,
@@ -26,9 +32,10 @@ export function StudioSidebarSearch({
   onBlank: () => void;
   onTemplates: () => void;
 }) {
-  const t = useTranslations("studio");
   const tc = useTranslations("common");
+  const t = useTranslations("studio");
   const tCreate = useTranslations("studio.create");
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="flex items-center gap-1.5 px-3 pb-3">
@@ -41,16 +48,17 @@ export function StudioSidebarSearch({
           className="rounded-md border-none bg-muted/40 pl-10 text-[13px] shadow-none placeholder:text-muted-foreground hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/20"
         />
       </div>
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             size="icon"
             variant="secondary"
             aria-label={tCreate("create")}
+            aria-expanded={open}
             className={cn(
               controlSize,
-              "shrink-0 rounded-md border-none bg-muted/40 text-foreground shadow-none hover:bg-muted/60",
+              "shrink-0 rounded-md border-none bg-muted/40 text-foreground shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60",
             )}
           >
             <Plus className="size-5 stroke-[1.5]" />
@@ -58,19 +66,31 @@ export function StudioSidebarSearch({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
+          side="bottom"
           sideOffset={8}
-          className="min-w-[180px] rounded-2xl p-1.5"
+          collisionPadding={12}
+          className="z-[100] w-auto min-w-[13.5rem] rounded-2xl p-1.5"
         >
           <DropdownMenuItem
-            className="cursor-pointer rounded-xl text-[13px]"
-            onClick={onBlank}
+            className={itemClass}
+            onSelect={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              onBlank();
+            }}
           >
+            <FilePlus className="size-4 stroke-[1.5] text-muted-foreground" />
             {t("blankCarousel")}
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="cursor-pointer rounded-xl text-[13px]"
-            onClick={onTemplates}
+            className={itemClass}
+            onSelect={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              onTemplates();
+            }}
           >
+            <LayoutTemplate className="size-4 stroke-[1.5] text-muted-foreground" />
             {tCreate("fromTemplate")}
           </DropdownMenuItem>
         </DropdownMenuContent>

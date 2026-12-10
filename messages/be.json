@@ -32,9 +32,9 @@
     "create": "Стварыць",
     "remove": "Прыбраць",
     "replace": "Замяніць",
-      "confirm": "Пацвердзіць",
-      "ok": "OK",
-      "done": "Гатова",
+    "confirm": "Пацвердзіць",
+    "ok": "OK",
+    "done": "Гатова",
     "copied": "Скапіявана",
     "preparing": "Падрыхтоўка…",
     "untitled": "Без назвы",
@@ -942,6 +942,47 @@
           "hint": "Патрэбны вашы фота — прыкладна па 1–2 выявы на слайд. Стыль выбіраецца выпадкова."
         }
       }
+    },
+    "onboarding": {
+      "back": "Назад",
+      "skip": "Прапусціць",
+      "continue": "Далей",
+      "useCaseTitle": "Як вы плануеце карыстацца Deckva?",
+      "useCaseLead": "Адказы дапамагаюць персаналізаваць досвед",
+      "useCase": {
+        "personal": "Для сябе",
+        "work": "Для працы",
+        "education": "Для вучобы",
+        "educationHint": "Студэнт ці выкладчык"
+      },
+      "orgSizeTitle": "Колькі чалавек у вашай арганізацыі?",
+      "orgSize": {
+        "justMe": "Толькі я",
+        "s2_10": "2 – 10",
+        "s11_50": "11 – 50",
+        "s51_500": "51 – 500",
+        "s501_5000": "501 – 5000",
+        "s5001": "5001+"
+      },
+      "sourceTitle": "Адкуль вы пра нас даведаліся?",
+      "source": {
+        "twitter": "Twitter / X",
+        "linkedin": "LinkedIn",
+        "instagram": "Instagram ці Facebook",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "google": "Google ці іншы пошук",
+        "aiTool": "AI-інструмент",
+        "newsletter": "Рассылка, блог ці падкаст",
+        "friend": "Сябар ці калега",
+        "event": "Мерапрыемствы Deckva",
+        "other": "Іншае"
+      },
+      "emailTitle": "Давайце застанемся на сувязі",
+      "emailLead": "Часам прышлём кароткія парады, як выціснуць больш з Deckva — без спаму.",
+      "emailPrivacy": "Мы не перадаём і не прадаём ваш email.",
+      "notNow": "Не зараз",
+      "optIn": "Падпісацца"
     }
   },
   "landing": {
@@ -2320,7 +2361,34 @@
       "shorter": "Карацей",
       "shortening": "Скарачаем",
       "rewritePrompt": "Перапішы гэты тэкст, сэнс захавай: {text}",
-      "shorterPrompt": "Зрабі карацей: {text}"
+      "shorterPrompt": "Зрабі карацей: {text}",
+      "historyPanel": {
+        "title": "Гісторыя чатаў",
+        "search": "Пошук чатаў",
+        "clearSearch": "Ачысціць пошук",
+        "newChat": "Новы чат",
+        "empty": "Пакуль няма чатаў",
+        "emptyHint": "Пачніце чат у панэлі AI — кожнае рэдагаванне захаваецца тут.",
+        "noMatch": "Няма чатаў па запыце «{query}»",
+        "deleted": "Чат выдалены",
+        "undo": "Адмяніць",
+        "pinned": "Замацаваныя",
+        "today": "Сёння",
+        "yesterday": "Учора",
+        "previous7": "За 7 дзён",
+        "previous30": "За 30 дзён",
+        "rename": "Перайменаваць",
+        "pin": "Замацаваць",
+        "unpin": "Адмацаваць",
+        "delete": "Выдаліць",
+        "saveTitle": "Захаваць назву",
+        "chatTitle": "Назва чата",
+        "loading": "Загрузка чатаў…",
+        "justNow": "Толькі што",
+        "minutesAgo": "{count} хв таму",
+        "hoursAgo": "{count} гадз таму",
+        "daysAgo": "{count} дн таму"
+      }
     },
     "inspector": {
       "page": "Старонка",
@@ -2427,6 +2495,13 @@
       "blur": "Размыццё",
       "offset": "Зрух",
       "thisSlide": "Гэты слайд"
+    },
+    "publicSuggest": {
+      "title": "Падзяліцца каруселлю?",
+      "body": "Зрабіце яе публічнай — з’явіцца ў Community і адкрыецца па спасылцы.",
+      "makePublic": "Зрабіць публічнай",
+      "notNow": "Не зараз",
+      "dontShowAgain": "Больш не паказваць"
     }
   },
   "dialogs": {

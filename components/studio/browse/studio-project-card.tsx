@@ -58,7 +58,7 @@ export function StudioProjectCard({
   const tc = useTranslations("common");
   const metaLine = useCardMeta();
   return (
-    <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none">
+    <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none transition-opacity duration-200 hover:opacity-90">
       <button
         type="button"
         onClick={(e) => {
@@ -69,7 +69,7 @@ export function StudioProjectCard({
           }
           onOpen();
         }}
-        className="relative w-full text-left"
+        className="relative w-full cursor-pointer text-left transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]"
       >
         <CarouselStackPreview project={project} untitled={tc("untitled")} />
 
@@ -123,8 +123,8 @@ export function StudioProjectCard({
         />
       </div>
 
-      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-1.5 px-0.5 text-left">
-        <p className="truncate text-[15px] font-medium leading-5 tracking-tight text-foreground">
+      <button type="button" onClick={onOpen} className="flex w-full cursor-pointer flex-col gap-1.5 px-0.5 text-left">
+        <p className="truncate text-[15px] font-medium leading-5 tracking-tight text-foreground transition-colors duration-200 group-hover:text-foreground/70">
           {project.title || tc("untitled")}
         </p>
         <StudioProjectOwner

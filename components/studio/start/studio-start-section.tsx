@@ -17,7 +17,7 @@ import {
   pickStarterPrompts,
   starterText,
   type StarterTopic,
-} from "@/lib/studio/onboarding";
+} from "@/lib/studio/starter-topics";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { trackEvent } from "@/lib/analytics";
 

@@ -32,9 +32,9 @@
     "create": "Create",
     "remove": "Remove",
     "replace": "Replace",
-      "confirm": "Confirm",
-      "ok": "OK",
-      "done": "Done",
+    "confirm": "Confirm",
+    "ok": "OK",
+    "done": "Done",
     "copied": "Copied",
     "preparing": "Preparing…",
     "untitled": "Untitled",
@@ -942,6 +942,47 @@
           "hint": "Needs your photos — about 1–2 images per slide. Style is randomized."
         }
       }
+    },
+    "onboarding": {
+      "back": "Back",
+      "skip": "Skip",
+      "continue": "Continue",
+      "useCaseTitle": "How do you plan to use Deckva?",
+      "useCaseLead": "We use your answers to personalize your experience",
+      "useCase": {
+        "personal": "For personal use",
+        "work": "For work",
+        "education": "For education",
+        "educationHint": "As a student or educator"
+      },
+      "orgSizeTitle": "How many people work at your organization?",
+      "orgSize": {
+        "justMe": "Just me",
+        "s2_10": "2 – 10",
+        "s11_50": "11 – 50",
+        "s51_500": "51 – 500",
+        "s501_5000": "501 – 5000",
+        "s5001": "5001+"
+      },
+      "sourceTitle": "How did you hear about us?",
+      "source": {
+        "twitter": "Twitter / X",
+        "linkedin": "LinkedIn",
+        "instagram": "Instagram or Facebook",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "google": "Google or other search",
+        "aiTool": "AI tool",
+        "newsletter": "Newsletter, blog, or podcast",
+        "friend": "Friend or colleague",
+        "event": "Deckva events",
+        "other": "Other"
+      },
+      "emailTitle": "Let’s stay in touch",
+      "emailLead": "Occasional tips so you get more out of Deckva — short and useful, not spam.",
+      "emailPrivacy": "We’ll never share or sell your email.",
+      "notNow": "Not now",
+      "optIn": "Opt In"
     }
   },
   "landing": {
@@ -2320,7 +2361,34 @@
       "shorter": "Shorter",
       "shortening": "Shortening",
       "rewritePrompt": "Rewrite this text, keep the meaning: {text}",
-      "shorterPrompt": "Make this shorter: {text}"
+      "shorterPrompt": "Make this shorter: {text}",
+      "historyPanel": {
+        "title": "Chat history",
+        "search": "Search chats",
+        "clearSearch": "Clear search",
+        "newChat": "New chat",
+        "empty": "No chats yet",
+        "emptyHint": "Start a chat from the AI panel — every edit lives here.",
+        "noMatch": "No chats match “{query}”",
+        "deleted": "Chat deleted",
+        "undo": "Undo",
+        "pinned": "Pinned",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "previous7": "Previous 7 days",
+        "previous30": "Previous 30 days",
+        "rename": "Rename",
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "delete": "Delete",
+        "saveTitle": "Save title",
+        "chatTitle": "Chat title",
+        "loading": "Loading chats…",
+        "justNow": "Just now",
+        "minutesAgo": "{count}m ago",
+        "hoursAgo": "{count}h ago",
+        "daysAgo": "{count}d ago"
+      }
     },
     "inspector": {
       "page": "Page",
@@ -2427,6 +2495,13 @@
       "blur": "Blur",
       "offset": "Offset",
       "thisSlide": "This slide"
+    },
+    "publicSuggest": {
+      "title": "Share this carousel?",
+      "body": "Make it public so others can find it in Community and open the share link.",
+      "makePublic": "Make public",
+      "notNow": "Not now",
+      "dontShowAgain": "Don't show again"
     }
   },
   "dialogs": {

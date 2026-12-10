@@ -12,6 +12,7 @@ import { CanvasView } from "@/components/canvas/canvas-view";
 import { SelectionToolbar } from "@/components/canvas/selection-toolbar";
 import { AutoFlowPrompt } from "@/components/canvas/auto-flow-prompt";
 import { FillImagesDialog } from "@/components/canvas/fill-images-dialog";
+import { PublicSuggestBanner } from "@/components/canvas/public-suggest-banner";
 import { RightSidebar } from "@/components/canvas/right-sidebar";
 import { PreviewModal } from "@/components/canvas/preview-modal";
 import type { NavId } from "@/components/canvas/left-sidebar";
@@ -363,6 +364,7 @@ export default function CarouselEditor() {
         initialView={previewView}
         onClose={() => setShowPreviewModal(false)}
       />
+      {!focusMode ? <PublicSuggestBanner /> : null}
     </div>
   );
 }

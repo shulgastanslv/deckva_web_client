@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon as ArrowLeft } from "@/components/icons/arrow-left";
 import { BellIcon as Bell } from "@/components/icons/bell";
+import { ChartColumnIncreasingIcon as ChartColumnIncreasing } from "@/components/icons/chart-column-increasing";
 import { LayoutTemplateIcon as LayoutTemplate } from "@/components/icons/layout-template";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { MessageSquareTextIcon as MessageSquareText } from "@/components/icons/message-square-text";
@@ -18,6 +19,7 @@ import { controlSize } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 
 export type AdminSection =
+  | "analytics"
   | "community"
   | "users"
   | "notify"
@@ -30,6 +32,7 @@ const NAV: Array<{
   label: string;
   icon: typeof LayoutTemplate;
 }> = [
+  { id: "analytics", label: "Analytics", icon: ChartColumnIncreasing },
   { id: "community", label: "Community", icon: Users },
   { id: "users", label: "Users", icon: UserCircle },
   { id: "notify", label: "Notify", icon: Bell },

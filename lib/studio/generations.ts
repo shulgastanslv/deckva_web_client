@@ -217,7 +217,22 @@ export type ConsumeGenerationResult = {
   entitlement: GenerationEntitlement;
 };
 
-type DbClient = Pick<typeof prisma, "generationDay">;
+type DbClient = Pick<typeof prisma, "generationDay" | "generationEvent">;
+
+export type ConsumeGenerationOpts = {
+  modelId?: string;
+  projectId?: string;
+  slidesCount?: number;
+  aspectRatio?: string;
+  language?: string;
+  topic?: string;
+};
+
+function truncateTopic(topic?: string): string | null {
+  const text = topic?.trim();
+  if (!text) return null;
+  return text.length > 240 ? `${text.slice(0, 237)}…` : text;
+}
 
 async function bumpGenerationDay(
   tx: DbClient,
@@ -259,8 +274,8 @@ async function bumpGenerationDay(
  */
 export async function consumeGeneration(
   userId: string,
-  _opts?: { modelId?: string; projectId?: string },
-): Promise<ConsumeGenerationResult> {
+  opts?: ConsumeGenerationOpts,
+): Promise<ConsumeGenerationResult & { eventId: string }> {
   const today = utcDayKey();
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -308,7 +323,23 @@ export async function consumeGeneration(
     });
 
     await bumpGenerationDay(tx, userId, today, 1);
-    return { row, unlimited };
+
+    const event = await tx.generationEvent.create({
+      data: {
+        userId,
+        dayKey: today,
+        status: "SUCCESS",
+        modelId: opts?.modelId?.trim() || null,
+        projectId: opts?.projectId?.trim() || null,
+        slidesCount: opts?.slidesCount ?? null,
+        aspectRatio: opts?.aspectRatio?.trim() || null,
+        language: opts?.language?.trim() || null,
+        topic: truncateTopic(opts?.topic),
+      },
+      select: { id: true },
+    });
+
+    return { row, unlimited, eventId: event.id };
   });
 
   return {
@@ -317,12 +348,14 @@ export async function consumeGeneration(
       updated.row.generationDayKey ?? today,
       updated.unlimited,
     ),
+    eventId: updated.eventId,
   };
 }
 
 /** Undo a consume when CORA fails. */
 export async function refundGeneration(
   userId: string,
+  opts?: { eventId?: string; error?: string },
 ): Promise<GenerationEntitlement> {
   const today = utcDayKey();
 
@@ -343,9 +376,35 @@ export async function refundGeneration(
       data: { generationsUsedToday: { decrement: 1 } },
     });
     await bumpGenerationDay(tx, userId, today, -1);
+
+    if (opts?.eventId) {
+      await tx.generationEvent.updateMany({
+        where: { id: opts.eventId, userId },
+        data: {
+          status: "REFUNDED",
+          error: opts.error?.trim().slice(0, 500) || null,
+        },
+      });
+    }
   });
 
   return getGenerationEntitlement(userId);
+}
+
+export async function markGenerationSucceeded(
+  eventId: string,
+  durationMs?: number,
+) {
+  if (!eventId) return;
+  await prisma.generationEvent.updateMany({
+    where: { id: eventId, status: "SUCCESS" },
+    data: {
+      durationMs:
+        typeof durationMs === "number" && Number.isFinite(durationMs)
+          ? Math.max(0, Math.round(durationMs))
+          : null,
+    },
+  });
 }
 
 export function generationBlockedMessage() {

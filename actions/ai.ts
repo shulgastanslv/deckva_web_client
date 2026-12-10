@@ -6,6 +6,7 @@ import {
   generationBlockedMessage,
   getGenerationEntitlement,
   getGenerationUsageOverview,
+  markGenerationSucceeded,
   refundGeneration,
 } from "@/lib/studio/generations";
 import {
@@ -91,10 +92,15 @@ export async function generateCarousel(
 
     const modelId = input.modelId?.trim() || "gemini-flash";
     const slidesCount = input.slidesCount ?? 7;
+    const startedAt = Date.now();
 
-    await consumeGeneration(userId, {
+    const consumed = await consumeGeneration(userId, {
       modelId,
       projectId: input.projectId,
+      slidesCount,
+      aspectRatio: input.aspectRatio,
+      language: input.language,
+      topic: input.topic,
     });
 
     try {
@@ -104,6 +110,7 @@ export async function generateCarousel(
         modelId,
         slidesCount,
       });
+      await markGenerationSucceeded(consumed.eventId, Date.now() - startedAt);
 
       return {
         success: true,
@@ -113,7 +120,10 @@ export async function generateCarousel(
         },
       };
     } catch (error) {
-      await refundGeneration(userId);
+      await refundGeneration(userId, {
+        eventId: consumed.eventId,
+        error: actionErrorMessage(error, messages.errors.generateCarousel),
+      });
       const message = actionErrorMessage(
         error,
         messages.errors.generateCarousel,

@@ -48,6 +48,17 @@ model User {
   /// When set, the account cannot sign in or use studio.
   bannedAt DateTime?
 
+  /// First-run survey finished (or skipped).
+  onboardingCompletedAt DateTime?
+  /// personal | work | education
+  onboardingUseCase     String?
+  /// just_me | 2_10 | 11_50 | 51_500 | 501_5000 | 5001_plus
+  onboardingOrgSize     String?
+  /// Attribution source id (twitter, friend, …).
+  onboardingAttribution String?
+  /// Opt-in for product emails from the onboarding step.
+  marketingEmailOptIn   Boolean @default(false)
+
   activeOrganizationId String?
   activeOrganization   Organization? @relation("UserActiveOrganization", fields: [activeOrganizationId], references: [id], onDelete: SetNull)
 
@@ -64,11 +75,13 @@ model User {
   connectors       ConnectorAccount[]
   connectorEvents  ConnectorEvent[]
   generationDays   GenerationDay[]
+  generationEvents GenerationEvent[]
   editorChats      EditorChat[]
   communityReports CommunityReport[]
   likes            Liked[]
 
   @@index([activeOrganizationId])
+  @@index([onboardingCompletedAt])
 }
 
 /// Per-UTC-day generation counts for the usage heatmap.
@@ -82,6 +95,39 @@ model GenerationDay {
 
   @@unique([userId, dayKey])
   @@index([userId, dayKey])
+}
+
+enum GenerationEventStatus {
+  SUCCESS
+  REFUNDED
+  FAILED
+}
+
+/// One AI carousel generation attempt (audit + admin analytics).
+model GenerationEvent {
+  id          String                 @id @default(cuid())
+  createdAt   DateTime               @default(now())
+  status      GenerationEventStatus  @default(SUCCESS)
+  /// UTC day key for grouping (YYYY-MM-DD).
+  dayKey      String
+  modelId     String?
+  projectId   String?
+  slidesCount Int?
+  aspectRatio String?
+  language    String?
+  /// Truncated topic for admin search (no full seed dump).
+  topic       String?                @db.VarChar(240)
+  durationMs  Int?
+  error       String?                @db.VarChar(500)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([dayKey])
+  @@index([modelId])
+  @@index([status])
 }
 
 enum ConnectorProvider {

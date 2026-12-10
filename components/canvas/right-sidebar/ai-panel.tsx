@@ -163,6 +163,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<"thread" | "history">("thread");
+  const [chatsLoading, setChatsLoading] = useState(true);
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<AttachedFile[]>([]);
   const [busy, setBusy] = useState(false);
@@ -188,11 +189,13 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
     let cancelled = false;
     skipWrite.current = true;
     setView("thread");
+    setChatsLoading(true);
     if (!projectId) {
       const stored = readChats(null);
       savedChats.current = new Map(stored.map((chat) => [chat.id, chatFingerprint(chat)]));
       setChats(stored);
       setActiveId(stored[0]?.id ?? null);
+      setChatsLoading(false);
       return;
     }
     void (async () => {
@@ -202,6 +205,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
         savedChats.current = new Map(listed.chats.map((chat) => [chat.id, chatFingerprint(chat)]));
         setChats(listed.chats);
         setActiveId(listed.chats[0]?.id ?? null);
+        setChatsLoading(false);
         return;
       }
       const local = readChats(projectId);
@@ -217,12 +221,14 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
           savedChats.current = new Map(imported.chats.map((chat) => [chat.id, chatFingerprint(chat)]));
           setChats(imported.chats);
           setActiveId(imported.chats[0]?.id ?? null);
+          setChatsLoading(false);
           return;
         }
       }
       savedChats.current = new Map();
       setChats([]);
       setActiveId(null);
+      setChatsLoading(false);
     })();
     return () => {
       cancelled = true;
@@ -543,12 +549,22 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
     retry: t("chipRetry"),
   };
 
-  const history: ChatSummary[] = chats.map((chat) => ({
-    id: chat.id,
-    title: chat.title,
-    updatedAt: chat.updatedAt,
-    pinned: chat.pinned,
-  }));
+  const history: ChatSummary[] = chats.map((chat) => {
+    const last = chat.turns[chat.turns.length - 1];
+    const untitled =
+      !chat.title.trim() ||
+      chat.title.trim() === t("newChat");
+    return {
+      id: chat.id,
+      title: untitled ? undefined : chat.title,
+      preview: last?.prompt?.trim() || undefined,
+      updatedAt: chat.updatedAt,
+      pinned: chat.pinned,
+      generating:
+        untitled &&
+        chat.turns.some((turn) => turn.status === "running"),
+    };
+  });
 
   const runSkill = (id: string, prompt: string) => {
     if (id === "photos") {
@@ -638,19 +654,39 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   const recentChats = [...chats]
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)
     .slice(0, 8);
-  const currentTitle = active?.title.trim() || (active ? t("newChat") : t("history"));
+  const currentTitle =
+    view === "history"
+      ? t("historyPanel.title")
+      : active?.title.trim() || (active ? t("newChat") : t("history"));
+
+  const formatRecentWhen = (at: number) => {
+    if (!at) return "";
+    const date = new Date(at);
+    const sameDay = date.toDateString() === new Date().toDateString();
+    return new Intl.DateTimeFormat(
+      locale,
+      sameDay
+        ? { hour: "2-digit", minute: "2-digit" }
+        : { day: "numeric", month: "short" },
+    ).format(date);
+  };
 
   return (
     <div className={fullscreen ? "fixed inset-0 z-50 flex flex-col bg-background pb-[env(safe-area-inset-bottom)]" : "flex min-h-0 min-w-0 flex-1 flex-col"}>
       <div className={`flex shrink-0 items-center gap-2 ${fullscreen ? "px-4 py-3" : "px-2 py-1"}`}>
         {view === "history" ? (
-          <button
-            type="button"
-            className="h-10 rounded-md border-none px-3 text-[13px] font-normal text-foreground shadow-none hover:bg-muted/60"
-            onClick={() => setView("thread")}
-          >
-            {t("back")}
-          </button>
+          <>
+            <button
+              type="button"
+              className="h-10 rounded-md border-none px-3 text-[13px] font-normal text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
+              onClick={() => setView("thread")}
+            >
+              {t("back")}
+            </button>
+            <p className="min-w-0 flex-1 truncate text-[13px] font-normal text-foreground">
+              {currentTitle}
+            </p>
+          </>
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -674,15 +710,30 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
               {recentChats.length === 0 ? (
                 <p className="px-3 py-2.5 text-[13px] text-muted-foreground">{t("noChats")}</p>
               ) : (
-                recentChats.map((chat) => (
-                  <DropdownMenuItem
-                    key={chat.id}
-                    className={chat.id === activeId ? "bg-muted/50" : undefined}
-                    onSelect={() => openChat(chat.id)}
-                  >
-                    <span className="min-w-0 flex-1 truncate">{chat.title || t("newChat")}</span>
-                  </DropdownMenuItem>
-                ))
+                recentChats.map((chat) => {
+                  const when = formatRecentWhen(chat.updatedAt);
+                  return (
+                    <DropdownMenuItem
+                      key={chat.id}
+                      className={chat.id === activeId ? "bg-muted/50" : undefined}
+                      onSelect={() => openChat(chat.id)}
+                    >
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        {chat.pinned ? (
+                          <span className="size-1.5 shrink-0 rounded-full bg-foreground/70" />
+                        ) : null}
+                        <span className="min-w-0 flex-1 truncate">
+                          {chat.title || t("newChat")}
+                        </span>
+                        {when ? (
+                          <span className="shrink-0 text-[11px] text-muted-foreground">
+                            {when}
+                          </span>
+                        ) : null}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })
               )}
               <DropdownMenuSeparator className="my-1.5 bg-border/50" />
               <DropdownMenuItem onSelect={() => setView("history")}>
@@ -716,12 +767,24 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
             chats={history}
             activeId={activeId ?? undefined}
             searchable
+            loading={chatsLoading}
             onSelect={openChat}
             onNew={startChat}
             onRename={(id, title) => patchChat(id, (chat) => ({ ...chat, title }))}
             onDelete={(id) => {
-              setChats((current) => current.filter((chat) => chat.id !== id));
-              if (activeId === id) setActiveId(null);
+              setChats((current) => {
+                const next = current.filter((chat) => chat.id !== id);
+                if (activeId === id) {
+                  const fallback =
+                    [...next].sort(
+                      (a, b) =>
+                        Number(b.pinned) - Number(a.pinned) ||
+                        b.updatedAt - a.updatedAt,
+                    )[0] ?? null;
+                  setActiveId(fallback?.id ?? null);
+                }
+                return next;
+              });
             }}
             onPin={(id, pinned) => patchChat(id, (chat) => ({ ...chat, pinned }))}
           />
@@ -733,6 +796,11 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
             ref={threadRef}
             className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:flex-none max-md:overflow-visible max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
           >
+            {!active || active.turns.length === 0 ? (
+              <p className="px-1 py-6 text-center text-[13px] text-muted-foreground">
+                {t("empty")}
+              </p>
+            ) : null}
             {active && active.turns.length > 0
               ? active.turns.map((turn) => (
                 <div key={turn.id} className="space-y-2">
