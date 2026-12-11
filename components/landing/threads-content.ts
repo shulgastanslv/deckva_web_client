@@ -4,7 +4,7 @@ import type {
 } from "@/components/landing/threads-ui";
 
 /** Phone-sized frames. Full 2160px slides stay on the examples section. */
-const heroFrame = (id: string) => `/landing/examples/sm/${id}.webp`;
+const heroFrame = (id: string) => `/landing/examples/${id}.webp`;
 
 export const THREADS_CAROUSELS = {
   product: [heroFrame("1"), heroFrame("2"), heroFrame("3")],

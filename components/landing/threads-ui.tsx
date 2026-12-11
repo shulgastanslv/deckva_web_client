@@ -214,7 +214,7 @@ function Avatar({
             alt=""
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-[9px] font-medium text-neutral-500">
@@ -460,6 +460,7 @@ function ThreadsReply({
         <Avatar
           src={item.avatar}
           name={item.author}
+          size="md"
           follow={item.showFollow}
         />
         {hasKids ? (
@@ -586,7 +587,7 @@ function ThreadsReplyBar({ author }: { author: string }) {
   return (
     <div className="shrink-0 bg-white px-4 pb-1.5 pt-2">
       <div className="flex items-center gap-2 rounded-md bg-neutral-100 px-3 py-2">
-        <Avatar name="you" src={THREADS_AVATAR} size="xs" />
+        <Avatar name="you" src={THREADS_AVATAR} size="md" />
         <span className="min-w-0 flex-1 truncate text-[12px] text-neutral-400">
           Reply to {author}...
         </span>

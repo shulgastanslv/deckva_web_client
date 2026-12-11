@@ -152,8 +152,12 @@ export function useProject() {
           return { success: true as const };
         }
 
-        if (!res.success) {
-          return { success: false as const, error: messages.errors.loadProject };
+        if (res.success === false) {
+          useCanvasStore.getState().setCurrentProjectId(null);
+          return {
+            success: false as const,
+            error: res.error || messages.errors.loadProject,
+          };
         }
 
         slidesController?.saveCurrent();

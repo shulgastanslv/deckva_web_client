@@ -117,7 +117,13 @@
     "cookiesAcceptedHint": "Настройки редактора и аккаунта сохраняются в cookies, чтобы оставаться между визитами.",
     "cookiesNecessaryLabel": "Необходимые",
     "cookiesNecessaryHint": "Держат вас в аккаунте и позволяют студии работать.",
-    "cookiesPreferencesLabel": "Настройки"
+    "cookiesPreferencesLabel": "Настройки",
+    "pageNotFoundTitle": "Страница не найдена",
+    "pageNotFoundBody": "По этой ссылке в Deckva ничего нет.",
+    "projectNotFoundTitle": "Проект не найден",
+    "projectNotFoundBody": "Проект отсутствует, закрыт или ссылка больше не действует.",
+    "goHome": "На главную",
+    "goToStudio": "В студию"
   },
   "meta": {
     "titleDefault": "Бесплатная генерация каруселей для Instagram/Threads",

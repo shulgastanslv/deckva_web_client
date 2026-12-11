@@ -17,10 +17,22 @@ export function clientMessagesForPath(
 
   const dialogs = messages.dialogs;
   const auth = isRecord(dialogs) ? dialogs.auth : undefined;
+  // /terms and /privacy render LegalDocument on the client.
+  const legal =
+    (path === "/terms" || path === "/privacy") && isRecord(dialogs)
+      ? dialogs.legal
+      : undefined;
 
   return {
     common: messages.common ?? {},
     landing: messages.landing ?? {},
-    ...(isRecord(auth) ? { dialogs: { auth } } : {}),
+    ...((isRecord(auth) || isRecord(legal))
+      ? {
+          dialogs: {
+            ...(isRecord(auth) ? { auth } : {}),
+            ...(isRecord(legal) ? { legal } : {}),
+          },
+        }
+      : {}),
   };
 }

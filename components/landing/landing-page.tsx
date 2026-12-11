@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { ArrowDownIcon as ArrowDown } from "@/components/icons/arrow-down";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { XIcon as X } from "@/components/icons/x";
 
@@ -450,17 +449,14 @@ export function LandingPage() {
                 ))}
               </div>
 
-              <div className="flex shrink-0 items-center py-5 text-primary-foreground/20 lg:min-h-0 lg:flex-1 lg:py-10">
+              <div className="flex shrink-0 items-end py-5 lg:min-h-0 lg:flex-1 lg:py-10">
                 <p
                   className={cn(
-                    "font-[family-name:var(--font-landing-serif)]",
-                    "flex max-w-full items-center gap-[0.16em] text-[1.65rem] leading-[0.95] font-medium tracking-tight text-primary-foreground/20 sm:text-[clamp(2rem,6vw,3rem)] lg:text-[clamp(4.5rem,9vw,9rem)]",
+                    "land-footer-display font-[family-name:var(--font-landing-serif)]",
+                    "max-w-full text-[1.65rem] leading-[0.92] font-medium tracking-tight text-primary-foreground/20 sm:text-[clamp(2rem,6vw,3rem)] lg:text-[clamp(4.5rem,9vw,9rem)]",
                   )}
                 >
-                  <span className="min-w-0">{t("menu.followUs")}</span>
-                  <span className="inline-flex size-[1em] shrink-0 items-center justify-center [&_svg]:!size-full">
-                    <ArrowDown aria-hidden />
-                  </span>
+                  {t("menu.followUs")}
                 </p>
               </div>
 

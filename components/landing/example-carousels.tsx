@@ -15,22 +15,7 @@ import { landSectionPad } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
 
 const EXAMPLE_IDS = [
-  "launch",
-  "howto",
-  "checklist",
-  "offer",
-  "tips",
-  "myths",
-  "story",
-  "compare",
-  "mistakes",
-  "overnight",
-  "cracks",
-  "warnings",
-  "shareFails",
-  "remembered",
-  "designTools",
-  "shadcn",
+ "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
 ] as const;
 
 const EXAMPLE_IMAGES = [
@@ -44,12 +29,6 @@ const EXAMPLE_IMAGES = [
   "/landing/examples/8.webp",
   "/landing/examples/9.webp",
   "/landing/examples/10.webp",
-  "/landing/examples/11.webp",
-  "/landing/examples/12.webp",
-  "/landing/examples/13.webp",
-  "/landing/examples/14.webp",
-  "/landing/examples/15.webp",
-  "/landing/examples/16.webp",
 ] as const;
  
 type ExampleItem = {
@@ -259,7 +238,7 @@ export function ExampleCarousels() {
     () =>
       EXAMPLE_IDS.map((id, index) => ({
         id,
-        title: t(`items.${id}.title`),
+        title: id as string,
         src: EXAMPLE_IMAGES[index],
       })),
     [t],

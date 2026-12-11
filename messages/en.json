@@ -117,7 +117,13 @@
     "cookiesAcceptedHint": "We store your editor and account preferences in cookies so they stay between visits.",
     "cookiesNecessaryLabel": "Necessary",
     "cookiesNecessaryHint": "Keeps you signed in and the studio working.",
-    "cookiesPreferencesLabel": "Preferences"
+    "cookiesPreferencesLabel": "Preferences",
+    "pageNotFoundTitle": "Page not found",
+    "pageNotFoundBody": "This link doesn’t go anywhere in Deckva.",
+    "projectNotFoundTitle": "Project not found",
+    "projectNotFoundBody": "This project is missing, private, or the link is no longer valid.",
+    "goHome": "Home",
+    "goToStudio": "Back to studio"
   },
   "meta": {
     "titleDefault": "Free carousel generation for Instagram/Threads",
