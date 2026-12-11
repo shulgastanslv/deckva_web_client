@@ -26,26 +26,29 @@ type PitchMeta = {
   width: number;
   height: number;
   reverse?: boolean;
+  /** Full-width shot under the copy (native 16:9 community UI). */
+  full?: boolean;
   cta?: "studio" | "community";
 };
 
-/** Screenshots are 1024×768 — keep native ratio so UI stays sharp. */
+/** Keep width/height equal to the file so next/image reserves the real ratio. */
 const PITCH_META: Record<PitchId, PitchMeta> = {
   generate: {
     src: "/landing/generate.png",
-    width: 1024,
-    height: 768,
+    width: 1440,
+    height: 1080,
   },
   figma: {
     src: "/landing/figma_dialog.png",
-    width: 1024,
-    height: 768,
+    width: 1440,
+    height: 1080,
     reverse: true,
   },
   community: {
-    src: "/landing/comm.png",
+    src: "/landing/coms.png",
     width: 1920,
-    height: 1920,
+    height: 1080,
+    full: true,
     cta: "community",
   },
 };
@@ -172,108 +175,150 @@ export function ScrollFillTitle({
   );
 }
 
-function PitchRow({ id, meta }: { id: PitchId; meta: PitchMeta }) {
+function PitchCopy({ id, meta }: { id: PitchId; meta: PitchMeta }) {
   const t = useTranslations("landing.pitch");
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="grid items-center gap-10 py-12 sm:gap-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-20">
-      <motion.div
-        initial={reduceMotion ? false : "hidden"}
-        whileInView="show"
-        viewport={{ once: true, amount: 0.35, margin: "0px 0px -6% 0px" }}
+    <motion.div
+      initial={reduceMotion ? false : "hidden"}
+      whileInView="show"
+      viewport={{ once: true, amount: 0.35, margin: "0px 0px -6% 0px" }}
+      variants={{
+        hidden: {},
+        show: {
+          transition: {
+            staggerChildren: reduceMotion ? 0 : 0.12,
+            delayChildren: reduceMotion ? 0 : 0.04,
+          },
+        },
+      }}
+      className={cn(
+        "min-w-0",
+        meta.full ? "max-w-xl" : meta.reverse ? "lg:order-2" : "lg:order-1",
+      )}
+    >
+      <ScrollFillTitle
+        text={t(`${id}.title`)}
+        className={cn(
+          landSerif,
+          "max-w-[14ch] text-[2rem] leading-[1.08] sm:text-[2.45rem] lg:text-[2.7rem]",
+        )}
+      />
+
+      <motion.p
         variants={{
-          hidden: {},
+          hidden: { opacity: 0, y: 18, filter: "blur(6px)" },
           show: {
-            transition: {
-              staggerChildren: reduceMotion ? 0 : 0.12,
-              delayChildren: reduceMotion ? 0 : 0.04,
-            },
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            transition: { duration: 0.55, ease: easeOut },
           },
         }}
-        className={cn("min-w-0", meta.reverse ? "lg:order-2" : "lg:order-1")}
+        className={cn(
+          landMuted,
+          "mt-4 max-w-[36ch] text-[16px] leading-relaxed sm:text-[17px]",
+        )}
       >
-        <ScrollFillTitle
-          text={t(`${id}.title`)}
-          className={cn(
-            landSerif,
-            "max-w-[14ch] text-[2rem] leading-[1.08] sm:text-[2.45rem] lg:text-[2.7rem]",
-          )}
-        />
+        {t(`${id}.body`)}
+      </motion.p>
 
-        <motion.p
+      {meta.cta ? (
+        <motion.div
           variants={{
-            hidden: { opacity: 0, y: 18, filter: "blur(6px)" },
+            hidden: { opacity: 0, y: 14 },
             show: {
               opacity: 1,
               y: 0,
-              filter: "blur(0px)",
-              transition: { duration: 0.55, ease: easeOut },
+              transition: { duration: 0.5, ease: easeOut },
             },
           }}
-          className={cn(
-            landMuted,
-            "mt-4 max-w-[36ch] text-[16px] leading-relaxed sm:text-[17px]",
-          )}
+          className="mt-7"
         >
-          {t(`${id}.body`)}
-        </motion.p>
-
-        {meta.cta ? (
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 14 },
-              show: {
-                opacity: 1,
-                y: 0,
-                transition: { duration: 0.5, ease: easeOut },
-              },
-            }}
-            className="mt-7"
+          <Button
+            asChild
+            className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
           >
-            <Button
-              asChild
-              className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
+            <a
+              href={meta.cta === "community" ? "/studio/community" : "/studio"}
+              onClick={() =>
+                trackEvent("landing_cta_click", {
+                  place:
+                    meta.cta === "community"
+                      ? "pitch_community"
+                      : "pitch_studio",
+                })
+              }
             >
-              <a
-                href={meta.cta === "community" ? "/studio/community" : "/studio"}
-                onClick={() =>
-                  trackEvent("landing_cta_click", {
-                    place:
-                      meta.cta === "community"
-                        ? "pitch_community"
-                        : "pitch_studio",
-                  })
-                }
-              >
-                {t(`${id}.cta`)}
-              </a>
-            </Button>
-          </motion.div>
-        ) : null}
-      </motion.div>
+              {t(`${id}.cta`)}
+            </a>
+          </Button>
+        </motion.div>
+      ) : null}
+    </motion.div>
+  );
+}
 
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 28, scale: 0.98 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: true, amount: 0.35, margin: "0px 0px -6% 0px" }}
-        transition={{
-          duration: reduceMotion ? 0 : 0.65,
-          ease: easeOut,
-          delay: reduceMotion ? 0 : 0.08,
-        }}
-        className={cn("min-w-0", meta.reverse ? "lg:order-1" : "lg:order-2")}
-      >
-        <Image
-          src={meta.src}
-          alt={t(`${id}.alt`)}
-          width={meta.width}
-          height={meta.height}
-          quality={95}
-          sizes="(max-width: 1024px) 92vw, 40rem"
-          className="h-auto w-full rounded-3xl"
-        />
-      </motion.div>
+function PitchVisual({
+  id,
+  meta,
+  className,
+}: {
+  id: PitchId;
+  meta: PitchMeta;
+  className?: string;
+}) {
+  const t = useTranslations("landing.pitch");
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 28, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.35, margin: "0px 0px -6% 0px" }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.65,
+        ease: easeOut,
+        delay: reduceMotion ? 0 : 0.08,
+      }}
+      className={cn("min-w-0", className)}
+    >
+      <Image
+        src={meta.src}
+        alt={t(`${id}.alt`)}
+        width={meta.width}
+        height={meta.height}
+        quality={95}
+        sizes={
+          meta.full
+            ? "(max-width: 1024px) 94vw, min(92vw, 1360px)"
+            : "(max-width: 1024px) 92vw, 40rem"
+        }
+        className="h-auto w-full rounded-3xl"
+      />
+    </motion.div>
+  );
+}
+
+function PitchRow({ id, meta }: { id: PitchId; meta: PitchMeta }) {
+  if (meta.full) {
+    return (
+      <div className="flex flex-col gap-10 py-12 sm:gap-12 sm:py-16 lg:gap-14 lg:py-20">
+        <PitchCopy id={id} meta={meta} />
+        <PitchVisual id={id} meta={meta} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid items-center gap-10 py-12 sm:gap-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-20">
+      <PitchCopy id={id} meta={meta} />
+      <PitchVisual
+        id={id}
+        meta={meta}
+        className={meta.reverse ? "lg:order-1" : "lg:order-2"}
+      />
     </div>
   );
 }

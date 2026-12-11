@@ -75,7 +75,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_edit",
     reverse: true,
     kind: "image",
-    src: "/landing/edit-slide.webp",
+    src: "/landing/edit.png",
     width: 1920,
     height: 1200,
     grid: "lg:grid-cols-[1.25fr_0.9fr] lg:gap-12 xl:gap-14",
@@ -115,11 +115,11 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_export",
     reverse: true,
     kind: "image",
-    src: "/landing/export.webp",
-    width: 1200,
-    height: 1000,
+    src: "/landing/export.png",
+    width: 1440,
+    height: 1080,
     grid: "lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 xl:gap-14",
-    visual: "max-w-[24rem] sm:max-w-[28rem] lg:max-w-[32rem]",
+    visual: "mx-auto max-w-[120rem] lg:max-w-none",
   },
 };
 
@@ -210,7 +210,8 @@ function SkillReel({ items }: { items: SkillItem[] }) {
   return (
     <ol ref={listRef} className="flex flex-col gap-3 lg:gap-0">
       {items.map((item, index) => {
-        const near = active >= 0 && Math.abs(index - active) <= 1;
+        // Only the active clip mounts — neighbors were decoding 2–3 MP4s at once.
+        const showVideo = active === index && !missing[index];
         const failed = missing[index];
         return (
           <li
@@ -220,19 +221,21 @@ function SkillReel({ items }: { items: SkillItem[] }) {
             }}
             className="flex scroll-mt-24 items-center lg:h-[calc(100svh-6rem)] lg:snap-start lg:snap-always"
           >
-            <figure className="relative min-w-0 w-full overflow-hidden rounded-4xl bg-[#050038]/6 dark:bg-muted/40">
+            <figure className="relative isolate min-w-0 w-full overflow-hidden rounded-4xl bg-white dark:bg-black">
               <div className="relative aspect-[16/9] min-h-64 sm:min-h-80">
-                {near && !failed ? (
+                {showVideo ? (
                   <video
                     ref={(node) => {
                       videoRefs.current[index] = node;
                     }}
                     src={item.src}
-                    className="absolute inset-0 h-full w-full object-cover object-center"
+                    className="absolute inset-0 h-full w-full scale-[1.02] object-cover object-center"
                     muted
                     loop
                     playsInline
-                    preload="none"
+                    preload="auto"
+                    disablePictureInPicture
+                    disableRemotePlayback
                     onError={() =>
                       setMissing((current) => ({ ...current, [index]: true }))
                     }
@@ -241,7 +244,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
                 {failed ? null : (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-white from-[28%] via-white/85 to-transparent dark:from-black dark:via-black/80"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-white from-[22%] via-white/80 to-transparent dark:from-black dark:via-black/75"
                   />
                 )}
                 <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-6 py-6 sm:px-8 sm:py-8">
@@ -299,7 +302,7 @@ function FeatureImage({
         alt={alt}
         width={width}
         height={height}
-        className="absolute inset-0 h-full w-full rounded-3xl object-left object-cover"
+        className="absolute inset-0 h-full w-full rounded-3xl object-center object-cover"
         loading="lazy"
         decoding="async"
         draggable={false}
