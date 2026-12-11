@@ -27,7 +27,9 @@ import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { trackEvent } from "@/lib/analytics";
 
 /** Last key in `studio.greetingExtra`. Index 0 stays the time-of-day line. */
-const GREETING_EXTRA_LAST = 37;
+const GREETING_EXTRA_LAST = 56;
+/** Last key in `studio.activationSubExtra` (1-based). */
+const ACTIVATION_SUB_LAST = 24;
 
 const greetingEase = [0.22, 1, 0.36, 1] as const;
 
@@ -51,7 +53,6 @@ export function StudioStartSection({
   onTemplates,
   onBrandKit,
   onConnectors,
-  onImportJson,
   onGenerate,
   onStarter,
   generating,
@@ -59,16 +60,13 @@ export function StudioStartSection({
 }: {
   name?: string | null;
   topic?: string;
-  onBlank?: () => void;
   onTemplates: () => void;
   onBrandKit?: () => void;
   onConnectors?: () => void;
-  onImportJson?: (file: File) => void | Promise<void>;
   onGenerate: (input: StudioPromptSubmit) => void | Promise<void>;
   onStarter?: (topic: string, starterId: string) => void | Promise<void>;
   generating?: boolean;
   generateError?: string | null;
-  focusMode?: boolean;
 }) {
   const t = useTranslations("studio");
   const { data: session } = useSession();
@@ -76,6 +74,7 @@ export function StudioStartSection({
   // Stable SSR/hydration defaults — random + local hour only after mount.
   const [period, setPeriod] = useState<GreetingPeriod>("hello");
   const [extraIndex, setExtraIndex] = useState(0);
+  const [subIndex, setSubIndex] = useState(1);
   const locale = useLocale();
   const [starters, setStarters] = useState<StarterTopic[]>([]);
 
@@ -86,6 +85,7 @@ export function StudioStartSection({
   useEffect(() => {
     setPeriod(greetingPeriod(new Date().getHours()));
     setExtraIndex(Math.floor(Math.random() * (GREETING_EXTRA_LAST + 1)));
+    setSubIndex(1 + Math.floor(Math.random() * ACTIVATION_SUB_LAST));
     const count = 3 + Math.floor(Math.random() * 3);
     setStarters(pickStarterPrompts(count));
   }, []);
@@ -110,9 +110,10 @@ export function StudioStartSection({
   return (
     <section>
       <div className={studioPromptWidthClass}>
-        <div className="mb-5 flex items-start justify-between gap-3 sm:mb-6 sm:items-center sm:gap-4">
+        <div className="mb-5 sm:mb-6 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-start sm:gap-3">
+          <div className="hidden sm:block" aria-hidden />
           <motion.div
-            className="min-w-0"
+            className="min-w-0 text-center"
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.45, ease: greetingEase }}
@@ -128,23 +129,9 @@ export function StudioStartSection({
                 delay: reduceMotion ? 0 : 0.08,
               }}
             >
-              {t("activationSub")}
+              {t(`activationSubExtra.${subIndex}`)}
             </motion.p>
           </motion.div>
-          <span
-            data-tour="create"
-            className="hidden shrink-0 sm:inline-flex"
-          >
-            <StudioCreateMenu
-              onTemplates={onTemplates}
-              onBrandKit={onBrandKit}
-              onConnectors={onConnectors}
-              onImportJson={onImportJson}
-              label={t("otherWays")}
-              align="end"
-              triggerClassName="shrink-0 gap-1.5 bg-muted/25 px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground sm:px-3"
-            />
-          </span>
         </div>
 
         <div data-tour="prompt">

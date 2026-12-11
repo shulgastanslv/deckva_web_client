@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -24,6 +25,12 @@ import {
   StudioFigmaImportDialog,
   type StudioFigmaImportResult,
 } from "@/components/studio/create/studio-figma-import-dialog";
+import { JsonImportDialog } from "@/components/studio/json-import-dialog";
+import {
+  aiPaletteToProjectPalette,
+  parseAiPalette,
+} from "@/lib/ai/generate-palette";
+import { normalizeDocument } from "@/lib/canvas/document";
 import { inferPromptLanguage, normalizeHandle } from "@/lib/ai/prompt";
 import { trackEvent } from "@/lib/analytics";
 import { messages } from "@/lib/messages";
@@ -34,6 +41,7 @@ import { stashPendingMedia } from "@/lib/studio/pending-attachments";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { stashPendingSeamless } from "@/lib/studio/pending-seamless";
 import { seedGeneratingDeck } from "@/lib/studio/generating-deck";
+import { parseImportedTemplate } from "@/lib/templates/parse";
 import { primeCompletionSound } from "@/lib/ui/completion-sound";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
@@ -49,6 +57,7 @@ function draftTitle(topic: string): string {
 type StudioCreateValue = {
   openBlank: () => void;
   openFigmaImport: () => void;
+  openJsonImport: () => void;
   openCommunity: () => void;
   generating: boolean;
   setGenerating: (v: boolean) => void;
@@ -89,6 +98,12 @@ export function StudioCreateProvider({
   const [blankOpen, setBlankOpen] = useState(false);
   const [figmaOpen, setFigmaOpen] = useState(false);
   const [blankBusy, setBlankBusy] = useState(false);
+  const [jsonDraft, setJsonDraft] = useState<{
+    name: string;
+    text: string;
+  } | null>(null);
+  const [jsonBusy, setJsonBusy] = useState(false);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
 
   const canGenerate = useCallback(async () => {
     try {
@@ -121,9 +136,73 @@ export function StudioCreateProvider({
     setFigmaOpen(true);
   }, [requireAuth]);
 
+  const openJsonImport = useCallback(() => {
+    if (!requireAuth()) return;
+    jsonInputRef.current?.click();
+  }, [requireAuth]);
+
   const openCommunity = useCallback(() => {
     router.push("/studio/community");
   }, [router]);
+
+  const importStagedJson = useCallback(async () => {
+    if (!jsonDraft) return;
+    setGenerateError(null);
+    setJsonBusy(true);
+    try {
+      const raw = JSON.parse(jsonDraft.text) as unknown;
+      const parsed = parseImportedTemplate(raw);
+      if (!parsed.ok || parsed.template.slides.length === 0) {
+        throw new Error(
+          parsed.ok === false ? parsed.error : messages.errors.notCanvasJson,
+        );
+      }
+      const template = parsed.template;
+      const aspectRatio: RatioKey = template.aspectRatio || "4:5";
+      const dims = CANVAS_RATIOS[aspectRatio];
+      let document = normalizeDocument(null);
+      try {
+        const row =
+          raw && typeof raw === "object"
+            ? (raw as Record<string, unknown>)
+            : null;
+        if (row?.palette) {
+          document = {
+            ...document,
+            palette: aiPaletteToProjectPalette(parseAiPalette(row.palette)),
+          };
+        }
+      } catch {
+        // optional
+      }
+      const res = await saveAsNewProject({
+        title:
+          template.title ||
+          jsonDraft.name.replace(/\.json$/i, "") ||
+          "Imported",
+        aspectRatio,
+        width: dims.width,
+        height: dims.height,
+        slides: template.slides.map((canvasJSON) => ({
+          canvasJSON,
+          thumbnail: null,
+        })),
+        document,
+      });
+      if (!res.success || !("projectId" in res)) {
+        throw new Error("error" in res ? res.error : messages.errors.importJson);
+      }
+      setJsonDraft(null);
+      router.push(`/studio/editor?project=${res.projectId}`);
+    } catch (err) {
+      reportError(err, messages.errors.importJson);
+      setGenerateError(
+        err instanceof Error ? err.message : messages.errors.importJson,
+      );
+    } finally {
+      setJsonBusy(false);
+    }
+  }, [jsonDraft, router]);
 
   const createBlankProject = useCallback(
     async (input: BlankProjectInput) => {
@@ -435,6 +514,7 @@ export function StudioCreateProvider({
     () => ({
       openBlank,
       openFigmaImport,
+      openJsonImport,
       openCommunity,
       generating,
       setGenerating,
@@ -446,6 +526,7 @@ export function StudioCreateProvider({
     [
       openBlank,
       openFigmaImport,
+      openJsonImport,
       openCommunity,
       generating,
       generateError,
@@ -457,6 +538,21 @@ export function StudioCreateProvider({
   return (
     <StudioCreateContext.Provider value={value}>
       {children}
+      <input
+        ref={jsonInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0] ?? null;
+          event.target.value = "";
+          if (!file) return;
+          void file.text().then((text) => {
+            setGenerateError(null);
+            setJsonDraft({ name: file.name, text });
+          });
+        }}
+      />
       <BlankProjectDialog
         open={blankOpen}
         onOpenChange={setBlankOpen}
@@ -468,6 +564,16 @@ export function StudioCreateProvider({
         onOpenChange={setFigmaOpen}
         onNeedAuth={onNeedAuth}
         onImport={createFromFigma}
+      />
+      <JsonImportDialog
+        open={jsonDraft !== null}
+        fileName={jsonDraft?.name ?? ""}
+        text={jsonDraft?.text ?? ""}
+        busy={jsonBusy}
+        onOpenChange={(open) => {
+          if (!open && !jsonBusy) setJsonDraft(null);
+        }}
+        onImport={() => void importStagedJson()}
       />
     </StudioCreateContext.Provider>
   );
