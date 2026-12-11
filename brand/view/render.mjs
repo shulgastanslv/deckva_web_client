@@ -70,7 +70,7 @@ async function connect() {
 }
 
 async function shoot(send, file, seconds, framesDir) {
-  const url = `file:///${path.join(root, file).replaceAll("\\", "/")}?render=1`;
+  const url = `file:///${path.join(root, "html", file).replaceAll("\\", "/")}?render=1`;
   const { targetId } = await send("Target.createTarget", { url });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   await send("Page.enable", {}, sessionId);
