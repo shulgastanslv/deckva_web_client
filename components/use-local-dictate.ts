@@ -110,13 +110,23 @@ export function useLocalDictate(onText: (text: string) => void, language: string
     };
   };
 
+  const dismiss = () => {
+    if (status === "listening" || status === "transcribing") {
+      finish.current(false);
+      return;
+    }
+    setStatus("idle");
+    setStartedAt(undefined);
+  };
+
   return {
     status,
     level,
     startedAt,
     start,
     stop: () => finish.current(true),
-    cancel: () => finish.current(false),
+    cancel: dismiss,
+    dismiss,
   };
 }
 

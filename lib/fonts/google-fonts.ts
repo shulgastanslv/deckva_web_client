@@ -3,8 +3,24 @@
 const FONTS_JSON_URL =
   "https://cdn.jsdelivr.net/gh/hasinhayder/google-fonts@latest/fonts.json";
 
+/** Shown in the font picker “system” section. */
 const SYSTEM_FONTS = [
   "Inter",
+  "Arial",
+  "Helvetica",
+  "Georgia",
+  "Times New Roman",
+  "Courier New",
+  "Verdana",
+  "system-ui",
+] as const;
+
+/**
+ * Faces that ship with the OS and never need Google CSS.
+ * Inter is NOT here: studio UI loads it via next/font under a hashed family,
+ * while Fabric writes `fontFamily: "Inter"` — canvas needs the real Google face.
+ */
+const NATIVE_SYSTEM_FONTS = [
   "Arial",
   "Helvetica",
   "Georgia",
@@ -102,10 +118,17 @@ export async function fetchGoogleFontFamilies(): Promise<string[]> {
   return fontsPromise;
 }
 
+/** True when the family is a native OS face that should skip Google CSS. */
+export function isNativeSystemFont(family: string): boolean {
+  return NATIVE_SYSTEM_FONTS.includes(
+    family as (typeof NATIVE_SYSTEM_FONTS)[number],
+  );
+}
+
 /** Inject Google Fonts stylesheet and wait until the family is usable. */
 export async function loadGoogleFont(family: string): Promise<void> {
   if (typeof document === "undefined") return;
-  if (SYSTEM_FONTS.includes(family as (typeof SYSTEM_FONTS)[number])) return;
+  if (isNativeSystemFont(family)) return;
 
   const quoted = `"${family.replace(/"/g, "")}"`;
   if (loadedFamilies.has(family) && document.fonts.check(`16px ${quoted}`)) return;

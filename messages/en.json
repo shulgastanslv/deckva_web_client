@@ -761,6 +761,7 @@
       "accountMenu": "Account menu",
       "profile": "Profile",
       "feedback": "Feedback",
+      "language": "Language",
       "adminConsole": "Admin Console",
       "publish": "Publish",
       "logOut": "Log out",
@@ -2625,7 +2626,8 @@
       "micBlocked": "Microphone blocked",
       "micBlockedHint": "Allow the microphone in the browser site settings, then try again.",
       "micMissed": "Didn't catch that",
-      "micMissedHint": "Speak a little closer to the microphone.",
+      "micMissedHint": "Try again a bit louder, or type your prompt.",
+      "micDismiss": "Dismiss",
       "tryAgain": "Try again",
       "chipUploading": "Uploading",
       "chipReading": "Reading",
@@ -2786,7 +2788,8 @@
       "description": "Make this carousel public so anyone with the link can view it.",
       "makePublic": "Make public",
       "publishing": "Publishing…",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "dontShowAgain": "Don't show again"
     }
   },
   "dialogs": {
@@ -2858,6 +2861,9 @@
       "darkThemeAria": "Dark theme",
       "language": "Language",
       "languageHint": "Interface language",
+      "publicSuggest": "Public tip",
+      "publicSuggestHint": "Show a tip to make carousels public",
+      "publicSuggestAria": "Public tip",
       "currency": "Currency",
       "currencyHint": "Preferred display currency",
       "signOut": "Sign out",

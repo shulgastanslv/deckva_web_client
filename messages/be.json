@@ -757,6 +757,7 @@
       "accountMenu": "Меню акаўнта",
       "profile": "Профіль",
       "feedback": "Зваротная сувязь",
+      "language": "Мова",
       "adminConsole": "Адмін-кансоль",
       "publish": "Апублікаваць",
       "logOut": "Выйсці",
@@ -2617,7 +2618,8 @@
       "micBlocked": "Мікрафон закрыты",
       "micBlockedHint": "Дазвольце мікрафон у наладах сайта ў браўзеры і паспрабуйце яшчэ раз.",
       "micMissed": "Не пачулі",
-      "micMissedHint": "Гаварыце крыху бліжэй да мікрафона.",
+      "micMissedHint": "Паспрабуйце гучней або ўвядзіце тэкст.",
+      "micDismiss": "Схаваць",
       "tryAgain": "Яшчэ раз",
       "chipUploading": "Загрузка",
       "chipReading": "Чытаем",
@@ -2778,7 +2780,8 @@
       "description": "Зрабіце карусель публічнай — яе ўбачыць кожны па спасылцы.",
       "makePublic": "Зрабіць публічнай",
       "publishing": "Публікуем…",
-      "notNow": "Не зараз"
+      "notNow": "Не зараз",
+      "dontShowAgain": "Больш не паказваць"
     }
   },
   "dialogs": {
@@ -2850,6 +2853,9 @@
       "darkThemeAria": "Цёмная тэма",
       "language": "Мова",
       "languageHint": "Мова інтэрфейсу",
+      "publicSuggest": "Парада аб публікацыі",
+      "publicSuggestHint": "Паказваць падказку «зрабіць карусель публічнай»",
+      "publicSuggestAria": "Парада аб публікацыі",
       "currency": "Валюта",
       "currencyHint": "Пажаданая валюта адлюстравання",
       "signOut": "Выйсці",

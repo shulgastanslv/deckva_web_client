@@ -397,6 +397,7 @@ export function PromptComposer({
               transcribing: tVoice("transcribing"),
               listening: tVoice("listening"),
               cancel: tVoice("cancel"),
+              dismiss: tVoice("micDismiss"),
               blockedTitle: tVoice("micBlocked"),
               blockedBody: tVoice("micBlockedHint"),
               missedTitle: tVoice("micMissed"),

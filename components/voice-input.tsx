@@ -16,6 +16,7 @@ export interface VoiceInputLabels {
   transcribing: string;
   listening: string;
   cancel: string;
+  dismiss: string;
   blockedTitle: string;
   blockedBody: string;
   missedTitle: string;
@@ -57,10 +58,11 @@ const DEFAULT_LABELS: VoiceInputLabels = {
   transcribing: "Transcribing",
   listening: "Listening",
   cancel: "Cancel",
+  dismiss: "Dismiss",
   blockedTitle: "Microphone blocked",
   blockedBody: "Allow the microphone in your browser’s site settings, then try again.",
   missedTitle: "Didn’t catch that",
-  missedBody: "Speak a little closer to the microphone.",
+  missedBody: "Try again a bit louder, or type your prompt.",
   tryAgain: "Try again",
 };
 
@@ -372,12 +374,14 @@ export function VoiceInput({
               : `grid-template-rows 420ms ${MORPH}, ${alert ? `opacity 320ms ${MORPH} 120ms, filter 320ms ${MORPH} 120ms` : "opacity 140ms ease-out, filter 140ms ease-out"}`,
           }}
         >
-          <div className={`flex min-h-0 min-w-0 items-center gap-3 overflow-hidden ${end ? "pr-3" : "pl-3"}`}>
-            <span className="min-w-0 flex-1 text-[12.5px] leading-5">
-              <span className="block font-normal text-foreground">
+          <div
+            className={`flex min-h-0 min-w-0 items-center gap-2 overflow-hidden rounded-md bg-muted/35 py-1 ${end ? "pr-1 pl-3" : "pr-1 pl-3"}`}
+          >
+            <span className="min-w-0 flex-1 truncate text-[12.5px] leading-5">
+              <span className="block truncate font-normal text-foreground">
                 <TextMorph animateWidth={false}>{blocked ? copy.blockedTitle : copy.missedTitle}</TextMorph>
               </span>
-              <span className="block text-muted-foreground">
+              <span className="block truncate text-muted-foreground">
                 {errorText ?? (blocked ? copy.blockedBody : copy.missedBody)}
               </span>
             </span>
@@ -386,10 +390,21 @@ export function VoiceInput({
                 type="button"
                 inert={!alert}
                 onClick={onStart}
-                className={`flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-muted/40 px-3 text-[13px] font-normal text-foreground transition-colors hover:bg-muted/60 ${FOCUS}`}
+                className={`flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-background/70 px-2.5 text-[13px] font-normal text-foreground transition-colors hover:bg-background ${FOCUS}`}
               >
                 <RotateCcw aria-hidden="true" className="size-3.5 stroke-[1.5]" />
                 {copy.tryAgain}
+              </button>
+            )}
+            {onCancel && (
+              <button
+                type="button"
+                aria-label={copy.dismiss}
+                inert={!alert}
+                onClick={onCancel}
+                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground ${FOCUS}`}
+              >
+                <X className="size-3.5 stroke-[1.5]" />
               </button>
             )}
           </div>

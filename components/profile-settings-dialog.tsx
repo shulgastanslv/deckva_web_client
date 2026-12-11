@@ -52,6 +52,10 @@ import {
   writeNotifyPrefs,
   type NotifyPrefs,
 } from "@/lib/notify-prefs";
+import {
+  isPublicSuggestHidden,
+  setPublicSuggestHidden,
+} from "@/lib/studio/public-suggest-prefs";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import {
   invalidateStudioProfile,
@@ -118,6 +122,7 @@ export function ProfileSettingsDialog({
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
   const [notify, setNotify] = useState<NotifyPrefs>(DEFAULT_NOTIFY_PREFS);
+  const [showPublicSuggest, setShowPublicSuggest] = useState(true);
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -183,6 +188,7 @@ export function ProfileSettingsDialog({
     setSaved(false);
     setDeleteConfirm("");
     setNotify(readNotifyPrefs());
+    setShowPublicSuggest(!isPublicSuggestHidden());
   }, [open]);
 
   useEffect(() => {
@@ -610,6 +616,23 @@ export function ProfileSettingsDialog({
                             </div>
                           </div>
                         </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 rounded-md bg-muted/40 px-3.5 py-3">
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-normal">{t("publicSuggest")}</p>
+                          <p className="mt-0.5 text-[12px] text-muted-foreground">
+                            {t("publicSuggestHint")}
+                          </p>
+                        </div>
+                        <Switch
+                          checked={showPublicSuggest}
+                          onCheckedChange={(checked) => {
+                            setShowPublicSuggest(checked);
+                            setPublicSuggestHidden(!checked);
+                          }}
+                          aria-label={t("publicSuggestAria")}
+                        />
                       </div>
 
                     </div>

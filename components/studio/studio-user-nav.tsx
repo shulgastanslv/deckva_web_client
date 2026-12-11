@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
+import { LanguagesIcon as Languages } from "@/components/icons/languages";
 import { LogOutIcon as LogOut } from "@/components/icons/log-out";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
 import { SettingsIcon as Settings } from "@/components/icons/settings";
 import { UserIcon as User } from "@/components/icons/user";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut, useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { AuthModal } from "@/components/auth";
 import { FeedbackDialog } from "@/components/feedback-dialog";
@@ -23,8 +24,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { locales, type AppLocale } from "@/lib/i18n/config";
+import { setAppLocale } from "@/lib/i18n/set-locale";
 import { invalidateStudioProfile, useMyProfile } from "@/lib/studio/queries";
 import { armTourForce, writeTourStepIndex } from "@/lib/studio/tour";
 import { cn } from "@/lib/utils";
@@ -62,7 +68,9 @@ export function StudioUserNav({
   showFeedback?: boolean;
 }) {
   const t = useTranslations("studio.userNav");
+  const tCommon = useTranslations("common");
   const tTour = useTranslations("studio.tour");
+  const locale = useLocale() as AppLocale;
   const router = useRouter();
   const { data: session, status } = useSession();
   const queryClient = useQueryClient();
@@ -70,6 +78,15 @@ export function StudioUserNav({
   const [authOpen, setAuthOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [localePending, startLocaleTransition] = useTransition();
+
+  const pickLocale = (next: AppLocale) => {
+    if (next === locale || localePending) return;
+    startLocaleTransition(async () => {
+      const res = await setAppLocale(next);
+      if (res.ok) router.refresh();
+    });
+  };
 
   const signedIn = status === "authenticated" && Boolean(session?.user);
   const isAdmin = session?.user?.role === "ADMIN";
@@ -165,7 +182,7 @@ export function StudioUserNav({
               onSelect={() => setFeedbackOpen(true)}
             />
           ) : null}
-            <NavItem
+          <NavItem
             icon={<GraduationCap className={iconClass} />}
             label={tTour("takeTour")}
             onSelect={() => {
@@ -174,6 +191,31 @@ export function StudioUserNav({
               router.push("/studio?playNow=1");
             }}
           />
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger
+              className={cn(itemClass, "data-[state=open]:bg-muted/50")}
+            >
+              <Languages className={iconClass} />
+              <span className="min-w-0 flex-1 truncate">{t("language")}</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="rounded-2xl p-1.5">
+              {locales.map((code) => (
+                <DropdownMenuItem
+                  key={code}
+                  disabled={localePending}
+                  onSelect={() => pickLocale(code)}
+                  className={cn(
+                    itemClass,
+                    code === locale && "bg-muted/50 font-medium",
+                  )}
+                >
+                  {tCommon(`languages.${code}`)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
           {isAdmin ? (
             <NavItem
               icon={<Settings className={iconClass} />}

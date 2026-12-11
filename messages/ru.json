@@ -761,6 +761,7 @@
       "accountMenu": "Меню аккаунта",
       "profile": "Профиль",
       "feedback": "Обратная связь",
+      "language": "Язык",
       "adminConsole": "Админ-консоль",
       "publish": "Опубликовать",
       "logOut": "Выйти",
@@ -2625,7 +2626,8 @@
       "micBlocked": "Микрофон закрыт",
       "micBlockedHint": "Разрешите микрофон в настройках сайта в браузере и попробуйте ещё раз.",
       "micMissed": "Не расслышали",
-      "micMissedHint": "Говорите чуть ближе к микрофону.",
+      "micMissedHint": "Попробуйте громче или введите текст.",
+      "micDismiss": "Скрыть",
       "tryAgain": "Ещё раз",
       "chipUploading": "Загрузка",
       "chipReading": "Читаем",
@@ -2786,7 +2788,8 @@
       "description": "Сделайте карусель публичной — её увидит любой по ссылке.",
       "makePublic": "Сделать публичной",
       "publishing": "Публикуем…",
-      "notNow": "Не сейчас"
+      "notNow": "Не сейчас",
+      "dontShowAgain": "Больше не показывать"
     }
   },
   "dialogs": {
@@ -2858,6 +2861,9 @@
       "darkThemeAria": "Тёмная тема",
       "language": "Язык",
       "languageHint": "Язык интерфейса",
+      "publicSuggest": "Совет о публикации",
+      "publicSuggestHint": "Показывать подсказку «сделать карусель публичной»",
+      "publicSuggestAria": "Совет о публикации",
       "currency": "Валюта",
       "currencyHint": "Предпочитаемая валюта отображения",
       "signOut": "Выйти",

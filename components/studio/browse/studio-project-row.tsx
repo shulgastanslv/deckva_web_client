@@ -53,6 +53,7 @@ export function StudioProjectRow({
 
   return (
     <motion.tr
+      data-project-id={project.id}
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -65,7 +66,7 @@ export function StudioProjectRow({
         selected && "bg-muted/45",
       )}
       onClick={(e) => {
-        if (e.metaKey || e.ctrlKey) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) {
           e.preventDefault();
           onToggleSelect?.({ additive: true });
           return;

@@ -6,13 +6,17 @@ import { GlobeIcon as Globe } from "@/components/icons/globe";
 
 import { setProjectPublic } from "@/actions/projects";
 import { Button } from "@/components/ui/button";
+import {
+  isPublicSuggestHidden,
+  setPublicSuggestHidden,
+} from "@/lib/studio/public-suggest-prefs";
 import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
 import { reportError } from "@/lib/report-error";
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { useCanvasStore } from "@/store/useCanvasStore";
 
-/** Soft tip on each editor visit for private projects. Dismiss hides for this visit. */
+/** Soft tip for private projects. “Not now” = this visit; “Don’t show again” = forever. */
 export function PublicSuggestBanner() {
   const t = useTranslations("editor.publicSuggest");
   const projectId = useCanvasStore((s) => s.currentProjectId);
@@ -21,10 +25,18 @@ export function PublicSuggestBanner() {
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hiddenForVisit, setHiddenForVisit] = useState(false);
+  const [hiddenForever, setHiddenForever] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setReady(true);
+    setHiddenForever(isPublicSuggestHidden());
+    const onPrefs = (event: Event) => {
+      const hidden = (event as CustomEvent<{ hidden?: boolean }>).detail?.hidden;
+      setHiddenForever(typeof hidden === "boolean" ? hidden : isPublicSuggestHidden());
+    };
+    window.addEventListener("studio:public-suggest-prefs", onPrefs);
+    return () => window.removeEventListener("studio:public-suggest-prefs", onPrefs);
   }, []);
 
   useEffect(() => {
@@ -32,7 +44,12 @@ export function PublicSuggestBanner() {
   }, [projectId]);
 
   const show =
-    ready && Boolean(projectId) && !isLoading && !isPublic && !hiddenForVisit;
+    ready &&
+    Boolean(projectId) &&
+    !isLoading &&
+    !isPublic &&
+    !hiddenForVisit &&
+    !hiddenForever;
 
   useEffect(() => {
     if (!show) {
@@ -45,7 +62,13 @@ export function PublicSuggestBanner() {
 
   if (!show) return null;
 
-  const dismiss = () => setHiddenForVisit(true);
+  const dismissVisit = () => setHiddenForVisit(true);
+
+  const dismissForever = () => {
+    setPublicSuggestHidden(true);
+    setHiddenForever(true);
+    setHiddenForVisit(true);
+  };
 
   const makePublic = async () => {
     if (busy) return;
@@ -97,7 +120,7 @@ export function PublicSuggestBanner() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 size="sm"
@@ -113,9 +136,19 @@ export function PublicSuggestBanner() {
                 size="sm"
                 className="rounded-md px-2.5 text-[13px] font-normal text-muted-foreground"
                 disabled={busy}
-                onClick={dismiss}
+                onClick={dismissVisit}
               >
                 {t("notNow")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-md px-2.5 text-[13px] font-normal text-muted-foreground"
+                disabled={busy}
+                onClick={dismissForever}
+              >
+                {t("dontShowAgain")}
               </Button>
             </div>
           </div>

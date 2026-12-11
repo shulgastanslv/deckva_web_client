@@ -21,6 +21,7 @@ import {
   useUserProjects,
 } from "@/lib/studio/queries";
 import { StudioBoardGrid } from "@/components/studio/browse/studio-board-grid";
+import { StudioMarqueeSelect } from "@/components/studio/browse/studio-marquee-select";
 import { StudioProjectCard } from "@/components/studio/browse/studio-project-card";
 import { StudioProjectList } from "@/components/studio/browse/studio-project-list";
 import { StudioProjectSelectionBar } from "@/components/studio/browse/studio-project-selection-bar";
@@ -178,6 +179,17 @@ export function StudioBrowse() {
     });
   };
 
+  const applyMarquee = (ids: string[], opts: { additive: boolean }) => {
+    setSelectedIds((prev) => {
+      if (opts.additive) {
+        const next = new Set(prev);
+        for (const id of ids) next.add(id);
+        return next;
+      }
+      return new Set(ids);
+    });
+  };
+
   const selectedList = useMemo(
     () => visibleProjects.filter((p) => selectedIds.has(p.id)).map((p) => p.id),
     [visibleProjects, selectedIds],
@@ -214,7 +226,10 @@ export function StudioBrowse() {
   return (
     <StudioContent>
       <StudioContentBody className={studioPageBodyClass}>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div
+          data-no-marquee
+          className="mb-6 flex flex-wrap items-end justify-between gap-3"
+        >
           <div>
             <h1 className={studioPageTitleClass}>{pageTitle}</h1>
             <p className={studioPageSubClass}>{pageDescription}</p>
@@ -232,7 +247,10 @@ export function StudioBrowse() {
           ) : null}
         </div>
 
-        <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+        <div
+          data-no-marquee
+          className="mb-5 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3"
+        >
           <div className="relative w-full sm:max-w-lg sm:min-w-[18rem] sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -286,82 +304,90 @@ export function StudioBrowse() {
           <div className="flex justify-center py-20">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           </div>
-        ) : view === "list" ? (
-          visibleProjects.length > 0 ? (
-            <StudioProjectList
-              projects={visibleProjects}
-              selectedIds={selectedIds}
+        ) : (
+          <StudioMarqueeSelect
+            className="min-h-[min(60vh,36rem)]"
+            onMarquee={applyMarquee}
+            onClear={() => setSelectedIds(new Set())}
+          >
+            {view === "list" ? (
+              visibleProjects.length > 0 ? (
+                <StudioProjectList
+                  projects={visibleProjects}
+                  selectedIds={selectedIds}
+                  inTrash={inTrash}
+                  onSelectAll={() =>
+                    setSelectedIds(
+                      new Set(visibleProjects.map((project) => project.id)),
+                    )
+                  }
+                  onOpen={openProject}
+                  onToggleSelect={toggleSelect}
+                  onChanged={refreshProjects}
+                />
+              ) : null
+            ) : (
+              <StudioBoardGrid columns={7}>
+                {visibleProjects.map((project) => (
+                  <StudioProjectCard
+                    key={project.id}
+                    project={project}
+                    selected={selectedIds.has(project.id)}
+                    inTrash={inTrash}
+                    onOpen={() => openProject(project.id)}
+                    onToggleSelect={(opts) => toggleSelect(project.id, opts)}
+                    onChanged={refreshProjects}
+                    onSelectAll={() =>
+                      setSelectedIds(
+                        new Set(visibleProjects.map((item) => item.id)),
+                      )
+                    }
+                  />
+                ))}
+              </StudioBoardGrid>
+            )}
+
+            {signedIn &&
+            !loadingProjects &&
+            visibleProjects.length === 0 ? (
+              <div className="py-16 text-center">
+                <p className="text-[22px] text-foreground">
+                  {search.trim()
+                    ? ts("nothingFound")
+                    : folderId
+                      ? t("folderEmpty")
+                      : activeTab === "starred"
+                        ? t("noStarred")
+                        : activeTab === "trash"
+                          ? t("noTrash")
+                          : t("noProjects")}
+                </p>
+                <p className="mt-2 text-[13px] text-muted-foreground">
+                  {search.trim()
+                    ? t("tryAnotherSearch")
+                    : activeTab === "trash"
+                      ? t("trashHint")
+                      : t("generateHint")}
+                </p>
+              </div>
+            ) : null}
+
+            <StudioProjectSelectionBar
+              count={selectedList.length}
               inTrash={inTrash}
+              className="mt-8"
+              onClear={() => setSelectedIds(new Set())}
               onSelectAll={() =>
                 setSelectedIds(
                   new Set(visibleProjects.map((project) => project.id)),
                 )
               }
-              onOpen={openProject}
-              onToggleSelect={toggleSelect}
-              onChanged={refreshProjects}
+              onTrash={() => void handleTrashSelected()}
+              onRestore={() => void handleRestoreSelected()}
+              onDeleteForever={() => void handleDeleteForeverSelected()}
             />
-          ) : null
-        ) : (
-          <StudioBoardGrid columns={7}>
-            {visibleProjects.map((project) => (
-              <StudioProjectCard
-                key={project.id}
-                project={project}
-                selected={selectedIds.has(project.id)}
-                inTrash={inTrash}
-                onOpen={() => openProject(project.id)}
-                onToggleSelect={(opts) => toggleSelect(project.id, opts)}
-                onChanged={refreshProjects}
-                onSelectAll={() =>
-                  setSelectedIds(
-                    new Set(visibleProjects.map((item) => item.id)),
-                  )
-                }
-              />
-            ))}
-          </StudioBoardGrid>
+          </StudioMarqueeSelect>
         )}
-
-        {signedIn &&
-        !loadingProjects &&
-        visibleProjects.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-[22px] text-foreground">
-              {search.trim()
-                ? ts("nothingFound")
-                : folderId
-                  ? t("folderEmpty")
-                  : activeTab === "starred"
-                    ? t("noStarred")
-                    : activeTab === "trash"
-                      ? t("noTrash")
-                      : t("noProjects")}
-            </p>
-            <p className="mt-2 text-[13px] text-muted-foreground">
-              {search.trim()
-                ? t("tryAnotherSearch")
-                : activeTab === "trash"
-                  ? t("trashHint")
-                  : t("generateHint")}
-            </p>
-          </div>
-        ) : null}
-
-        <StudioProjectSelectionBar
-          count={selectedList.length}
-          inTrash={inTrash}
-          className="mt-8"
-          onClear={() => setSelectedIds(new Set())}
-          onSelectAll={() =>
-            setSelectedIds(
-              new Set(visibleProjects.map((project) => project.id)),
-            )
-          }
-          onTrash={() => void handleTrashSelected()}
-          onRestore={() => void handleRestoreSelected()}
-          onDeleteForever={() => void handleDeleteForeverSelected()}
-        />
       </StudioContentBody>
     </StudioContent>
   );

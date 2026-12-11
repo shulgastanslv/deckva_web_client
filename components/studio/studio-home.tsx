@@ -11,6 +11,7 @@ import {
 } from "@/lib/studio/queries";
 import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import { StudioBoardGrid } from "@/components/studio/browse/studio-board-grid";
+import { StudioMarqueeSelect } from "@/components/studio/browse/studio-marquee-select";
 import { StudioProjectCard } from "@/components/studio/browse/studio-project-card";
 import { StudioProjectList } from "@/components/studio/browse/studio-project-list";
 import { StudioProjectSelectionBar } from "@/components/studio/browse/studio-project-selection-bar";
@@ -104,6 +105,17 @@ export function StudioHome() {
     });
   };
 
+  const applyMarquee = (ids: string[], opts: { additive: boolean }) => {
+    setSelectedIds((prev) => {
+      if (opts.additive) {
+        const next = new Set(prev);
+        for (const id of ids) next.add(id);
+        return next;
+      }
+      return new Set(ids);
+    });
+  };
+
   const afterBulk = () => {
     setSelectedIds(new Set());
     refreshProjects();
@@ -124,28 +136,32 @@ export function StudioHome() {
   return (
     <StudioContent>
       <StudioContentBody className={cn(studioPageBodyClass, "sm:pt-8")}>
-        <StudioStartSection
-          topic={topic}
-          onBrandKit={() => router.push("/studio/brand-kit")}
-          onConnectors={() => router.push("/studio/connectors")}
-          onGenerate={create.generateFromPrompt}
-          onStarter={(starterTopic) =>
-            create.generateCarousel({ topic: starterTopic })
-          }
-          generating={create.generating}
-          generateError={create.generateError}
-        />
+        <div data-no-marquee>
+          <StudioStartSection
+            topic={topic}
+            onBrandKit={() => router.push("/studio/brand-kit")}
+            onConnectors={() => router.push("/studio/connectors")}
+            onGenerate={create.generateFromPrompt}
+            onStarter={(starterTopic) =>
+              create.generateCarousel({ topic: starterTopic })
+            }
+            generating={create.generating}
+            generateError={create.generateError}
+          />
+        </div>
 
         <section className="mt-8">
-          <StudioSectionHeader
-            title={t("recent")}
-            hint={t("recentHint")}
-            trailing={
-              signedIn && !empty ? (
-                <StudioViewToggle view={view} onChange={setView} />
-              ) : null
-            }
-          />
+          <div data-no-marquee>
+            <StudioSectionHeader
+              title={t("recent")}
+              hint={t("recentHint")}
+              trailing={
+                signedIn && !empty ? (
+                  <StudioViewToggle view={view} onChange={setView} />
+                ) : null
+              }
+            />
+          </div>
 
           {!hasMounted || authPending || (signedIn && loadingProjects) ? (
             <div className="flex justify-center py-16">
@@ -155,51 +171,65 @@ export function StudioHome() {
             <p className="text-[13px] text-muted-foreground">
               {search.trim() ? t("nothingFound") : t("noCarousels")}
             </p>
-          ) : view === "list" ? (
-            <StudioProjectList
-              projects={recentProjects}
-              selectedIds={selectedIds}
-              onOpen={(id) => router.push(`/studio/editor?project=${id}`)}
-              onToggleSelect={toggleSelect}
-              onChanged={refreshProjects}
-              onSelectAll={() =>
-                setSelectedIds(new Set(recentProjects.map((project) => project.id)))
-              }
-            />
           ) : (
-            <StudioBoardGrid columns={7}>
-              {recentProjects.map((project) => (
-                <StudioProjectCard
-                  key={project.id}
-                  project={project}
-                  selected={selectedIds.has(project.id)}
-                  onOpen={() =>
-                    router.push(`/studio/editor?project=${project.id}`)
-                  }
-                  onToggleSelect={(opts) => toggleSelect(project.id, opts)}
+            <StudioMarqueeSelect
+              className="min-h-[min(50vh,28rem)]"
+              onMarquee={applyMarquee}
+              onClear={() => setSelectedIds(new Set())}
+            >
+              {view === "list" ? (
+                <StudioProjectList
+                  projects={recentProjects}
+                  selectedIds={selectedIds}
+                  onOpen={(id) => router.push(`/studio/editor?project=${id}`)}
+                  onToggleSelect={toggleSelect}
                   onChanged={refreshProjects}
                   onSelectAll={() =>
-                    setSelectedIds(new Set(recentProjects.map((item) => item.id)))
+                    setSelectedIds(
+                      new Set(recentProjects.map((project) => project.id)),
+                    )
                   }
                 />
-              ))}
-            </StudioBoardGrid>
-          )}
+              ) : (
+                <StudioBoardGrid columns={7}>
+                  {recentProjects.map((project) => (
+                    <StudioProjectCard
+                      key={project.id}
+                      project={project}
+                      selected={selectedIds.has(project.id)}
+                      onOpen={() =>
+                        router.push(`/studio/editor?project=${project.id}`)
+                      }
+                      onToggleSelect={(opts) => toggleSelect(project.id, opts)}
+                      onChanged={refreshProjects}
+                      onSelectAll={() =>
+                        setSelectedIds(
+                          new Set(recentProjects.map((item) => item.id)),
+                        )
+                      }
+                    />
+                  ))}
+                </StudioBoardGrid>
+              )}
 
-          <StudioProjectSelectionBar
-            count={selectedList.length}
-            inTrash={false}
-            className="mt-6"
-            onClear={() => setSelectedIds(new Set())}
-            onSelectAll={() =>
-              setSelectedIds(new Set(recentProjects.map((project) => project.id)))
-            }
-            onTrash={() => {
-              void trashProjects(selectedList).then(afterBulk);
-            }}
-            onRestore={() => undefined}
-            onDeleteForever={() => undefined}
-          />
+              <StudioProjectSelectionBar
+                count={selectedList.length}
+                inTrash={false}
+                className="mt-6"
+                onClear={() => setSelectedIds(new Set())}
+                onSelectAll={() =>
+                  setSelectedIds(
+                    new Set(recentProjects.map((project) => project.id)),
+                  )
+                }
+                onTrash={() => {
+                  void trashProjects(selectedList).then(afterBulk);
+                }}
+                onRestore={() => undefined}
+                onDeleteForever={() => undefined}
+              />
+            </StudioMarqueeSelect>
+          )}
         </section>
       </StudioContentBody>
     </StudioContent>

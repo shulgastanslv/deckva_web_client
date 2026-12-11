@@ -58,18 +58,27 @@ export function StudioProjectCard({
   const tc = useTranslations("common");
   const metaLine = useCardMeta();
   return (
-    <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none transition-opacity duration-200 hover:opacity-90">
+    <article
+      data-project-id={project.id}
+      className={cn(
+        "group relative flex cursor-pointer flex-col gap-2.5 select-none transition-opacity duration-200 hover:opacity-90",
+        selected && "opacity-100",
+      )}
+    >
       <button
         type="button"
         onClick={(e) => {
-          if (e.metaKey || e.ctrlKey) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) {
             e.preventDefault();
             onToggleSelect?.({ additive: true });
             return;
           }
           onOpen();
         }}
-        className="relative w-full cursor-pointer text-left transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]"
+        className={cn(
+          "relative w-full cursor-pointer rounded-md text-left transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]",
+          selected && "ring-2 ring-foreground/80 ring-offset-2 ring-offset-background",
+        )}
       >
         <CarouselStackPreview project={project} untitled={tc("untitled")} />
 

@@ -25,7 +25,7 @@ import {
   stabilizeGroups,
 } from "./group";
 import { clearTextFontCache, refreshCanvasFonts, relayoutText } from "./paint-live";
-import { preloadCanvasFonts } from "@/lib/fonts/slide-fonts";
+import { preloadCanvasFonts, preloadSlideFonts } from "@/lib/fonts/slide-fonts";
 import {
   bakeTextboxScale,
   configureTextboxControls,
@@ -82,7 +82,9 @@ export class CanvasManager {
   private viewportNativeWidth = 0;
   private viewportNativeHeight = 0;
   private readonly onFontsLoaded = () => {
-    if (this.disposed) return;
+    // Skip while a slide is loading — replaceContent already preloads + refreshes.
+    // A late relayout here reflows FitContent groups and can shove objects to a corner.
+    if (this.disposed || this.silentDepth > 0) return;
     refreshCanvasFonts(this.canvas);
   };
 
@@ -534,8 +536,14 @@ export class CanvasManager {
     try {
       this.canvas.discardActiveObject();
       if (state) {
+        const json = sanitizeCanvasJSON(state);
+        // Faces must be ready BEFORE loadFromJSON — otherwise Fabric measures with
+        // fallback (serif), FitContent groups bake wrong child coords, and a later
+        // refresh shoves objects into a corner when switching slides.
+        await preloadSlideFonts([json]);
+        if (this.disposed || abort.signal.aborted) return;
         await this.canvas.loadFromJSON(
-          withRemoteImageCors(sanitizeCanvasJSON(state)),
+          withRemoteImageCors(json),
           undefined,
           { signal: abort.signal },
         );
@@ -543,19 +551,13 @@ export class CanvasManager {
         this.canvas.clear();
       }
       if (this.disposed || abort.signal.aborted || !this.canvas.contextTop) return;
+      // Safety net for faces added only on live objects (not in JSON).
+      await preloadCanvasFonts(this.canvas);
+      if (this.disposed || abort.signal.aborted || !this.canvas.contextTop) return;
       stabilizeGroups(this.canvas.getObjects());
       configureTextboxesInTree(this.canvas.getObjects());
       this.effects.hydrate();
-      // Load Google faces before measuring — otherwise Fabric caches wrong widths.
-      await preloadCanvasFonts(this.canvas);
-      if (this.disposed || abort.signal.aborted || !this.canvas.contextTop) return;
       refreshCanvasFonts(this.canvas);
-      if (typeof document !== "undefined") {
-        void document.fonts.ready.then(() => {
-          if (this.disposed || abort.signal.aborted) return;
-          refreshCanvasFonts(this.canvas);
-        });
-      }
       if (keepEraser) this.eraser.enable();
       if (!this.canvas.backgroundColor) {
         this.canvas.backgroundColor = DEFAULT_BACKGROUND;
