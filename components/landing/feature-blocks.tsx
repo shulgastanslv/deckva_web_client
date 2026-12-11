@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import {
+  pitchBoard,
+  ScrollFillCopy,
+} from "@/components/landing/pitch-section";
 import { landIsland, landSerif } from "@/components/landing/landing-shell";
 import { MobileStudioVisual } from "@/components/landing/mobile-studio-visual";
 import { trackEvent } from "@/lib/analytics";
@@ -315,8 +319,9 @@ export function FeatureBlocks() {
   return (
     <section
       id="features"
-      className="relative mx-auto w-full max-w-[1440px] scroll-mt-42 px-3 sm:px-5"
+      className="relative mx-auto mt-10 w-full max-w-[1440px] scroll-mt-42 px-3 sm:mt-14 sm:px-5"
     >
+
       {FEATURE_IDS.map((id, index) => {
         const meta = FEATURE_META[id];
         const points = t.raw(`${id}.points`) as string[];

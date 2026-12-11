@@ -1091,8 +1091,28 @@
       "beforeExamples": "This is what a finished carousel looks like.",
       "beforeFaq": "A few answers before you open the studio."
     },
+    "pitch": {
+      "reveal": "No access to Claude Code or other models. Want carousels like Canva and Figma — ready in 1–2 minutes, and easy to tweak if something feels off. Open a focused studio and try it free.",
+      "access": {
+        "title": "No Claude Code or other models",
+        "body": "If you don’t have Claude Code or other models, you can still turn one sentence into a post.",
+        "alt": "Generate a carousel from a topic"
+      },
+      "carousels": {
+        "title": "Carousels like Canva and Figma",
+        "body": "Polished slides for Threads, Instagram, and more — without a long layout session.",
+        "alt": "Example finished carousel"
+      },
+      "free": {
+        "title": "A carousel in 1–2 minutes",
+        "body": "If something feels off — tweak it on the canvas and download right away.",
+        "cta": "Try it free",
+        "alt": "Fast carousel creation with canvas edits"
+      }
+    },
     "features": {
       "sectionTitle": "How it works",
+      "reveal": "Write a topic, get slides, tweak copy and color, drop in code or a mockup, and download the carousel with no watermark.",
       "scrollHint": "Scroll",
       "generate": {
         "title": "Write a topic, get slides",

@@ -15,6 +15,7 @@ import {
 } from "@/components/landing/landing-shell";
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
+import { PitchSection } from "@/components/landing/pitch-section";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
@@ -312,6 +313,7 @@ export function LandingPage() {
 
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
+          <PitchSection />
           <FeatureBlocks />
           <ToolBlocks />
         </div>
