@@ -4,10 +4,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
-import { GridIcon as LayoutGrid } from "@/components/icons/grid";
-import { MonitorIcon as Monitor } from "@/components/icons/monitor";
-import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
-import { SquareIcon as Square } from "@/components/icons/square";
 
 import {
   COMMUNITY_CATEGORIES,
@@ -187,14 +183,6 @@ export function CommunityFiltersPanel({
     alphabetical: t("sortAZ"),
   };
 
-  const aspectIcons: Partial<Record<CommunityAspectId, ReactNode>> = {
-    all: <LayoutGrid className="size-5 stroke-[1.5]" />,
-    "1:1": <Square className="size-5 stroke-[1.5]" />,
-    "4:5": <Square className="size-5 scale-y-110 stroke-[1.5]" />,
-    "9:16": <Smartphone className="size-5 stroke-[1.5]" />,
-    "16:9": <Monitor className="size-5 stroke-[1.5]" />,
-  };
-
   const visibleCategories = useMemo(() => {
     if (categoriesExpanded) return [...COMMUNITY_CATEGORIES];
     return COMMUNITY_CATEGORIES.slice(0, COMMUNITY_CATEGORY_PREVIEW);
@@ -251,7 +239,6 @@ export function CommunityFiltersPanel({
               key={id}
               selected={value.aspect === id}
               label={aspectLabels[id]}
-              icon={aspectIcons[id]}
               onSelect={() => onChange({ ...value, aspect: id })}
             />
           ))}

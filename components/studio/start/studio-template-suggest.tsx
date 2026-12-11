@@ -67,13 +67,14 @@ export function StudioTemplateSuggest() {
     { sort: "likes", category: "all" },
     signedIn,
   );
-  const items = (communityQuery.data?.projects ?? []).slice(0, 16);
+  // 6 = even 2-col phone rows; still fills most of the 7-col desktop row.
+  const items = (communityQuery.data?.projects ?? []).slice(0, 6);
   const ready = !communityQuery.isLoading;
 
   if (!signedIn) return null;
   if (ready && items.length === 0) {
     return (
-      <section data-tour="templates" className="mt-10">
+      <section data-tour="templates" className="mt-8">
         <StudioSectionHeader title={t("label")} hint={t("hint")} />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/30 px-3.5 py-3">
           <LayoutTemplate className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
@@ -89,14 +90,14 @@ export function StudioTemplateSuggest() {
   if (!ready && items.length === 0) return null;
 
   return (
-    <section data-tour="templates" className="mt-10">
+    <section data-tour="templates" className="mt-8">
       <StudioSectionHeader
         title={t("label")}
         hint={t("hint")}
         trailing={<StudioLibraryMenu />}
       />
 
-      <div className="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-7 md:gap-y-8">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6 md:grid-cols-7 md:gap-x-5 md:gap-y-8">
         {items.map((item) => (
           <TemplateThumb
             key={item.id}

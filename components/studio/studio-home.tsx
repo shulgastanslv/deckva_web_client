@@ -23,6 +23,8 @@ import {
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
 import { StudioViewToggle } from "@/components/studio/ui/studio-view-toggle";
 import { trashProjects } from "@/actions/projects";
+import { matchesProjectSmartSearch } from "@/lib/studio/smart-search";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 type ViewMode = "list" | "grid";
@@ -70,19 +72,17 @@ export function StudioHome() {
       window.removeEventListener("studio:sidebar-search", onSidebarSearch);
   }, []);
 
-  const q = search.trim().toLowerCase();
   const visibleProjects = useMemo(
     () =>
       projects
-        .filter((p) => {
-          if (!q) return true;
-          return (p.title || tc("untitled")).toLowerCase().includes(q);
-        })
+        .filter((p) =>
+          matchesProjectSmartSearch(search, p, tc("untitled")),
+        )
         .sort(
           (a, b) =>
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
         ),
-    [projects, q, tc],
+    [projects, search, tc],
   );
 
   const recentProjects = useMemo(
@@ -117,16 +117,15 @@ export function StudioHome() {
   }, [search]);
 
   const empty =
-    !q && !loadingProjects && projects.length === 0
+    !search.trim() && !loadingProjects && projects.length === 0
       ? true
       : visibleProjects.length === 0;
 
   return (
     <StudioContent>
-      <StudioContentBody className={studioPageBodyClass}>
+      <StudioContentBody className={cn(studioPageBodyClass, "sm:pt-8")}>
         <StudioStartSection
           topic={topic}
-          onTemplates={() => router.push("/studio/community")}
           onBrandKit={() => router.push("/studio/brand-kit")}
           onConnectors={() => router.push("/studio/connectors")}
           onGenerate={create.generateFromPrompt}
@@ -137,7 +136,7 @@ export function StudioHome() {
           generateError={create.generateError}
         />
 
-        <section className="mt-10">
+        <section className="mt-8">
           <StudioSectionHeader
             title={t("recent")}
             hint={t("recentHint")}
@@ -154,7 +153,7 @@ export function StudioHome() {
             </div>
           ) : empty ? (
             <p className="text-[13px] text-muted-foreground">
-              {q ? t("nothingFound") : t("noCarousels")}
+              {search.trim() ? t("nothingFound") : t("noCarousels")}
             </p>
           ) : view === "list" ? (
             <StudioProjectList

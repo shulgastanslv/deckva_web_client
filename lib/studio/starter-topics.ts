@@ -11,7 +11,7 @@ export type StarterTopic = {
 
 /**
  * Ready carousel topics for Threads in 2026.
- * Home shows a random 3–5. Keep labels short enough for a chip.
+ * Home: short labels for instant-generate chips; full topic for sample-prompt cards.
  */
 export const STARTER_TOPICS: readonly StarterTopic[] = [
   {
@@ -621,7 +621,7 @@ export function starterText(topic: StarterTopic, locale: string) {
   return topic[key];
 }
 
-/** Random 3–5 ready topics for the studio home chips. */
+/** Random ready topics for home chips / sample prompt cards. */
 export function pickStarterPrompts(count = 4): StarterTopic[] {
   const pool = [...STARTER_TOPICS];
   for (let i = pool.length - 1; i > 0; i -= 1) {
@@ -630,6 +630,6 @@ export function pickStarterPrompts(count = 4): StarterTopic[] {
     pool[i] = pool[j]!;
     pool[j] = swap;
   }
-  const n = Math.min(pool.length, Math.min(5, Math.max(3, count)));
+  const n = Math.min(pool.length, Math.max(0, count));
   return pool.slice(0, n);
 }

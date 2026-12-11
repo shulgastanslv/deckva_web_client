@@ -67,20 +67,20 @@ function legacyGridCols(count: number) {
   }
 }
 
-/** Studio boards: 1 col phone, N cols desktop. */
+/** Studio boards: 2 cols phone, N cols desktop. */
 function fixedGridCols(columns: number) {
-  if (columns >= 7) return "grid-cols-1 md:grid-cols-7";
-  if (columns >= 5) return "grid-cols-1 md:grid-cols-5";
-  if (columns >= 4) return "grid-cols-1 md:grid-cols-4";
-  if (columns >= 3) return "grid-cols-1 md:grid-cols-3";
-  return "grid-cols-1 md:grid-cols-2";
+  if (columns >= 7) return "grid-cols-2 md:grid-cols-7";
+  if (columns >= 5) return "grid-cols-2 md:grid-cols-5";
+  if (columns >= 4) return "grid-cols-2 md:grid-cols-4";
+  if (columns >= 3) return "grid-cols-2 md:grid-cols-3";
+  return "grid-cols-2";
 }
 
 export function StudioBoardGrid({
   children,
   /** Legacy denser community gallery (JS breakpoints). Prefer `columns`. */
   dense = false,
-  /** Fixed desktop columns, 1 on mobile (home / browse / community). */
+  /** Fixed desktop columns, 2 on mobile (home / browse / community). */
   columns,
   className,
 }: {

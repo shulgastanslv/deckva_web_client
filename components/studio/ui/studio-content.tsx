@@ -17,12 +17,8 @@ export const studioSectionTitleClass =
 /** Full-bleed studio pages (home / browse / community / brand / connectors). */
 export const studioPageBodyClass = "px-4 pt-6 sm:pt-10 md:px-10";
 
-/**
- * Home prompt width = 3 columns of the 7-col project grid (gap-x-4 = 1rem).
- * 3·((100% − 6·gap) / 7) + 2·gap
- */
-export const studioPromptWidthClass =
-  "mx-auto w-full md:w-[calc(4*((100%-6rem)/7)+2rem)]";
+/** Home hero / prompt — compact centered column, does not stretch on wide screens. */
+export const studioPromptWidthClass = "mx-auto w-full max-w-[40rem]";
 
 export function StudioContent({
   children,

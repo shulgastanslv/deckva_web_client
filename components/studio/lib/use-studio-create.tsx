@@ -25,6 +25,7 @@ import {
   StudioFigmaImportDialog,
   type StudioFigmaImportResult,
 } from "@/components/studio/create/studio-figma-import-dialog";
+import { CommunityLibraryDialog } from "@/components/studio/dialogs/community-library-dialog";
 import { JsonImportDialog } from "@/components/studio/json-import-dialog";
 import {
   aiPaletteToProjectPalette,
@@ -97,6 +98,7 @@ export function StudioCreateProvider({
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [blankOpen, setBlankOpen] = useState(false);
   const [figmaOpen, setFigmaOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [blankBusy, setBlankBusy] = useState(false);
   const [jsonDraft, setJsonDraft] = useState<{
     name: string;
@@ -142,8 +144,9 @@ export function StudioCreateProvider({
   }, [requireAuth]);
 
   const openCommunity = useCallback(() => {
-    router.push("/studio/community");
-  }, [router]);
+    if (!requireAuth()) return;
+    setLibraryOpen(true);
+  }, [requireAuth]);
 
   const importStagedJson = useCallback(async () => {
     if (!jsonDraft) return;
@@ -574,6 +577,10 @@ export function StudioCreateProvider({
           if (!open && !jsonBusy) setJsonDraft(null);
         }}
         onImport={() => void importStagedJson()}
+      />
+      <CommunityLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
       />
     </StudioCreateContext.Provider>
   );

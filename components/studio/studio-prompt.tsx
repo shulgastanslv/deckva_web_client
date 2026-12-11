@@ -57,6 +57,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { controlH, controlSize } from "@/components/ui/control";
+import { mobileGlassSurface } from "@/components/studio/ui/mobile-glass";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import {
   GenerateOptionsDialog,
@@ -94,7 +95,6 @@ import {
 } from "@/lib/studio/generate-draft";
 import { type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { HistoryIcon } from "@/components/icons/history";
 import {
   AttachmentChip,
   type AttachmentStatus,
@@ -118,7 +118,6 @@ function FigmaMark({ className }: { className?: string }) {
 const MODEL_KEY = "studio_ai_model";
 const HISTORY_KEY = "studio_prompt_recents";
 const MAX_HISTORY = 40;
-const HISTORY_DAY = 24 * 60 * 60 * 1000;
 /** Aesthetic wants ~1–2 photos per slide; keep headroom for a 10-slide run. */
 const MAX_ATTACHMENTS = 12;
 const MAX_TEXT_CHARS = 4000;
@@ -192,7 +191,6 @@ const PROVIDER_FILTERS: { id: ModelFilter; label: string }[] = [
 ];
 
 type HistoryEntry = { text: string; at: number };
-type HistoryFilter = "all" | "today" | "week" | "earlier";
 
 function parseHistoryEntry(item: unknown): HistoryEntry | null {
   if (typeof item === "string") {
@@ -247,15 +245,6 @@ function startOfToday() {
   return date.getTime();
 }
 
-function matchesHistoryFilter(at: number, filter: HistoryFilter) {
-  if (filter === "all") return true;
-  if (!at) return filter === "earlier";
-  const today = startOfToday();
-  if (filter === "today") return at >= today;
-  if (filter === "week") return at >= today - 6 * HISTORY_DAY;
-  return at < today - 6 * HISTORY_DAY;
-}
-
 function formatHistoryWhen(at: number, locale: string) {
   if (!at) return "";
   const date = new Date(at);
@@ -290,12 +279,15 @@ export function StudioPrompt({
   busy,
   error,
   initialTopic = "",
+  /** External fill (sample prompts) — reapplies whenever `id` changes. */
+  fillTopic = null,
 }: {
   onSubmit: (input: StudioPromptSubmit) => void | Promise<void>;
   disabled?: boolean;
   busy?: boolean;
   error?: string | null;
   initialTopic?: string;
+  fillTopic?: { id: number; text: string } | null;
 }) {
   const t = useTranslations("studio");
   const tc = useTranslations("common");
@@ -309,7 +301,8 @@ export function StudioPrompt({
   const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modelSearchRef = useRef<HTMLInputElement>(null);
-  const historySearchRef = useRef<HTMLInputElement>(null);
+  const promptShellRef = useRef<HTMLDivElement>(null);
+  const historyPanelRef = useRef<HTMLDivElement>(null);
 
   const modelsQuery = useAiModels(signedIn);
   const connectorsQuery = useConnectors(signedIn);
@@ -322,8 +315,6 @@ export function StudioPrompt({
   }, locale === "en" ? "english" : "russian");
   const [modelId, setModelId] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [historyQuery, setHistoryQuery] = useState("");
-  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
   const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
   const [modelQuery, setModelQuery] = useState("");
   const [modelFilter, setModelFilter] = useState<ModelFilter>("all");
@@ -376,6 +367,11 @@ export function StudioPrompt({
   }, [initialTopic]);
 
   useEffect(() => {
+    if (!fillTopic?.text) return;
+    setValue(fillTopic.text);
+  }, [fillTopic]);
+
+  useEffect(() => {
     setHistory(loadHistory());
     const draft = readGenerateDraft();
     try {
@@ -405,8 +401,10 @@ export function StudioPrompt({
     });
   }, [models]);
 
+  const PLACEHOLDER_COUNT = 126;
+
   useEffect(() => {
-    setPlaceholderIndex(1 + Math.floor(Math.random() * 20));
+    setPlaceholderIndex(1 + Math.floor(Math.random() * PLACEHOLDER_COUNT));
     setPlaceholderReady(true);
   }, []);
 
@@ -415,7 +413,9 @@ export function StudioPrompt({
       return;
     }
     const timer = window.setInterval(() => {
-      setPlaceholderIndex((prev) => (prev >= 20 ? 1 : prev + 1));
+      setPlaceholderIndex((prev) =>
+        prev >= PLACEHOLDER_COUNT ? 1 : prev + 1,
+      );
     }, 3400);
     return () => window.clearInterval(timer);
   }, [placeholderReady, value, promptFocused, disabled, busy]);
@@ -475,12 +475,6 @@ export function StudioPrompt({
     const id = window.setTimeout(() => modelSearchRef.current?.focus(), 30);
     return () => window.clearTimeout(id);
   }, [modelMenuOpen]);
-
-  useEffect(() => {
-    if (!historyMenuOpen) return;
-    const id = window.setTimeout(() => historySearchRef.current?.focus(), 30);
-    return () => window.clearTimeout(id);
-  }, [historyMenuOpen]);
 
   const selected = models.find((m) => m.modelId === modelId) ?? models[0];
   const trimmed = value.trim();
@@ -554,26 +548,6 @@ export function StudioPrompt({
       );
     });
   }, [models, modelQuery, modelFilter]);
-
-  const historyFilters = useMemo(
-    () =>
-      [
-        ["all", t("prompt.historyAll")],
-        ["today", t("prompt.historyToday")],
-        ["week", t("prompt.historyWeek")],
-        ["earlier", t("prompt.historyEarlier")],
-      ] as const,
-    [t],
-  );
-
-  const filteredHistory = useMemo(() => {
-    const q = historyQuery.trim().toLowerCase();
-    return history.filter((entry) => {
-      if (!matchesHistoryFilter(entry.at, historyFilter)) return false;
-      if (!q) return true;
-      return entry.text.toLowerCase().includes(q);
-    });
-  }, [history, historyQuery, historyFilter]);
 
   const pickModel = (id: string) => {
     setModelId(id);
@@ -977,9 +951,61 @@ export function StudioPrompt({
     });
   };
 
+  const openHistory = () => {
+    if (history.length === 0 || disabled || busy || value.trim()) return;
+    setHistoryMenuOpen(true);
+  };
+
+  const closeHistory = () => {
+    setHistoryMenuOpen(false);
+  };
+
+  const recentHistoryItems = useMemo(() => {
+    const today = startOfToday();
+    const items = history.slice(0, 8);
+    const groups: Array<{
+      id: "today" | "earlier";
+      label: string;
+      items: HistoryEntry[];
+    }> = [];
+    const todayItems = items.filter((entry) => entry.at >= today);
+    const earlierItems = items.filter((entry) => entry.at < today);
+    if (todayItems.length > 0) {
+      groups.push({
+        id: "today",
+        label: t("prompt.historyToday"),
+        items: todayItems,
+      });
+    }
+    if (earlierItems.length > 0) {
+      groups.push({
+        id: "earlier",
+        label: t("prompt.historyEarlier"),
+        items: earlierItems,
+      });
+    }
+    return groups;
+  }, [history, t]);
+
+  useEffect(() => {
+    if (!historyMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (promptShellRef.current?.contains(target)) return;
+      if (historyPanelRef.current?.contains(target)) return;
+      closeHistory();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [historyMenuOpen]);
+
   return (
     <div className="w-full space-y-3">
-      <div className="rounded-3xl bg-muted/50 p-2 transition-colors focus-within:bg-muted/55 dark:bg-muted/50 dark:focus-within:bg-muted/45">
+      <div className="relative">
+      <div
+        ref={promptShellRef}
+        className="rounded-3xl bg-muted/50 p-2 transition-colors focus-within:bg-muted/55 dark:bg-muted/50 dark:focus-within:bg-muted/45"
+      >
         {(attachments.length > 0 || skillId) && (
           <div className="flex min-w-0 flex-wrap gap-1.5 px-2.5 pt-2">
             {skillId ? (
@@ -1049,8 +1075,15 @@ export function StudioPrompt({
           ) : null}
           <textarea
             value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onFocus={() => setPromptFocused(true)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              if (historyMenuOpen) closeHistory();
+            }}
+            onFocus={() => {
+              setPromptFocused(true);
+              openHistory();
+            }}
+            onClick={openHistory}
             onBlur={() => setPromptFocused(false)}
             onPaste={(e) => {
               const files = Array.from(e.clipboardData?.files ?? []).filter(
@@ -2055,107 +2088,6 @@ export function StudioPrompt({
               </span>
             ) : null}
 
-            {history.length > 0 ? (
-              <DropdownMenu
-                open={historyMenuOpen}
-                onOpenChange={(open) => {
-                  setHistoryMenuOpen(open);
-                  if (!open) {
-                    setHistoryQuery("");
-                    setHistoryFilter("all");
-                  }
-                }}
-              >
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    disabled={disabled || busy}
-                    aria-label={t("prompt.recentPrompts")}
-                    className={cn(
-                      controlSize,
-                      "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:opacity-50",
-                    )}
-                  >
-                    <HistoryIcon className="size-5 stroke-[1.5] opacity-50" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={8}
-                  collisionPadding={12}
-                  className="w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
-                  onCloseAutoFocus={(event) => event.preventDefault()}
-                >
-                  <div
-                    className="space-y-2 px-1.5 pb-1.5 pt-1"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        ref={historySearchRef}
-                        value={historyQuery}
-                        onChange={(event) => setHistoryQuery(event.target.value)}
-                        placeholder={t("prompt.searchHistory")}
-                        className={cn(
-                          controlH,
-                          "w-full rounded-md bg-muted/40 pr-3 pl-10 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/60",
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {historyFilters.map(([id, label]) => {
-                        const active = historyFilter === id;
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => setHistoryFilter(id)}
-                            className={cn(
-                              "inline-flex h-7 items-center rounded-md px-2 text-[12px] font-normal transition-colors",
-                              active
-                                ? "bg-foreground text-background"
-                                : "bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                            )}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <DropdownMenuSeparator className="my-1.5 bg-border/50" />
-                  <div className="max-h-80 overflow-y-auto overscroll-contain">
-                    {filteredHistory.length === 0 ? (
-                      <p className="px-3 py-6 text-center text-[12px] text-muted-foreground">
-                        {t("prompt.noHistoryMatch")}
-                      </p>
-                    ) : (
-                      filteredHistory.map((entry) => {
-                        const when = formatHistoryWhen(entry.at, locale);
-                        return (
-                          <DropdownMenuItem
-                            key={entry.text}
-                            className="cursor-pointer items-start gap-3 rounded-md px-3 py-2.5 text-[13px] font-normal focus:bg-muted/50"
-                            onSelect={() => setValue(entry.text)}
-                          >
-                            <span className="line-clamp-2 min-w-0 flex-1">
-                              {entry.text}
-                            </span>
-                            {when ? (
-                              <span className="shrink-0 pt-0.5 text-[11px] text-muted-foreground">
-                                {when}
-                              </span>
-                            ) : null}
-                          </DropdownMenuItem>
-                        );
-                      })
-                    )}
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
           </div>
 
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-0.5">
@@ -2204,27 +2136,68 @@ export function StudioPrompt({
         </div>
       </div>
 
-      {history.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5 px-0.5">
-          {history.slice(0, 4).map((entry) => (
-            <Tooltip key={entry.text}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  disabled={disabled || busy}
-                  onClick={() => setValue(entry.text)}
-                  className="max-w-[220px] truncate rounded-md bg-muted/40 px-2.5 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:opacity-50"
-                >
-                  {entry.text}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6} className="max-w-72 text-left">
-                {entry.text}
-              </TooltipContent>
-            </Tooltip>
-          ))}
+      {historyMenuOpen && history.length > 0 ? (
+        <div
+          ref={historyPanelRef}
+          role="listbox"
+          aria-label={t("prompt.recentPrompts")}
+          className={cn(
+            "absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 overflow-hidden rounded-2xl",
+            mobileGlassSurface,
+          )}
+        >
+          <div className="flex items-center gap-2 border-b border-border/30 px-3.5 py-2.5 dark:border-border/40">
+            <Clock3 className="size-3.5 stroke-[1.5] text-muted-foreground" />
+            <p className="text-[12px] font-normal text-muted-foreground">
+              {t("prompt.recentPrompts")}
+            </p>
+          </div>
+          <div className="max-h-[min(18rem,50vh)] overflow-y-auto overscroll-contain p-1.5">
+            {recentHistoryItems.length === 0 ? (
+              <p className="px-3 py-6 text-center text-[12px] text-muted-foreground">
+                {t("prompt.noHistoryMatch")}
+              </p>
+            ) : (
+              recentHistoryItems.map((group) => (
+                <div key={group.id} className="mb-1 last:mb-0">
+                  {recentHistoryItems.length > 1 ? (
+                    <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                      {group.label}
+                    </p>
+                  ) : null}
+                  {group.items.map((entry) => {
+                    const when = formatHistoryWhen(entry.at, locale);
+                    return (
+                      <button
+                        key={`${entry.at}-${entry.text}`}
+                        type="button"
+                        role="option"
+                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-background/50 dark:hover:bg-white/5"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          setValue(entry.text);
+                          closeHistory();
+                        }}
+                      >
+                        <Clock3 className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground/70" />
+                        <span className="min-w-0 flex-1 truncate text-[13px] font-normal text-foreground">
+                          {entry.text}
+                        </span>
+                        {when ? (
+                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                            {when}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       ) : null}
+      </div>
 
       {error ? (
         <p className="px-1 text-[13px] text-destructive">{error}</p>

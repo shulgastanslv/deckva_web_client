@@ -22,6 +22,7 @@ import { StudioNotify } from "@/lib/notifications/push";
 import { prisma } from "@/lib/prisma";
 import { isPlatformAdmin } from "@/lib/roles";
 import { canManageOrgResource } from "@/lib/studio/org-access";
+import { communitySmartSearchWhere } from "@/lib/studio/smart-search";
 
 export type CommunityReviewStatus =
   | "DRAFT"
@@ -187,7 +188,7 @@ export async function listCommunityProjects(options?: {
     };
 
     if (search) {
-      where.title = { contains: search, mode: "insensitive" };
+      Object.assign(where, communitySmartSearchWhere(search));
     }
 
     if (categories.length > 0) {

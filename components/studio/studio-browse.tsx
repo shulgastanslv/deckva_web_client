@@ -31,6 +31,7 @@ import {
   studioPageSubClass,
   studioPageTitleClass,
 } from "@/components/studio/ui/studio-content";
+import { matchesProjectSmartSearch } from "@/lib/studio/smart-search";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -101,10 +102,9 @@ export function StudioBrowse() {
   );
 
   const visibleProjects = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const filtered = projects.filter((p) => {
       if (activeTab === "starred" && !p.isSaved) return false;
-      if (q && !(p.title || tc("untitled")).toLowerCase().includes(q)) return false;
+      if (!matchesProjectSmartSearch(search, p, tc("untitled"))) return false;
       return true;
     });
 
