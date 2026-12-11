@@ -19,6 +19,7 @@ import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 
 import { deleteAccount, updateProfile } from "@/actions/user";
+import { AdminVerifiedBadge } from "@/components/studio/ui/admin-verified-badge";
 import { GenerationHeatmap } from "@/components/studio/ui/generation-heatmap";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,7 @@ export function ProfileSettingsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: session, update } = useSession();
+  const isAdmin = session?.user?.role === "ADMIN";
   const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -441,8 +443,14 @@ export function ProfileSettingsDialog({
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label htmlFor="profile-name" className="text-[12px]">
+                          <Label
+                            htmlFor="profile-name"
+                            className="inline-flex items-center gap-1.5 text-[12px]"
+                          >
                             {t("displayName")}
+                            {isAdmin ? (
+                              <AdminVerifiedBadge label={t("verifiedAdmin")} />
+                            ) : null}
                           </Label>
                           <Input
                             id="profile-name"

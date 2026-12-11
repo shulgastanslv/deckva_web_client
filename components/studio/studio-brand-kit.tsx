@@ -20,6 +20,10 @@ import { FontSelect } from "@/components/canvas/font-select";
 import {
   StudioContent,
   StudioContentBody,
+  studioPageBodyClass,
+  studioPageSubClass,
+  studioPageTitleClass,
+  studioSectionTitleClass,
 } from "@/components/studio/ui/studio-content";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -62,11 +66,9 @@ function Section({
     <section className="flex flex-col gap-5 py-8 border-t border-border/40 first:border-0 first:pt-4">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="flex-1">
-          <h2 className="text-[17px] font-medium tracking-tight text-foreground">
-            {title}
-          </h2>
+          <h2 className={studioSectionTitleClass}>{title}</h2>
           {description && (
-            <p className="mt-1 text-[13px] text-muted-foreground max-w-xl">
+            <p className="mt-1 max-w-xl text-[13px] text-muted-foreground">
               {description}
             </p>
           )}
@@ -234,9 +236,9 @@ export function StudioBrandKit() {
   if (!ready) {
     return (
       <StudioContent>
-        <StudioContentBody>
-          <div className="mx-auto w-full max-w-4xl pt-12">
-            <div className="h-10 w-48 animate-pulse rounded-md bg-muted/40 mb-12" />
+        <StudioContentBody className={studioPageBodyClass}>
+          <div className="pt-6">
+            <div className="mb-12 h-10 w-48 animate-pulse rounded-md bg-muted/40" />
             <div className="space-y-12">
               <div className="h-32 animate-pulse rounded-2xl bg-muted/40" />
               <div className="h-48 animate-pulse rounded-2xl bg-muted/40" />
@@ -249,18 +251,12 @@ export function StudioBrandKit() {
 
   return (
     <StudioContent>
-      <StudioContentBody className="pt-6 sm:pt-10">
+      <StudioContentBody className={studioPageBodyClass}>
         <div className="flex flex-col">
-          
-          {/* Header Area */}
           <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-neutral-900 dark:text-neutral-100">
-                {t("title")}
-              </h1>
-              <p className="mt-2 text-[14px] text-muted-foreground">
-                {t("subtitle")}
-              </p>
+              <h1 className={studioPageTitleClass}>{t("title")}</h1>
+              <p className={studioPageSubClass}>{t("subtitle")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button

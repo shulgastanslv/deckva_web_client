@@ -27,6 +27,9 @@ import { StudioProjectSelectionBar } from "@/components/studio/browse/studio-pro
 import {
   StudioContent,
   StudioContentBody,
+  studioPageBodyClass,
+  studioPageSubClass,
+  studioPageTitleClass,
 } from "@/components/studio/ui/studio-content";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -210,15 +213,11 @@ export function StudioBrowse() {
 
   return (
     <StudioContent>
-      <StudioContentBody className="pt-6 sm:pt-10">
+      <StudioContentBody className={studioPageBodyClass}>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]">
-              {pageTitle}
-            </h1>
-            <p className="mt-2 text-[14px] text-muted-foreground">
-              {pageDescription}
-            </p>
+            <h1 className={studioPageTitleClass}>{pageTitle}</h1>
+            <p className={studioPageSubClass}>{pageDescription}</p>
           </div>
           {inTrash && visibleProjects.length > 0 ? (
             <Button
@@ -304,7 +303,7 @@ export function StudioBrowse() {
             />
           ) : null
         ) : (
-          <StudioBoardGrid>
+          <StudioBoardGrid columns={7}>
             {visibleProjects.map((project) => (
               <StudioProjectCard
                 key={project.id}

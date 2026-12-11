@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { Button } from "@/components/ui/button";
@@ -23,9 +24,12 @@ import { PillSlider } from "@/components/ui/pill-slider";
 import { ChoosePhotoDropdown } from "@/components/studio/create/choose-photo-dropdown";
 import { SeamlessCropPreview } from "@/components/studio/create/seamless-crop-preview";
 import {
+  loadImageElement,
+  recommendSeamlessSlideCount,
   sliceImageToDataUrls,
   type SeamlessCropFrame,
   type SeamlessLayout,
+  type SeamlessQualityPlan,
 } from "@/lib/canvas/seamless-split";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -53,7 +57,11 @@ export function SeamlessSplitDialog({
   onOpenChange,
   onConfirm,
 }: Props) {
+  const t = useTranslations("studio.create");
   const [fileUrl, setFileUrl] = useState("");
+  const [imageSize, setImageSize] = useState<{ w: number; h: number } | null>(
+    null,
+  );
   const [count, setCount] = useState(5);
   const [layout, setLayout] = useState<SeamlessLayout>("panorama");
   const [ratio, setRatio] = useState<RatioKey>("4:5");
@@ -64,6 +72,7 @@ export function SeamlessSplitDialog({
   useEffect(() => {
     if (!open) {
       setFileUrl("");
+      setImageSize(null);
       setWorking(false);
       setFrame(null);
       setZoom(1);
@@ -73,12 +82,66 @@ export function SeamlessSplitDialog({
   useEffect(() => {
     setZoom(1);
     setFrame(null);
-  }, [fileUrl, count, layout, ratio]);
+  }, [fileUrl, layout, ratio]);
+
+  useEffect(() => {
+    if (!fileUrl) {
+      setImageSize(null);
+      return;
+    }
+    let cancelled = false;
+    void loadImageElement(fileUrl)
+      .then((img) => {
+        if (cancelled) return;
+        setImageSize({
+          w: img.naturalWidth || img.width,
+          h: img.naturalHeight || img.height,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setImageSize(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fileUrl]);
 
   const slideSize = useMemo(() => {
     const size = CANVAS_RATIOS[ratio];
     return { width: size.width, height: size.height };
   }, [ratio]);
+
+  const quality: SeamlessQualityPlan | null = useMemo(() => {
+    if (!imageSize) return null;
+    return recommendSeamlessSlideCount(
+      imageSize.w,
+      imageSize.h,
+      slideSize,
+      "horizontal",
+      layout,
+      frame,
+    );
+  }, [imageSize, slideSize, layout, frame]);
+
+  // New photo / ratio / layout → suggest the quality-safe count (default crop).
+  useEffect(() => {
+    if (!imageSize) return;
+    const plan = recommendSeamlessSlideCount(
+      imageSize.w,
+      imageSize.h,
+      slideSize,
+      "horizontal",
+      layout,
+      null,
+    );
+    setCount(plan.recommended);
+  }, [fileUrl, imageSize, slideSize, layout]);
+
+  // Zoom / pan can shrink the crop — clamp if the current count would upscale.
+  useEffect(() => {
+    if (!quality) return;
+    setCount((current) => Math.min(current, quality.sliderMax));
+  }, [quality]);
 
   const onFrameChange = useCallback((next: SeamlessCropFrame) => {
     setFrame(next);
@@ -88,9 +151,12 @@ export function SeamlessSplitDialog({
     if (!fileUrl || working || busy) return;
     setWorking(true);
     try {
+      const slidesCount = quality
+        ? Math.min(count, quality.sliderMax)
+        : count;
       const { dataUrls, width, height } = await sliceImageToDataUrls(
         fileUrl,
-        count,
+        slidesCount,
         slideSize,
         "horizontal",
         layout,
@@ -109,17 +175,17 @@ export function SeamlessSplitDialog({
     }
   };
 
+  const sliderMax = quality?.sliderMax ?? 10;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg gap-0 p-0">
         <DialogHeader className="border-b border-border/40 px-5 py-4 text-left">
           <DialogTitle className="flex items-center gap-2">
             <Images className="size-5 stroke-[1.5]" />
-            Seamless photo split
+            {t("seamlessDialogTitle")}
           </DialogTitle>
-          <DialogDescription>
-            Place the crop, check the numbered blocks, then create the carousel.
-          </DialogDescription>
+          <DialogDescription>{t("seamlessDialogDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[min(70dvh,36rem)] space-y-3 overflow-y-auto px-5 py-4">
@@ -133,7 +199,7 @@ export function SeamlessSplitDialog({
           {fileUrl ? (
             <SeamlessCropPreview
               src={fileUrl}
-              count={count}
+              count={Math.min(count, sliderMax)}
               axis="horizontal"
               layout={layout}
               slideSize={slideSize}
@@ -143,7 +209,7 @@ export function SeamlessSplitDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <p className="text-[12px] text-muted-foreground">Crop</p>
+            <p className="text-[12px] text-muted-foreground">{t("seamlessCrop")}</p>
             <Select
               value={layout}
               onValueChange={(next) => {
@@ -157,29 +223,37 @@ export function SeamlessSplitDialog({
                 position="popper"
                 className="w-(--radix-select-trigger-width)"
               >
-                <SelectItem value="panorama">Panorama</SelectItem>
-                <SelectItem value="collage">Collage</SelectItem>
+                <SelectItem value="panorama">{t("seamlessPanorama")}</SelectItem>
+                <SelectItem value="collage">{t("seamlessCollage")}</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-[11px] leading-snug text-muted-foreground">
               {layout === "panorama"
-                ? "One continuous swipe — drag to choose what stays in each slide."
-                : "Grid tiles — drag to choose which part of the photo fills the collage."}
+                ? t("seamlessPanoramaHint")
+                : t("seamlessCollageHint")}
             </p>
           </div>
 
           <PillSlider
-            label="Slides"
-            value={count}
+            label={t("seamlessSlides")}
+            value={Math.min(count, sliderMax)}
             min={2}
-            max={10}
+            max={sliderMax}
             step={1}
             onValueChange={setCount}
           />
 
+          {quality ? (
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {quality.canMeetTarget
+                ? t("seamlessQualityOk", { n: quality.maxWithoutUpscale })
+                : t("seamlessQualityWarn")}
+            </p>
+          ) : null}
+
           {fileUrl ? (
             <PillSlider
-              label="Zoom"
+              label={t("seamlessZoom")}
               value={zoom}
               min={1}
               max={3}
@@ -189,7 +263,7 @@ export function SeamlessSplitDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <p className="text-[12px] text-muted-foreground">Ratio</p>
+            <p className="text-[12px] text-muted-foreground">{t("ratio")}</p>
             <Select
               value={ratio}
               onValueChange={(next) => {
@@ -213,7 +287,7 @@ export function SeamlessSplitDialog({
               </SelectContent>
             </Select>
             <p className="text-[11px] leading-snug text-muted-foreground">
-              Tiles export at the photo’s full crop resolution for that ratio.
+              {t("seamlessRatioHint")}
             </p>
           </div>
         </div>
@@ -225,7 +299,7 @@ export function SeamlessSplitDialog({
             disabled={working || busy}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             type="button"
@@ -234,7 +308,7 @@ export function SeamlessSplitDialog({
             onClick={() => void run()}
           >
             {working ? <Loader2 className="size-4 animate-spin" /> : null}
-            Create carousel
+            {t("seamlessCreate")}
           </Button>
         </DialogFooter>
       </DialogContent>

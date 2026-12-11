@@ -8,6 +8,8 @@ import { CommunityLikeButton } from "@/components/studio/browse/community-like-b
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
 import { StudioProjectThumb } from "@/components/studio/browse/studio-project-thumb";
 import { StudioBadge } from "@/components/studio/ui/studio-badge";
+import { TopTemplateBadge } from "@/components/studio/ui/top-template-badge";
+import { isTopTemplate } from "@/lib/community/top-template";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -21,6 +23,7 @@ function CommunityRow({
   onOpen: (id: string) => void;
 }) {
   const t = useTranslations("studio.browse");
+  const tPreview = useTranslations("studio.communityPreview");
   const reduce = useReducedMotion();
 
   return (
@@ -42,6 +45,9 @@ function CommunityRow({
             <span className="truncate text-[15px] font-medium tracking-tight text-foreground">
               {item.title}
             </span>
+            {isTopTemplate(item.likeCount) ? (
+              <TopTemplateBadge label={tPreview("topTemplate")} />
+            ) : null}
             {item.category ? <StudioBadge>{item.category}</StudioBadge> : null}
           </span>
         </div>
@@ -51,6 +57,7 @@ function CommunityRow({
         <StudioProjectOwner
           name={item.authorName ?? t("creator")}
           image={item.authorImage}
+          verified={item.authorIsAdmin}
         />
       </td>
 

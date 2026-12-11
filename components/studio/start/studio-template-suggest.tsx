@@ -29,7 +29,7 @@ function TemplateThumb({
     <button
       type="button"
       onClick={onOpen}
-      className="group flex w-[calc((100%-1.25rem)/2)] shrink-0 cursor-pointer flex-col gap-2.5 text-left transition-opacity duration-200 hover:opacity-90 xl:w-[calc((100%-3.75rem)/4)]"
+      className="group flex w-full min-w-0 cursor-pointer flex-col gap-2 text-left transition-opacity duration-200 hover:opacity-90"
     >
       <span className="transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]">
         <SlideStackPreview
@@ -43,7 +43,7 @@ function TemplateThumb({
           }
         />
       </span>
-      <span className="truncate px-0.5 text-[15px] font-medium leading-5 tracking-tight text-foreground transition-colors duration-200 group-hover:text-foreground/70">
+      <span className="truncate px-0.5 text-[13px] font-medium leading-5 tracking-tight text-foreground transition-colors duration-200 group-hover:text-foreground/70">
         {item.title}
       </span>
     </button>
@@ -60,7 +60,7 @@ export function StudioTemplateSuggest() {
     { sort: "likes", category: "all" },
     signedIn,
   );
-  const items = (communityQuery.data?.projects ?? []).slice(0, 12);
+  const items = (communityQuery.data?.projects ?? []).slice(0, 16);
   const ready = !communityQuery.isLoading;
 
   if (!signedIn) return null;
@@ -89,7 +89,7 @@ export function StudioTemplateSuggest() {
         trailing={<StudioLibraryMenu />}
       />
 
-      <div className="flex gap-5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-7 md:gap-y-8">
         {items.map((item) => (
           <TemplateThumb
             key={item.id}

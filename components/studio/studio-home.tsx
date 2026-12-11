@@ -18,6 +18,7 @@ import { StudioStartSection } from "@/components/studio/start/studio-start-secti
 import {
   StudioContent,
   StudioContentBody,
+  studioPageBodyClass,
 } from "@/components/studio/ui/studio-content";
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
 import { StudioViewToggle } from "@/components/studio/ui/studio-view-toggle";
@@ -196,7 +197,7 @@ export function StudioHome() {
 
   return (
     <StudioContent>
-      <StudioContentBody className="pt-5 sm:pt-8 md:pt-9">
+      <StudioContentBody className={studioPageBodyClass}>
         <StudioStartSection
           topic={topic}
           focusMode={focusMode}
@@ -248,7 +249,7 @@ export function StudioHome() {
               }
             />
           ) : (
-            <StudioBoardGrid>
+            <StudioBoardGrid columns={7}>
               {recentProjects.map((project) => (
                 <StudioProjectCard
                   key={project.id}

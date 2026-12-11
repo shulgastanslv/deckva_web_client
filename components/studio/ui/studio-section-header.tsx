@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
+import { studioSectionTitleClass } from "@/components/studio/ui/studio-content";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 export function StudioSectionHeader({
   title,
@@ -18,9 +20,7 @@ export function StudioSectionHeader({
   trailing?: ReactNode;
 }) {
   const heading = (
-    <h2 className="text-[18px] font-semibold tracking-tight text-foreground">
-      {title}
-    </h2>
+    <h2 className={studioSectionTitleClass}>{title}</h2>
   );
 
   return (
@@ -29,7 +29,9 @@ export function StudioSectionHeader({
         {hint ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <h2 className="cursor-default text-[18px] font-semibold tracking-tight text-foreground">
+              <h2
+                className={cn(studioSectionTitleClass, "cursor-default")}
+              >
                 {title}
               </h2>
             </TooltipTrigger>

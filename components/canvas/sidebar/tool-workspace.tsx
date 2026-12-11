@@ -50,6 +50,8 @@ import {
   type StudioToolId,
 } from "@/lib/studio/tools-catalog";
 import {
+  loadImageElement,
+  recommendSeamlessSlideCount,
   seamlessSlidesFromDataUrls,
   sliceImageToDataUrls,
   type SeamlessLayout,
@@ -602,25 +604,68 @@ export function ToolPanel({ id }: { id: StudioToolId }) {
 }
 
 function PhotoSplitterPanel() {
+  const tCreate = useTranslations("studio.create");
   const slidesController = useSlidesController();
   const dims = useCanvasStore((s) => s.canvasDimensions);
+  const setCanvasDimensions = useCanvasStore((s) => s.setCanvasDimensions);
   const [fileUrl, setFileUrl] = useState<string>("");
   const [count, setCount] = useState(5);
   const [layout, setLayout] = useState<SeamlessLayout>("panorama");
   const [busy, setBusy] = useState(false);
+  const [sliderMax, setSliderMax] = useState(10);
+  const [qualityHint, setQualityHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!fileUrl) {
+      setSliderMax(10);
+      setQualityHint(null);
+      return;
+    }
+    let cancelled = false;
+    void loadImageElement(fileUrl)
+      .then((img) => {
+        if (cancelled) return;
+        const plan = recommendSeamlessSlideCount(
+          img.naturalWidth || img.width,
+          img.naturalHeight || img.height,
+          { width: dims.width, height: dims.height },
+          "horizontal",
+          layout,
+          null,
+        );
+        setSliderMax(plan.sliderMax);
+        setCount(plan.recommended);
+        setQualityHint(
+          plan.canMeetTarget
+            ? tCreate("seamlessQualityOk", { n: plan.maxWithoutUpscale })
+            : tCreate("seamlessQualityWarn"),
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSliderMax(10);
+        setQualityHint(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fileUrl, layout, dims.width, dims.height, tCreate]);
 
   const run = async () => {
     if (!fileUrl || !slidesController) return;
     setBusy(true);
     try {
+      const slidesCount = Math.min(count, sliderMax);
       const { dataUrls, width, height } = await sliceImageToDataUrls(
         fileUrl,
-        count,
+        slidesCount,
         { width: dims.width, height: dims.height },
         "horizontal",
         layout,
       );
-      const fabricSlides = seamlessSlidesFromDataUrls(dataUrls, dims, {
+      // Keep canvas at native tile size so Fabric does not upscale soft JPEGs.
+      setCanvasDimensions({ width, height });
+      const fabricSlides = seamlessSlidesFromDataUrls(dataUrls, {
         width,
         height,
       });
@@ -683,15 +728,22 @@ function PhotoSplitterPanel() {
         </Select>
       </div>
       <div className="space-y-1.5">
-        <FieldLabel>Slides ({count})</FieldLabel>
+        <FieldLabel>
+          Slides ({Math.min(count, sliderMax)})
+        </FieldLabel>
         <input
           type="range"
           min={2}
-          max={10}
-          value={count}
+          max={sliderMax}
+          value={Math.min(count, sliderMax)}
           onChange={(e) => setCount(Number(e.target.value))}
           className="w-full"
         />
+        {qualityHint ? (
+          <p className="text-[11px] leading-snug text-muted-foreground">
+            {qualityHint}
+          </p>
+        ) : null}
       </div>
       <button
         type="button"
@@ -702,7 +754,7 @@ function PhotoSplitterPanel() {
         {busy ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (
-          "Create carousel"
+          tCreate("seamlessCreate")
         )}
       </button>
     </div>

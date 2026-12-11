@@ -271,6 +271,115 @@ export async function loadImageElement(src: string): Promise<HTMLImageElement> {
  */
 const SLICE_MAX_EDGE = 2048;
 
+const MIN_SEAMLESS_SLIDES = 2;
+const MAX_SEAMLESS_SLIDES = 10;
+
+function planSlicesForCount(
+  imageWidth: number,
+  imageHeight: number,
+  slideCount: number,
+  slideSize: { width: number; height: number },
+  axis: "horizontal" | "vertical",
+  layout: SeamlessLayout,
+  frame?: SeamlessCropFrame | null,
+): SeamlessSlice[] {
+  if (frame) {
+    return slicesFromCropFrame(frame, slideCount, axis, layout, slideSize);
+  }
+  if (layout === "collage") {
+    return planCollageSlices(imageWidth, imageHeight, slideCount, slideSize);
+  }
+  return planSeamlessSlices(
+    imageWidth,
+    imageHeight,
+    slideCount,
+    slideSize,
+    axis,
+  );
+}
+
+/** True when every crop has enough source pixels to fill `target` 1:1 (no upscale). */
+export function slicesMeetTarget(
+  slices: SeamlessSlice[],
+  target: { width: number; height: number },
+): boolean {
+  if (!slices.length) return false;
+  const tw = Math.max(1, target.width);
+  const th = Math.max(1, target.height);
+  return slices.every((slice) => slice.sw + 0.5 >= tw && slice.sh + 0.5 >= th);
+}
+
+export type SeamlessQualityPlan = {
+  /** Highest slide count that fills the target without upscaling. */
+  maxWithoutUpscale: number;
+  /** Whether at least 2 slides can meet the target size. */
+  canMeetTarget: boolean;
+  /** Default slider value. */
+  recommended: number;
+  /** Slider upper bound (quality-safe when `canMeetTarget`). */
+  sliderMax: number;
+};
+
+/**
+ * How many slides we can cut without enlarging source pixels to `target`
+ * (e.g. CANVAS_RATIOS size). Used to auto-suggest a safe split.
+ */
+export function recommendSeamlessSlideCount(
+  imageWidth: number,
+  imageHeight: number,
+  target: { width: number; height: number },
+  axis: "horizontal" | "vertical" = "horizontal",
+  layout: SeamlessLayout = "panorama",
+  frame?: SeamlessCropFrame | null,
+  limits?: { min?: number; max?: number },
+): SeamlessQualityPlan {
+  const min = Math.max(
+    MIN_SEAMLESS_SLIDES,
+    Math.round(limits?.min ?? MIN_SEAMLESS_SLIDES),
+  );
+  const max = Math.min(
+    MAX_SEAMLESS_SLIDES,
+    Math.round(limits?.max ?? MAX_SEAMLESS_SLIDES),
+  );
+  const lo = Math.min(min, max);
+  const hi = Math.max(min, max);
+
+  let maxWithoutUpscale = lo;
+  let canMeetTarget = false;
+
+  for (let n = hi; n >= lo; n--) {
+    const slices = planSlicesForCount(
+      imageWidth,
+      imageHeight,
+      n,
+      target,
+      axis,
+      layout,
+      frame,
+    );
+    if (!slicesMeetTarget(slices, target)) continue;
+    maxWithoutUpscale = n;
+    canMeetTarget = true;
+    break;
+  }
+
+  if (!canMeetTarget) {
+    return {
+      maxWithoutUpscale: lo,
+      canMeetTarget: false,
+      recommended: lo,
+      sliderMax: hi,
+    };
+  }
+
+  return {
+    maxWithoutUpscale,
+    canMeetTarget: true,
+    recommended: maxWithoutUpscale,
+    sliderMax: maxWithoutUpscale,
+  };
+}
+
 export function fitSlicePixelSize(
   width: number,
   height: number,

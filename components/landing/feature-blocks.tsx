@@ -4,10 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  pitchBoard,
-  ScrollFillCopy,
-} from "@/components/landing/pitch-section";
 import { landIsland, landSerif } from "@/components/landing/landing-shell";
 import { MobileStudioVisual } from "@/components/landing/mobile-studio-visual";
 import { trackEvent } from "@/lib/analytics";
@@ -61,11 +57,11 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     href: "/studio",
     place: "feature_generate",
     kind: "image",
-    src: "/landing/write-topic.webp",
+    src: "/landing/write-topic.png",
     width: 1920,
-    height: 1200,
+    height: 1920,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
-    visual: "max-w-[120rem] lg:max-w-none",
+    visual: "max-w-[1400px] lg:max-w-none",
   },
   assistant: {
     href: "/studio",
@@ -319,9 +315,8 @@ export function FeatureBlocks() {
   return (
     <section
       id="features"
-      className="relative mx-auto mt-10 w-full max-w-[1440px] scroll-mt-42 px-3 sm:mt-14 sm:px-5"
+      className="relative mx-auto mt-2 w-full max-w-[1440px] scroll-mt-42 px-3 sm:mt-3 sm:px-5"
     >
-
       {FEATURE_IDS.map((id, index) => {
         const meta = FEATURE_META[id];
         const points = t.raw(`${id}.points`) as string[];

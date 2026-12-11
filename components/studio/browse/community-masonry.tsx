@@ -8,6 +8,8 @@ import { SlideStackPreview } from "@/components/studio/browse/slide-stack-previe
 import { StudioBoardGrid } from "@/components/studio/browse/studio-board-grid";
 import { useCardMeta } from "@/components/studio/lib/card-meta";
 import { StudioProjectOwner } from "@/components/studio/browse/studio-project-owner";
+import { TopTemplateBadge } from "@/components/studio/ui/top-template-badge";
+import { isTopTemplate } from "@/lib/community/top-template";
 
 function CommunityCard({
   item,
@@ -20,9 +22,11 @@ function CommunityCard({
   onOpen: (id: string) => void;
 }) {
   const tc = useTranslations("common");
+  const tPreview = useTranslations("studio.communityPreview");
   const metaLine = useCardMeta();
   const size = metaLine.size(item.aspectRatio);
   const when = metaLine.when(item.communityUpdatedAt ?? item.publishedAt);
+  const top = isTopTemplate(item.likeCount);
 
   return (
     <article className="group relative flex cursor-pointer flex-col gap-2.5 select-none transition-opacity duration-200 hover:opacity-90">
@@ -41,6 +45,11 @@ function CommunityCard({
             </span>
           }
         />
+        {top ? (
+          <span className="pointer-events-none absolute top-2 left-2 z-10">
+            <TopTemplateBadge label={tPreview("topTemplate")} />
+          </span>
+        ) : null}
       </button>
 
       <div className="flex flex-col gap-1.5 px-0.5">
@@ -62,6 +71,7 @@ function CommunityCard({
             <StudioProjectOwner
               name={item.authorName}
               image={item.authorImage}
+              verified={item.authorIsAdmin}
               className="h-5 min-w-0 gap-2"
             />
           </button>
@@ -88,7 +98,7 @@ export function CommunityMasonry({
   onOpen: (id: string) => void;
 }) {
   return (
-    <StudioBoardGrid dense>
+    <StudioBoardGrid columns={7}>
       {items.map((item) => (
         <CommunityCard
           key={item.id}

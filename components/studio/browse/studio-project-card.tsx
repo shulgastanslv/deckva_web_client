@@ -130,6 +130,7 @@ export function StudioProjectCard({
         <StudioProjectOwner
           name={project.authorName}
           image={project.authorImage}
+          verified={project.authorIsAdmin}
           className="h-5 min-w-0 gap-2"
         />
         <p className="truncate text-[13px] leading-5 text-muted-foreground">

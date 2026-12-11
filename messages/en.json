@@ -309,6 +309,11 @@
       "projects": "Projects",
       "communitySub": "Browse and remix carousels from creators.",
       "projectsSub": "All your generated carousels.",
+      "tops": "Tops",
+      "topsHint": "Community templates with the most likes.",
+      "moreForYou": "More templates for you",
+      "moreForYouHint": "A fresh mix beyond the shelves above.",
+      "categoryShelfHint": "Popular templates in {category}.",
       "searchCommunity": "Search community",
       "searchProjects": "Search projects",
       "nothingMatches": "Nothing matches",
@@ -610,6 +615,19 @@
       "fromLinkHint": "Paste a URL → edit the slide plan → generate",
       "seamlessSplit": "Seamless photo split",
       "seamlessSplitHint": "One wide photo across 2–10 swipe slides",
+      "seamlessDialogTitle": "Seamless photo split",
+      "seamlessDialogDescription": "Place the crop, check the numbered blocks, then create the carousel.",
+      "seamlessCrop": "Crop",
+      "seamlessPanorama": "Panorama",
+      "seamlessCollage": "Collage",
+      "seamlessPanoramaHint": "One continuous swipe — drag to choose what stays in each slide.",
+      "seamlessCollageHint": "Grid tiles — drag to choose which part of the photo fills the collage.",
+      "seamlessSlides": "Slides",
+      "seamlessZoom": "Zoom",
+      "seamlessRatioHint": "Tiles export at the photo’s full crop resolution for that ratio.",
+      "seamlessQualityOk": "No upscale: up to {n} slides. Using that.",
+      "seamlessQualityWarn": "Photo is smaller than the slide size — fewer slides stay sharper.",
+      "seamlessCreate": "Create carousel",
       "signInRequired": "Sign in to use this tool",
       "exploreCommunity": "Explore community",
       "blankDialogTitle": "New blank project",
@@ -773,7 +791,8 @@
       "publish": "Publish",
       "logOut": "Log out",
       "signIn": "Sign in",
-      "account": "Account"
+      "account": "Account",
+      "verifiedAdmin": "Admin"
     },
     "shortcuts": {
       "title": "Shortcuts",
@@ -801,7 +820,12 @@
       "prevSlide": "Previous slide",
       "nextSlide": "Next slide",
       "title": "Template preview",
-      "customize": "Customize this design",
+      "customize": "Use this template",
+      "useThisTemplate": "Use this template",
+      "viewMoreBy": "View more by {name}",
+      "bookmark": "Bookmark",
+      "unbookmark": "Remove bookmark",
+      "topTemplate": "Top",
       "opensCopyHint": "Opens a copy in your editor. The original stays untouched.",
       "ownerHint": "Open the original project. Republish from the editor when you're done.",
       "updatedBy": "Updated {when} by {name}",
@@ -813,6 +837,7 @@
       "backToTemplate": "Back to template",
       "profileTemplates": "Templates",
       "profileEmpty": "No public templates yet.",
+      "verifiedAdmin": "Admin",
       "reportTitle": "Report template",
       "reportHint": "Tell us what is wrong. We review every report.",
       "reportDetails": "Details (optional)",
@@ -825,7 +850,7 @@
         "other": "Something else"
       },
       "related": "More like this",
-      "relatedEmpty": "No related templates in this category yet."
+      "relatedEmpty": "No other community templates yet."
     },
     "prompt": {
       "add": "Add",
@@ -1082,54 +1107,70 @@
     "legalStatus": "Professional income tax payer",
     "legalCountry": "Republic of Belarus",
     "hero": {
-      "title": "Create a carousel in a few clicks",
-      "sub": "Write your topic, get slides, edit them, and download when you’re ready.",
+      "title": "Carousel generation\nfor social media",
+      "sub": "Write a topic and get slides. Edit on the canvas, then download.",
       "howLink": "How it works"
     },
     "beats": {
-      "beforeFeatures": "Write the topic. The slides show up.",
-      "beforeExamples": "This is what a finished carousel looks like.",
-      "beforeFaq": "A few answers before you open the studio."
+      "beforeFeatures": "From topic to slides — short and clear.",
+      "beforeExamples": "Here’s what finished carousels look like.",
+      "beforeFaq": "Short answers before you start."
     },
     "pitch": {
-      "reveal": "No access to Claude Code or other models. Want carousels like Canva and Figma — ready in 1–2 minutes, and easy to tweak if something feels off. Open a focused studio and try it free.",
-      "access": {
-        "title": "No Claude Code or other models",
-        "body": "If you don’t have Claude Code or other models, you can still turn one sentence into a post.",
-        "alt": "Generate a carousel from a topic"
+      "reveal": "Deckva is a carousel studio for Instagram and Threads. Build slides from a topic, Figma, or the community, edit on the canvas, and download with no watermark.",
+      "generate": {
+        "title": "Generate a carousel",
+        "body": "Model, topic, language, format, handle, and slide count — confirm the settings and get the frames.",
+        "alt": "Carousel generation dialog"
       },
-      "carousels": {
-        "title": "Carousels like Canva and Figma",
-        "body": "Polished slides for Threads, Instagram, and more — without a long layout session.",
-        "alt": "Example finished carousel"
+      "figma": {
+        "title": "Import and export with Figma",
+        "body": "Bring frames onto the canvas or send slides back to Figma — without rebuilding by hand.",
+        "alt": "Figma import dialog"
       },
-      "free": {
-        "title": "A carousel in 1–2 minutes",
-        "body": "If something feels off — tweak it on the canvas and download right away.",
-        "cta": "Try it free",
-        "alt": "Fast carousel creation with canvas edits"
+      "community": {
+        "title": "Community",
+        "body": "Browse and remix carousels from other authors — open a project and make it yours.",
+        "cta": "Open community",
+        "alt": "Community carousel feed"
+      }
+    },
+    "outcomes": {
+      "title": "The best tool in the carousel genre",
+      "lead": "Not a general design app and not a model chat — a studio built for slide posts.",
+      "studio": {
+        "title": "Everything in one place",
+        "body": "Canva means building by hand. Chats stop at text. Here the topic, slides, edits, and file live in one studio."
+      },
+      "genre": {
+        "title": "Built for carousels",
+        "body": "Not a board for everything. Threads, Instagram, slide order, and export — from the first screen."
+      },
+      "finish": {
+        "title": "To a file, not a draft",
+        "body": "Edit on the canvas, download PNG or ZIP with no watermark. No hopping between tools."
       }
     },
     "features": {
       "sectionTitle": "How it works",
-      "reveal": "Write a topic, get slides, tweak copy and color, drop in code or a mockup, and download the carousel with no watermark.",
+      "reveal": "Write a topic — get slides. Fix the text and color. Add code or a mockup. Download with no watermark.",
       "scrollHint": "Scroll",
       "generate": {
-        "title": "Write a topic, get slides",
+        "title": "Write a topic — get slides",
         "points": [
-          "One short sentence is enough to start",
-          "Slides arrive already in the right order",
+          "One sentence is enough",
+          "Slides arrive already in order",
           "Open the project and keep editing"
         ],
         "cta": "Try it",
         "alt": "Generate step preview"
       },
       "assistant": {
-        "title": "Ask the editor to change it",
+        "title": "Ask for edits in chat",
         "points": [
-          "The chat sits beside the canvas",
-          "It edits copy, colors, and type",
-          "Talk about one object, or the whole carousel"
+          "Chat sits next to the canvas",
+          "Changes text, colors, and type",
+          "One object or the whole carousel"
         ],
         "cta": "Open studio",
         "browse": "Browse community",
@@ -1143,11 +1184,11 @@
         }
       },
       "edit": {
-        "title": "Edit any slide freely",
+        "title": "Edit slides by hand",
         "points": [
           "Change text, cover, and layout",
           "Nothing is locked after generation",
-          "A canvas built for carousel work"
+          "A canvas made for carousels"
         ],
         "cta": "Open studio",
         "alt": "Edit step preview"
@@ -1155,19 +1196,19 @@
       "codeblock": {
         "title": "Drop in a code block",
         "points": [
-          "Paste a snippet with syntax highlighting",
-          "Pick a theme and chrome that fit the slide",
-          "Built for tutorials, APIs, and product posts"
+          "Snippet with syntax highlighting",
+          "Theme and chrome for the slide",
+          "Handy for tutorials and APIs"
         ],
         "cta": "Open studio",
         "alt": "Code block preview"
       },
       "mockups": {
-        "title": "Frame screens in device mockups",
+        "title": "Show screens in mockups",
         "points": [
-          "Phones, tablets, and laptops ready to drop",
-          "Fill screens from a multi-select of screenshots",
-          "Build ranked lists and device rows in one move"
+          "Phones, tablets, and laptops",
+          "Drop in your screenshots",
+          "Ranked lists and device rows in one step"
         ],
         "cta": "Open studio",
         "alt": "Device mockups preview"
@@ -1175,19 +1216,19 @@
       "mobile": {
         "title": "Works on your phone",
         "points": [
-          "Studio and editor have a phone layout",
-          "Floating dock for the main actions",
+          "Mobile layout is ready",
+          "Main actions in a floating dock",
           "Start a draft anywhere"
         ],
         "cta": "Open studio",
         "alt": "Phone showing the mobile carousel editor"
       },
       "export": {
-        "title": "Export in the format you need",
+        "title": "Download in the format you need",
         "points": [
-          "PNG, JPG, PDF, GIF, video (WebM), and ZIP",
-          "No watermarks on any download",
-          "One project from idea to publishable file"
+          "PNG, JPG, PDF, GIF, video, and ZIP",
+          "No watermarks",
+          "From topic to a file ready to post"
         ],
         "cta": "See pricing",
         "alt": "Download step preview"
@@ -1195,51 +1236,51 @@
     },
     "tools": {
       "eyebrow": "Tools",
-      "sectionTitle": "Three ways in, besides a blank prompt",
-      "lead": "A link, a photo cut, or a post draft — pick the starting point that already matches the work.",
+      "sectionTitle": "Three more ways to start",
+      "lead": "From an article, from a photo, or with post text ready.",
       "footerCta": "Open studio",
-      "footerHint": "Same studio for every tool.",
+      "footerHint": "Every tool opens the same studio.",
       "article": {
         "title": "From an article link",
-        "body": "Paste a public URL. Edit the slide outline. Then build the carousel from that plan.",
+        "body": "Paste a link. Edit the slide plan. Build the carousel.",
         "points": [
-          "Paste a public blog or article URL",
-          "Get a slide outline you can edit before design",
-          "Then generate the carousel in one go"
+          "Paste a blog or article link",
+          "Edit the slide plan before design",
+          "Build the carousel in one step"
         ],
         "cta": "Start from a link",
         "alt": "Article link to carousel preview"
       },
       "photoSplit": {
-        "title": "One photo, many slides",
-        "body": "Crop a panorama or collage once. The swipe keeps the image continuous across frames.",
+        "title": "One photo, several slides",
+        "body": "Crop a panorama once. As you swipe, the image continues from frame to frame.",
         "points": [
-          "Panorama or collage crop on a single image",
-          "Swipe continues the photo from frame to frame",
-          "Drag, zoom, and check the numbered blocks before create"
+          "One photo across several slides",
+          "Swipe keeps the image going",
+          "Check the frames before you create"
         ],
         "cta": "Split a photo",
         "alt": "Seamless photo split preview"
       },
       "postPack": {
-        "title": "Caption and hashtags with the set",
-        "body": "When the slides are ready, so is the post text — caption, tags, and a short CTA to copy.",
+        "title": "Caption and hashtags",
+        "body": "Slides are ready — post text, tags, and a short CTA are right there.",
         "points": [
-          "Draft the post text that goes with the carousel",
-          "Hashtags and a short CTA land next to the slides",
-          "Copy and publish without rewriting the whole pack"
+          "Post text for the carousel",
+          "Hashtags and CTA nearby",
+          "Copy and publish"
         ],
         "cta": "See in studio",
         "alt": "Post caption and hashtags preview"
       }
     },
     "community": {
-      "title": "Start from a template",
-      "lead": "Community is a library of public carousels. Open one, change it, or publish your own.",
+      "title": "Carousel community",
+      "lead": "A public library. Open someone else’s project, remake it, or publish your own.",
       "points": [
-        "Browse carousels other people shared",
-        "Open a template and make it yours",
-        "Publish a project when you want it in the library"
+        "Browse other people’s carousels",
+        "Open a template and remake it",
+        "Publish your project to the library"
       ],
       "cta": "Browse community",
       "alt": "Community carousel templates"
@@ -1333,9 +1374,9 @@
       }
     },
     "showcase": {
-      "title": "A studio for carousels",
-      "sub": "Change the text, move a frame, swap the cover — then download PNG or ZIP.",
-      "cta": "See the studio",
+      "title": "Carousel studio",
+      "sub": "Change the text, move a frame, swap the cover. Then download PNG or ZIP.",
+      "cta": "Open studio",
       "play": "Play studio preview",
       "pause": "Pause studio preview",
       "brandBefore": "The",
@@ -1345,12 +1386,12 @@
       "flow": "Topic → slides → file"
     },
     "pricing": {
-      "intro": "How much does it cost?",
+      "intro": "What it costs",
       "title": "Free for now",
-      "sub": "Deckva is free while we grow. Every account gets a daily generation limit.",
+      "sub": "While the product grows, Deckva is free. Every account gets a daily generation limit.",
       "free": "Free",
       "priceFree": "0",
-      "freeBadge": "No card. No subscription.",
+      "freeBadge": "No card or subscription",
       "startFree": "Open studio",
       "freeGenerations": "{count} generations / day",
       "fromTopic": "Generate from a topic",
@@ -1405,7 +1446,7 @@
     "heroPosts": {
       "postA": {
         "topic": "Deckva",
-        "text": "One line → a carousel. Edit on the canvas, download a ZIP — no watermarks.",
+        "text": "One topic — a carousel. Edit on the canvas. ZIP with no watermarks.",
         "time": "2h"
       },
       "postB": {
@@ -1414,11 +1455,11 @@
       },
       "comments": {
         "c1": {
-          "text": "Used to spend an hour in Canva. Now it’s a minute.",
+          "text": "Used to spend an hour in Canva. Now I finish in a minute.",
           "time": "1h"
         },
         "c1r1": {
-          "text": "And straight to ZIP — no watermarks 🙌",
+          "text": "And a ZIP with no watermarks",
           "time": "48m"
         },
         "c2": {
@@ -1432,8 +1473,8 @@
       }
     },
     "models": {
-      "title": "Models",
-      "sub": "Generate with the models already in the studio.",
+      "title": "Models in the studio",
+      "sub": "Generation uses models that are already connected. Nothing extra to install.",
       "items": {
         "claude": {
           "name": "Claude"
@@ -1679,6 +1720,9 @@
     "invalidUrl": "Invalid URL",
     "noActiveSlide": "No active slide",
     "generateCarousel": "Couldn't generate the carousel",
+    "topicRequired": "Enter a carousel topic",
+    "topicInvalid": "Topic is empty or too long",
+    "topicAbusePenalty": "1 generation was deducted for abusive input",
     "emptyCarousel": "AI returned an empty carousel",
     "aiUnreachable": "Couldn't reach the AI server",
     "aiTimedOut": "Generation timed out — try again",
@@ -2688,6 +2732,7 @@
       "removeAvatar": "Remove",
       "removeAvatarAria": "Remove profile picture",
       "displayName": "Display name",
+      "verifiedAdmin": "Admin",
       "email": "Email",
       "yourName": "Your name",
       "planPro": "Pro",

@@ -79,6 +79,7 @@ model User {
   editorChats      EditorChat[]
   communityReports CommunityReport[]
   likes            Liked[]
+  bookmarks        Bookmarked[]
 
   @@index([activeOrganizationId])
   @@index([onboardingCompletedAt])
@@ -343,6 +344,7 @@ model Project {
   editorChats  EditorChat[]
   reports      CommunityReport[]
   likes        Liked[]
+  bookmarkedBy Bookmarked[]
 
   @@index([userId])
   @@index([userId, updatedAt])
@@ -506,6 +508,23 @@ model Liked {
   @@unique([userId, projectId])
   @@index([projectId])
   @@map("liked")
+}
+
+/// One bookmark per user per community template.
+model Bookmarked {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([userId])
+  @@index([projectId])
+  @@map("bookmarked")
 }
 
 /// Bookmarks / "saved" projects for a user (not ownership).

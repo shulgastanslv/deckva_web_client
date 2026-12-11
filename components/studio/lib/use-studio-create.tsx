@@ -11,7 +11,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { createProject, saveAsNewProject } from "@/actions/projects";
-import { fetchGenerationStatus } from "@/lib/studio/queries";
+import {
+  fetchGenerationStatus,
+  invalidateStudioGenerationStatus,
+} from "@/lib/studio/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BlankProjectDialog,
@@ -220,6 +223,50 @@ export function StudioCreateProvider({
         const seedText = (input.seedText ?? "").trim().slice(0, 8000);
         const skillId = input.skillId?.trim() || undefined;
 
+        const {
+          assessGenerationPrompt,
+          isTopicAbuseReason,
+        } = await import("@/lib/studio/topic-guard");
+        const guard = assessGenerationPrompt(topic, seedText || undefined);
+        if (guard.ok === false) {
+          // Abuse is enforced on the server (penalty). Soft-block empty/long here.
+          if (isTopicAbuseReason(guard.reason)) {
+            // Still hit the server action so the generation is deducted.
+            const { generateCarousel: generateCarouselAction } = await import(
+              "@/actions/ai"
+            );
+            const penalized = await generateCarouselAction({
+              topic,
+              seedText: seedText || undefined,
+              aspectRatio,
+              slidesCount,
+              language,
+              handle,
+              showHandle,
+              modelId: input.modelId,
+              skillId,
+            });
+            const penalty =
+              penalized.success === false
+                ? penalized.error
+                : messages.errors.topicAbusePenalty;
+            await invalidateStudioGenerationStatus(queryClient);
+            window.dispatchEvent(
+              new CustomEvent("studio:generations-changed"),
+            );
+            notify.error(penalty);
+            setGenerateError(penalty);
+            return;
+          }
+          const soft =
+            guard.reason === "empty"
+              ? messages.errors.topicRequired
+              : messages.errors.topicInvalid;
+          notify.error(soft);
+          setGenerateError(soft);
+          return;
+        }
+
         const title = draftTitle(topic);
         const created = await createProject({
           title,
@@ -282,7 +329,7 @@ export function StudioCreateProvider({
         setGenerating(false);
       }
     },
-    [router, session?.user?.email, session?.user?.name, canGenerate],
+    [router, session?.user?.email, session?.user?.name, canGenerate, queryClient],
   );
 
   const createSeamlessCarousel = useCallback(

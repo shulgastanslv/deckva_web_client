@@ -18,6 +18,10 @@ import type {
 import {
   StudioContent,
   StudioContentBody,
+  studioPageBodyClass,
+  studioPageSubClass,
+  studioPageTitleClass,
+  studioSectionTitleClass,
 } from "@/components/studio/ui/studio-content";
 import { Button } from "@/components/ui/button";
 import {
@@ -114,8 +118,8 @@ export function StudioConnectors() {
   if (!ready) {
     return (
       <StudioContent>
-        <StudioContentBody>
-          <div className="pt-12">
+        <StudioContentBody className={studioPageBodyClass}>
+          <div className="pt-6">
             <div className="mb-12 h-10 w-56 animate-pulse rounded-md bg-muted/40" />
             <div className="space-y-4">
               <div className="h-28 animate-pulse rounded-2xl bg-muted/40" />
@@ -130,21 +134,15 @@ export function StudioConnectors() {
 
   return (
     <StudioContent>
-      <StudioContentBody className="pt-6 sm:pt-10">
+      <StudioContentBody className={studioPageBodyClass}>
         <div className="mb-8">
-          <h1 className="text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
-            {t("title")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-[14px] text-muted-foreground">
-            {t("subtitle")}
-          </p>
+          <h1 className={studioPageTitleClass}>{t("title")}</h1>
+          <p className={cn(studioPageSubClass, "max-w-2xl")}>{t("subtitle")}</p>
         </div>
 
         <section className="flex flex-col gap-4 border-t border-border/40 py-8 first:border-0 first:pt-0">
           <div>
-            <h2 className="text-[17px] font-medium tracking-tight text-foreground">
-              {t("available")}
-            </h2>
+            <h2 className={studioSectionTitleClass}>{t("available")}</h2>
             <p className="mt-1 text-[13px] text-muted-foreground">
               {t("availableHint")}
             </p>
@@ -220,9 +218,7 @@ export function StudioConnectors() {
 
         <section className="flex flex-col gap-5 border-t border-border/40 py-8">
           <div>
-            <h2 className="text-[17px] font-medium tracking-tight text-foreground">
-              {t("analyticsTitle")}
-            </h2>
+            <h2 className={studioSectionTitleClass}>{t("analyticsTitle")}</h2>
             <p className="mt-1 text-[13px] text-muted-foreground">
               {t("analyticsHint")}
             </p>

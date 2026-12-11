@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { AuthModal } from "@/components/auth";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { ProfileSettingsDialog } from "@/components/profile-settings-dialog";
+import { AdminVerifiedBadge } from "@/components/studio/ui/admin-verified-badge";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -135,8 +136,11 @@ export function StudioUserNav({
               className="size-9 text-[13px]"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold tracking-tight text-foreground">
-                {userName}
+              <p className="flex min-w-0 items-center gap-1 text-[14px] font-semibold tracking-tight text-foreground">
+                <span className="truncate">{userName}</span>
+                {isAdmin ? (
+                  <AdminVerifiedBadge label={t("verifiedAdmin")} />
+                ) : null}
               </p>
               {userEmail && userEmail !== userName ? (
                 <p className="truncate text-[12px] text-muted-foreground">

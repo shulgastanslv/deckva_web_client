@@ -40,11 +40,13 @@ export type CommunityProjectListItem = {
   slideCount: number;
   authorName: string | null;
   authorImage: string | null;
+  authorIsAdmin: boolean;
   updatedByName: string | null;
   communityStatus: CommunityReviewStatus;
   isOwner: boolean;
   likeCount: number;
   liked: boolean;
+  bookmarked: boolean;
 };
 
 export type CommunityProjectMeta = {
@@ -86,10 +88,15 @@ function communityListSelect(userId: string | null) {
     communityUpdatedAt: true,
     communityStatus: true,
     userId: true,
-    user: { select: { name: true, image: true } },
+    user: { select: { name: true, image: true, role: true } },
     communityUpdatedBy: { select: { name: true } },
     _count: { select: { slides: true, likes: true } },
     likes: {
+      where: { userId: userId ?? "" },
+      select: { id: true },
+      take: 1,
+    },
+    bookmarkedBy: {
       where: { userId: userId ?? "" },
       select: { id: true },
       take: 1,
@@ -116,11 +123,13 @@ function toCommunityListItem(
     slideCount: row._count.slides,
     authorName: row.user.name,
     authorImage: row.user.image,
+    authorIsAdmin: isPlatformAdmin(row.user.role),
     updatedByName: row.communityUpdatedBy?.name ?? row.user.name,
     communityStatus: row.communityStatus as CommunityReviewStatus,
     isOwner: Boolean(userId && row.userId === userId),
     likeCount: row._count.likes,
     liked: row.likes.length > 0,
+    bookmarked: row.bookmarkedBy.length > 0,
   };
 }
 
@@ -467,19 +476,25 @@ export type CommunityPreview = {
   authorId: string;
   authorName: string | null;
   authorImage: string | null;
+  authorIsAdmin: boolean;
   updatedByName: string | null;
   publishedAt: string | null;
   communityUpdatedAt: string | null;
   isOwner: boolean;
   likeCount: number;
   liked: boolean;
+  bookmarked: boolean;
   slides: Array<string | null>;
 };
 
-/** Same-category approved templates for the preview dialog. */
+/** Suggested templates for the preview dialog — always filled when community has items. */
 export async function listRelatedCommunityProjects(input: {
   projectId: string;
   category?: string | null;
+  title?: string | null;
+  slideCount?: number | null;
+  aspectRatio?: string | null;
+  publishedAt?: string | null;
   take?: number;
 }): Promise<ActionResult<{ projects: CommunityProjectListItem[] }>> {
   try {
@@ -488,31 +503,56 @@ export async function listRelatedCommunityProjects(input: {
       return { success: false, error: messages.errors.projectIdRequired };
     }
 
-    const take = Math.min(12, Math.max(1, Math.round(input.take ?? 6)));
-    const category = input.category?.trim() || null;
+    const take = Math.min(12, Math.max(1, Math.round(input.take ?? 8)));
     const user = await requireUser();
+    const { rankRelatedTemplates } = await import(
+      "@/lib/community/related-templates"
+    );
 
-    const where: Prisma.ProjectWhereInput = {
-      id: { not: projectId },
-      isPublic: true,
-      trashedAt: null,
-      communityStatus: "APPROVED",
-      ...(category && isCommunityCategory(category)
-        ? { communityCategory: category }
-        : {}),
-    };
-
+    // Pull a wide pool (any category), then rank by slides / title / date / likes.
+    const poolTake = Math.min(80, Math.max(take * 6, 36));
     const rows = await prisma.project.findMany({
-      where,
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take,
+      where: {
+        id: { not: projectId },
+        isPublic: true,
+        trashedAt: null,
+        communityStatus: "APPROVED",
+      },
+      orderBy: [
+        { likes: { _count: "desc" } },
+        { publishedAt: "desc" },
+        { createdAt: "desc" },
+      ],
+      take: poolTake,
       select: communityListSelect(user?.id ?? null),
     });
 
-    return {
-      success: true,
-      projects: rows.map((row) => toCommunityListItem(row, user?.id ?? null)),
-    };
+    const mapped = rows.map((row) => toCommunityListItem(row, user?.id ?? null));
+    const ranked = rankRelatedTemplates(
+      mapped.map((item) => ({
+        id: item.id,
+        title: item.title,
+        category: item.category,
+        slideCount: item.slideCount,
+        aspectRatio: item.aspectRatio,
+        publishedAt: item.publishedAt,
+        likeCount: item.likeCount,
+      })),
+      {
+        title: input.title,
+        category: input.category,
+        slideCount: input.slideCount,
+        aspectRatio: input.aspectRatio,
+        publishedAt: input.publishedAt,
+      },
+      take,
+    );
+    const byId = new Map(mapped.map((item) => [item.id, item]));
+    const projects = ranked
+      .map((item) => byId.get(item.id))
+      .filter((item): item is CommunityProjectListItem => Boolean(item));
+
+    return { success: true, projects };
   } catch (err) {
     console.error("listRelatedCommunityProjects error:", err);
     return { success: false, error: messages.errors.loadCommunity };
@@ -547,10 +587,15 @@ export async function getCommunityPreview(
         publishedAt: true,
         communityUpdatedAt: true,
         userId: true,
-        user: { select: { name: true, image: true } },
+        user: { select: { name: true, image: true, role: true } },
         communityUpdatedBy: { select: { name: true } },
         _count: { select: { likes: true } },
         likes: {
+          where: { userId: userId ?? "" },
+          select: { id: true },
+          take: 1,
+        },
+        bookmarkedBy: {
           where: { userId: userId ?? "" },
           select: { id: true },
           take: 1,
@@ -583,12 +628,14 @@ export async function getCommunityPreview(
         authorId: project.userId,
         authorName: project.user.name,
         authorImage: project.user.image,
+        authorIsAdmin: isPlatformAdmin(project.user.role),
         updatedByName: project.communityUpdatedBy?.name ?? project.user.name,
         publishedAt: project.publishedAt?.toISOString() ?? null,
         communityUpdatedAt: project.communityUpdatedAt?.toISOString() ?? null,
         isOwner: Boolean(userId && project.userId === userId),
         likeCount: project._count.likes,
         liked: project.likes.length > 0,
+        bookmarked: project.bookmarkedBy.length > 0,
         slides,
       },
     };
@@ -710,14 +757,21 @@ export async function autofillCommunityListing(
 /** Approved templates by one public author. */
 export async function listAuthorCommunityProjects(
   authorId: string,
-): Promise<ActionResult<{ projects: CommunityProjectListItem[]; authorName: string | null; authorImage: string | null }>> {
+): Promise<
+  ActionResult<{
+    projects: CommunityProjectListItem[];
+    authorName: string | null;
+    authorImage: string | null;
+    authorIsAdmin: boolean;
+  }>
+> {
   try {
     const id = authorId.trim();
     if (!id) return { success: false, error: messages.errors.projectIdRequired };
     const user = await requireUser();
     const author = await prisma.user.findUnique({
       where: { id },
-      select: { name: true, image: true },
+      select: { name: true, image: true, role: true },
     });
     if (!author) return { success: false, error: messages.errors.projectNotFound };
 
@@ -737,6 +791,7 @@ export async function listAuthorCommunityProjects(
       success: true,
       authorName: author.name,
       authorImage: author.image,
+      authorIsAdmin: isPlatformAdmin(author.role),
       projects: rows.map((row) => toCommunityListItem(row, user?.id ?? null)),
     };
   } catch (err) {
@@ -793,6 +848,57 @@ export async function toggleCommunityLike(
     return { success: true, liked: Boolean(mine), likeCount };
   } catch (err) {
     console.error("toggleCommunityLike error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+/** Toggle the signed-in user's bookmark. One row per user and template. */
+export async function toggleCommunityBookmark(
+  projectId: string,
+): Promise<ActionResult<{ bookmarked: boolean }>> {
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const id = projectId.trim();
+    if (!id) return { success: false, error: messages.errors.projectIdRequired };
+
+    const project = await prisma.project.findFirst({
+      where: {
+        id,
+        isPublic: true,
+        trashedAt: null,
+        communityStatus: "APPROVED",
+      },
+      select: { id: true },
+    });
+    if (!project) {
+      return { success: false, error: messages.errors.projectNotFound };
+    }
+
+    const where = { userId_projectId: { userId, projectId: id } };
+    const existing = await prisma.bookmarked.findUnique({
+      where,
+      select: { id: true },
+    });
+    if (existing) {
+      await prisma.bookmarked.delete({ where: { id: existing.id } });
+      return { success: true, bookmarked: false };
+    }
+
+    try {
+      await prisma.bookmarked.create({ data: { userId, projectId: id } });
+    } catch (err) {
+      if (
+        !(err instanceof Prisma.PrismaClientKnownRequestError) ||
+        err.code !== "P2002"
+      ) {
+        throw err;
+      }
+    }
+
+    return { success: true, bookmarked: true };
+  } catch (err) {
+    console.error("toggleCommunityBookmark error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

@@ -22,12 +22,16 @@ import {
   CommunityBrowseFiltersBar,
   type CommunityBrowseFilters,
 } from "@/components/studio/browse/community-browse-filters";
+import { CommunityDiscovery } from "@/components/studio/browse/community-discovery";
 import { CommunityMasonry } from "@/components/studio/browse/community-masonry";
 import { CommunityRows } from "@/components/studio/browse/community-rows";
 import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";
 import {
   StudioContent,
   StudioContentBody,
+  studioPageBodyClass,
+  studioPageSubClass,
+  studioPageTitleClass,
 } from "@/components/studio/ui/studio-content";
 import { controlH } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
@@ -105,17 +109,15 @@ export function StudioCommunity() {
     filters.category !== "all" ||
     filters.aspect !== "all" ||
     filters.length !== "all";
+  /** Unfiltered browse → discovery shelves; search/filters → flat list. */
+  const discoveryMode = !hasFilters && filters.sort === "newest";
 
   return (
     <StudioContent>
-      <StudioContentBody className="pt-6 sm:pt-10">
+      <StudioContentBody className={studioPageBodyClass}>
         <div className="mb-6">
-          <h1 className="text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]">
-            {t("community")}
-          </h1>
-          <p className="mt-2 text-[14px] text-muted-foreground">
-            {t("communitySub")}
-          </p>
+          <h1 className={studioPageTitleClass}>{t("community")}</h1>
+          <p className={studioPageSubClass}>{t("communitySub")}</p>
         </div>
 
         <div className="mb-5 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -136,39 +138,41 @@ export function StudioCommunity() {
               className="shrink-0 flex-nowrap"
             />
 
-            <div
-              className={cn(
-                "flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-1",
-                controlH,
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => setView("cards")}
-                aria-label={t("cardsView")}
+            {!discoveryMode ? (
+              <div
                 className={cn(
-                  "flex aspect-square h-full items-center justify-center rounded-md transition-colors",
-                  view === "cards"
-                    ? "bg-background text-foreground"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  "flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-1",
+                  controlH,
                 )}
               >
-                <LayoutGrid className="size-5 stroke-[1.5]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("rows")}
-                aria-label={t("rowsView")}
-                className={cn(
-                  "flex aspect-square h-full items-center justify-center rounded-md transition-colors",
-                  view === "rows"
-                    ? "bg-background text-foreground"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                )}
-              >
-                <List className="size-5 stroke-[1.5]" />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setView("cards")}
+                  aria-label={t("cardsView")}
+                  className={cn(
+                    "flex aspect-square h-full items-center justify-center rounded-md transition-colors",
+                    view === "cards"
+                      ? "bg-background text-foreground"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  )}
+                >
+                  <LayoutGrid className="size-5 stroke-[1.5]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("rows")}
+                  aria-label={t("rowsView")}
+                  className={cn(
+                    "flex aspect-square h-full items-center justify-center rounded-md transition-colors",
+                    view === "rows"
+                      ? "bg-background text-foreground"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  )}
+                >
+                  <List className="size-5 stroke-[1.5]" />
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -185,6 +189,8 @@ export function StudioCommunity() {
               {t("publishHint")}
             </p>
           </div>
+        ) : discoveryMode ? (
+          <CommunityDiscovery projects={projects} onOpen={setPreviewId} />
         ) : view === "rows" ? (
           <CommunityRows items={projects} onOpen={setPreviewId} />
         ) : (

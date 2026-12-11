@@ -8,6 +8,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
 
 import { ensureUserOrganization } from "@/actions/organizations";
 import { prisma } from "@/lib/prisma";
+import { isPlatformAdmin } from "@/lib/roles";
 import {
   canAccessOrgResource,
   canManageOrgResource,
@@ -34,6 +35,7 @@ export interface ProjectListItem {
   previewUrls: string[];
   authorName: string | null;
   authorImage: string | null;
+  authorIsAdmin: boolean;
   folderId: string | null;
   trashedAt: string | null;
   /** Public projects are listed in Community (share link stays on). */
@@ -163,7 +165,7 @@ export async function getUserProjects(options?: {
       },
       orderBy: inTrash ? { trashedAt: "desc" } : { updatedAt: "desc" },
       include: {
-        user: { select: { name: true, email: true, image: true } },
+        user: { select: { name: true, email: true, image: true, role: true } },
         savedBy: { where: { userId }, select: { id: true } },
         _count: { select: { slides: true } },
         slides: {
@@ -196,6 +198,7 @@ export async function getUserProjects(options?: {
         previewUrls,
         authorName: p.user.name || p.user.email,
         authorImage: p.user.image,
+        authorIsAdmin: isPlatformAdmin(p.user.role),
         folderId: p.folderId,
         trashedAt: p.trashedAt?.toISOString() ?? null,
         isPublic: p.isPublic,

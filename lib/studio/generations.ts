@@ -407,6 +407,24 @@ export async function markGenerationSucceeded(
   });
 }
 
+/** Keep the consume (no refund) but mark the event as failed — e.g. topic abuse penalty. */
+export async function markGenerationFailed(
+  eventId: string,
+  error?: string,
+) {
+  if (!eventId) return;
+  await prisma.generationEvent.updateMany({
+    where: {
+      id: eventId,
+      status: { in: ["SUCCESS", "FAILED"] },
+    },
+    data: {
+      status: "FAILED",
+      error: error?.trim().slice(0, 500) || null,
+    },
+  });
+}
+
 export function generationBlockedMessage() {
   return dailyGenerationLimitMessage();
 }

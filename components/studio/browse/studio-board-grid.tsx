@@ -22,7 +22,6 @@ function getColumnCount(width: number, dense: boolean) {
     if (width >= 720) return 3;
     return 2;
   }
-  // Projects board: 2 / 3 / 2 / 3 / 5 breakpoints (legacy)
   if (width >= 1280) return 5;
   if (width >= 1024) return 3;
   if (width >= 768) return 2;
@@ -52,7 +51,8 @@ function ratioOf(child: ReactNode): number {
   return 4 / 5;
 }
 
-function gridCols(count: number) {
+/** Legacy off-by-one mapping for browse / community. */
+function legacyGridCols(count: number) {
   switch (count) {
     case 6:
       return "grid-cols-5";
@@ -67,24 +67,41 @@ function gridCols(count: number) {
   }
 }
 
+/** Studio boards: 1 col phone, N cols desktop. */
+function fixedGridCols(columns: number) {
+  if (columns >= 7) return "grid-cols-1 md:grid-cols-7";
+  if (columns >= 5) return "grid-cols-1 md:grid-cols-5";
+  if (columns >= 4) return "grid-cols-1 md:grid-cols-4";
+  if (columns >= 3) return "grid-cols-1 md:grid-cols-3";
+  return "grid-cols-1 md:grid-cols-2";
+}
+
 export function StudioBoardGrid({
   children,
-  /** Denser community gallery — up to 5 columns. */
+  /** Legacy denser community gallery (JS breakpoints). Prefer `columns`. */
   dense = false,
+  /** Fixed desktop columns, 1 on mobile (home / browse / community). */
+  columns,
+  className,
 }: {
   children: ReactNode;
   dense?: boolean;
+  columns?: number;
+  className?: string;
 }) {
   const reduce = useReducedMotion();
-  const columnCount = useColumnCount(dense);
+  const autoCount = useColumnCount(dense);
+  const columnCount = columns ?? autoCount;
   const items = Children.toArray(children);
+  const fixed = columns != null;
 
   return (
     <div
       className={cn(
-        "grid items-start gap-x-5 gap-y-8",
-        dense && "gap-x-4 gap-y-7",
-        gridCols(columnCount),
+        "grid items-start gap-x-4 gap-y-6 md:gap-x-5 md:gap-y-8",
+        dense && !fixed && "gap-x-4 gap-y-7",
+        fixed ? fixedGridCols(columns) : legacyGridCols(columnCount),
+        className,
       )}
     >
       {items.map((node, index) => {
@@ -92,8 +109,7 @@ export function StudioBoardGrid({
           isValidElement(node) && node.key != null
             ? String(node.key)
             : `board-${index}`;
-        // Wide spans break a 6-col rhythm — keep one card per cell when dense.
-        const wide = !dense && cardSpansWide(ratioOf(node));
+        const wide = !dense && !fixed && cardSpansWide(ratioOf(node));
         return (
           <motion.div
             key={key}

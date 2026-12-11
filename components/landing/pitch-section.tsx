@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
-const PITCH_IDS = ["access", "carousels", "free"] as const;
+const PITCH_IDS = ["generate", "figma", "community"] as const;
 
 type PitchId = (typeof PITCH_IDS)[number];
 
@@ -26,29 +26,27 @@ type PitchMeta = {
   width: number;
   height: number;
   reverse?: boolean;
-  cta?: boolean;
-  /** Extra max-width for the visual (e.g. logo marks). */
-  visual?: string;
+  cta?: "studio" | "community";
 };
 
+/** Screenshots are 1024×768 — keep native ratio so UI stays sharp. */
 const PITCH_META: Record<PitchId, PitchMeta> = {
-  access: {
-    src: "/landing/claude.png",
-    width: 1920,
-    height: 1200,
+  generate: {
+    src: "/landing/generate.png",
+    width: 1024,
+    height: 768,
   },
-  carousels: {
-    src: "/landing/figma.webp",
-    width: 800,
-    height: 1200,
+  figma: {
+    src: "/landing/figma_dialog.png",
+    width: 1024,
+    height: 768,
     reverse: true,
-    visual: "max-w-[9.5rem] sm:max-w-[11rem] lg:max-w-[13rem]",
   },
-  free: {
-    src: "/landing/blunk.png",
-    width: 1152,
-    height: 864,
-    cta: true,
+  community: {
+    src: "/landing/comm.png",
+    width: 1920,
+    height: 1920,
+    cta: "community",
   },
 };
 
@@ -83,21 +81,20 @@ function FillWord({
     mass: 0.35,
   });
 
+  // One text node only — dual absolute layers were duplicated in paint/selection.
+  const fade = useTransform(
+    opacity,
+    [0, 1],
+    reduce ? [1, 1] : [0.22, 1],
+  );
+
   return (
-    <span className="relative mr-[0.28em] inline-block">
-      <span
-        aria-hidden
-        className="text-[#050038]/20 dark:text-white/20"
-      >
-        {word}
-      </span>
-      <motion.span
-        style={{ opacity }}
-        className="absolute inset-0 text-[#050038] dark:text-white"
-      >
-        {word}
-      </motion.span>
-    </span>
+    <motion.span
+      style={{ opacity: fade }}
+      className="mr-[0.3em] inline-block text-[#050038] dark:text-white"
+    >
+      {word}
+    </motion.span>
   );
 }
 
@@ -140,7 +137,7 @@ export function ScrollFillCopy({
   );
 }
 
-function ScrollFillTitle({
+export function ScrollFillTitle({
   text,
   className,
 }: {
@@ -178,7 +175,6 @@ function ScrollFillTitle({
 function PitchRow({ id, meta }: { id: PitchId; meta: PitchMeta }) {
   const t = useTranslations("landing.pitch");
   const reduceMotion = useReducedMotion();
-  const portrait = meta.height > meta.width;
 
   return (
     <div className="grid items-center gap-10 py-12 sm:gap-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-20">
@@ -240,12 +236,17 @@ function PitchRow({ id, meta }: { id: PitchId; meta: PitchMeta }) {
               className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
             >
               <a
-                href="/studio"
+                href={meta.cta === "community" ? "/studio/community" : "/studio"}
                 onClick={() =>
-                  trackEvent("landing_cta_click", { place: "pitch_free" })
+                  trackEvent("landing_cta_click", {
+                    place:
+                      meta.cta === "community"
+                        ? "pitch_community"
+                        : "pitch_studio",
+                  })
                 }
               >
-                {t("free.cta")}
+                {t(`${id}.cta`)}
               </a>
             </Button>
           </motion.div>
@@ -263,41 +264,21 @@ function PitchRow({ id, meta }: { id: PitchId; meta: PitchMeta }) {
         }}
         className={cn("min-w-0", meta.reverse ? "lg:order-1" : "lg:order-2")}
       >
-        <div
-          className={cn(
-            "relative mx-auto w-full overflow-hidden rounded-2xl",
-            meta.visual
-              ? meta.visual
-              : portrait
-                ? "max-w-[16rem] sm:max-w-[18rem] lg:max-w-[20rem]"
-                : "max-w-none",
-          )}
-          style={{ aspectRatio: `${meta.width} / ${meta.height}` }}
-        >
-          <Image
-            src={meta.src}
-            alt={t(`${id}.alt`)}
-            fill
-            className={
-              meta.visual
-                ? "object-contain object-center p-2 sm:p-3"
-                : "object-cover object-left"
-            }
-            sizes={
-              meta.visual
-                ? "(max-width: 1024px) 11rem, 13rem"
-                : portrait
-                  ? "(max-width: 1024px) 60vw, 20rem"
-                  : "(max-width: 1024px) 90vw, 40rem"
-            }
-          />
-        </div>
+        <Image
+          src={meta.src}
+          alt={t(`${id}.alt`)}
+          width={meta.width}
+          height={meta.height}
+          quality={95}
+          sizes="(max-width: 1024px) 92vw, 40rem"
+          className="h-auto w-full rounded-3xl"
+        />
       </motion.div>
     </div>
   );
 }
 
-/** One board: scroll reveal + three story rows. */
+/** One board: scroll reveal + three product story rows. */
 export function PitchSection() {
   const t = useTranslations("landing.pitch");
 
@@ -307,7 +288,10 @@ export function PitchSection() {
       className="relative mx-auto w-full max-w-[1440px] scroll-mt-42 px-3 sm:px-5"
     >
       <article
-        className={cn(pitchBoard, "px-6 pb-8 sm:px-10 sm:pb-12 lg:px-14 lg:pb-16")}
+        className={cn(
+          pitchBoard,
+          "px-6 pb-8 sm:px-10 sm:pb-12 lg:px-14 lg:pb-16",
+        )}
       >
         <ScrollFillCopy
           text={t("reveal")}

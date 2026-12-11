@@ -6,6 +6,7 @@ import {
   generationBlockedMessage,
   getGenerationEntitlement,
   getGenerationUsageOverview,
+  markGenerationFailed,
   markGenerationSucceeded,
   refundGeneration,
 } from "@/lib/studio/generations";
@@ -24,7 +25,11 @@ import {
   toSerializableDebug,
   type UpstreamErrorDetail,
 } from "@/lib/ai/upstream-error";
-import { messages } from "@/lib/messages";
+import { getMessages, messages } from "@/lib/messages";
+import {
+  assessGenerationPrompt,
+  isTopicAbuseReason,
+} from "@/lib/studio/topic-guard";
 
 export type GenerateCarouselActionResult =
   | { success: true; data: GenerateCarouselResult }
@@ -87,14 +92,46 @@ export async function generateCarousel(
       return { success: false, error: messages.errors.signIn };
     }
 
+    const catalog = await getMessages();
     const before = await getGenerationEntitlement(userId);
     if (!before.canGenerate) {
       return { success: false, error: generationBlockedMessage() };
     }
 
+    const topic = typeof input.topic === "string" ? input.topic : "";
+    const seedText =
+      typeof input.seedText === "string" ? input.seedText : undefined;
+    const guard = assessGenerationPrompt(topic, seedText);
+
     const modelId = input.modelId?.trim() || "gemini-flash";
     const slidesCount = input.slidesCount ?? 7;
     const startedAt = Date.now();
+
+    // Abuse / injection / pasted code: consume one generation as penalty, no CORA call, no refund.
+    if (guard.ok === false && isTopicAbuseReason(guard.reason)) {
+      const consumed = await consumeGeneration(userId, {
+        modelId,
+        projectId: input.projectId,
+        slidesCount,
+        aspectRatio: input.aspectRatio,
+        language: input.language,
+        topic: `[blocked:${guard.reason}] ${topic}`,
+      });
+      const penalty = catalog.errors.topicAbusePenalty;
+      await markGenerationFailed(consumed.eventId, penalty);
+      console.warn("[generateCarousel] topic blocked:", guard.reason);
+      return { success: false, error: penalty };
+    }
+
+    if (guard.ok === false) {
+      return {
+        success: false,
+        error:
+          guard.reason === "empty"
+            ? catalog.errors.topicRequired
+            : catalog.errors.topicInvalid,
+      };
+    }
 
     const consumed = await consumeGeneration(userId, {
       modelId,
@@ -102,12 +139,14 @@ export async function generateCarousel(
       slidesCount,
       aspectRatio: input.aspectRatio,
       language: input.language,
-      topic: input.topic,
+      topic,
     });
 
     try {
       const result = await generateCarouselUpstream({
         ...input,
+        topic,
+        seedText,
         userId,
         modelId,
         slidesCount,
@@ -124,11 +163,11 @@ export async function generateCarousel(
     } catch (error) {
       await refundGeneration(userId, {
         eventId: consumed.eventId,
-        error: actionErrorMessage(error, messages.errors.generateCarousel),
+        error: actionErrorMessage(error, catalog.errors.generateCarousel),
       });
       const message = actionErrorMessage(
         error,
-        messages.errors.generateCarousel,
+        catalog.errors.generateCarousel,
       );
       console.warn("[generateCarousel] upstream failed:", message);
       return { success: false, error: message, debug: actionDebug(error) };

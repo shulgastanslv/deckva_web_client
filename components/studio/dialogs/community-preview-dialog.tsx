@@ -18,10 +18,15 @@ import {
   type CommunityPreview,
   type CommunityProjectListItem,
 } from "@/actions/community";
+import { CommunityBookmarkButton } from "@/components/studio/browse/community-bookmark-button";
 import { CommunityLikeButton } from "@/components/studio/browse/community-like-button";
 import { ReportTemplateDialog } from "@/components/studio/dialogs/report-template-dialog";
+import { AdminVerifiedBadge } from "@/components/studio/ui/admin-verified-badge";
+import { TopTemplateBadge } from "@/components/studio/ui/top-template-badge";
+import { CrownIcon as Crown } from "@/components/icons/crown";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { isTopTemplate } from "@/lib/community/top-template";
 import {
   Dialog,
   DialogContent,
@@ -177,7 +182,11 @@ export function CommunityPreviewDialog({
     void listRelatedCommunityProjects({
       projectId: preview.id,
       category: preview.category,
-      take: 12,
+      title: preview.title,
+      slideCount: preview.slideCount,
+      aspectRatio: preview.aspectRatio,
+      publishedAt: preview.publishedAt ?? preview.communityUpdatedAt,
+      take: 10,
     })
       .then((res) => {
         if (cancelled) return;
@@ -346,6 +355,11 @@ export function CommunityPreviewDialog({
                   {t("previewUnavailable")}
                 </div>
               )}
+              {preview && isTopTemplate(preview.likeCount) ? (
+                <div className="absolute top-2 left-2 z-10">
+                  <TopTemplateBadge label={t("topTemplate")} />
+                </div>
+              ) : null}
               {count > 1 ? (
                 <>
                   <Button
@@ -410,6 +424,11 @@ export function CommunityPreviewDialog({
 
           <div className="flex h-full min-h-0 min-w-0 flex-col gap-4">
             <div className="min-w-0">
+              {preview && isTopTemplate(preview.likeCount) ? (
+                <div className="mb-2">
+                  <TopTemplateBadge label={t("topTemplate")} />
+                </div>
+              ) : null}
               <h2 className="text-xl leading-tight font-semibold tracking-tight break-words wrap-anywhere text-foreground sm:text-2xl">
                 {preview?.title ?? (loading ? t("loading") : t("template"))}
               </h2>
@@ -442,8 +461,13 @@ export function CommunityPreviewDialog({
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <p className="truncate text-[15px] font-medium text-foreground">
-                      {preview.authorName ?? tb("creator")}
+                    <p className="flex min-w-0 items-center gap-1 text-[15px] font-medium text-foreground">
+                      <span className="truncate">
+                        {preview.authorName ?? tb("creator")}
+                      </span>
+                      {preview.authorIsAdmin ? (
+                        <AdminVerifiedBadge label={t("verifiedAdmin")} />
+                      ) : null}
                     </p>
                     <p className="text-[12px] text-muted-foreground">{t("profileTemplates")}</p>
                   </div>
@@ -481,7 +505,7 @@ export function CommunityPreviewDialog({
               <button
                 type="button"
                 onClick={openProfile}
-                className="flex items-center gap-2.5 rounded-md text-left hover:bg-muted/40"
+                className="flex min-w-0 items-center gap-2.5 rounded-md text-left hover:bg-muted/40"
               >
                 <Avatar className="size-8">
                   <AvatarImage
@@ -494,16 +518,24 @@ export function CommunityPreviewDialog({
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] text-foreground">
-                    {preview.authorName ?? tb("creator")}
+                  <p className="flex min-w-0 items-center gap-1 text-[13px] text-foreground">
+                    <span className="truncate">
+                      {t("viewMoreBy", {
+                        name: preview.authorName ?? tb("creator"),
+                      })}
+                    </span>
+                    {preview.authorIsAdmin ? (
+                      <AdminVerifiedBadge
+                        className="size-3"
+                        label={t("verifiedAdmin")}
+                      />
+                    ) : null}
                   </p>
                   {updatedAt ? (
                     <p className="truncate text-[12px] text-muted-foreground">
                       {tb("updatedWhen", { when: updatedAt })}
                     </p>
-                  ) : (
-                    <p className="text-[12px] text-muted-foreground">{t("author")}</p>
-                  )}
+                  ) : null}
                 </div>
               </button>
             ) : null}
@@ -529,6 +561,38 @@ export function CommunityPreviewDialog({
             ) : null}
 
             <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                disabled={!preview || busy || loading}
+                onClick={() => {
+                  if (preview?.isOwner) editOwn();
+                  else void customize();
+                }}
+                className="min-w-0 flex-1 overflow-hidden"
+              >
+                {busy ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : preview && isTopTemplate(preview.likeCount) ? (
+                  <Crown
+                    className="size-5 text-amber-300"
+                    variant="solid"
+                    aria-hidden
+                  />
+                ) : null}
+                {preview?.isOwner ? t("editMyTemplate") : t("useThisTemplate")}
+              </Button>
+              {preview ? (
+                <CommunityBookmarkButton
+                  projectId={preview.id}
+                  bookmarked={preview.bookmarked}
+                  onAuthRequired={onAuthRequired}
+                  onChange={(bookmarked) =>
+                    setPreview((current) =>
+                      current ? { ...current, bookmarked } : current,
+                    )
+                  }
+                />
+              ) : null}
               {preview ? (
                 <CommunityLikeButton
                   projectId={preview.id}
@@ -541,18 +605,6 @@ export function CommunityPreviewDialog({
                   }
                 />
               ) : null}
-              <Button
-                type="button"
-                disabled={!preview || busy || loading}
-                onClick={() => {
-                  if (preview?.isOwner) editOwn();
-                  else void customize();
-                }}
-                className="min-w-0 flex-1 overflow-hidden"
-              >
-                {busy ? <Loader2 className="size-5 animate-spin" /> : null}
-                {preview?.isOwner ? t("editMyTemplate") : t("customize")}
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button

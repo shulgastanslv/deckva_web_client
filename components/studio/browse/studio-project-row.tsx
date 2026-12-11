@@ -117,6 +117,7 @@ export function StudioProjectRow({
         <StudioProjectOwner
           name={project.authorName}
           image={project.authorImage}
+          verified={project.authorIsAdmin}
         />
       </td>
 
