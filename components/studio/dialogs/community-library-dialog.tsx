@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CompassIcon as Compass } from "@/components/icons/compass";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { SearchIcon as Search } from "@/components/icons/search";
+import { UsersIcon as Users } from "@/components/icons/users";
 import { XIcon as X } from "@/components/icons/x";
 
 import type { CommunityProjectListItem } from "@/actions/community";
@@ -33,6 +34,7 @@ const DEFAULT_FILTERS: CommunityFilters = {
   categories: [],
   length: "all",
   sort: "likes",
+  starred: false,
 };
 
 function TemplateCard({
@@ -112,6 +114,7 @@ export function CommunityLibraryDialog({
       categories: filters.categories.length > 0 ? filters.categories : undefined,
       aspectRatio: filters.aspect,
       sort: filters.sort,
+      bookmarked: filters.starred || undefined,
     },
     open,
   );
@@ -128,7 +131,8 @@ export function CommunityLibraryDialog({
     Boolean(deferredSearch) ||
     filters.categories.length > 0 ||
     filters.aspect !== "all" ||
-    filters.length !== "all";
+    filters.length !== "all" ||
+    filters.starred;
 
   const suggested = useMemo(
     () => (hasQuery ? [] : projects.slice(0, 8)),
@@ -216,7 +220,7 @@ export function CommunityLibraryDialog({
                   }}
                   className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-normal text-foreground/80 transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
-                  <span className="size-5 shrink-0" aria-hidden />
+                  <Users className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate">
                     {tb("community")}
                   </span>

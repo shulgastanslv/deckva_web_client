@@ -233,7 +233,7 @@ export function StudioBrowse() {
         </div>
 
         <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
-          <div className="relative w-full sm:w-64 sm:flex-none">
+          <div className="relative w-full sm:max-w-lg sm:min-w-[18rem] sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}

@@ -20,6 +20,7 @@ export type CommunityFilters = {
   categories: string[];
   length: CommunityLengthId;
   sort: CommunitySortId;
+  starred: boolean;
 };
 
 function FilterSection({
@@ -197,7 +198,8 @@ export function CommunityFiltersPanel({
     value.aspect !== "all" ||
     value.categories.length > 0 ||
     value.length !== "all" ||
-    value.sort !== "newest";
+    value.sort !== "newest" ||
+    value.starred;
 
   const toggleCategory = (cat: string) => {
     const next = value.categories.includes(cat)
@@ -221,6 +223,7 @@ export function CommunityFiltersPanel({
                 categories: [],
                 length: "all",
                 sort: "newest",
+                starred: false,
               })
             }
             className="rounded-md px-2 py-1 text-[12px] font-normal text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
@@ -231,6 +234,14 @@ export function CommunityFiltersPanel({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]">
+        <FilterSection id="starred" title={t("starredFilter")}>
+          <CheckRow
+            selected={value.starred}
+            label={t("starredOnly")}
+            onToggle={() => onChange({ ...value, starred: !value.starred })}
+          />
+        </FilterSection>
+
         <FilterSection id="format" title={t("colFormat")}>
           {(
             ["all", "1:1", "4:5", "9:16", "16:9"] as const

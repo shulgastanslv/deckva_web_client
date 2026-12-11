@@ -330,6 +330,10 @@
       "category": "Категория",
       "filters": "Фильтры",
       "clearFilters": "Сбросить",
+      "starredFilter": "Избранное",
+      "starredOnly": "Только избранные",
+      "noStarredTemplates": "Нет избранных шаблонов",
+      "starredTemplatesHint": "Добавляйте шаблоны в закладки в превью — они появятся здесь.",
       "allFormats": "Все форматы",
       "length": "Длина",
       "lengthAll": "Любая длина",
@@ -820,7 +824,11 @@
         "other": "Другое"
       },
       "related": "Похожие",
-      "relatedEmpty": "Пока нет других шаблонов в сообществе."
+      "relatedEmpty": "Пока нет других шаблонов в сообществе.",
+      "bestFor": "Лучше всего для",
+      "style": "Стиль",
+      "colorPalette": "Цветовая палитра",
+      "fonts": "Шрифты"
     },
     "prompt": {
       "add": "Добавить",

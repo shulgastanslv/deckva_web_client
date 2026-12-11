@@ -54,6 +54,7 @@ export const studioKeys = {
     categories?: string[];
     aspectRatio?: string;
     sort?: CommunitySortId;
+    bookmarked?: boolean;
   }) =>
     [
       "studio",
@@ -64,6 +65,7 @@ export const studioKeys = {
       (filters.categories ?? []).slice().sort().join(",") || "all",
       filters.aspectRatio ?? "all",
       filters.sort ?? "newest",
+      filters.bookmarked ? "starred" : "all",
     ] as const,
 };
 
@@ -227,6 +229,7 @@ export function useCommunityProjects(
     categories?: string[];
     aspectRatio?: string;
     sort?: CommunitySortId;
+    bookmarked?: boolean;
   },
   enabled: boolean,
 ) {
@@ -240,6 +243,7 @@ export function useCommunityProjects(
           categories: filters.categories,
           aspectRatio: filters.aspectRatio,
           sort: filters.sort,
+          bookmarked: filters.bookmarked || undefined,
         }),
       ),
     staleTime: studioStaleTime.community,

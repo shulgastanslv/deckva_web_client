@@ -96,7 +96,7 @@ export function LikeButton({
         className={cn(
           "relative inline-flex w-max shrink-0 cursor-pointer items-center justify-center rounded-md font-normal whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
           dense
-            ? "h-5 gap-1 px-0 text-[13px] leading-5 [&_svg]:size-5"
+            ? "h-5 gap-1 px-0 text-[12px] leading-5 [&_svg]:size-3.5"
             : "h-10 gap-2 bg-neutral-100 px-3.5 text-[13px] hover:bg-neutral-100/90 dark:bg-neutral-900 dark:hover:bg-neutral-900/90 [&_svg]:size-4",
           liked
             ? "text-black dark:text-white"

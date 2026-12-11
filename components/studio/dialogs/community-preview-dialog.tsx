@@ -304,7 +304,15 @@ export function CommunityPreviewDialog({
       })
     : null;
 
-  const hasDescription = Boolean(preview?.description);
+  const traits = preview?.traits;
+  const hasTraits = Boolean(
+    traits &&
+      (traits.styles.length > 0 ||
+        traits.palette.length > 0 ||
+        traits.fonts.length > 0 ||
+        traits.bestFor.length > 0),
+  );
+  const hasDescription = Boolean(preview?.description) || hasTraits;
   const { maskImage: shellMask } = useScrollEdgeFade(shellRef, {
     size: 56,
     deps: [preview, related, loading],
@@ -550,11 +558,75 @@ export function CommunityPreviewDialog({
                 className="h-full min-h-0 flex-1 overflow-y-auto overscroll-y-auto"
                 style={fadeStyle(descriptionMask)}
               >
-                <div className="flex flex-col gap-3 pr-1">
+                <div className="flex flex-col gap-4 pr-1">
                   {preview?.description ? (
                     <p className="text-[13px] leading-relaxed break-words wrap-anywhere text-foreground/90">
                       {preview.description}
                     </p>
+                  ) : null}
+
+                  {traits && traits.bestFor.length > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                        {t("bestFor")}
+                      </p>
+                      <ul className="space-y-1.5">
+                        {traits.bestFor.map((item) => (
+                          <li
+                            key={item}
+                            className="flex gap-2 text-[13px] leading-snug text-foreground/90"
+                          >
+                            <span
+                              className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground/70"
+                              aria-hidden
+                            />
+                            <span className="min-w-0">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {traits && traits.styles.length > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                        {t("style")}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {traits.styles.map((tag) => (
+                          <StudioBadge key={tag}>{tag}</StudioBadge>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {traits && traits.palette.length > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                        {t("colorPalette")}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {traits.palette.map((hex) => (
+                          <span
+                            key={hex}
+                            title={hex}
+                            className="size-6 rounded-full ring-1 ring-border/60"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {traits && traits.fonts.length > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                        {t("fonts")}
+                      </p>
+                      <p className="text-[13px] leading-snug text-foreground/90">
+                        {traits.fonts.join(", ")}
+                      </p>
+                    </div>
                   ) : null}
                 </div>
               </div>

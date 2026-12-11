@@ -7,6 +7,7 @@ import { CheckIcon as Check } from "@/components/icons/check";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { SearchIcon as Search } from "@/components/icons/search";
+import { StarIcon as Star } from "@/components/icons/star";
 import { XIcon as X } from "@/components/icons/x";
 
 import {
@@ -38,6 +39,8 @@ export type CommunityBrowseFilters = {
   aspect: CommunityAspectId;
   length: CommunityLengthId;
   sort: CommunitySortId;
+  /** Bookmarked templates only. */
+  starred: boolean;
 };
 
 const DEFAULT_FILTERS: CommunityBrowseFilters = {
@@ -45,6 +48,7 @@ const DEFAULT_FILTERS: CommunityBrowseFilters = {
   aspect: "all",
   length: "all",
   sort: "newest",
+  starred: false,
 };
 
 function triggerClass(active: boolean, className?: string) {
@@ -175,12 +179,30 @@ export function CommunityBrowseFiltersBar({
     value.category !== DEFAULT_FILTERS.category ||
     value.aspect !== DEFAULT_FILTERS.aspect ||
     value.length !== DEFAULT_FILTERS.length ||
-    value.sort !== DEFAULT_FILTERS.sort;
+    value.sort !== DEFAULT_FILTERS.sort ||
+    value.starred !== DEFAULT_FILTERS.starred;
 
   const clear = () => onChange({ ...DEFAULT_FILTERS });
 
   return (
     <div className={cn("flex flex-nowrap items-center gap-2", className)}>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-pressed={value.starred}
+        onClick={() => onChange({ ...value, starred: !value.starred })}
+        className={triggerClass(value.starred, "gap-1.5")}
+      >
+        <Star
+          className={cn(
+            "size-4 shrink-0 stroke-[1.5]",
+            value.starred ? "text-amber-500" : "text-muted-foreground",
+          )}
+          variant={value.starred ? "solid" : "outline"}
+        />
+        <span className="hidden sm:inline">{t("starredFilter")}</span>
+      </Button>
+
       <FilterDropdown
         label={t("sort")}
         valueLabel={sortLabels[value.sort]}

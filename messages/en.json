@@ -330,6 +330,10 @@
       "category": "Category",
       "filters": "Filters",
       "clearFilters": "Clear",
+      "starredFilter": "Starred",
+      "starredOnly": "Starred only",
+      "noStarredTemplates": "No starred templates",
+      "starredTemplatesHint": "Bookmark templates from the preview to find them here.",
       "allFormats": "All formats",
       "length": "Length",
       "lengthAll": "Any length",
@@ -820,7 +824,11 @@
         "other": "Something else"
       },
       "related": "More like this",
-      "relatedEmpty": "No other community templates yet."
+      "relatedEmpty": "No other community templates yet.",
+      "bestFor": "Best for",
+      "style": "Style",
+      "colorPalette": "Color Palette",
+      "fonts": "Fonts"
     },
     "prompt": {
       "add": "Add",

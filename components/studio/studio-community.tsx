@@ -53,6 +53,7 @@ function filtersFromSearchParams(
   const aspectRaw = params.get("aspect")?.trim() ?? "";
   const lengthRaw = params.get("length")?.trim() ?? "";
   const sortRaw = params.get("sort")?.trim() ?? "";
+  const starredRaw = params.get("starred")?.trim() ?? "";
 
   return {
     category:
@@ -68,6 +69,10 @@ function filtersFromSearchParams(
     sort: SORT_IDS.has(sortRaw as CommunitySortId)
       ? (sortRaw as CommunitySortId)
       : COMMUNITY_DEFAULT_FILTERS.sort,
+    starred:
+      starredRaw === "1" ||
+      starredRaw === "true" ||
+      starredRaw === "starred",
   };
 }
 
@@ -93,6 +98,7 @@ export function StudioCommunity() {
       category: filters.category,
       aspectRatio: filters.aspect,
       sort: filters.sort,
+      bookmarked: filters.starred || undefined,
     },
     true,
   );
@@ -109,7 +115,8 @@ export function StudioCommunity() {
     Boolean(search.trim()) ||
     filters.category !== "all" ||
     filters.aspect !== "all" ||
-    filters.length !== "all";
+    filters.length !== "all" ||
+    filters.starred;
   /** Unfiltered browse → discovery shelves; search/filters → flat list. */
   const discoveryMode = !hasFilters && filters.sort === "newest";
 
@@ -122,7 +129,7 @@ export function StudioCommunity() {
         </div>
 
         <div className="mb-5 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <div className="relative w-full sm:max-w-64 sm:flex-none">
+          <div className="relative w-full sm:max-w-lg sm:min-w-[18rem] sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -184,10 +191,14 @@ export function StudioCommunity() {
         ) : projects.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-[22px] text-foreground">
-              {hasFilters ? t("nothingMatches") : t("nothingInCommunity")}
+              {filters.starred
+                ? t("noStarredTemplates")
+                : hasFilters
+                  ? t("nothingMatches")
+                  : t("nothingInCommunity")}
             </p>
             <p className="mt-2 text-[13px] text-muted-foreground">
-              {t("publishHint")}
+              {filters.starred ? t("starredTemplatesHint") : t("publishHint")}
             </p>
           </div>
         ) : discoveryMode ? (

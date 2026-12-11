@@ -22,6 +22,10 @@ import { StudioNotify } from "@/lib/notifications/push";
 import { prisma } from "@/lib/prisma";
 import { isPlatformAdmin } from "@/lib/roles";
 import { canManageOrgResource } from "@/lib/studio/org-access";
+import {
+  deriveTemplateTraits,
+  type TemplateTraits,
+} from "@/lib/community/template-traits";
 import { communitySmartSearchWhere } from "@/lib/studio/smart-search";
 
 export type CommunityReviewStatus =
@@ -161,6 +165,8 @@ export async function listCommunityProjects(options?: {
   sort?: CommunitySortId;
   status?: CommunityReviewStatus | "all";
   mine?: boolean;
+  /** Only templates the signed-in user bookmarked (starred). */
+  bookmarked?: boolean;
 }): Promise<ActionResult<{ projects: CommunityProjectListItem[] }>> {
   try {
     const explicitStatus = options?.status;
@@ -174,6 +180,10 @@ export async function listCommunityProjects(options?: {
     const aspectRatio = options?.aspectRatio?.trim();
     const user = await requireUser();
     const admin = user ? isAdminUser(user) : false;
+
+    if (options?.bookmarked && !user) {
+      return { success: true, projects: [] };
+    }
 
     const where: Prisma.ProjectWhereInput = {
       isPublic: true,
@@ -199,6 +209,10 @@ export async function listCommunityProjects(options?: {
 
     if (aspectRatio && aspectRatio !== "all") {
       where.aspectRatio = aspectRatio;
+    }
+
+    if (options?.bookmarked && user) {
+      where.bookmarkedBy = { some: { userId: user.id } };
     }
 
     const rows = await prisma.project.findMany({
@@ -486,6 +500,8 @@ export type CommunityPreview = {
   liked: boolean;
   bookmarked: boolean;
   slides: Array<string | null>;
+  /** Derived Style / Palette / Fonts / Best for (no extra publish fields). */
+  traits: TemplateTraits;
 };
 
 /** Suggested templates for the preview dialog — always filled when community has items. */
@@ -583,6 +599,7 @@ export async function getCommunityPreview(
         title: true,
         aspectRatio: true,
         thumbnail: true,
+        canvasJSON: true,
         communityCategory: true,
         communityDescription: true,
         publishedAt: true,
@@ -590,7 +607,7 @@ export async function getCommunityPreview(
         userId: true,
         user: { select: { name: true, image: true, role: true } },
         communityUpdatedBy: { select: { name: true } },
-        _count: { select: { likes: true } },
+        _count: { select: { likes: true, slides: true } },
         likes: {
           where: { userId: userId ?? "" },
           select: { id: true },
@@ -617,6 +634,17 @@ export async function getCommunityPreview(
         ? project.slides.map((slide) => slide.thumbnail)
         : [project.thumbnail];
 
+    const traits = deriveTemplateTraits({
+      title: project.title,
+      category: project.communityCategory,
+      description: project.communityDescription,
+      canvasJSON: project.canvasJSON,
+      slides:
+        project.canvasJSON && typeof project.canvasJSON === "object"
+          ? [project.canvasJSON as FabricCanvasJSON]
+          : undefined,
+    });
+
     return {
       success: true,
       preview: {
@@ -625,7 +653,7 @@ export async function getCommunityPreview(
         aspectRatio: project.aspectRatio,
         category: project.communityCategory,
         description: project.communityDescription,
-        slideCount: slides.length,
+        slideCount: project._count.slides || slides.length,
         authorId: project.userId,
         authorName: project.user.name,
         authorImage: project.user.image,
@@ -638,6 +666,7 @@ export async function getCommunityPreview(
         liked: project.likes.length > 0,
         bookmarked: project.bookmarkedBy.length > 0,
         slides,
+        traits,
       },
     };
   } catch (err) {
