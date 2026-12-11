@@ -105,7 +105,12 @@ function ItemCard({
   );
 }
 
-export function StudioBrandKit() {
+export function StudioBrandKit({
+  embedded = false,
+}: {
+  /** Inside Assets — no page chrome / outer title. */
+  embedded?: boolean;
+}) {
   const t = useTranslations("studio.brandKit");
   const { status } = useSession();
   const queryClient = useQueryClient();
@@ -233,75 +238,79 @@ export function StudioBrandKit() {
     logoInputRef.current?.click();
   };
 
-  if (!ready) {
-    return (
-      <StudioContent>
-        <StudioContentBody className={studioPageBodyClass}>
-          <div className="pt-6">
-            <div className="mb-12 h-10 w-48 animate-pulse rounded-md bg-muted/40" />
-            <div className="space-y-12">
-              <div className="h-32 animate-pulse rounded-2xl bg-muted/40" />
-              <div className="h-48 animate-pulse rounded-2xl bg-muted/40" />
-            </div>
-          </div>
-        </StudioContentBody>
-      </StudioContent>
-    );
-  }
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
+        onClick={() => persist(defaultBrandKit())}
+        disabled={applying || undoing}
+      >
+        <RotateCcw className="mr-2 size-3.5 opacity-70" />
+        {t("reset")}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
+        onClick={() => void onUndoApply()}
+        disabled={!applyBackup || applying || undoing}
+      >
+        {undoing ? (
+          <Loader2 className="mr-2 size-3.5 animate-spin opacity-70" />
+        ) : (
+          <RotateCcw className="mr-2 size-3.5 opacity-70" />
+        )}
+        {t("undoApply")}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
+        onClick={() => void onApplyAll()}
+        disabled={applying || undoing}
+      >
+        {applying ? (
+          <Loader2 className="mr-2 size-3.5 animate-spin opacity-70" />
+        ) : (
+          <Check className="mr-2 size-3.5 opacity-70" />
+        )}
+        {t("applyAll")}
+      </Button>
+    </div>
+  );
 
-  return (
-    <StudioContent>
-      <StudioContentBody className={studioPageBodyClass}>
-        <div className="flex flex-col">
-          <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h1 className={studioPageTitleClass}>{t("title")}</h1>
-              <p className={studioPageSubClass}>{t("subtitle")}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
-                onClick={() => persist(defaultBrandKit())}
-                disabled={applying || undoing}
-              >
-                <RotateCcw className="mr-2 size-3.5 opacity-70" />
-                {t("reset")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
-                onClick={() => void onUndoApply()}
-                disabled={!applyBackup || applying || undoing}
-              >
-                {undoing ? (
-                  <Loader2 className="mr-2 size-3.5 animate-spin opacity-70" />
-                ) : (
-                  <RotateCcw className="mr-2 size-3.5 opacity-70" />
-                )}
-                {t("undoApply")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
-                onClick={() => void onApplyAll()}
-                disabled={applying || undoing}
-              >
-                {applying ? (
-                  <Loader2 className="mr-2 size-3.5 animate-spin opacity-70" />
-                ) : (
-                  <Check className="mr-2 size-3.5 opacity-70" />
-                )}
-                {t("applyAll")}
-              </Button>
-            </div>
+  const body = !ready ? (
+    <div className={embedded ? "pt-2" : "pt-6"}>
+      <div className="mb-12 h-10 w-48 animate-pulse rounded-md bg-muted/40" />
+      <div className="space-y-12">
+        <div className="h-32 animate-pulse rounded-2xl bg-muted/40" />
+        <div className="h-48 animate-pulse rounded-2xl bg-muted/40" />
+      </div>
+    </div>
+  ) : (
+    <div className="flex flex-col">
+      <div
+        className={cn(
+          "mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between",
+          embedded && "mb-4",
+        )}
+      >
+        {embedded ? (
+          <p className="max-w-xl text-[13px] text-muted-foreground">
+            {t("subtitle")}
+          </p>
+        ) : (
+          <div>
+            <h1 className={studioPageTitleClass}>{t("title")}</h1>
+            <p className={studioPageSubClass}>{t("subtitle")}</p>
           </div>
+        )}
+        {actions}
+      </div>
 
-          <div className="flex flex-col">
-            
+      <div className="flex flex-col">
             {/* Colors Section */}
             <Section 
               title={t("colors")} 
@@ -439,16 +448,32 @@ export function StudioBrandKit() {
               </div>
             </Section>
 
-          </div>
-        </div>
-      </StudioContentBody>
+      </div>
+    </div>
+  );
 
-      <AuthModal
-        isOpen={authOpen}
-        onOpenChange={(open) => {
-          setAuthOpen(open);
-        }}
-      />
+  const auth = (
+    <AuthModal
+      isOpen={authOpen}
+      onOpenChange={(open) => {
+        setAuthOpen(open);
+      }}
+    />
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {body}
+        {auth}
+      </>
+    );
+  }
+
+  return (
+    <StudioContent>
+      <StudioContentBody className={studioPageBodyClass}>{body}</StudioContentBody>
+      {auth}
     </StudioContent>
   );
 }

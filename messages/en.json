@@ -137,7 +137,7 @@
   "studio": {
     "makeCarousel": "Make a carousel",
     "makeCarouselSub": "Describe the topic. Optionally draft caption or colors first — then generate the slides.",
-    "homeHeadline": "Where should we begin?",
+    "homeHeadline": "So today, we're setting the trend",
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
       "next": "Next",
@@ -196,17 +196,24 @@
     },
     "tryStarter": "Generate now",
     "tryStarterHint": "Starts a carousel right away from a ready topic.",
+    "topTemplates": {
+      "label": "Top templates",
+      "hint": "Most liked public carousels right now.",
+      "empty": "No public templates yet — publish one from the editor to fill this row.",
+      "browseMore": "Want more? <link>Browse the full library</link>."
+    },
+    "featuredByDeckva": {
+      "label": "Featured by Deckva",
+      "hint": "Editor picks from the public library.",
+      "empty": "Featured templates will show up here once the library has more public carousels."
+    },
     "templateSuggest": {
-      "label": "Or start from a template",
-      "hint": "Open a public carousel, remix it, keep what works.",
       "browse": "Library",
       "browseAll": "View all templates",
       "libraryFormats": "Format",
       "libraryGroupSocial": "Social",
       "libraryGroupBusiness": "Business",
-      "libraryGroupCraft": "Craft",
-      "empty": "The template library is ready — publish a public project to fill it.",
-      "publish": "Made something good? <link>Publish it to the library</link> from the editor."
+      "libraryGroupCraft": "Craft"
     },
     "templateLibrary": {
       "title": "Template library",
@@ -223,6 +230,9 @@
     "makeLikeThis": "Make one like this",
     "recent": "Recent",
     "recentHint": "Carousels you worked on lately. Open one to keep editing.",
+    "recentProjects": "Recent projects",
+    "recentProjectsEmpty": "No projects yet",
+    "recentProjectsSignIn": "Sign in to see recent projects.",
     "blankCarousel": "Blank carousel",
     "viewOptions": "View options",
     "otherWays": "More ways",
@@ -253,6 +263,13 @@
     "placeholderCaption": "Draft the post caption or talking points…",
     "placeholderPalette": "Describe the mood or brand colors…",
     "importedTitle": "Imported",
+    "helpFab": {
+      "open": "Help and support",
+      "whatsNew": "What's new in Deckva",
+      "helpCenter": "Help center",
+      "contactSupport": "Contact support",
+      "shareFeedback": "Share feedback"
+    },
     "nav": {
       "home": "Home",
       "browse": "Browse",
@@ -263,12 +280,15 @@
       "news": "News",
       "brandKit": "Brand kit",
       "brand": "Brand",
+      "assets": "Assets",
       "connectors": "Connectors",
       "studio": "Studio",
       "newProject": "New project",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
-      "studioHome": "Studio home"
+      "studioHome": "Studio home",
+      "hideSidebar": "Hide sidebar",
+      "showSidebar": "Show sidebar"
     },
     "browse": {
       "sort": "Sort",
@@ -396,10 +416,12 @@
     "folders": {
       "title": "Folders",
       "newFolder": "New folder",
+      "createFolder": "Create folder",
       "folderName": "Folder name",
       "folderActions": "Folder actions",
       "signInHint": "Sign in to create folders.",
       "groupHint": "Group carousels by client or campaign.",
+      "emptyHint": "Folders you create will show up here",
       "proFeature": "Folders are a Pro feature.",
       "rename": "Rename",
       "delete": "Delete"
@@ -479,6 +501,41 @@
       "description": "Registered accounts get an in-app notification. For others, invite links are copied so you can share them yourself.",
       "copyFailed": "Couldn't copy invite link",
       "sendFailed": "Couldn't create invites"
+    },
+    "assets": {
+      "title": "My Assets",
+      "bannerSlogan": "Carousels that stay on-brand.",
+      "createBrandKit": "Create Brand Kit",
+      "brandKitEmptyTitle": "Keep everything on-brand",
+      "brandKitEmptyBody": "Create a Brand Kit to keep results on-brand.",
+      "searchUploaded": "Search uploaded assets",
+      "searchSystem": "Search system assets",
+      "searchGoogle": "Search Google Drive",
+      "uploadHint": "PNG, JPG, SVG · saved to your library",
+      "uploadedEmpty": "Upload logos and photos to reuse across carousels.",
+      "systemEmpty": "No system assets yet.",
+      "systemFolders": "Folders",
+      "systemFolderEmpty": "This folder is empty.",
+      "systemSearchEmpty": "No matches found.",
+      "systemUp": "Go up",
+      "driveEmpty": "No images found in Google Drive.",
+      "driveDisconnected": "Connect Google Drive to browse and import images.",
+      "driveLoadMore": "Load more",
+      "connectGoogle": "Connect Google Drive",
+      "openConnectors": "Open connectors",
+      "importToLibrary": "Save to library",
+      "imported": "Saved to library",
+      "importFailed": "Couldn't import from Drive",
+      "uploadFailed": "Couldn't upload asset",
+      "deleteFailed": "Couldn't delete asset",
+      "loadFailed": "Couldn't load assets",
+      "delete": "Delete",
+      "tabs": {
+        "brandKit": "Brand Kit",
+        "uploaded": "Uploaded",
+        "system": "System",
+        "google": "Google"
+      }
     },
     "brandKit": {
       "title": "Brand kit",
@@ -832,6 +889,11 @@
       "fonts": "Fonts"
     },
     "prompt": {
+      "askPrefix": "Ask Deckva to:",
+      "tabAccept": "Tab",
+      "tabAcceptHint": "Press Tab to use this topic",
+      "suggestionsTitle": "Suggested topics",
+      "suggestionsClose": "Close suggestions",
       "add": "Add",
       "addFiles": "Add files",
       "fromLink": "From article link",
@@ -1583,6 +1645,34 @@
         "qwen": {
           "name": "Qwen"
         }
+      }
+    }
+  },
+  "help": {
+    "centerTitle": "Help center",
+    "centerIntro": "Answers about projects, exports, limits, and how Deckva works.",
+    "faqTitle": "FAQ",
+    "whatsNewTitle": "What's new in Deckva",
+    "whatsNewIntro": "Product updates, fixes, and a quick tour of the studio.",
+    "takeTour": "Take a studio tour",
+    "linkWhatsNew": "What's new",
+    "linkHelpCenter": "Help center",
+    "linkSupport": "Contact support",
+    "supportTitle": "Contact support",
+    "supportBody": "Write us about bugs, billing, or account access. We usually reply by email.",
+    "mailSubject": "Deckva support",
+    "highlights": {
+      "studioHome": {
+        "title": "Studio home",
+        "body": "Start from a prompt, pick a skill, and jump into Top templates or Featured by Deckva."
+      },
+      "templates": {
+        "title": "Templates & skills",
+        "body": "Browse templates in seven columns like Recent, and use skill suggestions to shape the prompt."
+      },
+      "helpFab": {
+        "title": "Help menu",
+        "body": "The ? button opens Help center, What's new, support email, feedback, and language."
       }
     }
   },

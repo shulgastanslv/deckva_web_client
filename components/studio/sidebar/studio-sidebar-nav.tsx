@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { HomeIcon } from "@/components/icons/home";
-import { PaletteIcon } from "@/components/icons/palette";
+import { ImagesIcon } from "@/components/icons/images";
 import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { TrashIcon } from "@/components/icons/trash";
@@ -68,10 +68,12 @@ export function StudioSidebarNav() {
       active: pathname.startsWith("/studio/community"),
     },
     {
-      href: "/studio/brand-kit",
-      label: t("brandKit"),
-      icon: PaletteIcon,
-      active: pathname.startsWith("/studio/brand-kit"),
+      href: "/studio/assets",
+      label: t("assets"),
+      icon: ImagesIcon,
+      active:
+        pathname.startsWith("/studio/assets") ||
+        pathname.startsWith("/studio/brand-kit"),
     },
     {
       href: "/studio/connectors",

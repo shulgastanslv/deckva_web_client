@@ -15,6 +15,7 @@ import {
   type CommunityFilters,
 } from "@/components/studio/browse/community-filters-panel";
 import { SlideStackPreview } from "@/components/studio/browse/slide-stack-preview";
+import { studioBoardPanelClass } from "@/components/studio/browse/studio-board-layout";
 import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,7 +81,7 @@ function TemplateGrid({
   onOpen: (id: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+    <div className={studioBoardPanelClass()}>
       {items.map((item) => (
         <TemplateCard
           key={item.id}

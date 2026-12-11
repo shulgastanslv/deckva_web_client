@@ -17,8 +17,8 @@ export const studioSectionTitleClass =
 /** Full-bleed studio pages (home / browse / community / brand / connectors). */
 export const studioPageBodyClass = "px-4 pt-6 sm:pt-10 md:px-10";
 
-/** Home hero / prompt — compact centered column, does not stretch on wide screens. */
-export const studioPromptWidthClass = "mx-auto w-full max-w-[40rem]";
+/** Home hero / prompt — centered column. */
+export const studioPromptWidthClass = "mx-auto w-full max-w-[48rem]";
 
 export function StudioContent({
   children,

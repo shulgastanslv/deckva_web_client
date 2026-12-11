@@ -13,11 +13,14 @@ import {
 } from "@/components/studio/lib/use-studio-create";
 import { StudioMobileNav } from "@/components/studio/studio-mobile-nav";
 import { StudioSidebar } from "@/components/studio/sidebar/studio-sidebar";
+import { StudioHelpFab } from "@/components/studio/ui/studio-help-fab";
 import { mobileGlassDrawer } from "@/components/studio/ui/mobile-glass";
 import { StudioPageMotion } from "@/components/studio/ui/studio-page-motion";
 import { StudioUpgradeBanner } from "@/components/studio/ui/studio-upgrade-banner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+
+const SIDEBAR_COLLAPSED_KEY = "deckva-studio-sidebar-collapsed";
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const [authOpen, setAuthOpen] = useState(false);
@@ -44,7 +47,30 @@ function StudioShellInner({
   const pathname = usePathname();
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [navOpen, setNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarReady, setSidebarReady] = useState(false);
   const create = useStudioCreate();
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
+    } catch {
+      /* ignore */
+    }
+    setSidebarReady(true);
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     setNavOpen(false);
@@ -71,8 +97,22 @@ function StudioShellInner({
 
   return (
     <TooltipProvider delayDuration={250}>
-      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground md:gap-2 md:bg-studio-canvas md:p-2">
-        <div className="hidden md:flex md:min-h-0">
+      <div
+        className={cn(
+          "flex h-dvh w-full overflow-hidden bg-background text-foreground md:bg-studio-canvas md:p-2",
+          !(sidebarReady && sidebarCollapsed) && "md:gap-2",
+        )}
+      >
+        <div
+          className={cn(
+            "hidden min-h-0 overflow-hidden transition-[width,opacity] duration-200 ease-out md:flex",
+            sidebarReady && sidebarCollapsed
+              ? "pointer-events-none w-0 opacity-0"
+              : "w-[252px] opacity-100",
+          )}
+          aria-hidden={sidebarCollapsed || undefined}
+          inert={sidebarCollapsed || undefined}
+        >
           <StudioSidebar
             search={sidebarSearch}
             onSearchChange={setSidebarSearch}
@@ -131,9 +171,12 @@ function StudioShellInner({
             <StudioHeader
               onSignIn={onMenuAuth}
               onMenu={() => setNavOpen(true)}
+              sidebarCollapsed={sidebarCollapsed}
+              onToggleSidebar={toggleSidebar}
             />
             <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
               <StudioPageMotion>{children}</StudioPageMotion>
+              <StudioHelpFab />
             </div>
             <StudioMobileNav
               drawerOpen={navOpen}

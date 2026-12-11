@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { StudioOrgSwitcher } from "@/components/studio/org/studio-org-switcher";
 import { StudioFoldersSection } from "@/components/studio/sidebar/studio-folders-section";
+import { StudioRecentProjects } from "@/components/studio/sidebar/studio-recent-projects";
 import { StudioSidebarNav } from "@/components/studio/sidebar/studio-sidebar-nav";
 import { StudioSidebarSearch } from "@/components/studio/sidebar/studio-sidebar-search";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,7 @@ export function StudioSidebar({
     <aside
       data-tour="sidebar"
       className={cn(
-        "flex h-full w-[252px] shrink-0 flex-col md:overflow-hidden md:rounded-2xl",
+        "flex h-full w-full shrink-0 flex-col md:overflow-hidden md:rounded-2xl",
         className,
       )}
     >
@@ -39,6 +40,9 @@ export function StudioSidebar({
         />
         <Suspense fallback={<div className="px-2.5" aria-hidden />}>
           <StudioSidebarNav />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StudioRecentProjects />
         </Suspense>
         <Suspense fallback={null}>
           <StudioFoldersSection />

@@ -163,6 +163,37 @@ export function listPromptSkillGroups(): PromptSkillGroup[] {
   return SKILL_GROUPS;
 }
 
+/** Shuffle and take up to `count` skills (new array each call). */
+export function pickRandomPromptSkills(count = 6): PromptSkill[] {
+  const pool = [...SKILLS];
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const swap = pool[i]!;
+    pool[i] = pool[j]!;
+    pool[j] = swap;
+  }
+  const n = Math.min(pool.length, Math.max(0, count));
+  return pool.slice(0, n);
+}
+
+/** Ensure `activeId` stays visible in a random badge row. */
+export function withActivePromptSkill(
+  skills: PromptSkill[],
+  activeId: PromptSkillId | null,
+  count = 6,
+): PromptSkill[] {
+  if (!activeId) return skills.slice(0, count);
+  if (skills.some((skill) => skill.id === activeId)) {
+    return skills.slice(0, count);
+  }
+  const active = SKILL_BY_ID[activeId];
+  if (!active) return skills.slice(0, count);
+  return [active, ...skills.filter((skill) => skill.id !== activeId)].slice(
+    0,
+    count,
+  );
+}
+
 export function resolvePromptSkillId(
   id: string | null | undefined,
 ): PromptSkillId | null {

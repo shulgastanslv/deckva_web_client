@@ -327,7 +327,7 @@ export function StudioBrowse() {
                 />
               ) : null
             ) : (
-              <StudioBoardGrid columns={7}>
+              <StudioBoardGrid>
                 {visibleProjects.map((project) => (
                   <StudioProjectCard
                     key={project.id}

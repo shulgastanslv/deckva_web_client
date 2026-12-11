@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { FolderIcon } from "@/components/icons/folder";
 import { HomeIcon } from "@/components/icons/home";
 import { UsersIcon } from "@/components/icons/users";
-import { PaletteIcon } from "@/components/icons/palette";
+import { ImagesIcon } from "@/components/icons/images";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { useTranslations } from "next-intl";
 
@@ -42,10 +42,12 @@ function StudioMobileNavInner({
       active: pathname.startsWith("/studio/community"),
     },
     {
-      href: "/studio/brand-kit",
-      label: t("brand"),
-      icon: PaletteIcon,
-      active: pathname.startsWith("/studio/brand-kit"),
+      href: "/studio/assets",
+      label: t("assets"),
+      icon: ImagesIcon,
+      active:
+        pathname.startsWith("/studio/assets") ||
+        pathname.startsWith("/studio/brand-kit"),
     },
   ];
 

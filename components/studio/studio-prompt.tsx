@@ -88,6 +88,10 @@ import {
   listPromptSkillGroups,
   type PromptSkillId,
 } from "@/lib/studio/prompt-skills";
+import {
+  findPromptTopicContinuation,
+  listPromptPlaceholderTopics,
+} from "@/lib/studio/prompt-placeholder-topics";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import {
   readGenerateDraft,
@@ -95,6 +99,7 @@ import {
 } from "@/lib/studio/generate-draft";
 import { type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { StudioPromptSuggestions } from "@/components/studio/start/studio-prompt-suggestions";
 import {
   AttachmentChip,
   type AttachmentStatus,
@@ -281,6 +286,9 @@ export function StudioPrompt({
   initialTopic = "",
   /** External fill (sample prompts) — reapplies whenever `id` changes. */
   fillTopic = null,
+  /** External skill pick (home badges) — reapplies whenever `id` changes. */
+  fillSkill = null,
+  onSkillChange,
 }: {
   onSubmit: (input: StudioPromptSubmit) => void | Promise<void>;
   disabled?: boolean;
@@ -288,6 +296,8 @@ export function StudioPrompt({
   error?: string | null;
   initialTopic?: string;
   fillTopic?: { id: number; text: string } | null;
+  fillSkill?: { id: number; skillId: PromptSkillId | null } | null;
+  onSkillChange?: (skillId: PromptSkillId | null) => void;
 }) {
   const t = useTranslations("studio");
   const tc = useTranslations("common");
@@ -349,8 +359,9 @@ export function StudioPrompt({
   const [useBrandKit, setUseBrandKit] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [promptFocused, setPromptFocused] = useState(false);
-  const [placeholderIndex, setPlaceholderIndex] = useState(1);
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [placeholderReady, setPlaceholderReady] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [connectorBusy, setConnectorBusy] = useState<ConnectorProviderId | null>(
     null,
   );
@@ -370,6 +381,14 @@ export function StudioPrompt({
     if (!fillTopic?.text) return;
     setValue(fillTopic.text);
   }, [fillTopic]);
+
+  useEffect(() => {
+    if (!fillSkill) return;
+    setSkillId(fillSkill.skillId);
+    const skill = getPromptSkill(fillSkill.skillId);
+    if (skill) setSlidesCount(skill.slidesCount);
+    setSuggestionsOpen(fillSkill.skillId != null);
+  }, [fillSkill]);
 
   useEffect(() => {
     setHistory(loadHistory());
@@ -401,28 +420,61 @@ export function StudioPrompt({
     });
   }, [models]);
 
-  const PLACEHOLDER_COUNT = 126;
+  const placeholderTopics = useMemo(
+    () => listPromptPlaceholderTopics(locale),
+    [locale],
+  );
+  const placeholderCount = placeholderTopics.length;
 
   useEffect(() => {
-    setPlaceholderIndex(1 + Math.floor(Math.random() * PLACEHOLDER_COUNT));
+    if (placeholderCount === 0) return;
+    setPlaceholderIndex(Math.floor(Math.random() * placeholderCount));
     setPlaceholderReady(true);
-  }, []);
+  }, [placeholderCount]);
 
   useEffect(() => {
-    if (!placeholderReady || value.trim() || promptFocused || disabled || busy) {
+    if (
+      !placeholderReady ||
+      placeholderCount === 0 ||
+      value.trim() ||
+      promptFocused ||
+      disabled ||
+      busy
+    ) {
       return;
     }
     const timer = window.setInterval(() => {
-      setPlaceholderIndex((prev) =>
-        prev >= PLACEHOLDER_COUNT ? 1 : prev + 1,
-      );
-    }, 3400);
+      setPlaceholderIndex((prev) => (prev + 1) % placeholderCount);
+    }, 4200);
     return () => window.clearInterval(timer);
-  }, [placeholderReady, value, promptFocused, disabled, busy]);
+  }, [
+    placeholderReady,
+    placeholderCount,
+    value,
+    promptFocused,
+    disabled,
+    busy,
+  ]);
 
-  const rotatingPlaceholder = t(
-    `placeholderCarouselVariants.${placeholderIndex}`,
+  const rotatingPlaceholder =
+    placeholderTopics[placeholderIndex] ??
+    placeholderTopics[0] ??
+    t("placeholderCarousel");
+
+  /** Ghost autocomplete while typing — first full topic that continues `value`. */
+  const autocompleteTopic = useMemo(
+    () => findPromptTopicContinuation(value, locale, placeholderIndex),
+    [value, locale, placeholderIndex],
   );
+
+  const acceptTopicSuggestion = (topic: string) => {
+    setValue(topic);
+    setSuggestionsOpen(false);
+    trackEvent("prompt_topic_tab_accept", {
+      length: topic.length,
+      source: value.trim() ? "autocomplete" : "placeholder",
+    });
+  };
 
   useEffect(() => {
     if (!optionsOpen) return;
@@ -711,8 +763,10 @@ export function StudioPrompt({
 
   const pickSkill = (id: PromptSkillId | null) => {
     setSkillId(id);
+    onSkillChange?.(id);
     const skill = getPromptSkill(id);
     if (skill) setSlidesCount(skill.slidesCount);
+    setSuggestionsOpen(id != null);
   };
 
   const connectProvider = (id: ConnectorProviderId) => {
@@ -1068,9 +1122,28 @@ export function StudioPrompt({
             <span
               key={placeholderIndex}
               aria-hidden
-              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] text-[15px] leading-relaxed text-muted-foreground animate-[ui-fade-in_320ms_ease-out_both] motion-reduce:animate-none"
+              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] text-[15px] leading-relaxed animate-[ui-fade-in_320ms_ease-out_both] motion-reduce:animate-none"
             >
-              {rotatingPlaceholder}
+              <span className="text-muted-foreground">{rotatingPlaceholder}</span>
+              <kbd
+                title={t("prompt.tabAcceptHint")}
+                className="ml-2 inline-flex h-5 translate-y-[-1px] items-center rounded-md border border-border/50 bg-muted/50 px-1.5 align-middle text-[11px] font-normal text-muted-foreground"
+              >
+                {t("prompt.tabAccept")}
+              </kbd>
+            </span>
+          ) : autocompleteTopic ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] whitespace-pre-wrap break-words text-[15px] leading-relaxed"
+            >
+              <span className="text-transparent">{value}</span>
+              <span className="text-muted-foreground/40">
+                {autocompleteTopic.slice(value.length)}
+              </span>
+              <kbd className="ml-2 inline-flex h-5 translate-y-[-1px] items-center rounded-md border border-border/50 bg-muted/50 px-1.5 align-middle text-[11px] font-normal text-muted-foreground/70">
+                {t("prompt.tabAccept")}
+              </kbd>
             </span>
           ) : null}
           <textarea
@@ -1097,6 +1170,18 @@ export function StudioPrompt({
               void addFiles(files);
             }}
             onKeyDown={(e) => {
+              if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.metaKey) {
+                if (!value.trim()) {
+                  e.preventDefault();
+                  acceptTopicSuggestion(rotatingPlaceholder);
+                  return;
+                }
+                if (autocompleteTopic) {
+                  e.preventDefault();
+                  acceptTopicSuggestion(autocompleteTopic);
+                  return;
+                }
+              }
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 openOptions();
@@ -2198,6 +2283,24 @@ export function StudioPrompt({
           </div>
         </div>
       ) : null}
+
+      <StudioPromptSuggestions
+        open={suggestionsOpen}
+        skillId={skillId}
+        onClose={() => setSuggestionsOpen(false)}
+        onPick={(topic, nextSkill) => {
+          setValue(topic);
+          setSkillId(nextSkill);
+          onSkillChange?.(nextSkill);
+          const skill = getPromptSkill(nextSkill);
+          if (skill) setSlidesCount(skill.slidesCount);
+          setSuggestionsOpen(false);
+          trackEvent("prompt_skill_suggestion_picked", {
+            skillId: nextSkill,
+            length: topic.length,
+          });
+        }}
+      />
       </div>
 
       {error ? (

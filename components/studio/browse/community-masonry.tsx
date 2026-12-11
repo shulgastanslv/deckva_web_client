@@ -98,7 +98,7 @@ export function CommunityMasonry({
   onOpen: (id: string) => void;
 }) {
   return (
-    <StudioBoardGrid columns={7}>
+    <StudioBoardGrid>
       {items.map((item) => (
         <CommunityCard
           key={item.id}

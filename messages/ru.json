@@ -137,7 +137,7 @@
   "studio": {
     "makeCarousel": "Создать карусель",
     "makeCarouselSub": "Опишите тему. При желании сначала набросайте текст или цвета — затем соберите слайды.",
-    "homeHeadline": "С чего начнём?",
+    "homeHeadline": "Ну что, сегодня задаём тренд",
     "activationHint": "Enter → карусель · затем экспорт PNG/ZIP/PDF",
     "tour": {
       "next": "Далее",
@@ -196,17 +196,24 @@
     },
     "tryStarter": "Сразу сгенерировать",
     "tryStarterHint": "Сразу запускает карусель по готовой теме.",
+    "topTemplates": {
+      "label": "Топ шаблонов",
+      "hint": "Самые залайканные публичные карусели сейчас.",
+      "empty": "Публичных шаблонов пока нет — опубликуйте проект из редактора, чтобы заполнить ряд.",
+      "browseMore": "Нужно больше? <link>Открыть всю библиотеку</link>."
+    },
+    "featuredByDeckva": {
+      "label": "Featured by Deckva",
+      "hint": "Подборка редакции из публичной библиотеки.",
+      "empty": "Featured появится здесь, когда в библиотеке будет больше публичных каруселей."
+    },
     "templateSuggest": {
-      "label": "Или возьмите шаблон",
-      "hint": "Откройте публичную карусель, переделайте под себя.",
       "browse": "Библиотека",
       "browseAll": "Все шаблоны",
       "libraryFormats": "Формат",
       "libraryGroupSocial": "Соцсети",
       "libraryGroupBusiness": "Бизнес",
-      "libraryGroupCraft": "Креатив",
-      "empty": "Библиотека шаблонов уже есть — опубликуйте публичный проект, чтобы её наполнить.",
-      "publish": "Получилось хорошо? <link>Опубликуйте в библиотеку</link> из редактора."
+      "libraryGroupCraft": "Креатив"
     },
     "templateLibrary": {
       "title": "Библиотека шаблонов",
@@ -223,6 +230,9 @@
     "makeLikeThis": "Сделать такую же",
     "recent": "Недавнее",
     "recentHint": "Карусели, которые вы недавно открывали. Выберите, чтобы продолжить правку.",
+    "recentProjects": "Недавние проекты",
+    "recentProjectsEmpty": "Пока нет проектов",
+    "recentProjectsSignIn": "Войдите, чтобы видеть недавние проекты.",
     "blankCarousel": "Пустая карусель",
     "viewOptions": "Ещё варианты",
     "otherWays": "Ещё способы",
@@ -253,6 +263,13 @@
     "placeholderCaption": "Набросайте подпись или тезисы поста…",
     "placeholderPalette": "Опишите настроение или цвета бренда…",
     "importedTitle": "Импортировано",
+    "helpFab": {
+      "open": "Помощь и поддержка",
+      "whatsNew": "Что нового в Deckva",
+      "helpCenter": "Справка",
+      "contactSupport": "Написать в поддержку",
+      "shareFeedback": "Оставить отзыв"
+    },
     "nav": {
       "home": "Главная",
       "browse": "Обзор",
@@ -263,12 +280,15 @@
       "news": "Новости",
       "brandKit": "Бренд-кит",
       "brand": "Бренд",
+      "assets": "Ассеты",
       "connectors": "Коннекторы",
       "studio": "Студия",
       "newProject": "Новый проект",
       "openMenu": "Открыть меню",
       "closeMenu": "Закрыть меню",
-      "studioHome": "Главная студии"
+      "studioHome": "Главная студии",
+      "hideSidebar": "Скрыть сайдбар",
+      "showSidebar": "Показать сайдбар"
     },
     "browse": {
       "sort": "Сортировка",
@@ -396,10 +416,12 @@
     "folders": {
       "title": "Папки",
       "newFolder": "Новая папка",
+      "createFolder": "Создать папку",
       "folderName": "Название папки",
       "folderActions": "Действия с папкой",
       "signInHint": "Войдите, чтобы создавать папки.",
       "groupHint": "Группируйте карусели удобно и быстро используя папки.",
+      "emptyHint": "Папки, которые вы создадите, появятся здесь",
       "proFeature": "Папки доступны на тарифе Pro.",
       "rename": "Переименовать",
       "delete": "Удалить"
@@ -479,6 +501,41 @@
       "description": "Зарегистрированные аккаунты получат уведомление в приложении. Для остальных ссылки копируются — отправьте их сами.",
       "copyFailed": "Не удалось скопировать ссылку-приглашение",
       "sendFailed": "Не удалось создать приглашения"
+    },
+    "assets": {
+      "title": "Мои ассеты",
+      "bannerSlogan": "Карусели, которые остаются on-brand.",
+      "createBrandKit": "Создать бренд-кит",
+      "brandKitEmptyTitle": "Всё в одном стиле бренда",
+      "brandKitEmptyBody": "Создайте бренд-кит, чтобы результаты оставались on-brand.",
+      "searchUploaded": "Поиск по загруженным",
+      "searchSystem": "Поиск системных ассетов",
+      "searchGoogle": "Поиск в Google Drive",
+      "uploadHint": "PNG, JPG, SVG · сохраняется в библиотеку",
+      "uploadedEmpty": "Загрузите логотипы и фото для каруселей.",
+      "systemEmpty": "Системных ассетов пока нет.",
+      "systemFolders": "Папки",
+      "systemFolderEmpty": "Эта папка пуста.",
+      "systemSearchEmpty": "Ничего не найдено.",
+      "systemUp": "Наверх",
+      "driveEmpty": "В Google Drive нет изображений.",
+      "driveDisconnected": "Подключите Google Drive, чтобы смотреть и импортировать изображения.",
+      "driveLoadMore": "Загрузить ещё",
+      "connectGoogle": "Подключить Google Drive",
+      "openConnectors": "Открыть коннекторы",
+      "importToLibrary": "Сохранить в библиотеку",
+      "imported": "Сохранено в библиотеку",
+      "importFailed": "Не удалось импортировать из Drive",
+      "uploadFailed": "Не удалось загрузить ассет",
+      "deleteFailed": "Не удалось удалить ассет",
+      "loadFailed": "Не удалось загрузить ассеты",
+      "delete": "Удалить",
+      "tabs": {
+        "brandKit": "Бренд-кит",
+        "uploaded": "Загруженные",
+        "system": "Системные",
+        "google": "Google"
+      }
     },
     "brandKit": {
       "title": "Бренд-кит",
@@ -832,6 +889,11 @@
       "fonts": "Шрифты"
     },
     "prompt": {
+      "askPrefix": "Попроси Deckva:",
+      "tabAccept": "Tab",
+      "tabAcceptHint": "Tab — подставить эту тему",
+      "suggestionsTitle": "Предложенные темы",
+      "suggestionsClose": "Закрыть предложения",
       "add": "Добавить",
       "addFiles": "Добавить файлы",
       "fromLink": "Из ссылки на статью",
@@ -1583,6 +1645,34 @@
         "qwen": {
           "name": "Qwen"
         }
+      }
+    }
+  },
+  "help": {
+    "centerTitle": "Справка",
+    "centerIntro": "Ответы про проекты, экспорт, лимиты и как устроен Deckva.",
+    "faqTitle": "FAQ",
+    "whatsNewTitle": "Что нового в Deckva",
+    "whatsNewIntro": "Обновления продукта, правки и короткий тур по студии.",
+    "takeTour": "Пройти тур по студии",
+    "linkWhatsNew": "Что нового",
+    "linkHelpCenter": "Справка",
+    "linkSupport": "Написать в поддержку",
+    "supportTitle": "Написать в поддержку",
+    "supportBody": "Пишите про баги, оплату или доступ к аккаунту. Обычно отвечаем по почте.",
+    "mailSubject": "Поддержка Deckva",
+    "highlights": {
+      "studioHome": {
+        "title": "Главная студии",
+        "body": "Начните с промпта, выберите навык и перейдите к топ-шаблонам или Featured by Deckva."
+      },
+      "templates": {
+        "title": "Шаблоны и навыки",
+        "body": "Сетка шаблонов в семь колонок как Recent, плюс подсказки навыков для промпта."
+      },
+      "helpFab": {
+        "title": "Меню помощи",
+        "body": "Кнопка ? открывает справку, новости, почту поддержки, отзыв и язык."
       }
     }
   },

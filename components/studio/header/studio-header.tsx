@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { FilePlusIcon as FilePlus } from "@/components/icons/file-plus";
 import { MenuIcon as Menu } from "@/components/icons/menu";
+import { PanelLeftCloseIcon as PanelLeftClose } from "@/components/icons/panel-left-close";
+import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";
@@ -11,6 +13,11 @@ import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import { StudioNotifications } from "@/components/studio/header/studio-notifications";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { controlSize } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 import { KeyboardShortcutsMenu } from "./keyboard-shortcuts-menu";
@@ -20,9 +27,13 @@ import { InviteMembersDialog } from "./invite-members";
 export function StudioHeader({
   onSignIn,
   onMenu,
+  sidebarCollapsed,
+  onToggleSidebar,
 }: {
   onSignIn?: () => void;
   onMenu?: () => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
 }) {
   const t = useTranslations("common");
   const tn = useTranslations("studio.nav");
@@ -31,6 +42,9 @@ export function StudioHeader({
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const create = useStudioCreate();
+  const sidebarToggleLabel = sidebarCollapsed
+    ? tn("showSidebar")
+    : tn("hideSidebar");
 
   return (
     <header className="flex shrink-0 items-center justify-between gap-2 bg-background px-3.5 mt-2 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:rounded-2xl md:bg-studio-panel md:px-6 md:py-4">
@@ -47,6 +61,31 @@ export function StudioHeader({
           >
             <Menu className="size-5 stroke-[1.5]" />
           </button>
+        ) : null}
+        {onToggleSidebar ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                aria-label={sidebarToggleLabel}
+                aria-pressed={!sidebarCollapsed}
+                className={cn(
+                  controlSize,
+                  "hidden items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground md:flex",
+                )}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="size-5 stroke-[1.5]" />
+                ) : (
+                  <PanelLeftClose className="size-5 stroke-[1.5]" />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {sidebarToggleLabel}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
         <button
           type="button"

@@ -6,7 +6,6 @@ export const TOUR_PROJECT_KEY = "deckva.studio.tour.projectId";
 
 export const TOUR_STEPS = [
   { id: "prompt", area: "home" },
-  { id: "starters", area: "home" },
   { id: "create", area: "home" },
   { id: "openEditor", area: "home", action: "openEditor" },
   { id: "editorRail", area: "editor" },

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { useSession } from "next-auth/react";
 
 import {
@@ -11,10 +10,12 @@ import {
 } from "@/lib/studio/queries";
 import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import { StudioBoardGrid } from "@/components/studio/browse/studio-board-grid";
+import { studioBoardClass } from "@/components/studio/browse/studio-board-layout";
 import { StudioMarqueeSelect } from "@/components/studio/browse/studio-marquee-select";
 import { StudioProjectCard } from "@/components/studio/browse/studio-project-card";
 import { StudioProjectList } from "@/components/studio/browse/studio-project-list";
 import { StudioProjectSelectionBar } from "@/components/studio/browse/studio-project-selection-bar";
+import { StudioHomeSkeleton } from "@/components/studio/start/studio-home-skeleton";
 import { StudioStartSection } from "@/components/studio/start/studio-start-section";
 import {
   StudioContent,
@@ -23,6 +24,7 @@ import {
 } from "@/components/studio/ui/studio-content";
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
 import { StudioViewToggle } from "@/components/studio/ui/studio-view-toggle";
+import { Skeleton } from "@/components/ui/skeleton";
 import { trashProjects } from "@/actions/projects";
 import { matchesProjectSmartSearch } from "@/lib/studio/smart-search";
 import { cn } from "@/lib/utils";
@@ -133,18 +135,22 @@ export function StudioHome() {
       ? true
       : visibleProjects.length === 0;
 
+  const bootLoading = !hasMounted || authPending;
+  const recentLoading = signedIn && loadingProjects;
+
   return (
     <StudioContent>
-      <StudioContentBody className={cn(studioPageBodyClass, "sm:pt-8")}>
+      <StudioContentBody className={cn(studioPageBodyClass, "pt-8 sm:pt-24")}>
+        {bootLoading ? (
+          <StudioHomeSkeleton />
+        ) : (
+          <>
         <div data-no-marquee>
           <StudioStartSection
             topic={topic}
-            onBrandKit={() => router.push("/studio/brand-kit")}
+            onBrandKit={() => router.push("/studio/assets?tab=brand-kit")}
             onConnectors={() => router.push("/studio/connectors")}
             onGenerate={create.generateFromPrompt}
-            onStarter={(starterTopic) =>
-              create.generateCarousel({ topic: starterTopic })
-            }
             generating={create.generating}
             generateError={create.generateError}
           />
@@ -156,16 +162,21 @@ export function StudioHome() {
               title={t("recent")}
               hint={t("recentHint")}
               trailing={
-                signedIn && !empty ? (
+                signedIn && !empty && !recentLoading ? (
                   <StudioViewToggle view={view} onChange={setView} />
                 ) : null
               }
             />
           </div>
 
-          {!hasMounted || authPending || (signedIn && loadingProjects) ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          {recentLoading ? (
+            <div className={studioBoardClass()}>
+              {Array.from({ length: 7 }, (_, i) => (
+                <div key={i} className="flex flex-col gap-2.5">
+                  <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
+                  <Skeleton className="h-4 w-3/4 rounded-md" />
+                </div>
+              ))}
             </div>
           ) : empty ? (
             <p className="text-[13px] text-muted-foreground">
@@ -191,7 +202,7 @@ export function StudioHome() {
                   }
                 />
               ) : (
-                <StudioBoardGrid columns={7}>
+                <StudioBoardGrid>
                   {recentProjects.map((project) => (
                     <StudioProjectCard
                       key={project.id}
@@ -231,6 +242,8 @@ export function StudioHome() {
             </StudioMarqueeSelect>
           )}
         </section>
+          </>
+        )}
       </StudioContentBody>
     </StudioContent>
   );

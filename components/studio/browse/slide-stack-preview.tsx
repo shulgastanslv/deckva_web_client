@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { STUDIO_BOARD } from "@/components/studio/browse/studio-board-layout";
 import { cn } from "@/lib/utils";
 import { toAspectRatio } from "@/lib/ratio";
 
@@ -97,5 +98,5 @@ export function cardSpansWide(aspectRatio: unknown) {
 }
 
 export function wideCardClass(aspectRatio: unknown) {
-  return cn(cardSpansWide(aspectRatio) && "md:col-span-2");
+  return cn(cardSpansWide(aspectRatio) && STUDIO_BOARD.wideSpanClass);
 }

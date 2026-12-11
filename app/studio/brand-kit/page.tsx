@@ -1,12 +1,13 @@
 "use client";
 
-import { StudioBrandKit } from "@/components/studio/studio-brand-kit";
-import { StudioShell } from "@/components/studio/studio-shell";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function StudioBrandKitPage() {
-  return (
-    <StudioShell>
-      <StudioBrandKit />
-    </StudioShell>
-  );
+/** Legacy route — Brand kit lives under Assets. */
+export default function StudioBrandKitRedirectPage() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/studio/assets?tab=brand-kit");
+  }, [router]);
+  return null;
 }

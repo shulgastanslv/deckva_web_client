@@ -17,8 +17,13 @@ import {
 import { getGenerationStatus, listAiModels } from "@/actions/ai";
 import { listCommunityProjects } from "@/actions/community";
 import {
+  listMediaAssets,
+  listSystemAssets,
+} from "@/actions/assets";
+import {
   getConnectorsAnalytics,
   listConnectors,
+  listGoogleDriveFilesAction,
 } from "@/actions/connectors";
 import { getUserFolders } from "@/actions/folders";
 import { getActiveOrganization, getUserOrganizations } from "@/actions/organizations";
@@ -47,6 +52,14 @@ export const studioKeys = {
   aiModels: ["studio", "ai-models"] as const,
   connectors: ["studio", "connectors"] as const,
   connectorsAnalytics: ["studio", "connectors", "analytics"] as const,
+  mediaAssetsRoot: ["studio", "media-assets"] as const,
+  mediaAssets: (query = "", tag = "") =>
+    ["studio", "media-assets", query, tag] as const,
+  systemAssetsRoot: ["studio", "system-assets"] as const,
+  systemAssets: (query = "") => ["studio", "system-assets", query] as const,
+  googleDriveFilesRoot: ["studio", "google-drive-files"] as const,
+  googleDriveFiles: (query = "") =>
+    ["studio", "google-drive-files", query] as const,
   communityRoot: ["studio", "community"] as const,
   communityList: (filters: {
     search?: string;
@@ -210,6 +223,65 @@ export function useConnectors(enabled = true) {
     queryFn: () => readStudioResult(() => listConnectors()),
     staleTime: studioStaleTime.connectors,
     enabled,
+  });
+}
+
+export function useMediaAssets(
+  filters: { query?: string; tag?: string } = {},
+  enabled = true,
+) {
+  const query = filters.query?.trim() ?? "";
+  const tag = filters.tag?.trim() ?? "";
+  return useQuery({
+    queryKey: studioKeys.mediaAssets(query, tag),
+    queryFn: () =>
+      readStudioResult(() =>
+        listMediaAssets({
+          query: query || undefined,
+          tag: tag || undefined,
+        }),
+      ),
+    staleTime: studioStaleTime.projects,
+    enabled,
+  });
+}
+
+export function useSystemAssets(query = "", enabled = true) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: studioKeys.systemAssets(q),
+    queryFn: () =>
+      readStudioResult(() => listSystemAssets({ query: q || undefined })),
+    staleTime: studioStaleTime.stable,
+    enabled,
+  });
+}
+
+export function useGoogleDriveFiles(query = "", enabled = true) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: studioKeys.googleDriveFiles(q),
+    queryFn: async () => {
+      const result = await listGoogleDriveFilesAction({
+        query: q || undefined,
+      });
+      if (!result.success) {
+        throw new Error(messages.errors.loadAssets);
+      }
+      return result;
+    },
+    staleTime: studioStaleTime.connectors,
+    enabled,
+  });
+}
+
+export function invalidateStudioMediaAssets(client: QueryClient) {
+  return client.invalidateQueries({ queryKey: studioKeys.mediaAssetsRoot });
+}
+
+export function invalidateStudioGoogleDriveFiles(client: QueryClient) {
+  return client.invalidateQueries({
+    queryKey: studioKeys.googleDriveFilesRoot,
   });
 }
 

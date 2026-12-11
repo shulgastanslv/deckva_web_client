@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FlameIcon as Flame } from "@/components/icons/flame";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
 import { LanguagesIcon as Languages } from "@/components/icons/languages";
 import { LogOutIcon as LogOut } from "@/components/icons/log-out";
+import { MessageSquareTextIcon as MessageSquare } from "@/components/icons/message-square-text";
+import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
 import { SettingsIcon as Settings } from "@/components/icons/settings";
 import { UserIcon as User } from "@/components/icons/user";
@@ -33,6 +37,7 @@ import { locales, type AppLocale } from "@/lib/i18n/config";
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import { invalidateStudioProfile, useMyProfile } from "@/lib/studio/queries";
 import { armTourForce, writeTourStepIndex } from "@/lib/studio/tour";
+import { supportMailto } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
 const itemClass =
@@ -59,6 +64,34 @@ function NavItem({
   );
 }
 
+function NavLinkItem({
+  href,
+  icon,
+  label,
+  external,
+}: {
+  href: string;
+  icon: ReactNode;
+  label: string;
+  external?: boolean;
+}) {
+  return (
+    <DropdownMenuItem className={itemClass} asChild>
+      {external ? (
+        <a href={href}>
+          {icon}
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        </a>
+      ) : (
+        <Link href={href}>
+          {icon}
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        </Link>
+      )}
+    </DropdownMenuItem>
+  );
+}
+
 export function StudioUserNav({
   onCommunity,
   showFeedback = true,
@@ -68,6 +101,7 @@ export function StudioUserNav({
   showFeedback?: boolean;
 }) {
   const t = useTranslations("studio.userNav");
+  const tHelp = useTranslations("studio.helpFab");
   const tCommon = useTranslations("common");
   const tTour = useTranslations("studio.tour");
   const locale = useLocale() as AppLocale;
@@ -191,6 +225,27 @@ export function StudioUserNav({
               router.push("/studio?playNow=1");
             }}
           />
+
+          <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+
+          <NavLinkItem
+            href="/help"
+            icon={<Search className={iconClass} />}
+            label={tHelp("helpCenter")}
+          />
+          <NavLinkItem
+            href="/whats-new"
+            icon={<Flame className={iconClass} />}
+            label={tHelp("whatsNew")}
+          />
+          <NavLinkItem
+            href={supportMailto()}
+            icon={<MessageSquare className={iconClass} />}
+            label={tHelp("contactSupport")}
+            external
+          />
+
+          <DropdownMenuSeparator className="my-1.5 bg-border/50" />
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger
