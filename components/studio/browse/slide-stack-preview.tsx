@@ -90,10 +90,12 @@ export function SlideStackPreview({
   );
 }
 
+/** Landscape (~16:9) or tall story (~9:16) — span 2 cols in the board grid. */
 export function cardSpansWide(aspectRatio: unknown) {
-  return toAspectRatio(aspectRatio) >= 1.6;
+  const ratio = toAspectRatio(aspectRatio);
+  return ratio >= 1.6 || ratio <= 0.6;
 }
 
 export function wideCardClass(aspectRatio: unknown) {
-  return cn(cardSpansWide(aspectRatio) && "col-span-2");
+  return cn(cardSpansWide(aspectRatio) && "md:col-span-2");
 }

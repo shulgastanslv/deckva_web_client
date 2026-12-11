@@ -23,6 +23,7 @@ import {
   type CommunityBrowseFilters,
 } from "@/components/studio/browse/community-browse-filters";
 import { CommunityDiscovery } from "@/components/studio/browse/community-discovery";
+import { CommunityExploreCards } from "@/components/studio/browse/community-explore-cards";
 import { CommunityMasonry } from "@/components/studio/browse/community-masonry";
 import { CommunityRows } from "@/components/studio/browse/community-rows";
 import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";

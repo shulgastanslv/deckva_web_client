@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { StudioCreateMenu } from "@/components/studio/create/studio-create-menu";
+import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import { StudioPrompt } from "@/components/studio/studio-prompt";
 import { StudioTemplateSuggest } from "@/components/studio/start/studio-template-suggest";
 import {
@@ -69,6 +70,7 @@ export function StudioStartSection({
   generateError?: string | null;
 }) {
   const t = useTranslations("studio");
+  const create = useStudioCreate();
   const { data: session } = useSession();
   const reduceMotion = useReducedMotion() === true;
   // Stable SSR/hydration defaults — random + local hour only after mount.
@@ -110,10 +112,9 @@ export function StudioStartSection({
   return (
     <section>
       <div className={studioPromptWidthClass}>
-        <div className="mb-5 sm:mb-6 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-start sm:gap-3">
-          <div className="hidden sm:block" aria-hidden />
+        <div className="mb-5 flex items-start justify-between gap-3 sm:mb-6 sm:items-center sm:gap-4">
           <motion.div
-            className="min-w-0 text-center"
+            className="min-w-0 text-left"
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.45, ease: greetingEase }}
@@ -132,6 +133,22 @@ export function StudioStartSection({
               {t(`activationSubExtra.${subIndex}`)}
             </motion.p>
           </motion.div>
+          <span
+            data-tour="create"
+            className="hidden shrink-0 sm:inline-flex"
+          >
+            <StudioCreateMenu
+              onBlank={create.openBlank}
+              onFigmaImport={create.openFigmaImport}
+              onJsonImport={create.openJsonImport}
+              onTemplates={onTemplates}
+              onBrandKit={onBrandKit}
+              onConnectors={onConnectors}
+              label={t("otherWays")}
+              align="end"
+              triggerClassName="shrink-0 gap-1.5 bg-muted/25 px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground sm:px-3"
+            />
+          </span>
         </div>
 
         <div data-tour="prompt">

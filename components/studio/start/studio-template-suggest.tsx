@@ -8,7 +8,10 @@ import { LayoutTemplateIcon as LayoutTemplate } from "@/components/icons/layout-
 
 import type { CommunityProjectListItem } from "@/actions/community";
 import { CommunityPreviewDialog } from "@/components/studio/dialogs/community-preview-dialog";
-import { SlideStackPreview } from "@/components/studio/browse/slide-stack-preview";
+import {
+  SlideStackPreview,
+  wideCardClass,
+} from "@/components/studio/browse/slide-stack-preview";
 import {
   StudioLibraryLink,
   StudioLibraryMenu,
@@ -17,6 +20,7 @@ import {
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
 import { useCommunityProjects } from "@/lib/studio/queries";
 import { trackEvent } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
 
 function TemplateThumb({
   item,
@@ -29,7 +33,10 @@ function TemplateThumb({
     <button
       type="button"
       onClick={onOpen}
-      className="group flex w-full min-w-0 cursor-pointer flex-col gap-2 text-left transition-opacity duration-200 hover:opacity-90"
+      className={cn(
+        "group flex w-full min-w-0 cursor-pointer flex-col gap-2 text-left transition-opacity duration-200 hover:opacity-90",
+        wideCardClass(item.aspectRatio || "4:5"),
+      )}
     >
       <span className="transition-transform duration-200 group-hover:scale-[0.985] group-active:scale-[0.97]">
         <SlideStackPreview

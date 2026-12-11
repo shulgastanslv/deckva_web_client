@@ -109,11 +109,11 @@ export function StudioBoardGrid({
           isValidElement(node) && node.key != null
             ? String(node.key)
             : `board-${index}`;
-        const wide = !dense && !fixed && cardSpansWide(ratioOf(node));
+        const wide = !dense && cardSpansWide(ratioOf(node));
         return (
           <motion.div
             key={key}
-            className={wide ? "col-span-2" : undefined}
+            className={wide ? "md:col-span-2" : undefined}
             initial={reduce ? false : { opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{
