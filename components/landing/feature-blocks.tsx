@@ -57,9 +57,9 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     href: "/studio",
     place: "feature_generate",
     kind: "image",
-    src: "/landing/write-topic.png",
+    src: "/landing/write-topic.webp",
     width: 1920,
-    height: 1920,
+    height: 1080,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
     visual: "max-w-[1400px] lg:max-w-none",
   },
@@ -75,9 +75,9 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_edit",
     reverse: true,
     kind: "image",
-    src: "/landing/edit.png",
-    width: 1920,
-    height: 1200,
+    src: "/landing/edit.webp",
+    width: 1879,
+    height: 947,
     grid: "lg:grid-cols-[1.25fr_0.9fr] lg:gap-12 xl:gap-14",
     visual: "max-w-[120rem] lg:max-w-none",
   },
@@ -86,8 +86,8 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_codeblock",
     kind: "image",
     src: "/landing/code.webp",
-    width: 1083,
-    height: 710,
+    width: 1100,
+    height: 1375,
     grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
     visual: "max-w-[120rem] lg:max-w-none",
   },
@@ -97,8 +97,8 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     reverse: true,
     kind: "image",
     src: "/landing/mockups.webp",
-    width: 1000,
-    height: 1200,
+    width: 2160,
+    height: 2700,
     grid: "lg:grid-cols-[0.85fr_1.15fr] lg:gap-12 xl:gap-14",
     visual: "max-w-[22rem] sm:max-w-[26rem] lg:max-w-[30rem]",
   },
@@ -115,7 +115,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_export",
     reverse: true,
     kind: "image",
-    src: "/landing/export.png",
+    src: "/landing/export.webp",
     width: 1440,
     height: 1080,
     grid: "lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 xl:gap-14",
@@ -128,9 +128,9 @@ const studioButton =
 
 const SKILL_SNAP_CLASS = "landing-skill-snap";
 
-type SkillItem = { src: string; label: string; step: number };
+type SkillItem = { src: string; poster: string; label: string; step: number };
 
-/** One full-viewport stop per clip. Only the visible clip (and its neighbor) decode. */
+/** One full-viewport stop per clip. Only the visible clip mounts. */
 function SkillReel({ items }: { items: SkillItem[] }) {
   const listRef = useRef<HTMLOListElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -210,7 +210,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
   return (
     <ol ref={listRef} className="flex flex-col gap-3 lg:gap-0">
       {items.map((item, index) => {
-        // Only the active clip mounts — neighbors were decoding 2–3 MP4s at once.
+        // Only the active clip mounts — neighbors stay on lightweight posters.
         const showVideo = active === index && !missing[index];
         const failed = missing[index];
         return (
@@ -223,17 +223,29 @@ function SkillReel({ items }: { items: SkillItem[] }) {
           >
             <figure className="relative isolate min-w-0 w-full overflow-hidden rounded-4xl bg-white dark:bg-black">
               <div className="relative aspect-[16/9] min-h-64 sm:min-h-80">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.poster}
+                  alt=""
+                  width={1280}
+                  height={720}
+                  className="absolute inset-0 h-full w-full scale-[1.02] object-cover object-center"
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
                 {showVideo ? (
                   <video
                     ref={(node) => {
                       videoRefs.current[index] = node;
                     }}
                     src={item.src}
+                    poster={item.poster}
                     className="absolute inset-0 h-full w-full scale-[1.02] object-cover object-center"
                     muted
                     loop
                     playsInline
-                    preload="auto"
+                    preload="none"
                     disablePictureInPicture
                     disableRemotePlayback
                     onError={() =>
@@ -406,6 +418,7 @@ export function FeatureBlocks() {
                 <SkillReel
                   items={ASSISTANT_SKILLS.map((skill, step) => ({
                     src: `/landing/ai_change/${skill}.mp4`,
+                    poster: `/landing/ai_change/${skill}.webp`,
                     label: t(`assistant.skills.${skill}`),
                     step: step + 1,
                   }))}

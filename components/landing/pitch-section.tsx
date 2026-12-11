@@ -34,18 +34,18 @@ type PitchMeta = {
 /** Keep width/height equal to the file so next/image reserves the real ratio. */
 const PITCH_META: Record<PitchId, PitchMeta> = {
   generate: {
-    src: "/landing/generate.png",
+    src: "/landing/generate.webp",
     width: 1440,
     height: 1080,
   },
   figma: {
-    src: "/landing/figma_dialog.png",
+    src: "/landing/figma_dialog.webp",
     width: 1440,
     height: 1080,
     reverse: true,
   },
   community: {
-    src: "/landing/coms.png",
+    src: "/landing/coms.webp",
     width: 1920,
     height: 1080,
     full: true,
@@ -289,7 +289,7 @@ function PitchVisual({
         alt={t(`${id}.alt`)}
         width={meta.width}
         height={meta.height}
-        quality={95}
+        quality={100}
         sizes={
           meta.full
             ? "(max-width: 1024px) 94vw, min(92vw, 1360px)"

@@ -17,7 +17,7 @@ import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const SHOWCASE_VIDEO_SRC = "/deckva.mp4";
-const SHOWCASE_POSTER_SRC = "/showcase.png";
+const SHOWCASE_POSTER_SRC = "/showcase.webp";
 
 function buildEmbedSrc(id: string, autoplay: boolean) {
   const params = new URLSearchParams({
