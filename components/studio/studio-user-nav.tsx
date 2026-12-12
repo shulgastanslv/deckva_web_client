@@ -12,7 +12,7 @@ import { MoreIcon as More } from "@/components/icons/more";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
 import { SettingsIcon as Settings } from "@/components/icons/settings";
-import { ShareIcon as Share } from "@/components/icons/share";
+import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
 import { UserIcon as User } from "@/components/icons/user";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut, useSession } from "next-auth/react";
@@ -255,7 +255,7 @@ export function StudioUserNav({
             <DropdownMenuSubTrigger
               className={cn(itemClass, "data-[state=open]:bg-muted/50")}
             >
-              <Share className={iconClass} />
+              <ShareNodes className={iconClass} />
               <span className="min-w-0 flex-1 truncate">{t("social")}</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="rounded-2xl p-1.5">

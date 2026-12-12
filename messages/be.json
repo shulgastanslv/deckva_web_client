@@ -2974,6 +2974,12 @@
       "previousPeriod": "мінулы перыяд",
       "resetZoom": "Скінуць дыяпазон",
       "chartZoomHint": "Правядзіце па графіку, каб наблізіць дыяпазон.",
+      "chartRangeLabel": "Дыяпазон графіка",
+      "chartRange": {
+        "all": "Усё",
+        "month": "Гэты месяц",
+        "week": "Тыдзень"
+      },
       "less": "Менш",
       "more": "Больш",
       "mostActiveMonth": "Самы актыўны месяц",

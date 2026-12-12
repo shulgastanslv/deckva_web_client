@@ -2982,6 +2982,12 @@
       "previousPeriod": "previous period",
       "resetZoom": "Reset range",
       "chartZoomHint": "Drag across the chart to zoom into a range.",
+      "chartRangeLabel": "Chart range",
+      "chartRange": {
+        "all": "All",
+        "month": "This month",
+        "week": "Last week"
+      },
       "less": "Less",
       "more": "More",
       "mostActiveMonth": "Most active month",
