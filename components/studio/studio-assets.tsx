@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { navIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import { PaletteIcon as Palette } from "@/components/icons/palette";
+import { PlusIcon as Plus } from "@/components/icons/plus";
 import { StudioAssetsBrowser } from "@/components/studio/assets/studio-assets-browser";
 import { StudioBrandKit } from "@/components/studio/studio-brand-kit";
 import {
@@ -12,13 +15,14 @@ import {
   studioPageBodyClass,
   studioPageTitleClass,
 } from "@/components/studio/ui/studio-content";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { trackEvent } from "@/lib/analytics";
 import {
   BRAND_KIT_STORAGE_KEY,
   defaultBrandKit,
   writeBrandKit,
 } from "@/lib/studio/brand-kit";
-import { trackEvent } from "@/lib/analytics";
 
 export const ASSET_TABS = [
   "brand-kit",
@@ -35,6 +39,7 @@ function isAssetTab(value: string | null): value is AssetTab {
 
 export function StudioAssets() {
   const t = useTranslations("studio.assets");
+  const tBrand = useTranslations("studio.brandKit");
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -99,14 +104,24 @@ export function StudioAssets() {
             ) : brandKitOpen ? (
               <StudioBrandKit embedded onCleared={clearBrandKitView} />
             ) : (
-              <div className="flex min-h-[min(20rem,50vh)] items-center justify-center px-4 py-16">
-                <button
-                  type="button"
-                  onClick={openBrandKit}
-                  className="text-[15px] font-normal text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {t("createBrandKit")}
-                </button>
+              <div className="flex min-h-[min(24rem,55vh)] items-center justify-center px-4 py-12">
+                <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl bg-muted/25 px-8 py-12 text-center">
+                  <span className="flex size-12 items-center justify-center rounded-md bg-muted/50 text-muted-foreground">
+                    <Palette className={navIconClass} aria-hidden />
+                  </span>
+                  <div className="space-y-1.5">
+                    <p className="text-[15px] font-normal tracking-tight text-foreground">
+                      {tBrand("title")}
+                    </p>
+                    <p className="text-[13px] leading-relaxed text-muted-foreground">
+                      {tBrand("subtitle")}
+                    </p>
+                  </div>
+                  <Button type="button" onClick={openBrandKit}>
+                    <Plus className="size-5 stroke-[1.5]" aria-hidden />
+                    {t("createBrandKit")}
+                  </Button>
+                </div>
               </div>
             )}
           </TabsContent>
