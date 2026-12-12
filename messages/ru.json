@@ -618,16 +618,10 @@
       }
     },
     "upgrade": {
-      "freePlan": "Бесплатно",
       "remainingDaily": "Осталось {remaining} из {limit} генераций на сегодня.",
       "unlimitedDaily": "Безлимитные генерации для админов.",
       "dailyLimit": "Дневной лимит",
-      "resetsHint": "Обновляется в полночь UTC.",
-      "dailyLimitReached": "Вы использовали {limit} генераций на сегодня. Зайдите завтра.",
-      "followSocial": "Подпишись на <threads>Threads</threads> и <telegram>Telegram</telegram>.",
-      "communityPost": "Опубликуйте шаблон в <community>Community</community>. Публичные проекты появляются там.",
-      "slideDot": "Уведомление {index}",
-      "dismiss": "Закрыть"
+      "resetsHint": "Обновляется в полночь UTC."
     },
     "create": {
       "create": "Создать",

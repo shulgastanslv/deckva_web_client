@@ -16,7 +16,6 @@ import { StudioSidebar } from "@/components/studio/sidebar/studio-sidebar";
 import { StudioHelpFab } from "@/components/studio/ui/studio-help-fab";
 import { mobileGlassDrawer } from "@/components/studio/ui/mobile-glass";
 import { StudioPageMotion } from "@/components/studio/ui/studio-page-motion";
-import { StudioUpgradeBanner } from "@/components/studio/ui/studio-upgrade-banner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -165,8 +164,7 @@ function StudioShellInner({
           </div>
         ) : null}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:gap-3">
-          <StudioUpgradeBanner className="hidden md:block" />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel">
             <StudioHeader
               onSignIn={onMenuAuth}

@@ -210,7 +210,7 @@ export function GenerationHeatmap({
       </div>
 
       {series.buckets.length > 0 ? (
-        <div className="mt-4">
+        <div className="mt-4 overflow-hidden">
           <TrendChart
             buckets={series.buckets}
             values={series.values}
@@ -220,6 +220,7 @@ export function GenerationHeatmap({
             unit={t("generationUnit")}
             previousLabel={t("previousPeriod")}
             locale={locale}
+            className="[--plot:148px] @[560px]:[--plot:176px]"
             onZoom={zoomEnabled ? (next) => setZoom(next) : undefined}
             note={(index) => {
               const point = series.points[index];

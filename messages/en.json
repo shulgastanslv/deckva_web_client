@@ -618,16 +618,10 @@
       }
     },
     "upgrade": {
-      "freePlan": "Free",
       "remainingDaily": "{remaining} of {limit} generations left today.",
       "unlimitedDaily": "Unlimited generations for admins.",
       "dailyLimit": "Daily limit",
-      "resetsHint": "Resets at midnight UTC.",
-      "dailyLimitReached": "You've used your {limit} generations for today. Come back tomorrow.",
-      "followSocial": "Follow us on <threads>Threads</threads> and <telegram>Telegram</telegram>.",
-      "communityPost": "Share a template in <community>Community</community>. Public projects show up there.",
-      "slideDot": "Notification {index}",
-      "dismiss": "Dismiss"
+      "resetsHint": "Resets at midnight UTC."
     },
     "create": {
       "create": "Create",
