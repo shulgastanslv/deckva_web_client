@@ -12,6 +12,7 @@ import { MoreIcon as More } from "@/components/icons/more";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
 import { SettingsIcon as Settings } from "@/components/icons/settings";
+import { ShareIcon as Share } from "@/components/icons/share";
 import { UserIcon as User } from "@/components/icons/user";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut, useSession } from "next-auth/react";
@@ -250,26 +251,34 @@ export function StudioUserNav({
 
           <DropdownMenuSeparator className="my-1.5 bg-border/50" />
 
-          <NavLinkItem
-            href={SOCIAL_LINKS.threads}
-            icon={<ThreadsIcon className={iconClass} />}
-            label={t("threads")}
-            external
-          />
-          <NavLinkItem
-            href={SOCIAL_LINKS.telegram}
-            icon={<TelegramIcon className={iconClass} />}
-            label={t("telegram")}
-            external
-          />
-          <NavLinkItem
-            href={SOCIAL_LINKS.instagram}
-            icon={<InstagramIcon className={iconClass} />}
-            label={t("instagram")}
-            external
-          />
-
-          <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger
+              className={cn(itemClass, "data-[state=open]:bg-muted/50")}
+            >
+              <Share className={iconClass} />
+              <span className="min-w-0 flex-1 truncate">{t("social")}</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="rounded-2xl p-1.5">
+              <NavLinkItem
+                href={SOCIAL_LINKS.threads}
+                icon={<ThreadsIcon className={iconClass} />}
+                label={t("threads")}
+                external
+              />
+              <NavLinkItem
+                href={SOCIAL_LINKS.telegram}
+                icon={<TelegramIcon className={iconClass} />}
+                label={t("telegram")}
+                external
+              />
+              <NavLinkItem
+                href={SOCIAL_LINKS.instagram}
+                icon={<InstagramIcon className={iconClass} />}
+                label={t("instagram")}
+                external
+              />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger

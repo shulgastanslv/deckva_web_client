@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";
 import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
+import { StudioNotifications } from "@/components/studio/header/studio-notifications";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { Button } from "@/components/ui/button";
 import {
@@ -127,6 +128,7 @@ export function StudioHeader({
           ) : null}
           <InviteMembersDialog />
         </div>
+        <StudioNotifications />
 
         {!signedIn ? (
           <Button
