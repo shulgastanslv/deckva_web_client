@@ -16,14 +16,23 @@ type BrandPalette = {
 };
 
 type BrandBoard = {
-  palette: BrandPalette;
   portrait: string;
   hero: string;
   street: string;
 };
 
-/** Soft bluish ground for the mark tile (not the random palette soft). */
-const MARK_SOFT_BLUE = "hsl(218 42% 88%)";
+/** Fixed cool blue kit from brand empty-state reference. */
+const DECKVA_PALETTE: BrandPalette = {
+  light: "#edeef2",
+  soft: "#c5c8dc",
+  mid: "#7d84bf",
+  accent: "#303db5",
+  dark: "#1b1d2b",
+  ink: "#111117",
+};
+
+/** Soft bluish ground for the mark tile. */
+const MARK_SOFT_BLUE = "#d2deee";
 
 const HERO_POOL = [
   "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=800&q=80",
@@ -42,24 +51,6 @@ const STREET_POOL = [
   "/brand-kit/street-woman-1.png",
 ] as const;
 
-function hsl(h: number, s: number, l: number) {
-  return `hsl(${Math.round(h)} ${Math.round(s)}% ${Math.round(l)}%)`;
-}
-
-function randomPalette(): BrandPalette {
-  const hue = Math.random() * 360;
-  const sat = 42 + Math.random() * 38;
-  const accentL = 42 + Math.random() * 14;
-  return {
-    light: hsl(hue, sat * 0.35, 94),
-    soft: hsl(hue, sat * 0.55, 82),
-    mid: hsl(hue, sat * 0.75, 62),
-    accent: hsl(hue, Math.min(sat + 12, 82), accentL),
-    dark: hsl(hue, sat * 0.45, 14),
-    ink: hsl(hue, 18, 8),
-  };
-}
-
 function pickFromPool(pool: readonly string[]): string {
   return pool[Math.floor(Math.random() * pool.length)]!;
 }
@@ -75,7 +66,6 @@ function pickDistinct(pool: readonly string[], other: string): string {
 function pickBoard(): BrandBoard {
   const portrait = pickFromPool(PORTRAIT_POOL);
   return {
-    palette: randomPalette(),
     portrait,
     hero: pickFromPool(HERO_POOL),
     street: pickDistinct(STREET_POOL, portrait),
@@ -143,6 +133,15 @@ function LogoClearSpace({ ink }: { ink: string }) {
   );
 }
 
+const PALETTE_GRADIENT = `linear-gradient(to right, ${[
+  DECKVA_PALETTE.light,
+  DECKVA_PALETTE.soft,
+  DECKVA_PALETTE.mid,
+  DECKVA_PALETTE.accent,
+  DECKVA_PALETTE.dark,
+  DECKVA_PALETTE.ink,
+].join(", ")})`;
+
 /** Deckva brand-board mosaic for Assets empty state. */
 export function DeckvaBrandBanner({ className }: { className?: string }) {
   const [board, setBoard] = useState<BrandBoard | null>(null);
@@ -151,17 +150,7 @@ export function DeckvaBrandBanner({ className }: { className?: string }) {
     setBoard(pickBoard());
   }, []);
 
-  const palette = board?.palette;
-  const swatches = palette
-    ? [
-        palette.light,
-        palette.soft,
-        palette.mid,
-        palette.accent,
-        palette.dark,
-        palette.ink,
-      ]
-    : Array.from({ length: 6 }, () => "transparent");
+  const { soft, ink } = DECKVA_PALETTE;
 
   return (
     <div
@@ -180,12 +169,12 @@ export function DeckvaBrandBanner({ className }: { className?: string }) {
       >
         {/* Typography */}
         <div
-          className="flex items-center justify-center rounded-[2px] transition-colors duration-500"
-          style={{ backgroundColor: palette?.soft ?? "#dce4ff" }}
+          className="flex items-center justify-center rounded-[2px]"
+          style={{ backgroundColor: soft }}
         >
           <span
             className="text-[3.5rem] font-medium leading-none tracking-[-0.03em] sm:text-[4.25rem]"
-            style={{ color: palette?.ink ?? "#14151c" }}
+            style={{ color: ink }}
           >
             Aa
           </span>
@@ -219,16 +208,11 @@ export function DeckvaBrandBanner({ className }: { className?: string }) {
           ) : null}
         </div>
 
-        {/* Palette strip */}
-        <div className="col-span-2 grid grid-cols-6 gap-[3px] overflow-hidden rounded-[2px]">
-          {swatches.map((hex, index) => (
-            <span
-              key={`${hex}-${index}`}
-              className="min-h-0 min-w-0 transition-colors duration-500"
-              style={{ backgroundColor: hex }}
-            />
-          ))}
-        </div>
+        {/* Palette strip — smooth blend, no gap rings */}
+        <div
+          className="col-span-2 min-h-0 overflow-hidden rounded-[2px]"
+          style={{ backgroundImage: PALETTE_GRADIENT }}
+        />
 
         {/* Street photo */}
         <div className="relative overflow-hidden rounded-[2px] bg-muted">
@@ -246,7 +230,7 @@ export function DeckvaBrandBanner({ className }: { className?: string }) {
 
         {/* Logo clear-space plate */}
         <div className="overflow-hidden rounded-[2px]">
-          <LogoClearSpace ink={palette?.ink ?? "#14151c"} />
+          <LogoClearSpace ink={ink} />
         </div>
 
         {/* Mark on soft bluish ground */}
@@ -254,10 +238,7 @@ export function DeckvaBrandBanner({ className }: { className?: string }) {
           className="flex items-center justify-center rounded-[2px]"
           style={{ backgroundColor: MARK_SOFT_BLUE }}
         >
-          <BrandMark
-            size={32}
-            style={{ color: palette?.ink ?? "#14151c" }}
-          />
+          <BrandMark size={32} style={{ color: ink }} />
         </div>
       </div>
     </div>
