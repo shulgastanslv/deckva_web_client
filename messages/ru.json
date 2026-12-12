@@ -505,8 +505,6 @@
     "assets": {
       "title": "Мои ассеты",
       "createBrandKit": "Создать бренд-кит",
-      "brandKitEmptyTitle": "Всё в одном стиле бренда",
-      "brandKitEmptyBody": "Создайте бренд-кит, чтобы результаты оставались on-brand.",
       "searchUploaded": "Поиск по загруженным",
       "searchSystem": "Поиск системных ассетов",
       "searchGoogle": "Поиск в Google Drive",

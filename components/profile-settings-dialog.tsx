@@ -382,14 +382,7 @@ export function ProfileSettingsDialog({
               </h3>
             </div>
 
-            <div
-              className={cn(
-                "min-h-0 flex-1 overscroll-contain px-5 py-3",
-                section === "statistics"
-                  ? "overflow-hidden touch-pan-y"
-                  : "overflow-y-auto",
-              )}
-            >
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3">
               {loading ? (
                 <div className="flex h-48 items-center justify-center">
                   <Loader2 className="size-4 animate-spin text-muted-foreground" />
@@ -487,26 +480,13 @@ export function ProfileSettingsDialog({
                   ) : null}
 
                   {section === "statistics" ? (
-                    <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <GenerationHeatmap
-                          days={usage.days}
-                          stats={usage.stats}
-                          remaining={usage.remaining}
-                          limit={usage.limit}
-                          unlimited={usage.unlimited}
-                          className="h-full"
-                        />
-                      </div>
-                      <p className="shrink-0 px-0.5 text-[12px] text-muted-foreground">
-                        {usage.unlimited
-                          ? t("unlimitedUsage")
-                          : t("dailyUsage", {
-                              remaining: usage.remaining,
-                              limit: usage.limit,
-                            })}
-                      </p>
-                    </div>
+                    <GenerationHeatmap
+                      days={usage.days}
+                      stats={usage.stats}
+                      remaining={usage.remaining}
+                      limit={usage.limit}
+                      unlimited={usage.unlimited}
+                    />
                   ) : null}
 
                   {section === "notifications" ? (

@@ -505,8 +505,6 @@
     "assets": {
       "title": "My Assets",
       "createBrandKit": "Create Brand Kit",
-      "brandKitEmptyTitle": "Keep everything on-brand",
-      "brandKitEmptyBody": "Create a Brand Kit to keep results on-brand.",
       "searchUploaded": "Search uploaded assets",
       "searchSystem": "Search system assets",
       "searchGoogle": "Search Google Drive",

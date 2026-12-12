@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PlusIcon as Plus } from "@/components/icons/plus";
 import { useTranslations } from "next-intl";
 
-import { DeckvaBrandBanner } from "@/components/studio/assets/deckva-brand-banner";
 import { StudioAssetsBrowser } from "@/components/studio/assets/studio-assets-browser";
 import { StudioBrandKit } from "@/components/studio/studio-brand-kit";
 import {
@@ -14,7 +12,6 @@ import {
   studioPageBodyClass,
   studioPageTitleClass,
 } from "@/components/studio/ui/studio-content";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   BRAND_KIT_STORAGE_KEY,
@@ -22,7 +19,6 @@ import {
   writeBrandKit,
 } from "@/lib/studio/brand-kit";
 import { trackEvent } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
 
 export const ASSET_TABS = [
   "brand-kit",
@@ -35,61 +31,6 @@ export type AssetTab = (typeof ASSET_TABS)[number];
 
 function isAssetTab(value: string | null): value is AssetTab {
   return ASSET_TABS.includes(value as AssetTab);
-}
-
-function AssetsEmptyState({
-  banner,
-  title,
-  body,
-  cta,
-  onCreate,
-}: {
-  banner?: boolean;
-  title: string;
-  body: string;
-  cta: string;
-  onCreate: () => void;
-}) {
-  return (
-    <div className="flex min-h-[min(28rem,60vh)] flex-col items-center justify-center px-4 py-12 text-center">
-      {banner ? <DeckvaBrandBanner /> : null}
-      <h2 className="mt-8 text-[1.35rem] font-medium tracking-tight text-foreground sm:text-[1.5rem]">
-        {title}
-      </h2>
-      <p className="mt-2 max-w-md text-[14px] leading-snug text-muted-foreground">
-        {body}
-      </p>
-      <Button
-        type="button"
-        className="mt-6 rounded-md px-4 text-[13px]"
-        onClick={onCreate}
-      >
-        {cta}
-      </Button>
-    </div>
-  );
-}
-
-function CreateBar({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border/60 bg-transparent px-4 py-3.5 text-[13px] font-normal text-muted-foreground transition-colors",
-        "hover:border-border hover:bg-muted/30 hover:text-foreground",
-      )}
-    >
-      <Plus className="size-4 stroke-[1.5]" />
-      {label}
-    </button>
-  );
 }
 
 export function StudioAssets() {
@@ -158,15 +99,14 @@ export function StudioAssets() {
             ) : brandKitOpen ? (
               <StudioBrandKit embedded onCleared={clearBrandKitView} />
             ) : (
-              <div className="flex flex-col gap-6">
-                <CreateBar label={t("createBrandKit")} onClick={openBrandKit} />
-                <AssetsEmptyState
-                  banner
-                  title={t("brandKitEmptyTitle")}
-                  body={t("brandKitEmptyBody")}
-                  cta={t("createBrandKit")}
-                  onCreate={openBrandKit}
-                />
+              <div className="flex min-h-[min(20rem,50vh)] items-center justify-center px-4 py-16">
+                <button
+                  type="button"
+                  onClick={openBrandKit}
+                  className="text-[15px] font-normal text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t("createBrandKit")}
+                </button>
               </div>
             )}
           </TabsContent>
