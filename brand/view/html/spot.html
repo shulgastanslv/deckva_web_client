@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Deckva — ролик</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&amp;display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+    }
+    body { display: grid; place-items: center; }
+    .stage {
+      container-type: size;
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(calc(100vw * 9 / 16), 100vh);
+      overflow: hidden;
+      background: #000;
+      color: #f4f4f5;
+      font-family: Manrope, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0) 92%, #000 100%),
+        linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0) 90%, #000 100%);
+    }
+    .scene { position: absolute; inset: 0; display: none; }
+    .scene.on { display: block; }
+    .split {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 4;
+      font-weight: 800;
+      letter-spacing: -0.06em;
+      line-height: 0.86;
+      white-space: nowrap;
+    }
+    .split.carousel { font-size: 12.6cqi; }
+    .split.thought { font-size: 15.4cqi; top: 46%; }
+    .sizer { visibility: hidden; }
+    .half { position: absolute; left: 0; top: 0; }
+    .up { clip-path: inset(0 0 calc(50% - 1px) 0); }
+    .down { clip-path: inset(calc(50% - 1px) 0 0 0); }
+    .left { clip-path: inset(0 calc(50% - 1px) 0 0); }
+    .right { clip-path: inset(0 0 0 calc(50% - 1px)); }
+    .card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      overflow: hidden;
+      border-radius: 1.05cqi;
+      background: #111;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cell {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 1.05cqi;
+      background: #242428;
+    }
+    .click {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 5;
+      width: 3.5cqi;
+      height: 3.5cqi;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #2f5bff;
+      color: #fff;
+      display: grid;
+      place-items: center;
+    }
+    .click svg { width: 1.45cqi; height: 1.45cqi; }
+    .pointer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 6;
+      width: 1.15cqi;
+      height: 1.15cqi;
+      margin: -0.575cqi 0 0 -0.575cqi;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .glow, .band { position: absolute; pointer-events: none; }
+    .glow {
+      left: 50%;
+      top: 50%;
+      z-index: 7;
+      width: 34cqi;
+      height: 34cqi;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(47, 91, 255, 0.28) 42%, rgba(0, 0, 0, 0) 70%);
+      filter: blur(10px);
+    }
+    .band {
+      top: -20%;
+      z-index: 7;
+      width: 26cqi;
+      height: 140%;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(255, 255, 255, 0.72) 48%, rgba(0, 0, 0, 0));
+      filter: blur(16px);
+    }
+    .mark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 8;
+      width: 7.4cqi;
+      height: 7.4cqi;
+      color: #f4f4f5;
+    }
+    .mark path { fill: currentColor; }
+    .headline {
+      position: absolute;
+      left: 50%;
+      top: 8.6cqi;
+      z-index: 5;
+      margin: 0;
+      font-size: 4.7cqi;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 1;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+    .composer {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      width: 44cqi;
+      min-height: 7.4cqi;
+      border-radius: 1.25cqi;
+      background: #161618;
+      padding: 1.25cqi 1.2cqi 1.15cqi;
+    }
+    .ghost {
+      margin: 0;
+      max-width: 32cqi;
+      font-size: 1.2cqi;
+      font-weight: 400;
+      line-height: 1.35;
+      color: #8b8b93;
+    }
+    .send {
+      position: absolute;
+      right: 0.7cqi;
+      bottom: 0.7cqi;
+      width: 2.15cqi;
+      height: 2.15cqi;
+      border-radius: 50%;
+      background: #2a2a2e;
+      color: #d4d4d8;
+      display: grid;
+      place-items: center;
+    }
+    .send svg { width: 1.05cqi; height: 1.05cqi; }
+    .tile-row {
+      position: absolute;
+      left: 50%;
+      top: 78%;
+      display: flex;
+      gap: 0.75cqi;
+      transform: translateX(-50%);
+    }
+    .tile {
+      height: 4.3cqi;
+      padding: 0 1.3cqi;
+      border-radius: 0.45cqi;
+      background: #161618;
+      color: #f4f4f5;
+      font-size: 1.5cqi;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      display: grid;
+      place-items: center;
+      white-space: nowrap;
+    }
+    .end {
+      display: none;
+      place-items: center;
+    }
+    .end.on { display: grid; }
+    .end-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.1cqi;
+      transform: translateY(-1.2cqi);
+    }
+    .end h2 {
+      margin: 0;
+      font-size: 5.5cqi;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 0.96;
+      text-align: center;
+    }
+    .end .logo {
+      position: static;
+      width: 6.6cqi;
+      height: 6.6cqi;
+      transform: none;
+    }
+    .site {
+      margin: 0;
+      font-size: 1.45cqi;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: #8b8b93;
+    }
+  </style>
+</head>
+<body>
+  <section class="stage" id="stage" aria-label="Ролик Deckva">
+    <div class="scene" id="s1"></div>
+    <div class="scene" id="s2"></div>
+    <div class="scene" id="s3"></div>
+    <div class="scene" id="s4"></div>
+    <div class="scene" id="s5"></div>
+    <div class="scene end" id="s6"></div>
+  </section>
+  <script>
+    const SRC = "../../../public/landing/examples";
+    const LOGO_BACK = "M2.50458 14.715L3.02222 16.6469C3.62647 18.902 3.92859 20.0295 4.61351 20.7608C5.15432 21.3382 5.85421 21.7423 6.62466 21.9219C7.60044 22.1494 8.72798 21.8473 10.9831 21.2431C13.2381 20.6388 14.3657 20.3367 15.097 19.6518C15.1577 19.5949 15.2164 19.5363 15.2733 19.4761C14.9391 19.448 14.602 19.3942 14.2594 19.3261C13.5633 19.1877 12.7362 18.9661 11.758 18.704L11.6512 18.6753L11.6264 18.6687C10.5621 18.3835 9.67281 18.1448 8.96277 17.8883C8.21607 17.6185 7.5376 17.286 6.96148 16.7464C6.16753 16.0028 5.61193 15.0404 5.36491 13.9811C5.18567 13.2123 5.23691 12.4585 5.37666 11.6769C5.51058 10.928 5.75109 10.0305 6.03926 8.95515L6.03926 8.95514L6.57365 6.96077L6.59245 6.89062C4.6719 7.40799 3.66101 7.71408 2.98687 8.34548C2.40945 8.88629 2.00537 9.58617 1.82573 10.3566C1.59821 11.3324 1.90033 12.4599 2.50458 14.715Z";
+    const LOGO_FRONT = "M20.0616 12.6473L20.5793 10.7154C21.1835 8.46034 21.4856 7.3328 21.2581 6.35703C21.0785 5.58657 20.6744 4.88668 20.097 4.34587C19.3657 3.66095 18.2381 3.35883 15.9831 2.75458C13.728 2.15033 12.6004 1.84821 11.6247 2.07573C10.8542 2.25537 10.1543 2.65945 9.61351 3.23687C9.02709 3.86298 8.72128 4.77957 8.26621 6.44561C8.18979 6.7254 8.10915 7.02633 8.02227 7.35057L8.02222 7.35077L7.50458 9.28263C6.90033 11.5377 6.59821 12.6652 6.82573 13.641C7.00537 14.4115 7.40945 15.1114 7.98687 15.6522C8.71815 16.3371 9.84569 16.6392 12.1008 17.2435L12.1008 17.2435C14.1334 17.7881 15.2499 18.0873 16.165 17.9744C16.2652 17.9621 16.3629 17.9448 16.4592 17.9223C17.2296 17.7427 17.9295 17.3386 18.4703 16.7612C19.1552 16.0299 19.4574 14.9024 20.0616 12.6473Z";
+    const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const mix = (a, b, p) => a + (b - a) * p;
+    const span = (t, a, b) => clamp((t - a) / (b - a));
+    const out = (p) => 1 - (1 - p) ** 3;
+    const fast = (p) => 1 - (1 - p) ** 4;
+    const inout = (p) => (p < 0.5 ? 4 * p * p * p : 1 - ((-2 * p + 2) ** 3) / 2);
+    // 120 BPM: a hit on every half-second, gone in ~0.12s so the pulse reads and the rest stays smooth.
+    const beat = (t) => {
+      const x = (t * 2) % 1;
+      return x < 0.24 ? (1 - x / 0.24) ** 2 : 0;
+    };
+
+    function card(src, w, h) {
+      const el = document.createElement("article");
+      el.className = "card";
+      el.style.width = `${w}cqi`;
+      el.style.height = `${h}cqi`;
+      const img = document.createElement("img");
+      img.src = `${SRC}/${src}.webp`;
+      img.alt = "";
+      img.draggable = false;
+      el.appendChild(img);
+      return el;
+    }
+
+    function logo(className) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      svg.classList.add("mark");
+      if (className) svg.classList.add(className);
+      for (const d of [LOGO_BACK, LOGO_FRONT]) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        svg.appendChild(path);
+      }
+      return svg;
+    }
+
+    function splitWord(text, axis, className) {
+      const root = document.createElement("div");
+      root.className = `split ${className}`;
+      const sizer = document.createElement("span");
+      sizer.className = "sizer";
+      sizer.textContent = text;
+      const a = document.createElement("span");
+      const b = document.createElement("span");
+      a.className = axis === "x" ? "half left" : "half up";
+      b.className = axis === "x" ? "half right" : "half down";
+      a.textContent = text;
+      b.textContent = text;
+      root.append(sizer, a, b);
+      return { root, a, b };
+    }
+
+    function place(el, x, y, extra = "") {
+      el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(3)}cqi, ${y.toFixed(3)}cqi) ${extra}`;
+    }
+
+    function fade(el, opacity, blur) {
+      el.style.opacity = String(opacity);
+      el.style.filter = blur > 0.35 ? `blur(${blur.toFixed(2)}px)` : "none";
+    }
+
+    const s1 = document.getElementById("s1");
+    const s2 = document.getElementById("s2");
+    const s3 = document.getElementById("s3");
+    const s4 = document.getElementById("s4");
+    const s5 = document.getElementById("s5");
+    const s6 = document.getElementById("s6");
+
+    const word1 = splitWord("карусель", "y", "carousel");
+    const same = [1, 2, 3, 5];
+    const ig = same.map((id) => card(id, 13.4, 16.75));
+    const threads = same.map((id) => card(id, 12.2, 12.2));
+    s1.append(word1.root, ...ig, ...threads);
+
+    const word2 = splitWord("мысль", "x", "thought");
+    const pieces = [
+      { src: 10, origin: "50% 46%" },
+      { src: 5, origin: "34% 62%" },
+      { src: 2, origin: "30% 34%" },
+      { src: 1, origin: "42% 78%" },
+    ].map((item) => {
+      const el = card(item.src, 13.6, 17);
+      el.firstElementChild.style.transformOrigin = item.origin;
+      return el;
+    });
+    const pieceFrom = [
+      { x: -10, y: -3.2, r: -7 },
+      { x: 9, y: -4.4, r: 5 },
+      { x: -7.5, y: 4.2, r: 6 },
+      { x: 11, y: 3.2, r: -4 },
+    ];
+    s2.append(word2.root, ...pieces);
+
+    const click = document.createElement("button");
+    click.className = "click";
+    click.type = "button";
+    click.setAttribute("aria-hidden", "true");
+    click.innerHTML = ARROW;
+    const pointer = document.createElement("span");
+    pointer.className = "pointer";
+    const glow = document.createElement("div");
+    glow.className = "glow";
+    const band = document.createElement("div");
+    band.className = "band";
+    const cells = Array.from({ length: 6 }, () => {
+      const el = document.createElement("span");
+      el.className = "cell";
+      el.style.width = "8.5cqi";
+      el.style.height = "10.62cqi";
+      return el;
+    });
+    const filled = [1, 2, 5, 3, 7, 8].map((id) => card(id, 8.5, 10.62));
+    const mark = logo();
+    s3.append(click, pointer, glow, band, ...cells, ...filled, mark);
+
+    const stills = [
+      { src: 2, origin: "48% 84%", scale: 3.35 },
+      { src: 8, origin: "70% 26%", scale: 4.6 },
+      { src: 4, origin: "90% 50%", scale: 3.15 },
+    ].map((item) => {
+      const el = card(item.src, 15.2, 19);
+      const img = el.firstElementChild;
+      img.style.transformOrigin = item.origin;
+      el.dataset.scale = String(item.scale);
+      return el;
+    });
+    const tileRow = document.createElement("div");
+    tileRow.className = "tile-row";
+    const tiles = ["стиль", "сетка", "серия", "экспорт"].map((label) => {
+      const el = document.createElement("span");
+      el.className = "tile";
+      el.textContent = label;
+      tileRow.appendChild(el);
+      return el;
+    });
+    s4.append(...stills, tileRow);
+
+    const headline = document.createElement("h2");
+    headline.className = "headline";
+    const styleCards = [1, 2, 3, 5].map((id) => card(id, 11.4, 14.25));
+    const handCard = card(5, 18, 22.5);
+    const handPointer = document.createElement("span");
+    handPointer.className = "pointer";
+    const composer = document.createElement("div");
+    composer.className = "composer";
+    composer.innerHTML = `<p class="ghost">О чём будет карусель?</p><span class="send" aria-hidden="true">${ARROW}</span>`;
+    const chatSlide = card(3, 16.5, 20.6);
+    const series = [9, 10, 4, 7].map((id) => card(id, 12, 15));
+    s5.append(headline, ...styleCards, handCard, handPointer, composer, chatSlide, ...series);
+
+    const endInner = document.createElement("div");
+    endInner.className = "end-inner";
+    const slogan = document.createElement("h2");
+    slogan.innerHTML = "Слайды<br>в твоём стиле";
+    const endLogo = logo("logo");
+    const site = document.createElement("p");
+    site.className = "site";
+    site.textContent = "deckva.by";
+    endInner.append(slogan, endLogo, site);
+    s6.appendChild(endInner);
+
+    const styleMess = [
+      { x: -1.6, y: 1.3, r: -6 },
+      { x: 1.5, y: -1.5, r: 5 },
+      { x: -1.1, y: 1.6, r: 6 },
+      { x: 1.8, y: -1.1, r: -5 },
+    ];
+
+    function gridSlot(i, side) {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      return { x: side * 19.5 + (col - 1) * 9.35, y: (row - 0.5) * 11.55 };
+    }
+
+    function paintCarousel(t) {
+      const open = fast(span(t, 0.7, 1.5));
+      const spread = fast(span(t, 0.9, 1.95));
+      const wordOut = fast(span(t, 1.65, 2.2));
+      const pulse = beat(t);
+      word1.root.style.transform = `translate(-50%, -50%) scale(${(1 + pulse * 0.06).toFixed(3)})`;
+      word1.a.style.transform = `translateY(${(-open * 16).toFixed(3)}cqi)`;
+      word1.b.style.transform = `translateY(${(open * 16).toFixed(3)}cqi)`;
+      fade(word1.root, 1 - wordOut, wordOut * 10);
+      const drift = Math.max(0, t - 2.15) * 1.25;
+      const glide = Math.sin(t * Math.PI * 4) * 0.7;
+      ig.forEach((el, i) => {
+        const x = mix(0, (i - 1.5) * 16.2, spread) - drift + glide;
+        const y = mix(0, -12.2, spread);
+        const moving = (1 - spread) * 12;
+        place(el, x, y, `scale(${(mix(0.78, 1, spread) + pulse * 0.045).toFixed(3)})`);
+        fade(el, spread, moving);
+      });
+      threads.forEach((el, i) => {
+        const x = mix(0, (i - 1.5) * 15.4, spread) + drift * 0.8 - glide;
+        const y = mix(0, 12.4, spread);
+        place(el, x, y, `scale(${(mix(0.78, 1, spread) + pulse * 0.04).toFixed(3)})`);
+        fade(el, spread, (1 - spread) * 12);
+      });
+    }
+
+    function paintThought(t) {
+      const local = t - 7;
+      const open = fast(span(local, 0.28, 0.9));
+      const gone = fast(span(local, 1.35, 1.8));
+      word2.root.style.transform = `translate(-50%, -50%) scale(${(1 + beat(t) * 0.06).toFixed(3)})`;
+      word2.a.style.transform = `translateX(${(-open * 18).toFixed(3)}cqi)`;
+      word2.b.style.transform = `translateX(${(open * 18).toFixed(3)}cqi)`;
+      word2.root.style.zIndex = "1";
+      fade(word2.root, 1 - gone, gone * 7);
+      const locks = [1.5, 2.0, 2.5, 3.0];
+      pieces.forEach((el, i) => {
+        const p = clamp((local - 0.7) / (locks[i] - 0.7));
+        const rushed = fast(p);
+        const x = mix(pieceFrom[i].x, (i - 1.5) * 15.4, rushed);
+        const y = mix(pieceFrom[i].y, 2.2, rushed);
+        const rot = mix(pieceFrom[i].r, 0, rushed);
+        const sc = mix(1.48, 1, rushed);
+        el.style.zIndex = "2";
+        place(el, x, y, `rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`);
+        const img = el.firstElementChild;
+        img.style.transform = `scale(${mix(1.34, 1, rushed).toFixed(3)})`;
+        const appear = out(span(local, 0.72 + i * 0.05, 0.98 + i * 0.05));
+        fade(el, appear, (1 - rushed) * 9);
+      });
+    }
+
+    function paintClick(t) {
+      const press = t >= 11.16 && t < 11.34;
+      const clickGone = out(span(t, 11.32, 11.7));
+      click.style.transform = `translate(-50%, -50%) scale(${press ? 0.9 : 1})`;
+      fade(click, 1 - clickGone, clickGone * 6);
+      const px = mix(10, 1.15, out(span(t, 11.0, 11.16)));
+      const py = mix(7.5, 1.35, out(span(t, 11.0, 11.16)));
+      pointer.style.transform = `translate(${px.toFixed(2)}cqi, ${py.toFixed(2)}cqi) scale(${press ? 0.82 : 1})`;
+      fade(pointer, (1 - clickGone) * out(span(t, 11.0, 11.08)), 0);
+
+      const wipe = span(t, 11.32, 12.25);
+      const glowP = Math.sin(clamp(wipe) * Math.PI);
+      glow.style.transform = `translate(-50%, -50%) scale(${mix(0.2, 4.6, inout(wipe)).toFixed(3)})`;
+      fade(glow, glowP * 0.95, 0);
+      band.style.transform = `translate(${mix(-18, 108, inout(wipe)).toFixed(2)}cqi, 0)`;
+      fade(band, Math.sin(clamp(wipe) * Math.PI) * 0.9, 0);
+
+      const shown = out(span(t, 11.85, 12.45));
+      const spiral = inout(span(t, 14.5, 15.95));
+      const leftFade = 1 - out(span(t, 14.5, 15.05));
+      cells.forEach((el, i) => {
+        const g = gridSlot(i, -1);
+        place(el, g.x, g.y);
+        fade(el, shown * leftFade, (1 - shown) * 8);
+      });
+      filled.forEach((el, i) => {
+        const g = gridSlot(i, 1);
+        const ang0 = Math.atan2(g.y, g.x);
+        const rad0 = Math.hypot(g.x, g.y);
+        const ring = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const fan = Math.min(1, spiral * 1.85);
+        const ang = mix(ang0, ring + spiral * Math.PI * 2, fan);
+        const rad = rad0 * (1 - spiral);
+        const x = Math.cos(ang) * rad;
+        const y = Math.sin(ang) * rad * mix(1, 0.68, spiral);
+        const rot = ((ang - ang0) * 180) / Math.PI * 0.7;
+        const sc = 1 - spiral * 0.62;
+        place(el, x, y, `rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`);
+        el.style.zIndex = String(3 + i);
+        const late = spiral < 0.84 ? 1 : 1 - (spiral - 0.84) / 0.16;
+        const motion = spiral > 0.04 && spiral < 0.9 ? 5 + Math.sin(spiral * Math.PI) * 9 : 0;
+        fade(el, shown * late, (1 - shown) * 8 + motion);
+      });
+      const logoIn = out(span(t, 14.42, 14.78));
+      mark.style.transform = `translate(-50%, -50%) scale(${mix(0.72, 1, logoIn).toFixed(3)}) rotate(${(spiral * 8).toFixed(2)}deg)`;
+      fade(mark, logoIn, (1 - logoIn) * 6);
+    }
+
+    function paintStills(t) {
+      const zoom = fast(span(t, 16.02, 16.85));
+      stills.forEach((el, i) => {
+        const y = -4.6 + Math.sin(t * Math.PI * 4 + i) * 0.25;
+        const x = (i - 1) * 18.2;
+        const pop = 1 + beat(t) * 0.04;
+        place(el, x, y, `scale(${pop.toFixed(3)})`);
+        const img = el.firstElementChild;
+        img.style.transform = `scale(${mix(1, Number(el.dataset.scale), zoom).toFixed(3)})`;
+        const moving = zoom > 0.04 && zoom < 0.96 ? (1 - Math.abs(zoom - 0.45) / 0.45) * 4 : 0;
+        fade(el, 1, moving);
+      });
+      const hits = [16, 16.5, 17, 17.5];
+      tiles.forEach((el, i) => {
+        const p = out(span(t, hits[i], hits[i] + 0.16));
+        el.style.opacity = String(p);
+        el.style.transform = `scale(${mix(1.22, 1, p).toFixed(3)})`;
+        el.style.filter = p < 1 ? `blur(${((1 - p) * 7).toFixed(2)}px)` : "none";
+      });
+    }
+
+    function paintEditor(t) {
+      const block = t < 21 ? 0 : t < 23 ? 1 : t < 25 ? 2 : 3;
+      const titles = ["Один стиль", "Правишь руками", "Не чат", "Серия"];
+      const start = [19, 21, 23, 25][block];
+      headline.textContent = titles[block];
+      const hit = fast(span(t, start, start + 0.16));
+      headline.style.transform = `translateX(-50%) scale(${(mix(1.1, 1, hit) + beat(t) * 0.045).toFixed(3)})`;
+      headline.style.filter = hit < 1 ? `blur(${((1 - hit) * 8).toFixed(2)}px)` : "none";
+
+      const showStyle = block === 0;
+      const showHand = block === 1;
+      const showChat = block === 2;
+      const showSeries = block === 3;
+      styleCards.forEach((el, i) => {
+        el.style.display = showStyle ? "block" : "none";
+        if (!showStyle) return;
+        const p = fast(span(t, 19 + i * 0.5, 19.22 + i * 0.5));
+        const slot = (i - 1.5) * 16.4;
+        const x = mix(slot + styleMess[i].x, slot, p);
+        const y = mix(3.4 + styleMess[i].y, 3.4, p);
+        const rot = mix(styleMess[i].r, 0, p);
+        place(el, x, y, `rotate(${rot.toFixed(2)}deg) scale(${(1 + beat(t) * 0.02).toFixed(3)})`);
+        fade(el, 1, (1 - p) * 7);
+      });
+
+      handCard.style.display = showHand ? "block" : "none";
+      handPointer.style.display = showHand ? "block" : "none";
+      if (showHand) {
+        const steps = [0, 0.5, 1, 1.5];
+        const poses = [
+          { x: 0, y: 3.2 },
+          { x: 1.7, y: 3.2 },
+          { x: 1.7, y: 1.9 },
+          { x: 0.4, y: 2.5 },
+        ];
+        let pose = poses[0];
+        let local = 0;
+        for (let i = 0; i < steps.length; i++) {
+          if (t >= 21 + steps[i]) {
+            const p = fast(span(t, 21 + steps[i], 21.2 + steps[i]));
+            const prev = poses[Math.max(0, i - 1)];
+            pose = { x: mix(i === 0 ? 0 : prev.x, poses[i].x, i === 0 ? 1 : p), y: mix(i === 0 ? 3.2 : prev.y, poses[i].y, i === 0 ? 1 : p) };
+            local = p;
+          }
+        }
+        place(handCard, pose.x, pose.y);
+        fade(handCard, 1, 0);
+        handPointer.style.transform = `translate(${(pose.x + 1.6).toFixed(2)}cqi, ${(pose.y - 6.4).toFixed(2)}cqi) scale(${mix(0.86, 1, local)})`;
+        fade(handPointer, 1, 0);
+      }
+
+      composer.style.display = showChat ? "block" : "none";
+      chatSlide.style.display = showChat ? "block" : "none";
+      if (showChat) {
+        const leave = fast(span(t, 23.35, 23.72));
+        composer.style.transform = "translate(-50%, -50%)";
+        fade(composer, 1 - leave, leave * 10);
+        place(chatSlide, 0, 3.2, `scale(${mix(0.96, 1, leave)})`);
+        fade(chatSlide, leave, (1 - leave) * 8);
+      }
+
+      series.forEach((el, i) => {
+        el.style.display = showSeries ? "block" : "none";
+        if (!showSeries) return;
+        const p = fast(span(t, 25 + i * 0.5, 25.2 + i * 0.5));
+        place(el, (i - 1.5) * 14.4, 3.3, `scale(${mix(1.28, 1, p).toFixed(3)})`);
+        fade(el, p, (1 - p) * 10);
+      });
+    }
+
+    function paintEnd(t) {
+      const p = fast(span(t, 27, 27.22));
+      endInner.style.transform = `translateY(-1.2cqi) scale(${(mix(1.08, 1, p) + beat(t) * 0.012).toFixed(3)})`;
+      endInner.style.filter = p < 1 ? `blur(${((1 - p) * 8).toFixed(2)}px)` : "none";
+    }
+
+    function paint(t) {
+      const time = Math.max(0, Number(t) || 0);
+      s1.classList.toggle("on", time < 7);
+      s2.classList.toggle("on", time >= 7 && time < 11);
+      s3.classList.toggle("on", time >= 11 && time < 16);
+      s4.classList.toggle("on", time >= 16 && time < 19);
+      s5.classList.toggle("on", time >= 19 && time < 27);
+      s6.classList.toggle("on", time >= 27);
+      if (time < 7) paintCarousel(time);
+      else if (time < 11) paintThought(time - 0);
+      else if (time < 16) paintClick(time);
+      else if (time < 19) paintStills(time);
+      else if (time < 27) paintEditor(time);
+      else paintEnd(time);
+    }
+
+    const query = new URLSearchParams(location.search);
+    let manual = null;
+    window.__deckvaSeek = (value) => {
+      manual = Number(value) || 0;
+      paint(manual);
+    };
+    if (query.has("render")) {
+      paint(Number(query.get("t") || 0));
+    } else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const started = performance.now();
+      const frame = (now) => {
+        if (manual == null) paint(((now - started) / 1000) % 30);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    } else {
+      paint(28);
+    }
+  </script>
+</body>
+</html>
