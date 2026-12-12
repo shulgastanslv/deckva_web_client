@@ -69,14 +69,14 @@ async function connect() {
   return { proc, send: cdp(ws), ws };
 }
 
-async function shoot(send, file, seconds, framesDir) {
+async function shoot(send, file, seconds, framesDir, size = { width: 3840, height: 2160 }) {
   const url = `file:///${path.join(root, "html", file).replaceAll("\\", "/")}?render=1`;
   const { targetId } = await send("Target.createTarget", { url });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   await send("Page.enable", {}, sessionId);
   await send(
     "Emulation.setDeviceMetricsOverride",
-    { width: 3840, height: 2160, deviceScaleFactor: 1, mobile: false },
+    { width: size.width, height: size.height, deviceScaleFactor: 1, mobile: false },
     sessionId,
   );
   await sleep(400);
@@ -139,14 +139,23 @@ const { proc, send, ws } = await connect();
 try {
   const only = process.argv[2];
   const jobs = [
-    ["ring", "ring.html", 8, "f0004.jpg"],
-    ["prompt", "prompt.html", 7.2, "f0135.jpg"],
-  ].filter(([name]) => !only || name === only);
-  for (const [name, file, seconds, still] of jobs) {
-    const frames = path.join(root, `.frames-${name}`);
-    await shoot(send, file, seconds, frames);
-    await encode(frames, path.join(root, `${name}.mp4`));
-    writeFileSync(path.join(root, `${name}.jpg`), readFileSync(path.join(frames, still)));
+    { name: "ring", file: "ring.html", seconds: 8, still: "f0004.jpg" },
+    { name: "prompt", file: "prompt.html", seconds: 7.2, still: "f0135.jpg" },
+    {
+      name: "promo",
+      file: "promo.html",
+      seconds: 18,
+      still: "f0360.jpg",
+      video: path.join(root, "video", "promo.mp4"),
+      poster: path.join(root, "renders", "promo.jpg"),
+      size: { width: 1920, height: 1080 },
+    },
+  ].filter((job) => !only || job.name === only);
+  for (const job of jobs) {
+    const frames = path.join(root, `.frames-${job.name}`);
+    await shoot(send, job.file, job.seconds, frames, job.size);
+    await encode(frames, job.video ?? path.join(root, `${job.name}.mp4`));
+    writeFileSync(job.poster ?? path.join(root, `${job.name}.jpg`), readFileSync(path.join(frames, job.still)));
     rmSync(frames, { recursive: true, force: true });
   }
   console.log("done");

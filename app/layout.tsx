@@ -34,7 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
       googleBot: {
         index: true,
         follow: true,
-        "max-image-preview": "large",
+        // No SERP thumbnail; keep og:image for messengers/social.
+        "max-image-preview": "none",
         "max-snippet": -1,
         "max-video-preview": -1,
       },

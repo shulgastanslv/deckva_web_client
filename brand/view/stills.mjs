@@ -108,17 +108,21 @@ const jobs = [
   ["stack", "stack.html", 1920, 1080, 0],
   ["ring", "ring.html", 1920, 1080, 1.2],
   ["social", "social.html", 1920, 960, 0],
+  ["promo", "promo.html", 1920, 1080, 12],
 ];
 
 const { proc, send, ws } = await connect();
 try {
   mkdirSync(outDir, { recursive: true });
   const only = process.argv[2];
+  const seekOverride = process.argv[3];
   for (const [name, file, width, height, seek] of jobs) {
     if (only && only !== name) continue;
-    const buf = await still(send, file, width, height, seek);
-    writeFileSync(path.join(outDir, `${name}.jpg`), buf);
-    console.log(`wrote ${name}.jpg`);
+    const t = seekOverride != null ? Number(seekOverride) : seek;
+    const buf = await still(send, file, width, height, t);
+    const fileName = seekOverride != null ? `${name}-${String(t).replace(".", "_")}.jpg` : `${name}.jpg`;
+    writeFileSync(path.join(outDir, fileName), buf);
+    console.log(`wrote ${fileName}`);
   }
   console.log("done");
 } finally {
