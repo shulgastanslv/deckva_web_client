@@ -1271,7 +1271,7 @@
       "generate": {
         "title": "Generate a carousel",
         "body": "Model, topic, language, format, handle, and slide count — confirm the settings and get the frames.",
-        "alt": "Carousel generation dialog"
+        "alt": "Carousel generation prompt and presets"
       },
       "figma": {
         "title": "Import and export with Figma",
@@ -1282,7 +1282,7 @@
         "title": "Community",
         "body": "Browse and remix carousels from other authors — open a project and make it yours.",
         "cta": "Open community",
-        "alt": "Community carousel feed"
+        "alt": "Community carousel examples"
       }
     },
     "outcomes": {
@@ -1313,7 +1313,7 @@
           "Open the project and keep editing"
         ],
         "cta": "Try it",
-        "alt": "Generate step preview"
+        "alt": "Carousel generation prompt"
       },
       "assistant": {
         "title": "Ask for edits in chat",

@@ -28,15 +28,18 @@ type PitchMeta = {
   reverse?: boolean;
   /** Full-width shot under the copy (native 16:9 community UI). */
   full?: boolean;
+  /** Wider image column + larger sizes for dense UI shots. */
+  large?: boolean;
   cta?: "studio" | "community";
 };
 
 /** Keep width/height equal to the file so next/image reserves the real ratio. */
 const PITCH_META: Record<PitchId, PitchMeta> = {
   generate: {
-    src: "/landing/generate.webp",
-    width: 1440,
-    height: 1080,
+    src: "/landing/gen.png",
+    width: 1600,
+    height: 1314,
+    large: true,
   },
   figma: {
     src: "/landing/figma_dialog.webp",
@@ -45,10 +48,10 @@ const PITCH_META: Record<PitchId, PitchMeta> = {
     reverse: true,
   },
   community: {
-    src: "/landing/coms.webp",
+    src: "/landing/commun.webp",
     width: 1920,
     height: 1080,
-    full: true,
+    large: true,
     cta: "community",
   },
 };
@@ -293,9 +296,14 @@ function PitchVisual({
         sizes={
           meta.full
             ? "(max-width: 1024px) 94vw, min(92vw, 1360px)"
-            : "(max-width: 1024px) 92vw, 40rem"
+            : meta.large
+              ? "(max-width: 1024px) 94vw, min(56vw, 52rem)"
+              : "(max-width: 1024px) 92vw, 40rem"
         }
-        className="h-auto w-full rounded-3xl"
+        className={cn(
+          "h-auto w-full rounded-3xl",
+          meta.large && "bg-[#f4f4f5] dark:bg-[#f4f4f5]",
+        )}
       />
     </motion.div>
   );
@@ -312,7 +320,14 @@ function PitchRow({ id, meta }: { id: PitchId; meta: PitchMeta }) {
   }
 
   return (
-    <div className="grid items-center gap-10 py-12 sm:gap-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-20">
+    <div
+      className={cn(
+        "grid items-center gap-10 py-12 sm:gap-12 sm:py-16 lg:gap-16 lg:py-20",
+        meta.large
+          ? "lg:grid-cols-[0.85fr_1.25fr] xl:gap-20"
+          : "lg:grid-cols-2",
+      )}
+    >
       <PitchCopy id={id} meta={meta} />
       <PitchVisual
         id={id}

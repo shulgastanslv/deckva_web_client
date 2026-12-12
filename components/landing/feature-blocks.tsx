@@ -58,9 +58,9 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
     place: "feature_generate",
     kind: "image",
     src: "/landing/write-topic.webp",
-    width: 1920,
-    height: 1080,
-    grid: "lg:grid-cols-[0.95fr_1.2fr] lg:gap-12 xl:gap-14",
+    width: 1600,
+    height: 518,
+    grid: "lg:grid-cols-[0.9fr_1.3fr] lg:gap-12 xl:gap-14",
     visual: "max-w-[1400px] lg:max-w-none",
   },
   assistant: {

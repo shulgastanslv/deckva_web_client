@@ -32,9 +32,9 @@ const TOOL_META: Record<ToolId, ToolMeta> = {
     href: "/studio",
     place: "tool_article",
     imageLeft: true,
-    src: "/landing/tools/write-topic.webp",
-    width: 1440,
-    height: 1080,
+    src: "/landing/hooks.png",
+    width: 1600,
+    height: 518,
   },
   photoSplit: {
     href: "/studio",
