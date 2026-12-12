@@ -269,11 +269,13 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
     return () => window.clearTimeout(timer);
   }, [chats, projectId]);
 
+  const clarifyKey = clarify ? `${clarify.kind}:${clarify.answer ? "done" : "ask"}` : "none";
+
   useEffect(() => {
     const node = threadRef.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
-  }, [active?.turns.length, busy, view]);
+  }, [active?.turns.length, busy, view, clarifyKey]);
 
   useEffect(() => {
     if (!fullscreen) return;
@@ -573,6 +575,8 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
       return;
     }
     if (id === "fonts" || id === "background") {
+      setDraft("");
+      setSuggestionsHidden(false);
       setClarify({ kind: id === "fonts" ? "font" : "background", prompt });
       return;
     }
@@ -580,7 +584,24 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   };
 
   const suggestionItems = scope === "deck" ? DECK_ITEMS : NEXT_ITEMS;
-  const showSuggestions = view === "thread" && !suggestionsHidden && !busy;
+  const designClarify =
+    clarify && clarify.kind !== "scope" ? clarify : null;
+  const askingDesign = Boolean(designClarify && !designClarify.answer);
+  const designClarifyOptions =
+    designClarify?.kind === "font"
+      ? SUGGESTED_FONTS.slice(0, 6).map((name) => ({ id: name, label: name }))
+      : [
+          { id: "light", label: t("bgLight") },
+          { id: "dark", label: t("bgDark") },
+          { id: "warm", label: t("bgWarm") },
+          { id: "cool", label: t("bgCool") },
+        ];
+  const designClarifyQuestion =
+    designClarify?.kind === "font" ? t("fontQuestion") : t("backgroundQuestion");
+  const designClarifyDetail =
+    designClarify?.kind === "font" ? t("fontDetail") : t("backgroundDetail");
+  const showSuggestions =
+    view === "thread" && !suggestionsHidden && !busy && !askingDesign;
 
   const suggestions = showSuggestions ? (
       <div className="shrink-0 px-3 pb-1 animate-[ui-fade-in_280ms_ease-out_both] motion-reduce:animate-none">
@@ -621,11 +642,13 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
     ) : null;
 
   const openChat = (id: string) => {
+    setClarify(null);
     setActiveId(id);
     setView("thread");
   };
 
   const startChat = async () => {
+    setClarify(null);
     if (!projectId) {
       const chat: Chat = {
         id: `local:${Date.now()}`,
@@ -790,7 +813,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
             ref={threadRef}
             className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 overflow-x-hidden overflow-y-auto px-3 py-2 [overflow-wrap:anywhere] max-md:flex-none max-md:overflow-visible max-md:[mask-image:none] max-md:[-webkit-mask-image:none] md:[mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)] md:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%_-_32px),transparent)]"
           >
-            {!active || active.turns.length === 0 ? (
+            {(!active || active.turns.length === 0) && !askingDesign ? (
               <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
                 <p className="text-[15px] font-medium tracking-tight text-foreground">
                   {t("emptyTitle")}
@@ -909,35 +932,32 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
                 }}
               />
             ) : null}
-            {clarify && clarify.kind !== "scope" ? (
+          </div>
+
+          {askingDesign && designClarify ? (
+            <div className="shrink-0 px-3 pb-1">
               <ClarifyingQuestion
-                question={clarify.kind === "font" ? t("fontQuestion") : t("backgroundQuestion")}
-                detail={clarify.kind === "font" ? t("fontDetail") : t("backgroundDetail")}
-                options={
-                  clarify.kind === "font"
-                    ? SUGGESTED_FONTS.slice(0, 6).map((name) => ({ id: name, label: name }))
-                    : [
-                        { id: "light", label: t("bgLight") },
-                        { id: "dark", label: t("bgDark") },
-                        { id: "warm", label: t("bgWarm") },
-                        { id: "cool", label: t("bgCool") },
-                      ]
-                }
-                answer={clarify.answer}
+                autoFocus
+                question={designClarifyQuestion}
+                detail={designClarifyDetail}
+                options={designClarifyOptions}
                 onSkip={() => {
-                  submit(clarify.prompt, "deck", undefined, true);
+                  const prompt = designClarify.prompt;
+                  setClarify(null);
+                  submit(prompt, "deck", undefined, true);
                 }}
                 onAnswer={(answer) => {
                   const choice = answer.labels[0] ?? answer.other ?? "";
-                  const prompt = clarify.kind === "font"
-                    ? `${clarify.prompt}. Use the font ${choice} on the canvas.`
-                    : `${clarify.prompt}. ${choice}`;
-                  setClarify({ ...clarify, answer });
+                  const prompt =
+                    designClarify.kind === "font"
+                      ? `${designClarify.prompt}. Use the font ${choice} on the canvas.`
+                      : `${designClarify.prompt}. ${choice}`;
+                  setClarify(null);
                   submit(prompt, "deck", undefined, true);
                 }}
               />
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           {suggestions}
 
