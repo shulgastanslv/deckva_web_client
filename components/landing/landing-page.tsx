@@ -15,7 +15,6 @@ import {
 } from "@/components/landing/landing-shell";
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
-import { FeatureOutcomes } from "@/components/landing/feature-outcomes";
 import { PitchSection } from "@/components/landing/pitch-section";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { FaqSection } from "@/components/landing/faq-section";
@@ -133,6 +132,8 @@ export function LandingPage() {
         links: [
           { name: t("telegramSupport"), href: SOCIAL_LINKS.telegram },
           { name: t("nav.questions"), href: "#faq" },
+          { name: tc("help"), href: "/help" },
+          { name: tc("whatsNew"), href: "/whats-new" },
           { name: tc("terms"), href: "/terms" },
           { name: tc("privacy"), href: "/privacy" },
         ],

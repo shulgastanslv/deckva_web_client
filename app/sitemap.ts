@@ -15,6 +15,8 @@ const PUBLIC_PATHS: Array<{
   priority: number;
 }> = [
   { path: "", changeFrequency: "daily", priority: 1 },
+  { path: "/help", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/whats-new", changeFrequency: "weekly", priority: 0.6 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2 },
 ];

@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/privacy", "/terms"],
+        allow: ["/", "/help", "/whats-new", "/privacy", "/terms"],
         disallow: [
           "/studio",
           "/studio/",
@@ -25,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: "Googlebot",
-        allow: ["/", "/privacy", "/terms"],
+        allow: ["/", "/help", "/whats-new", "/privacy", "/terms"],
         disallow: [
           "/studio",
           "/studio/",

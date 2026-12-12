@@ -93,6 +93,7 @@
     "feedback": "Обратная связь",
     "terms": "Условия",
     "privacy": "Конфиденциальность",
+    "whatsNew": "Что нового",
     "appearance": "Оформление",
     "light": "Светлая",
     "dark": "Тёмная",
@@ -126,13 +127,13 @@
     "goToStudio": "В студию"
   },
   "meta": {
-    "titleDefault": "Бесплатная генерация каруселей для Instagram/Threads",
+    "titleDefault": "Deckva: AI-карусели для Instagram и Threads",
     "titleTemplate": "%s · Deckva",
-    "description": "Бесплатно создавайте карусели для Instagram и Threads.\nОпишите тему — получите готовые слайды.\nОтредактируйте на холсте и скачайте PNG или ZIP без водяных знаков.",
+    "description": "Опишите тему — Deckva соберёт карусель для Instagram и Threads. Правите на холсте, скачивайте PNG или ZIP бесплатно. Без водяных знаков. Начните бесплатно.",
     "keywords": "бесплатная генерация каруселей, карусель для Instagram, карусель для Threads, генератор каруселей онлайн, создать карусель инстаграм бесплатно, слайды 1080x1350, карусель из текста, Pinterest карусель, AI карусель, Deckva",
-    "ogTitle": "Бесплатная генерация каруселей для Instagram/Threads",
-    "ogDescription": "Бесплатно создавайте карусели для Instagram и Threads.\nОпишите тему — получите готовые слайды.\nОтредактируйте на холсте и скачайте PNG или ZIP без водяных знаков.",
-    "ogImageAlt": "Deckva — бесплатная генерация каруселей для Instagram и Threads"
+    "ogTitle": "Deckva: AI-карусели для Instagram и Threads",
+    "ogDescription": "Опишите тему — Deckva соберёт карусель для Instagram и Threads. Правите на холсте, скачивайте PNG или ZIP бесплатно. Без водяных знаков. Начните бесплатно.",
+    "ogImageAlt": "Deckva — AI-карусели для Instagram и Threads"
   },
   "studio": {
     "makeCarousel": "Создать карусель",

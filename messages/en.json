@@ -93,6 +93,7 @@
     "feedback": "Feedback",
     "terms": "Terms",
     "privacy": "Privacy",
+    "whatsNew": "What's new",
     "appearance": "Appearance",
     "light": "Light",
     "dark": "Dark",
@@ -126,13 +127,13 @@
     "goToStudio": "Back to studio"
   },
   "meta": {
-    "titleDefault": "Free carousel generation for Instagram/Threads",
+    "titleDefault": "Deckva: AI Carousel Maker | Instagram & Threads",
     "titleTemplate": "%s · Deckva",
-    "description": "Create Instagram and Threads carousels for free.\nDescribe a topic — get ready slides.\nEdit on the canvas and download PNG or ZIP with no watermark.",
+    "description": "Describe a topic — Deckva builds Instagram & Threads carousels. Edit on the canvas, export PNG or ZIP free. No watermark. Start free.",
     "keywords": "free carousel generation, Instagram carousel maker, Threads carousel, online carousel generator, create Instagram carousel free, 1080x1350 slides, carousel from text, Pinterest carousel, AI carousel, Deckva",
-    "ogTitle": "Free carousel generation for Instagram/Threads",
-    "ogDescription": "Create Instagram and Threads carousels for free.\nDescribe a topic — get ready slides.\nEdit on the canvas and download PNG or ZIP with no watermark.",
-    "ogImageAlt": "Deckva — free carousel generation for Instagram and Threads"
+    "ogTitle": "Deckva: AI Carousel Maker | Instagram & Threads",
+    "ogDescription": "Describe a topic — Deckva builds Instagram & Threads carousels. Edit on the canvas, export PNG or ZIP free. No watermark. Start free.",
+    "ogImageAlt": "Deckva — AI carousel maker for Instagram and Threads"
   },
   "studio": {
     "makeCarousel": "Make a carousel",
