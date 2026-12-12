@@ -9,7 +9,7 @@
     html, body {
       margin: 0;
       height: 100%;
-      background: #f6f6f6;
+      background: #000;
     }
     body { display: grid; place-items: center; }
     .stage {
@@ -18,8 +18,8 @@
       width: min(100vw, calc(100vh * 16 / 9));
       height: min(calc(100vw * 9 / 16), 100vh);
       overflow: hidden;
-      background: #f6f6f6;
-      color: #14151c;
+      background: #000;
+      color: #f4f4f5;
       font-family: Manrope, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
@@ -30,8 +30,8 @@
       z-index: 40;
       pointer-events: none;
       background:
-        linear-gradient(90deg, #f6f6f6 0%, rgba(246, 246, 246, 0) 7%, rgba(246, 246, 246, 0) 93%, #f6f6f6 100%),
-        linear-gradient(180deg, #f6f6f6 0%, rgba(246, 246, 246, 0) 8%, rgba(246, 246, 246, 0) 92%, #f6f6f6 100%);
+        linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0) 92%, #000 100%),
+        linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0) 90%, #000 100%);
     }
     .scene { position: absolute; inset: 0; display: none; }
     .scene.on { display: block; }
@@ -59,7 +59,7 @@
       top: 50%;
       overflow: hidden;
       border-radius: 1.05cqi;
-      background: #fff;
+      background: #111;
     }
     .card img {
       width: 100%;
@@ -72,7 +72,7 @@
       left: 50%;
       top: 50%;
       border-radius: 1.05cqi;
-      background: #e2e2e5;
+      background: #242428;
     }
     .click {
       position: absolute;
@@ -100,7 +100,7 @@
       height: 1.15cqi;
       margin: -0.575cqi 0 0 -0.575cqi;
       border-radius: 50%;
-      background: #14151c;
+      background: #fff;
     }
     .glow, .band { position: absolute; pointer-events: none; }
     .glow {
@@ -110,7 +110,7 @@
       width: 34cqi;
       height: 34cqi;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(246, 246, 246, 0.55) 36%, rgba(47, 91, 255, 0.16) 58%, rgba(246, 246, 246, 0) 72%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(47, 91, 255, 0.28) 42%, rgba(0, 0, 0, 0) 70%);
       filter: blur(10px);
     }
     .band {
@@ -118,7 +118,7 @@
       z-index: 7;
       width: 26cqi;
       height: 140%;
-      background: linear-gradient(90deg, rgba(246, 246, 246, 0), rgba(255, 255, 255, 0.94) 48%, rgba(246, 246, 246, 0));
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(255, 255, 255, 0.72) 48%, rgba(0, 0, 0, 0));
       filter: blur(16px);
     }
     .mark {
@@ -128,7 +128,7 @@
       z-index: 8;
       width: 7.4cqi;
       height: 7.4cqi;
-      color: #14151c;
+      color: #f4f4f5;
     }
     .mark path { fill: currentColor; }
     .headline {
@@ -151,7 +151,7 @@
       width: 44cqi;
       min-height: 7.4cqi;
       border-radius: 1.25cqi;
-      background: #f2f2f3;
+      background: #161618;
       padding: 1.25cqi 1.2cqi 1.15cqi;
     }
     .ghost {
@@ -169,8 +169,8 @@
       width: 2.15cqi;
       height: 2.15cqi;
       border-radius: 50%;
-      background: #e4e4e6;
-      color: #8b8b93;
+      background: #2a2a2e;
+      color: #d4d4d8;
       display: grid;
       place-items: center;
     }
@@ -187,8 +187,8 @@
       height: 4.3cqi;
       padding: 0 1.3cqi;
       border-radius: 0.45cqi;
-      background: #fff;
-      color: #14151c;
+      background: #161618;
+      color: #f4f4f5;
       font-size: 1.5cqi;
       font-weight: 700;
       letter-spacing: -0.03em;
@@ -250,8 +250,13 @@
     const mix = (a, b, p) => a + (b - a) * p;
     const span = (t, a, b) => clamp((t - a) / (b - a));
     const out = (p) => 1 - (1 - p) ** 3;
+    const fast = (p) => 1 - (1 - p) ** 4;
     const inout = (p) => (p < 0.5 ? 4 * p * p * p : 1 - ((-2 * p + 2) ** 3) / 2);
-    const beat = (t) => (1 - ((t * 2) % 1)) ** 4;
+    // 120 BPM: a hit on every half-second, gone in ~0.12s so the pulse reads and the rest stays smooth.
+    const beat = (t) => {
+      const x = (t * 2) % 1;
+      return x < 0.24 ? (1 - x / 0.24) ** 2 : 0;
+    };
 
     function card(src, w, h) {
       const el = document.createElement("article");
@@ -419,42 +424,44 @@
     }
 
     function paintCarousel(t) {
-      const open = out(span(t, 1.05, 2.25));
-      const spread = out(span(t, 1.35, 3.15));
-      const wordOut = out(span(t, 2.45, 3.35));
-      const pulse = t < 2.5 ? beat(t) : beat(t) * 0.35;
-      word1.root.style.transform = `translate(-50%, -50%) scale(${1 + pulse * 0.028})`;
-      word1.a.style.transform = `translateY(${(-open * 15.5).toFixed(3)}cqi)`;
-      word1.b.style.transform = `translateY(${(open * 15.5).toFixed(3)}cqi)`;
-      fade(word1.root, 1 - wordOut, wordOut * 8);
-      const drift = Math.max(0, t - 3.4) * 0.55;
+      const open = fast(span(t, 0.7, 1.5));
+      const spread = fast(span(t, 0.9, 1.95));
+      const wordOut = fast(span(t, 1.65, 2.2));
+      const pulse = beat(t);
+      word1.root.style.transform = `translate(-50%, -50%) scale(${(1 + pulse * 0.06).toFixed(3)})`;
+      word1.a.style.transform = `translateY(${(-open * 16).toFixed(3)}cqi)`;
+      word1.b.style.transform = `translateY(${(open * 16).toFixed(3)}cqi)`;
+      fade(word1.root, 1 - wordOut, wordOut * 10);
+      const drift = Math.max(0, t - 2.15) * 1.25;
+      const glide = Math.sin(t * Math.PI * 4) * 0.7;
       ig.forEach((el, i) => {
-        const x = mix(0, (i - 1.5) * 16.2, spread) - drift;
+        const x = mix(0, (i - 1.5) * 16.2, spread) - drift + glide;
         const y = mix(0, -12.2, spread);
-        place(el, x, y, `scale(${mix(0.82, 1, spread) + (t > 3.2 ? pulse * 0.012 : 0)})`);
-        fade(el, spread, (1 - spread) * 8 + (Math.abs(i - 1.5) > 1.2 && spread > 0.85 ? 0.6 : 0));
+        const moving = (1 - spread) * 12;
+        place(el, x, y, `scale(${(mix(0.78, 1, spread) + pulse * 0.045).toFixed(3)})`);
+        fade(el, spread, moving);
       });
       threads.forEach((el, i) => {
-        const x = mix(0, (i - 1.5) * 15.4, spread) + drift * 0.65;
+        const x = mix(0, (i - 1.5) * 15.4, spread) + drift * 0.8 - glide;
         const y = mix(0, 12.4, spread);
-        place(el, x, y, `scale(${mix(0.82, 1, spread)})`);
-        fade(el, spread, (1 - spread) * 8);
+        place(el, x, y, `scale(${(mix(0.78, 1, spread) + pulse * 0.04).toFixed(3)})`);
+        fade(el, spread, (1 - spread) * 12);
       });
     }
 
     function paintThought(t) {
       const local = t - 7;
-      const open = out(span(local, 0.55, 1.35));
-      const gone = out(span(local, 1.45, 1.95));
-      word2.root.style.transform = `translate(-50%, -50%) scale(${1 + (local < 1.4 ? beat(t) * 0.03 : 0)})`;
+      const open = fast(span(local, 0.28, 0.9));
+      const gone = fast(span(local, 1.35, 1.8));
+      word2.root.style.transform = `translate(-50%, -50%) scale(${(1 + beat(t) * 0.06).toFixed(3)})`;
       word2.a.style.transform = `translateX(${(-open * 18).toFixed(3)}cqi)`;
       word2.b.style.transform = `translateX(${(open * 18).toFixed(3)}cqi)`;
       word2.root.style.zIndex = "1";
       fade(word2.root, 1 - gone, gone * 7);
       const locks = [1.5, 2.0, 2.5, 3.0];
       pieces.forEach((el, i) => {
-        const p = clamp((local - 0.85) / (locks[i] - 0.85));
-        const rushed = p ** 2.2;
+        const p = clamp((local - 0.7) / (locks[i] - 0.7));
+        const rushed = fast(p);
         const x = mix(pieceFrom[i].x, (i - 1.5) * 15.4, rushed);
         const y = mix(pieceFrom[i].y, 2.2, rushed);
         const rot = mix(pieceFrom[i].r, 0, rushed);
@@ -464,7 +471,7 @@
         const img = el.firstElementChild;
         img.style.transform = `scale(${mix(1.34, 1, rushed).toFixed(3)})`;
         const appear = out(span(local, 0.72 + i * 0.05, 0.98 + i * 0.05));
-        fade(el, appear, (1 - rushed) * 3.2);
+        fade(el, appear, (1 - rushed) * 9);
       });
     }
 
@@ -503,12 +510,13 @@
         const rad = rad0 * (1 - spiral);
         const x = Math.cos(ang) * rad;
         const y = Math.sin(ang) * rad * mix(1, 0.68, spiral);
-        const rot = ((ang - ang0) * 180) / Math.PI * 0.35;
+        const rot = ((ang - ang0) * 180) / Math.PI * 0.7;
         const sc = 1 - spiral * 0.62;
         place(el, x, y, `rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`);
         el.style.zIndex = String(3 + i);
         const late = spiral < 0.84 ? 1 : 1 - (spiral - 0.84) / 0.16;
-        fade(el, shown * late, (1 - shown) * 8 + (spiral > 0.7 ? (spiral - 0.7) * 8 : 0));
+        const motion = spiral > 0.04 && spiral < 0.9 ? 5 + Math.sin(spiral * Math.PI) * 9 : 0;
+        fade(el, shown * late, (1 - shown) * 8 + motion);
       });
       const logoIn = out(span(t, 14.42, 14.78));
       mark.style.transform = `translate(-50%, -50%) scale(${mix(0.72, 1, logoIn).toFixed(3)}) rotate(${(spiral * 8).toFixed(2)}deg)`;
@@ -516,15 +524,16 @@
     }
 
     function paintStills(t) {
-      const zoom = inout(span(t, 16.05, 17.35));
+      const zoom = fast(span(t, 16.02, 16.85));
       stills.forEach((el, i) => {
-        const y = -4.6;
+        const y = -4.6 + Math.sin(t * Math.PI * 4 + i) * 0.25;
         const x = (i - 1) * 18.2;
-        const pop = 1 + beat(t) * 0.012;
+        const pop = 1 + beat(t) * 0.04;
         place(el, x, y, `scale(${pop.toFixed(3)})`);
         const img = el.firstElementChild;
         img.style.transform = `scale(${mix(1, Number(el.dataset.scale), zoom).toFixed(3)})`;
-        fade(el, 1, 0);
+        const moving = zoom > 0.04 && zoom < 0.96 ? (1 - Math.abs(zoom - 0.45) / 0.45) * 4 : 0;
+        fade(el, 1, moving);
       });
       const hits = [16, 16.5, 17, 17.5];
       tiles.forEach((el, i) => {
@@ -540,9 +549,9 @@
       const titles = ["Один стиль", "Правишь руками", "Не чат", "Серия"];
       const start = [19, 21, 23, 25][block];
       headline.textContent = titles[block];
-      const hit = out(span(t, start, start + 0.14));
-      headline.style.transform = `translateX(-50%) scale(${mix(1.06, 1, hit).toFixed(3)})`;
-      headline.style.filter = hit < 1 ? `blur(${((1 - hit) * 6).toFixed(2)}px)` : "none";
+      const hit = fast(span(t, start, start + 0.16));
+      headline.style.transform = `translateX(-50%) scale(${(mix(1.1, 1, hit) + beat(t) * 0.045).toFixed(3)})`;
+      headline.style.filter = hit < 1 ? `blur(${((1 - hit) * 8).toFixed(2)}px)` : "none";
 
       const showStyle = block === 0;
       const showHand = block === 1;
@@ -551,13 +560,13 @@
       styleCards.forEach((el, i) => {
         el.style.display = showStyle ? "block" : "none";
         if (!showStyle) return;
-        const p = out(span(t, 19 + i * 0.5, 19.16 + i * 0.5));
+        const p = fast(span(t, 19 + i * 0.5, 19.22 + i * 0.5));
         const slot = (i - 1.5) * 16.4;
         const x = mix(slot + styleMess[i].x, slot, p);
         const y = mix(3.4 + styleMess[i].y, 3.4, p);
         const rot = mix(styleMess[i].r, 0, p);
-        place(el, x, y, `rotate(${rot.toFixed(2)}deg)`);
-        fade(el, 1, 0);
+        place(el, x, y, `rotate(${rot.toFixed(2)}deg) scale(${(1 + beat(t) * 0.02).toFixed(3)})`);
+        fade(el, 1, (1 - p) * 7);
       });
 
       handCard.style.display = showHand ? "block" : "none";
@@ -574,7 +583,7 @@
         let local = 0;
         for (let i = 0; i < steps.length; i++) {
           if (t >= 21 + steps[i]) {
-            const p = out(span(t, 21 + steps[i], 21.16 + steps[i]));
+            const p = fast(span(t, 21 + steps[i], 21.2 + steps[i]));
             const prev = poses[Math.max(0, i - 1)];
             pose = { x: mix(i === 0 ? 0 : prev.x, poses[i].x, i === 0 ? 1 : p), y: mix(i === 0 ? 3.2 : prev.y, poses[i].y, i === 0 ? 1 : p) };
             local = p;
@@ -589,7 +598,7 @@
       composer.style.display = showChat ? "block" : "none";
       chatSlide.style.display = showChat ? "block" : "none";
       if (showChat) {
-        const leave = out(span(t, 23.45, 23.95));
+        const leave = fast(span(t, 23.35, 23.72));
         composer.style.transform = "translate(-50%, -50%)";
         fade(composer, 1 - leave, leave * 10);
         place(chatSlide, 0, 3.2, `scale(${mix(0.96, 1, leave)})`);
@@ -599,16 +608,16 @@
       series.forEach((el, i) => {
         el.style.display = showSeries ? "block" : "none";
         if (!showSeries) return;
-        const p = out(span(t, 25 + i * 0.5, 25.16 + i * 0.5));
-        place(el, (i - 1.5) * 14.4, 3.3, `scale(${mix(1.16, 1, p).toFixed(3)})`);
-        fade(el, p, (1 - p) * 7);
+        const p = fast(span(t, 25 + i * 0.5, 25.2 + i * 0.5));
+        place(el, (i - 1.5) * 14.4, 3.3, `scale(${mix(1.28, 1, p).toFixed(3)})`);
+        fade(el, p, (1 - p) * 10);
       });
     }
 
     function paintEnd(t) {
-      const p = out(span(t, 27, 27.16));
-      endInner.style.transform = `translateY(-1.2cqi) scale(${mix(1.045, 1, p).toFixed(3)})`;
-      endInner.style.filter = p < 1 ? `blur(${((1 - p) * 5).toFixed(2)}px)` : "none";
+      const p = fast(span(t, 27, 27.22));
+      endInner.style.transform = `translateY(-1.2cqi) scale(${(mix(1.08, 1, p) + beat(t) * 0.012).toFixed(3)})`;
+      endInner.style.filter = p < 1 ? `blur(${((1 - p) * 8).toFixed(2)}px)` : "none";
     }
 
     function paint(t) {
