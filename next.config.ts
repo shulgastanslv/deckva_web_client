@@ -9,6 +9,15 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/**",
+      },
+    ],
+  },
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   // Preview tunnels (cloudflared) are a different origin than localhost.
   allowedDevOrigins: ["127.0.0.1", "*.trycloudflare.com"],

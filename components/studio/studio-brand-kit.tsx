@@ -38,6 +38,7 @@ import {
   BRAND_KIT_APPLY_BACKUP_CHANGED,
   BRAND_KIT_STORAGE_KEY,
   brandKitDocument,
+  clearBrandKit,
   defaultBrandKit,
   loadBrandKitApplyBackup,
   readBrandKit,
@@ -107,9 +108,12 @@ function ItemCard({
 
 export function StudioBrandKit({
   embedded = false,
+  onCleared,
 }: {
   /** Inside Assets — no page chrome / outer title. */
   embedded?: boolean;
+  /** After Reset Brand Kit — return to the empty Assets landing. */
+  onCleared?: () => void;
 }) {
   const t = useTranslations("studio.brandKit");
   const { status } = useSession();
@@ -238,13 +242,19 @@ export function StudioBrandKit({
     logoInputRef.current?.click();
   };
 
+  const resetBrandKit = () => {
+    clearBrandKit();
+    setKit(defaultBrandKit());
+    onCleared?.();
+  };
+
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
       <Button
         type="button"
         variant="ghost"
         className="rounded-md bg-muted/40 px-4 text-[13px] shadow-none hover:bg-muted/60"
-        onClick={() => persist(defaultBrandKit())}
+        onClick={resetBrandKit}
         disabled={applying || undoing}
       >
         <RotateCcw className="mr-2 size-3.5 opacity-70" />

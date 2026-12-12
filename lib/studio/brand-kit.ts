@@ -156,6 +156,12 @@ export function writeBrandKit(kit: BrandKit): void {
   window.dispatchEvent(new CustomEvent(BRAND_KIT_CHANGED));
 }
 
+/** Remove the kit so Assets returns to the empty Brand Kit landing. */
+export function clearBrandKit(): void {
+  window.localStorage.removeItem(BRAND_KIT_STORAGE_KEY);
+  window.dispatchEvent(new CustomEvent(BRAND_KIT_CHANGED));
+}
+
 export function brandKitDocument(kit: BrandKit = loadBrandKit()): DocumentMeta {
   return {
     palette: { ...kit.palette },

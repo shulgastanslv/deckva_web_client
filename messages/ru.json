@@ -504,7 +504,6 @@
     },
     "assets": {
       "title": "Мои ассеты",
-      "bannerSlogan": "Карусели, которые остаются on-brand.",
       "createBrandKit": "Создать бренд-кит",
       "brandKitEmptyTitle": "Всё в одном стиле бренда",
       "brandKitEmptyBody": "Создайте бренд-кит, чтобы результаты оставались on-brand.",
@@ -540,7 +539,7 @@
     "brandKit": {
       "title": "Бренд-кит",
       "subtitle": "Настройте бренд-кит для проектов — цвета, шрифты и логотипы переиспользуются в каруселях.",
-      "reset": "Сбросить",
+      "reset": "Сбросить Brand Kit",
       "applyAll": "Применить ко всем проектам",
       "undoApply": "Отменить применение",
       "applyAllSuccess": "Применено к {count} проектам",
@@ -824,7 +823,11 @@
       "logOut": "Выйти",
       "signIn": "Войти",
       "account": "Аккаунт",
-      "verifiedAdmin": "Админ"
+      "verifiedAdmin": "Админ",
+      "more": "Ещё",
+      "threads": "Threads",
+      "telegram": "Telegram",
+      "instagram": "Instagram"
     },
     "shortcuts": {
       "title": "Сочетания",

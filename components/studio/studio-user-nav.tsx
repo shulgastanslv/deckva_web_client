@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FlameIcon as Flame } from "@/components/icons/flame";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
-import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
 import { LanguagesIcon as Languages } from "@/components/icons/languages";
 import { LogOutIcon as LogOut } from "@/components/icons/log-out";
 import { MessageSquareTextIcon as MessageSquare } from "@/components/icons/message-square-text";
+import { MoreIcon as More } from "@/components/icons/more";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
 import { SettingsIcon as Settings } from "@/components/icons/settings";
@@ -19,6 +19,11 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AuthModal } from "@/components/auth";
 import { FeedbackDialog } from "@/components/feedback-dialog";
+import {
+  InstagramIcon,
+  TelegramIcon,
+  ThreadsIcon,
+} from "@/components/landing/brand-icons";
 import { ProfileSettingsDialog } from "@/components/profile-settings-dialog";
 import { AdminVerifiedBadge } from "@/components/studio/ui/admin-verified-badge";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
@@ -35,8 +40,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { locales, type AppLocale } from "@/lib/i18n/config";
 import { setAppLocale } from "@/lib/i18n/set-locale";
+import { SOCIAL_LINKS } from "@/lib/social";
 import { invalidateStudioProfile, useMyProfile } from "@/lib/studio/queries";
-import { armTourForce, writeTourStepIndex } from "@/lib/studio/tour";
 import { supportMailto } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +83,7 @@ function NavLinkItem({
   return (
     <DropdownMenuItem className={itemClass} asChild>
       {external ? (
-        <a href={href}>
+        <a href={href} target="_blank" rel="noreferrer">
           {icon}
           <span className="min-w-0 flex-1 truncate">{label}</span>
         </a>
@@ -103,7 +108,6 @@ export function StudioUserNav({
   const t = useTranslations("studio.userNav");
   const tHelp = useTranslations("studio.helpFab");
   const tCommon = useTranslations("common");
-  const tTour = useTranslations("studio.tour");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -216,32 +220,52 @@ export function StudioUserNav({
               onSelect={() => setFeedbackOpen(true)}
             />
           ) : null}
-          <NavItem
-            icon={<GraduationCap className={iconClass} />}
-            label={tTour("takeTour")}
-            onSelect={() => {
-              armTourForce();
-              writeTourStepIndex(0);
-              router.push("/studio?playNow=1");
-            }}
-          />
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger
+              className={cn(itemClass, "data-[state=open]:bg-muted/50")}
+            >
+              <More className={iconClass} />
+              <span className="min-w-0 flex-1 truncate">{t("more")}</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="rounded-2xl p-1.5">
+              <NavLinkItem
+                href="/help"
+                icon={<Search className={iconClass} />}
+                label={tHelp("helpCenter")}
+              />
+              <NavLinkItem
+                href="/whats-new"
+                icon={<Flame className={iconClass} />}
+                label={tHelp("whatsNew")}
+              />
+              <NavLinkItem
+                href={supportMailto()}
+                icon={<MessageSquare className={iconClass} />}
+                label={tHelp("contactSupport")}
+                external
+              />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
 
           <DropdownMenuSeparator className="my-1.5 bg-border/50" />
 
           <NavLinkItem
-            href="/help"
-            icon={<Search className={iconClass} />}
-            label={tHelp("helpCenter")}
+            href={SOCIAL_LINKS.threads}
+            icon={<ThreadsIcon className={iconClass} />}
+            label={t("threads")}
+            external
           />
           <NavLinkItem
-            href="/whats-new"
-            icon={<Flame className={iconClass} />}
-            label={tHelp("whatsNew")}
+            href={SOCIAL_LINKS.telegram}
+            icon={<TelegramIcon className={iconClass} />}
+            label={t("telegram")}
+            external
           />
           <NavLinkItem
-            href={supportMailto()}
-            icon={<MessageSquare className={iconClass} />}
-            label={tHelp("contactSupport")}
+            href={SOCIAL_LINKS.instagram}
+            icon={<InstagramIcon className={iconClass} />}
+            label={t("instagram")}
             external
           />
 

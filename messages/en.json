@@ -504,7 +504,6 @@
     },
     "assets": {
       "title": "My Assets",
-      "bannerSlogan": "Carousels that stay on-brand.",
       "createBrandKit": "Create Brand Kit",
       "brandKitEmptyTitle": "Keep everything on-brand",
       "brandKitEmptyBody": "Create a Brand Kit to keep results on-brand.",
@@ -540,7 +539,7 @@
     "brandKit": {
       "title": "Brand kit",
       "subtitle": "Set up your brand kit for your projects — colors, type, and logos reuse across carousels.",
-      "reset": "Reset",
+      "reset": "Reset Brand Kit",
       "applyAll": "Apply to all projects",
       "undoApply": "Undo apply",
       "applyAllSuccess": "Applied to {count} projects",
@@ -824,7 +823,11 @@
       "logOut": "Log out",
       "signIn": "Sign in",
       "account": "Account",
-      "verifiedAdmin": "Admin"
+      "verifiedAdmin": "Admin",
+      "more": "More",
+      "threads": "Threads",
+      "telegram": "Telegram",
+      "instagram": "Instagram"
     },
     "shortcuts": {
       "title": "Shortcuts",

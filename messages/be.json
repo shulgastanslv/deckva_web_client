@@ -500,7 +500,6 @@
     },
     "assets": {
       "title": "Мае асэты",
-      "bannerSlogan": "Каруселі, якія застаюцца on-brand.",
       "createBrandKit": "Стварыць брэнд-кіт",
       "brandKitEmptyTitle": "Усё ў адным стылі брэнда",
       "brandKitEmptyBody": "Стварыце брэнд-кіт, каб вынікі заставаліся on-brand.",
@@ -536,7 +535,7 @@
     "brandKit": {
       "title": "Брэнд-кіт",
       "subtitle": "Наладзьце брэнд-кіт для праектаў — колеры, шрыфты і лагатыпы паўторна выкарыстоўваюцца ў каруселях.",
-      "reset": "Скінуць",
+      "reset": "Скінуць Brand Kit",
       "applyAll": "Ужыць да ўсіх праектаў",
       "undoApply": "Адмяніць ужыванне",
       "applyAllSuccess": "Ужыта да {count} праектаў",
@@ -820,7 +819,11 @@
       "logOut": "Выйсці",
       "signIn": "Увайсці",
       "account": "Акаўнт",
-      "verifiedAdmin": "Адмін"
+      "verifiedAdmin": "Адмін",
+      "more": "Яшчэ",
+      "threads": "Threads",
+      "telegram": "Telegram",
+      "instagram": "Instagram"
     },
     "shortcuts": {
       "title": "Спалучэнні",

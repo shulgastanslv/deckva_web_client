@@ -125,6 +125,12 @@ export function StudioAssets() {
     trackEvent("studio_assets_create", { tab: "brand-kit" });
   };
 
+  const clearBrandKitView = () => {
+    setBrandKitOpen(false);
+    setTab("brand-kit");
+    trackEvent("studio_assets_reset", { tab: "brand-kit" });
+  };
+
   return (
     <StudioContent>
       <StudioContentBody className={studioPageBodyClass}>
@@ -150,7 +156,7 @@ export function StudioAssets() {
             {!ready ? (
               <div className="h-64 animate-pulse rounded-md bg-muted/30" />
             ) : brandKitOpen ? (
-              <StudioBrandKit embedded />
+              <StudioBrandKit embedded onCleared={clearBrandKitView} />
             ) : (
               <div className="flex flex-col gap-6">
                 <CreateBar label={t("createBrandKit")} onClick={openBrandKit} />
