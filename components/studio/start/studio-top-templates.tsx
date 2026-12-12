@@ -16,7 +16,6 @@ import {
 } from "@/components/studio/start/studio-home-template-strip";
 import {
   StudioLibraryLink,
-  StudioLibraryMenu,
   communityLibraryHref,
 } from "@/components/studio/start/studio-library-menu";
 import { StudioSectionHeader } from "@/components/studio/ui/studio-section-header";
@@ -60,7 +59,7 @@ function EmptyStrip({
   empty: string;
 }) {
   return (
-    <section className="mt-8">
+    <section className="mt-10">
       <StudioSectionHeader title={title} hint={hint} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/30 px-3.5 py-3">
         <LayoutTemplate className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
@@ -72,9 +71,6 @@ function EmptyStrip({
     </section>
   );
 }
-
-const trailingBtnClass =
-  "shrink-0 gap-1.5 rounded-md border-none bg-muted/25 px-2.5 text-[13px] font-normal text-muted-foreground shadow-none hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground sm:px-3";
 
 export function StudioTopTemplates({
   onBrandKit,
@@ -92,22 +88,19 @@ export function StudioTopTemplates({
   const [previewId, setPreviewId] = useState<string | null>(null);
 
   const sectionTrailing = (
-    <div className="flex shrink-0 items-center gap-2">
-      <StudioLibraryMenu triggerClassName={trailingBtnClass} />
-      <span data-tour="create">
-        <StudioCreateMenu
-          onBlank={create.openBlank}
-          onFigmaImport={create.openFigmaImport}
-          onJsonImport={create.openJsonImport}
-          onTemplates={create.openCommunity}
-          onBrandKit={onBrandKit}
-          onConnectors={onConnectors}
-          label={t("otherWays")}
-          align="end"
-          triggerClassName={trailingBtnClass}
-        />
-      </span>
-    </div>
+    <span data-tour="create">
+      <StudioCreateMenu
+        onBlank={create.openBlank}
+        onFigmaImport={create.openFigmaImport}
+        onJsonImport={create.openJsonImport}
+        onTemplates={create.openCommunity}
+        onBrandKit={onBrandKit}
+        onConnectors={onConnectors}
+        label={t("otherWays")}
+        align="end"
+        triggerVariant="ghost"
+      />
+    </span>
   );
 
   const communityQuery = useCommunityProjects(
@@ -146,7 +139,7 @@ export function StudioTopTemplates({
           empty={tTop("empty")}
         />
       ) : topItems.length > 0 ? (
-        <section data-tour="top-templates" className="mt-8">
+        <section data-tour="top-templates" className="mt-10">
           <StudioSectionHeader
             title={tTop("label")}
             hint={tTop("hint")}

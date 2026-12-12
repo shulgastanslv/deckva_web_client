@@ -3,9 +3,13 @@ import type { ReactNode } from "react";
 import { mobileDockClearance } from "@/components/studio/ui/mobile-glass";
 import { cn } from "@/lib/utils";
 
-/** Page H1 — home greeting, browse, community, brand kit, connectors. */
+/** Page H1 — browse, community, brand kit, connectors. */
 export const studioPageTitleClass =
   "text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]";
+
+/** Home greeting above the prompt — lighter than page H1. */
+export const studioHomeHeadlineClass =
+  "text-[1.35rem] font-medium leading-snug tracking-tight text-foreground sm:text-[1.45rem]";
 
 export const studioPageSubClass =
   "mt-2 text-[14px] text-muted-foreground";
@@ -18,7 +22,7 @@ export const studioSectionTitleClass =
 export const studioPageBodyClass = "px-4 pt-6 sm:pt-10 md:px-10";
 
 /** Home hero / prompt — centered column. */
-export const studioPromptWidthClass = "mx-auto w-full max-w-[48rem]";
+export const studioPromptWidthClass = "mx-auto w-full max-w-[45rem]";
 
 export function StudioContent({
   children,

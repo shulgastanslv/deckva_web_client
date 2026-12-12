@@ -8,7 +8,7 @@ import { StudioPrompt } from "@/components/studio/studio-prompt";
 import { StudioSkillBadges } from "@/components/studio/start/studio-skill-badges";
 import { StudioTopTemplates } from "@/components/studio/start/studio-top-templates";
 import {
-  studioPageTitleClass,
+  studioHomeHeadlineClass,
   studioPromptWidthClass,
 } from "@/components/studio/ui/studio-content";
 import type { PromptSkillId } from "@/lib/studio/prompt-skills";
@@ -48,7 +48,7 @@ export function StudioStartSection({
     <section>
       <div className={studioPromptWidthClass}>
         <motion.h2
-          className={`${studioPageTitleClass} mb-5 text-left sm:mb-6 sm:text-center font-bold`}
+          className={`${studioHomeHeadlineClass} mb-5 text-left sm:mb-6 sm:text-center`}
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.45, ease: headlineEase }}

@@ -168,17 +168,15 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   const [attached, setAttached] = useState<AttachedFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const [skillsOpen, setSkillsOpen] = useState(false);
-  const [deckHidden, setDeckHidden] = useState(false);
+  const [suggestionsHidden, setSuggestionsHidden] = useState(false);
   const [clarify, setClarify] = useState<{ kind: ClarifyKind; prompt: string; answer?: QuestionAnswer } | null>(null);
   const cancelRef = useRef(false);
-  const skillsDismissed = useRef(false);
   const threadRef = useRef<HTMLDivElement>(null);
   const skipWrite = useRef(true);
   const savedChats = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
-    setDeckHidden(false);
+    setSuggestionsHidden(false);
   }, [scope]);
 
   const active = chats.find((chat) => chat.id === activeId) ?? null;
@@ -385,8 +383,11 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
     const text = prompt.trim();
     if (text.length < 2 || busy || !manager || !slidesController) return;
     if (!resolved) {
+      // Fresh ask replaces a previous clarify card.
+      setClarify(null);
       const kind = designQuestionKind(text);
       if (kind) {
+        setDraft("");
         setClarify({ kind, prompt: text });
         return;
       }
@@ -445,7 +446,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
     });
     setActiveId(chatId);
     setDraft("");
-    setClarify(null);
+    // Keep answered/skipped clarify folded in the thread — do not unmount it.
     void run(text, cited?.length ? "deck" : runScope, chatId, turnId);
   };
 
@@ -579,7 +580,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
   };
 
   const suggestionItems = scope === "deck" ? DECK_ITEMS : NEXT_ITEMS;
-  const showSuggestions = view === "thread" && (scope === "deck" ? !deckHidden : skillsOpen);
+  const showSuggestions = view === "thread" && !suggestionsHidden && !busy;
 
   const suggestions = showSuggestions ? (
       <div className="shrink-0 px-3 pb-1 animate-[ui-fade-in_280ms_ease-out_both] motion-reduce:animate-none">
@@ -588,14 +589,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
           <button
             type="button"
             className="h-9 shrink-0 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-            onClick={() => {
-              if (scope === "deck") {
-                setDeckHidden(true);
-                return;
-              }
-              skillsDismissed.current = true;
-              setSkillsOpen(false);
-            }}
+            onClick={() => setSuggestionsHidden(true)}
           >
             {t("hideSkills")}
           </button>
@@ -904,7 +898,10 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
                   { id: "deck", label: t("whole") },
                 ]}
                 answer={clarify.answer}
-                onSkip={() => setClarify(null)}
+                onSkip={() => {
+                  // Keep the skipped receipt folded in place; continue the edit.
+                  submit(clarify.prompt, "selection", undefined, true);
+                }}
                 onAnswer={(answer) => {
                   setClarify({ kind: "scope", prompt: clarify.prompt, answer });
                   const nextScope = answer.ids.includes("deck") ? "deck" : "selection";
@@ -928,9 +925,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
                 }
                 answer={clarify.answer}
                 onSkip={() => {
-                  const prompt = clarify.prompt;
-                  setClarify(null);
-                  submit(prompt, "deck", undefined, true);
+                  submit(clarify.prompt, "deck", undefined, true);
                 }}
                 onAnswer={(answer) => {
                   const choice = answer.labels[0] ?? answer.other ?? "";
@@ -1000,10 +995,7 @@ export function EditorAiPanel({ scope }: { scope: "selection" | "deck" }) {
               onSubmit={(text) => submit(text)}
               onStop={cancelRequest}
               onFieldFocus={() => {
-                if (!skillsDismissed.current) setSkillsOpen(true);
-              }}
-              onFieldBlur={() => {
-                skillsDismissed.current = false;
+                if (suggestionsHidden) setSuggestionsHidden(false);
               }}
               onFilesSelected={onFiles}
               accept="image/*"

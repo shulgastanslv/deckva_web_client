@@ -17,13 +17,10 @@ function CardSkeleton() {
 
 function TemplateStripSkeleton() {
   return (
-    <section className="mt-8">
+    <section className="mt-10">
       <div className="mb-4 flex items-center justify-between gap-4">
         <Skeleton className="h-6 w-36 rounded-md" />
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-28 rounded-md" />
-          <Skeleton className="h-9 w-28 rounded-md" />
-        </div>
+        <Skeleton className="h-9 w-28 rounded-md" />
       </div>
       <div className={studioBoardClass()}>
         {Array.from({ length: HOME_TEMPLATE_STRIP_COUNT }, (_, i) => (
@@ -41,9 +38,9 @@ export function StudioHomeSkeleton({ className }: { className?: string }) {
       aria-hidden
     >
       <div className={studioPromptWidthClass}>
-        <Skeleton className="mx-auto mb-5 h-9 w-[min(100%,18rem)] rounded-md sm:mb-6 sm:h-10 sm:w-[22rem]" />
-        <Skeleton className="h-[7.25rem] w-full rounded-3xl sm:h-[8rem]" />
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+        <Skeleton className="mx-auto mb-5 h-7 w-[min(100%,16rem)] rounded-md sm:mb-6 sm:h-8 sm:w-[20rem]" />
+        <Skeleton className="h-[6.75rem] w-full rounded-3xl sm:h-[7.25rem]" />
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:mt-6">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton
               key={i}
@@ -54,27 +51,7 @@ export function StudioHomeSkeleton({ className }: { className?: string }) {
       </div>
 
       <TemplateStripSkeleton />
-
-      <section className="mt-10">
-        <Skeleton className="mb-4 h-6 w-44 rounded-md" />
-        <div className={studioBoardClass()}>
-          {Array.from({ length: HOME_TEMPLATE_STRIP_COUNT }, (_, i) => (
-            <CardSkeleton key={i} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <Skeleton className="h-6 w-28 rounded-md" />
-          <Skeleton className="h-9 w-20 rounded-md" />
-        </div>
-        <div className={studioBoardClass()}>
-          {Array.from({ length: 7 }, (_, i) => (
-            <CardSkeleton key={i} />
-          ))}
-        </div>
-      </section>
+      <TemplateStripSkeleton />
     </div>
   );
 }

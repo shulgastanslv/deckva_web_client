@@ -94,7 +94,7 @@ export function StudioSkillBadges({
   return (
     <div
       data-tour="skill-badges"
-      className="mt-4 flex flex-wrap items-center justify-center gap-2.5"
+      className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:mt-6"
     >
       {badges.map((skill) => {
         const Icon = SKILL_ICON[skill.id];

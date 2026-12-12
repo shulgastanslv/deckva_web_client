@@ -16,8 +16,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import {
   groupIdForSkill,
-  listSkillSuggestions,
+  pickRandomSkillSuggestions,
   skillSuggestionText,
+  type PromptSkillSuggestion,
 } from "@/lib/studio/prompt-skill-suggestions";
 import type {
   PromptSkillGroupId,
@@ -58,15 +59,19 @@ export function StudioPromptSuggestions({
   const [groupFilter, setGroupFilter] = useState<PromptSkillGroupId>(
     () => groupIdForSkill(skillId) ?? "sell",
   );
+  const [shown, setShown] = useState<PromptSkillSuggestion[]>([]);
 
   useEffect(() => {
     const next = groupIdForSkill(skillId);
     if (next) setGroupFilter(next);
   }, [skillId]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    setShown(pickRandomSkillSuggestions(groupFilter, 3));
+  }, [open, groupFilter]);
 
-  const shown = listSkillSuggestions({ groupId: groupFilter });
+  if (!open) return null;
 
   return (
     <div
@@ -77,8 +82,8 @@ export function StudioPromptSuggestions({
         "border-0 dark:border dark:border-border/50",
       )}
     >
-      <div className="flex items-center justify-between gap-3 px-3.5 pt-3 pb-2">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-2 px-2.5 pt-2.5 pb-1.5">
+        <div className="flex items-center gap-0.5">
           {GROUPS.map((groupId) => {
             const Icon = GROUP_ICON[groupId];
             const selected = groupFilter === groupId;
@@ -87,6 +92,7 @@ export function StudioPromptSuggestions({
                 key={groupId}
                 type="button"
                 title={t(`skillGroups.${groupId}`)}
+                aria-label={t(`skillGroups.${groupId}`)}
                 aria-pressed={selected}
                 onClick={() => setGroupFilter(groupId)}
                 className={cn(
@@ -104,13 +110,13 @@ export function StudioPromptSuggestions({
           type="button"
           aria-label={t("suggestionsClose")}
           onClick={onClose}
-          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
-          <X className="size-4 stroke-[1.5]" />
+          <X className="size-5 stroke-[1.5]" />
         </button>
       </div>
 
-      <ul className="flex flex-col gap-0.5 px-2 pb-2.5">
+      <ul className="flex max-h-[min(22rem,55vh)] flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-2.5">
         {shown.map((item) => {
           const topic = skillSuggestionText(item, locale);
           return (
@@ -119,14 +125,14 @@ export function StudioPromptSuggestions({
                 type="button"
                 onClick={() => onPick(topic, item.skillId)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-md px-2.5 py-2.5 text-left transition-colors",
+                  "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2.5 text-left transition-colors",
                   "hover:bg-muted/50",
                 )}
               >
                 <span className="min-w-0 flex-1 text-[13px] leading-snug text-foreground/90">
                   {topic}
                 </span>
-                <span className="inline-flex h-7 max-w-[42%] shrink-0 items-center gap-1.5 rounded-md bg-muted/50 px-2 text-[12px] font-normal text-foreground">
+                <span className="inline-flex h-7 max-w-[38%] shrink-0 items-center gap-1.5 rounded-md bg-muted/50 px-2 text-[12px] font-normal text-foreground">
                   <ScrollText className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate">
                     {t(`skillItems.${item.skillId}.label`)}

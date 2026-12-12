@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export const STUDIO_BOARD = {
   /** Desktop columns (phone stays 2). Home / browse / community / templates. */
-  columns: 7,
+  columns: 6,
   /** Main board gaps. */
   gapClass: "gap-x-3 gap-y-4 md:gap-x-5 md:gap-y-7",
   /** Landscape / story cards span 2 cols from md. */
@@ -39,7 +39,7 @@ export function studioBoardColsClass(
   return (
     BOARD_COLS_CLASS[columns] ??
     BOARD_COLS_CLASS[STUDIO_BOARD.columns] ??
-    "grid-cols-2 md:grid-cols-8"
+    "grid-cols-2 md:grid-cols-6"
   );
 }
 

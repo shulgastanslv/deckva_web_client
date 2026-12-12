@@ -57,7 +57,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { controlH, controlSize } from "@/components/ui/control";
-import { mobileGlassSurface } from "@/components/studio/ui/mobile-glass";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import {
   GenerateOptionsDialog,
@@ -1058,7 +1057,7 @@ export function StudioPrompt({
       <div className="relative">
       <div
         ref={promptShellRef}
-        className="rounded-3xl bg-muted/50 p-2 transition-colors focus-within:bg-muted/55 dark:bg-muted/50 dark:focus-within:bg-muted/45"
+        className="rounded-3xl bg-muted/50 p-2.5 transition-colors focus-within:bg-muted/55 dark:bg-muted/50 dark:focus-within:bg-muted/45"
       >
         {(attachments.length > 0 || skillId) && (
           <div className="flex min-w-0 flex-wrap gap-1.5 px-2.5 pt-2">
@@ -1122,7 +1121,7 @@ export function StudioPrompt({
             <span
               key={placeholderIndex}
               aria-hidden
-              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] text-[15px] leading-relaxed animate-[ui-fade-in_320ms_ease-out_both] motion-reduce:animate-none"
+              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] text-[14px] leading-snug animate-[ui-fade-in_320ms_ease-out_both] motion-reduce:animate-none"
             >
               <span className="text-muted-foreground">{rotatingPlaceholder}</span>
               <kbd
@@ -1135,7 +1134,7 @@ export function StudioPrompt({
           ) : autocompleteTopic ? (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] whitespace-pre-wrap break-words text-[15px] leading-relaxed"
+              className="pointer-events-none absolute inset-x-3.5 top-3 z-[1] whitespace-pre-wrap break-words text-[14px] leading-snug"
             >
               <span className="text-transparent">{value}</span>
               <span className="text-muted-foreground/40">
@@ -1192,13 +1191,13 @@ export function StudioPrompt({
             placeholder=""
             aria-label={rotatingPlaceholder}
             className={cn(
-              "relative z-[2] field-sizing-content min-h-[88px] max-h-[160px] w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-2 text-[15px] leading-relaxed text-foreground outline-none",
+              "relative z-[2] field-sizing-content min-h-[76px] max-h-[140px] w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-2.5 text-[14px] leading-snug text-foreground outline-none",
               "disabled:cursor-not-allowed disabled:opacity-60",
             )}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
+        <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 pt-0.5">
           <div className="flex min-w-0 items-center gap-1">
             <input
               ref={fileInputRef}
@@ -2228,17 +2227,17 @@ export function StudioPrompt({
           role="listbox"
           aria-label={t("prompt.recentPrompts")}
           className={cn(
-            "absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 overflow-hidden rounded-2xl",
-            mobileGlassSurface,
+            "absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-sm",
+            "border-0 dark:border dark:border-border/50",
           )}
         >
-          <div className="flex items-center gap-2 border-b border-border/30 px-3.5 py-2.5 dark:border-border/40">
+          <div className="flex items-center gap-2 px-3.5 py-2.5">
             <Clock3 className="size-3.5 stroke-[1.5] text-muted-foreground" />
             <p className="text-[12px] font-normal text-muted-foreground">
               {t("prompt.recentPrompts")}
             </p>
           </div>
-          <div className="max-h-[min(18rem,50vh)] overflow-y-auto overscroll-contain p-1.5">
+          <div className="max-h-[min(18rem,50vh)] overflow-y-auto overscroll-contain p-1.5 pt-0">
             {recentHistoryItems.length === 0 ? (
               <p className="px-3 py-6 text-center text-[12px] text-muted-foreground">
                 {t("prompt.noHistoryMatch")}
@@ -2258,7 +2257,7 @@ export function StudioPrompt({
                         key={`${entry.at}-${entry.text}`}
                         type="button"
                         role="option"
-                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-background/50 dark:hover:bg-white/5"
+                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted/50"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => {
                           setValue(entry.text);

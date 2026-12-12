@@ -22,8 +22,10 @@ function ratioOf(child: ReactNode): number {
   const props = child.props as {
     ratio?: unknown;
     project?: { aspectRatio?: unknown };
+    item?: { aspectRatio?: unknown };
   };
   if (props.ratio != null) return toAspectRatio(props.ratio);
+  if (props.item?.aspectRatio != null) return toAspectRatio(props.item.aspectRatio);
   if (props.project) return toAspectRatio(props.project.aspectRatio);
   return 4 / 5;
 }

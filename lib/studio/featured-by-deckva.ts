@@ -6,4 +6,4 @@
 export const FEATURED_BY_DECKVA_IDS: readonly string[] = [];
 
 /** Same density as the Recent projects board (`STUDIO_BOARD.columns`). */
-export const HOME_TEMPLATE_STRIP_COUNT = 7;
+export const HOME_TEMPLATE_STRIP_COUNT = 6;

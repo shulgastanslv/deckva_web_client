@@ -46,6 +46,7 @@ export function StudioCreateMenu({
   leading,
   align = "end",
   triggerClassName,
+  triggerVariant = "secondary",
 }: {
   onBlank?: () => void;
   onFigmaImport?: () => void;
@@ -58,6 +59,7 @@ export function StudioCreateMenu({
   leading?: ReactNode;
   align?: "start" | "center" | "end";
   triggerClassName?: string;
+  triggerVariant?: "secondary" | "ghost";
 }) {
   const t = useTranslations("studio.create");
   const triggerLabel = label ?? t("create");
@@ -67,10 +69,14 @@ export function StudioCreateMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="secondary"
+          variant={triggerVariant}
           size="sm"
           className={cn(
-            "rounded-md border-none bg-muted/40 px-3.5 text-[13px] font-normal shadow-none hover:bg-muted/60 data-[state=open]:bg-muted/60",
+            "rounded-md border-none px-3.5 text-[13px] font-normal shadow-none",
+            triggerVariant === "secondary" &&
+              "bg-muted/40 hover:bg-muted/60 data-[state=open]:bg-muted/60",
+            triggerVariant === "ghost" &&
+              "text-muted-foreground hover:bg-muted/60 hover:text-foreground data-[state=open]:bg-muted/60 data-[state=open]:text-foreground",
             triggerClassName,
             className,
           )}
