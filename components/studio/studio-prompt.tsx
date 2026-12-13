@@ -139,7 +139,7 @@ const ATTACH_ACCEPT = "image/*,text/plain,.txt,.md,.markdown,.csv,.heic,.heif";
 
 /** Visually hidden but still “present” for iOS/Android file pickers (`display:none` breaks them). */
 const fileInputClass =
-  "absolute h-px w-px overflow-hidden border-0 p-0 opacity-0 [clip:rect(0,0,0,0)]";
+  "absolute h-px w-px  overflow-hidden border-0 p-0 opacity-0 [clip:rect(0,0,0,0)]";
 
 type ModelFilter = "all" | BrandKey;
 
@@ -1191,7 +1191,7 @@ export function StudioPrompt({
             placeholder=""
             aria-label={rotatingPlaceholder}
             className={cn(
-              "relative z-[2] field-sizing-content min-h-[76px] max-h-[140px] w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-2.5 text-[14px] leading-snug text-foreground outline-none",
+              "relative z-[2] field-sizing-content min-h-[84px] max-h-[150px] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3 pb-2.5 text-[15px] leading-snug text-foreground outline-none",
               "disabled:cursor-not-allowed disabled:opacity-60",
             )}
           />

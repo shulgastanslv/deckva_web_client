@@ -138,7 +138,7 @@
   "studio": {
     "makeCarousel": "Make a carousel",
     "makeCarouselSub": "Describe the topic. Optionally draft caption or colors first — then generate the slides.",
-    "homeHeadline": "So today, we're setting the trend",
+    "homeHeadline": "so today, we're setting the trend",
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
       "next": "Next",
@@ -1268,8 +1268,8 @@
       "beforeFaq": "Short answers before you start."
     },
     "pitch": {
-      "reveal": "Deckva is a carousel studio for Instagram and Threads. Build slides from a topic, Figma, or the community, edit on the canvas, and download with no watermark.",
-      "generate": {
+        "reveal": "Carousel generation for social media. Build slides from a topic, Figma, or the community, edit on the canvas, and download with no watermark.",
+        "generate": {
         "title": "Generate a carousel",
         "body": "Model, topic, language, format, handle, and slide count — confirm the settings and get the frames.",
         "alt": "Carousel generation prompt and presets"

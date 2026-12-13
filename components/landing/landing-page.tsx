@@ -15,7 +15,7 @@ import {
 } from "@/components/landing/landing-shell";
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
-import { PitchSection } from "@/components/landing/pitch-section";
+import { PitchSection, ScrollFillCopy } from "@/components/landing/pitch-section";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
@@ -42,6 +42,8 @@ const SOCIAL = [
   { key: "telegram", name: "Telegram", href: SOCIAL_LINKS.telegram, Icon: TelegramIcon },
   { key: "instagram", name: "Instagram", href: SOCIAL_LINKS.instagram, Icon: InstagramIcon },
 ] as const;
+
+
 
 const FAQ_IDS = [
   "project",
@@ -313,8 +315,17 @@ export function LandingPage() {
 
       <HeroSection />
 
+
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
+          <ScrollFillCopy
+            text={t("pitch.reveal")}
+            className={cn(
+              "land-serif",
+              "mx-auto max-w-[18ch] font-bold text-center text-[3.15rem] leading-[1.2] sm:max-w-[20ch] sm:text-[3.75rem] lg:max-w-[22ch] lg:text-[3.35rem]",
+            )}
+          />
+
           <PitchSection />
           <FeatureBlocks />
           <ToolBlocks />
@@ -389,9 +400,9 @@ export function LandingPage() {
                             className="text-sm text-white/70 hover:text-white"
                             {...(item.href.startsWith("http")
                               ? {
-                                  target: "_blank",
-                                  rel: "noopener noreferrer",
-                                }
+                                target: "_blank",
+                                rel: "noopener noreferrer",
+                              }
                               : {})}
                           >
                             {item.name}
@@ -439,9 +450,9 @@ export function LandingPage() {
                             className="text-sm text-white/70 hover:text-white"
                             {...(item.href.startsWith("http")
                               ? {
-                                  target: "_blank",
-                                  rel: "noopener noreferrer",
-                                }
+                                target: "_blank",
+                                rel: "noopener noreferrer",
+                              }
                               : {})}
                           >
                             {item.name}

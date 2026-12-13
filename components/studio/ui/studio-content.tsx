@@ -9,7 +9,7 @@ export const studioPageTitleClass =
 
 /** Home greeting above the prompt — lighter than page H1. */
 export const studioHomeHeadlineClass =
-  "text-[1.35rem] font-medium leading-snug tracking-tight text-foreground sm:text-[1.45rem]";
+  "text-[1.65rem] font-medium leading-tight tracking-tight text-foreground sm:text-[1.85rem]";
 
 export const studioPageSubClass =
   "mt-2 text-[14px] text-muted-foreground";

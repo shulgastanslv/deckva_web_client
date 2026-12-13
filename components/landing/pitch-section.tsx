@@ -97,7 +97,7 @@ function FillWord({
   return (
     <motion.span
       style={{ opacity: fade }}
-      className="mr-[0.3em] inline-block text-[#050038] dark:text-white"
+      className="mr-[0.3em] inline-block text-white dark:text-white"
     >
       {word}
     </motion.span>
@@ -353,14 +353,6 @@ export function PitchSection() {
           "px-6 pb-8 sm:px-10 sm:pb-12 lg:px-14 lg:pb-16",
         )}
       >
-        <ScrollFillCopy
-          text={t("reveal")}
-          className={cn(
-            landSerif,
-            "mx-auto max-w-[18ch] text-center text-[2.15rem] leading-[1.18] sm:max-w-[20ch] sm:text-[2.75rem] lg:max-w-[22ch] lg:text-[3.35rem]",
-          )}
-        />
-
         <div>
           {PITCH_IDS.map((id) => (
             <PitchRow key={id} id={id} meta={PITCH_META[id]} />
