@@ -8,7 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { normalizeHex, toPickerHex } from "@/lib/color/hex";
+import { normalizeHex, toPickerHex } from "@/lib/color/palette";
 import { cn } from "@/lib/utils";
 import { controlField } from "@/components/ui/control";
 

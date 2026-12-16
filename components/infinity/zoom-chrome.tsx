@@ -31,7 +31,7 @@ import {
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { normalizeHex, toPickerHex } from "@/lib/color/hex";
+import { normalizeHex, toPickerHex } from "@/lib/color/palette";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -164,8 +164,6 @@ export function InfinityZoomChrome() {
         >
           <SquareDashed className={menuIconClass} />
         </Button>
-
-        <span className={divider} aria-hidden />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

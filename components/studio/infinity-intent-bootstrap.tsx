@@ -42,7 +42,7 @@ export function InfinityIntentBootstrap() {
         const result = await generateCarousel({
           topic: intent.topic,
           projectId,
-          slidesCount: intent.slidesCount,
+          frameCount: intent.frameCount,
           language: intent.language,
           handle: intent.handle,
           brand: intent.handle,

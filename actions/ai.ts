@@ -86,15 +86,14 @@ export async function generateCarousel(
 
     const topic = typeof input.topic === "string" ? input.topic : "";
     const guard = assessGenerationPrompt(topic);
-    const slidesCount = input.slidesCount ?? 6;
+    const frameCount = input.frameCount ?? 6;
     const startedAt = Date.now();
 
     if (guard.ok === false && isTopicAbuseReason(guard.reason)) {
       const consumed = await consumeGeneration(userId, {
         modelId: DEFAULT_MODEL_ID,
         projectId: input.projectId,
-        slidesCount,
-        aspectRatio: input.aspectRatio,
+        frameCount,
         language: input.language,
         topic: `[blocked:${guard.reason}] ${topic}`,
       });
@@ -117,8 +116,7 @@ export async function generateCarousel(
     const consumed = await consumeGeneration(userId, {
       modelId: DEFAULT_MODEL_ID,
       projectId: input.projectId,
-      slidesCount,
-      aspectRatio: input.aspectRatio,
+      frameCount,
       language: input.language,
       topic,
     });
@@ -127,7 +125,7 @@ export async function generateCarousel(
       const result = await generateCarouselUpstream({
         topic,
         userId,
-        slidesCount,
+        frameCount,
         language: input.language,
         brand: input.brand,
         handle: input.handle,

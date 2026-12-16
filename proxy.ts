@@ -11,11 +11,9 @@ import {
   localeCookieName,
   negotiateLocale,
 } from "@/lib/i18n/config";
-import { UserRole } from "@/lib/roles";
-
 /**
  * Verifies the session JWT once, injects user headers for Server Actions / RSC,
- * and redirects anonymous users away from studio/admin.
+ * and redirects anonymous users away from studio.
  *
  * Landing and other public routes still run through proxy so actions can read
  * the same verified headers — spoofed x-deckva-* values are always stripped.
@@ -50,9 +48,7 @@ export async function proxy(request: NextRequest) {
   // `/agent` stays public — secret query gate issues the session cookie there.
   const needsAuth =
     pathname === "/studio" ||
-    pathname.startsWith("/studio/") ||
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+    pathname.startsWith("/studio/");
 
   if (needsAuth && !userId) {
     const url = request.nextUrl.clone();
@@ -73,13 +69,6 @@ export async function proxy(request: NextRequest) {
       if (!(keep as readonly string[]).includes(key)) url.searchParams.delete(key);
     }
     return NextResponse.redirect(url);
-  }
-
-  if (
-    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
-    token?.role !== UserRole.ADMIN
-  ) {
-    return NextResponse.redirect(new URL("/", request.url));
   }
 
   const response = NextResponse.next({

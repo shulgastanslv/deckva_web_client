@@ -9,7 +9,6 @@ import {
   sidebarSelectTrigger,
   sidebarTextarea,
 } from "@/components/studio/ui/sidebar-ui";
-import { AiModelIcon } from "@/components/studio/brand-icon";
 import { PrivacyPicker } from "@/components/studio/create/privacy-picker";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";
 import {
@@ -33,7 +32,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { AiModelInfo } from "@/lib/ai/types";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -74,16 +72,12 @@ type Props = {
   onLanguageChange: (value: string) => void;
   aspectRatio: RatioKey;
   onAspectRatioChange: (value: RatioKey) => void;
-  slidesCount: number;
-  onSlidesCountChange: (value: number) => void;
+  frameCount: number;
+  onFrameCountChange: (value: number) => void;
   handle: string;
   onHandleChange: (value: string) => void;
   showHandle: boolean;
   onShowHandleChange: (value: boolean) => void;
-  models?: AiModelInfo[];
-  modelId?: string;
-  modelName?: string;
-  onModelChange?: (modelId: string) => void;
   useBrandKit?: boolean;
   onUseBrandKitChange?: (value: boolean) => void;
   isPublic?: boolean;
@@ -103,16 +97,12 @@ export function GenerateOptionsDialog({
   onLanguageChange,
   aspectRatio,
   onAspectRatioChange,
-  slidesCount,
-  onSlidesCountChange,
+  frameCount,
+  onFrameCountChange,
   handle,
   onHandleChange,
   showHandle,
   onShowHandleChange,
-  models = [],
-  modelId,
-  modelName,
-  onModelChange,
   useBrandKit = false,
   onUseBrandKitChange,
   isPublic = false,
@@ -125,7 +115,6 @@ export function GenerateOptionsDialog({
   const locked = busy;
   const canConfirm = topic.trim().length > 0 && !locked;
   const [thinkStartedAt, setThinkStartedAt] = useState<number | undefined>();
-  const canPickModel = Boolean(onModelChange) && models.length > 0;
 
   useEffect(() => {
     if (!locked) return;
@@ -143,40 +132,6 @@ export function GenerateOptionsDialog({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-4 pb-5 sm:px-5">
-          <StudioDialogField label={t("model")}>
-            {canPickModel ? (
-              <Select
-                value={modelId || undefined}
-                disabled={locked}
-                onValueChange={(next) => onModelChange?.(next)}
-              >
-                <SelectTrigger className={sidebarSelectTrigger}>
-                  <SelectValue placeholder={t("model")} />
-                </SelectTrigger>
-                <SelectContent className="rounded-2xl p-1.5">
-                  {models.map((model) => (
-                    <SelectItem
-                      key={model.modelId}
-                      value={model.modelId}
-                      className="rounded-md py-2.5 pl-3.5 pr-10 text-[13px] font-normal focus:bg-muted/50"
-                    >
-                      <span className="inline-flex min-w-0 items-center gap-2">
-                        <AiModelIcon modelId={model.modelId} />
-                        <span className="truncate">{model.displayName}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div className="flex h-10 min-w-0 items-center gap-2.5 rounded-md bg-muted/40 px-3.5">
-                {modelId ? <AiModelIcon modelId={modelId} /> : null}
-                <span className="truncate text-[13px] font-normal text-foreground">
-                  {modelName || t("model")}
-                </span>
-              </div>
-            )}
-          </StudioDialogField>
 
           <div className="space-y-1.5">
             <StudioDialogFieldLabel>{t("topic")}</StudioDialogFieldLabel>
@@ -306,15 +261,15 @@ export function GenerateOptionsDialog({
             label={t("slidesCount")}
             action={
               <span className="text-[12px] font-normal tabular-nums text-muted-foreground">
-                {slidesCount}
+                {frameCount}
               </span>
             }
           >
             <SlideCountPicker
-              value={slidesCount}
+              value={frameCount}
               disabled={locked}
               ariaLabel={t("slidesCount")}
-              onChange={onSlidesCountChange}
+              onChange={onFrameCountChange}
             />
           </StudioDialogField>
 

@@ -44,7 +44,7 @@ type Props = {
   onConfirm: (input: {
     slices: string[];
     aspectRatio: RatioKey;
-    slidesCount: number;
+    frameCount: number;
     layout: SeamlessLayout;
     width: number;
     height: number;
@@ -151,12 +151,12 @@ export function SeamlessSplitDialog({
     if (!fileUrl || working || busy) return;
     setWorking(true);
     try {
-      const slidesCount = quality
+      const frameCount = quality
         ? Math.min(count, quality.sliderMax)
         : count;
       const { dataUrls, width, height } = await sliceImageToDataUrls(
         fileUrl,
-        slidesCount,
+        frameCount,
         slideSize,
         "horizontal",
         layout,
@@ -165,7 +165,7 @@ export function SeamlessSplitDialog({
       onConfirm({
         slices: dataUrls,
         aspectRatio: ratio,
-        slidesCount: dataUrls.length,
+        frameCount: dataUrls.length,
         layout,
         width,
         height,

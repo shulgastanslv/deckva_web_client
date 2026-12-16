@@ -14,6 +14,10 @@ import {
   type TPointerEventInfo,
 } from "fabric";
 
+import {
+  snapBoundsToGuides,
+  type AlignGuide,
+} from "@/lib/infinity/align-guides";
 import { HistoryStack } from "@/lib/infinity/history";
 import {
   applyFrameChrome,
@@ -135,6 +139,7 @@ export class InfinityManager {
   private viewportListeners = new Set<ViewportListener>();
   private toolListeners = new Set<ToolListener>();
   private selectionListeners = new Set<SelectionListener>();
+  private alignGuides: AlignGuide[] = [];
 
   constructor(element: HTMLCanvasElement) {
     applySelectionChrome();
@@ -858,7 +863,10 @@ export class InfinityManager {
   }
 
   private bindEvents() {
-    this.canvas.on("object:modified", () => this.commit());
+    this.canvas.on("object:modified", () => {
+      this.clearAlignGuides();
+      this.commit();
+    });
     this.canvas.on("path:created", () => this.commit());
     this.canvas.on("selection:created", () => this.emitSelection());
     this.canvas.on("selection:updated", () => this.emitSelection());
@@ -869,6 +877,15 @@ export class InfinityManager {
       const target = opt.target;
       if (!target) return;
       target.set("objectCaching", true);
+      this.applyAlignGuides(target);
+    });
+
+    this.canvas.on("mouse:up", () => {
+      this.clearAlignGuides();
+    });
+
+    this.canvas.on("after:render", (opt) => {
+      this.paintAlignGuides(opt.ctx);
     });
 
     this.canvas.on("mouse:wheel", (opt) => {
@@ -1103,6 +1120,80 @@ export class InfinityManager {
     window.removeEventListener("pointermove", this.onWindowPointerMove);
     window.removeEventListener("pointerup", this.onWindowPointerUp);
     window.removeEventListener("pointercancel", this.onWindowPointerUp);
+  }
+
+  private applyAlignGuides(target: FabricObject) {
+    const moving = target.getBoundingRect();
+    const others: Array<{ left: number; top: number; width: number; height: number }> =
+      [];
+    for (const obj of this.canvas.getObjects()) {
+      if (obj === target) continue;
+      if (target instanceof ActiveSelection && target.getObjects().includes(obj)) {
+        continue;
+      }
+      const bound = obj.getBoundingRect();
+      others.push({
+        left: bound.left,
+        top: bound.top,
+        width: bound.width,
+        height: bound.height,
+      });
+    }
+
+    const snapped = snapBoundsToGuides(
+      {
+        left: moving.left,
+        top: moving.top,
+        width: moving.width,
+        height: moving.height,
+      },
+      others,
+    );
+
+    const dx = snapped.left - moving.left;
+    const dy = snapped.top - moving.top;
+    if (dx !== 0 || dy !== 0) {
+      target.set({
+        left: (target.left ?? 0) + dx,
+        top: (target.top ?? 0) + dy,
+      });
+      target.setCoords();
+    }
+    this.alignGuides = snapped.guides;
+  }
+
+  private clearAlignGuides() {
+    if (this.alignGuides.length === 0) return;
+    this.alignGuides = [];
+    this.canvas.requestRenderAll();
+  }
+
+  private paintAlignGuides(ctx: CanvasRenderingContext2D) {
+    if (this.alignGuides.length === 0) return;
+    const vpt = this.canvas.viewportTransform;
+    if (!vpt) return;
+
+    const width = this.canvas.getWidth();
+    const height = this.canvas.getHeight();
+    ctx.save();
+    ctx.strokeStyle = "#F453C4";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+
+    for (const guide of this.alignGuides) {
+      ctx.beginPath();
+      if (guide.axis === "x") {
+        const x = guide.value * vpt[0] + vpt[4];
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      } else {
+        const y = guide.value * vpt[3] + vpt[5];
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 

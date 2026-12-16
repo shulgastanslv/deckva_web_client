@@ -11,7 +11,6 @@ import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { ScrollTextIcon as ScrollText } from "@/components/icons/scroll-text";
-import { SearchIcon as Search } from "@/components/icons/search";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
 import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
 import { XIcon as X } from "@/components/icons/x";
@@ -21,24 +20,14 @@ import { VoiceInput } from "@/components/chat/voice-input";
 import { useLocalDictate } from "@/hooks/use-local-dictate";
 import { FilesIcon } from "../icons/files";
 import { listMediaAssets, type MediaAssetDTO } from "@/actions/assets";
-import { disconnectConnectorAction } from "@/actions/connectors";
-import {
-  invalidateStudioConnectors,
-  useAiModels,
-  useConnectors,
-} from "@/lib/studio/queries";
-import { useQueryClient } from "@tanstack/react-query";
+
+import { useAiModels } from "@/lib/studio/queries";
 import { useSession } from "next-auth/react";
 import {
   readRecentPhotos,
   type RecentPhoto,
 } from "@/lib/studio/recent-photos";
-import {
-  AiModelIcon,
-  BrandIcon,
-  resolveBrandFromModelId,
-  type BrandKey,
-} from "@/components/studio/brand-icon";
+import { BrandIcon } from "@/components/studio/brand-icon";
 import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
 import {
   Tooltip,
@@ -65,14 +54,13 @@ import {
 import { OutlineReviewDialog } from "@/components/studio/create/outline-review-dialog";
 import { ArticleLinkDialog } from "@/components/studio/create/article-link-dialog";
 import { SeamlessSplitDialog } from "@/components/studio/create/seamless-split-dialog";
-import type { AiModelInfo, CarouselOutline } from "@/lib/ai/types";
+import type { CarouselOutline } from "@/lib/ai/types";
 import { LinkIcon as LinkIcon } from "@/components/icons/link";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { UploadIcon as Upload } from "@/components/icons/upload";
 import { WrenchIcon as Wrench } from "@/components/icons/wrench";
 import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
 import { trackEvent } from "@/lib/analytics";
-import type { ConnectorProviderId } from "@/lib/connectors/types";
 import {
   ATTACH_MAX_BYTES,
   IMAGE_ATTACH_MAX_BYTES,
@@ -128,8 +116,6 @@ const ATTACH_ACCEPT = "image/*,text/plain,.txt,.md,.markdown,.csv,.heic,.heif";
 const fileInputClass =
   "absolute h-px w-px  overflow-hidden border-0 p-0 opacity-0 [clip:rect(0,0,0,0)]";
 
-type ModelFilter = "all" | BrandKey;
-
 type PromptAttachment = {
   id: string;
   name: string;
@@ -142,43 +128,20 @@ type PromptAttachment = {
   error?: string;
 };
 
+type ConnectorProviderId = "google-drive";
+
+type ConnectorListItem = {
+  id: ConnectorProviderId;
+  status: "connected" | "error" | "expired" | "disconnected";
+  displayName?: string | null;
+};
+
 const CONNECTORS = [
   {
     id: "google-drive" as const,
     label: "Google Drive",
     brand: "googledrive" as const,
   },
-];
-
-/** Match the live catalog versions before the brand fallback. Order matters. */
-const MODEL_VOICE_RULES: { test: RegExp; key: string }[] = [
-  { test: /opus/i, key: "claudeOpus" },
-  { test: /sonnet/i, key: "claudeSonnet" },
-  { test: /haiku/i, key: "claudeHaiku" },
-  { test: /flash[- ]?lite/i, key: "geminiFlashLite" },
-  { test: /gemini[^a-z0-9]*pro|gemini-pro/i, key: "geminiPro" },
-  { test: /gemini[^a-z0-9]*flash|gemini-flash(?!-lite)/i, key: "geminiFlash" },
-  { test: /deepseek[^a-z0-9]*v3|deepseek-v3/i, key: "deepseekV3" },
-  { test: /deepseek/i, key: "deepseekChat" },
-  { test: /4o[- ]?mini/i, key: "gpt4oMini" },
-  { test: /4\.1[- ]?mini/i, key: "gpt41Mini" },
-  { test: /4\.1/i, key: "gpt41" },
-  { test: /qwen/i, key: "qwen72b" },
-  { test: /llama/i, key: "llama3370b" },
-];
-
-function modelVoiceKey(modelId: string, displayName: string) {
-  const hay = `${modelId} ${displayName}`;
-  return MODEL_VOICE_RULES.find((rule) => rule.test.test(hay))?.key;
-}
-
-const PROVIDER_FILTERS: { id: ModelFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "openai", label: "OpenAI" },
-  { id: "claude", label: "Claude" },
-  { id: "gemini", label: "Gemini" },
-  { id: "deepseek", label: "DeepSeek" },
-  { id: "mistral", label: "Mistral" },
 ];
 
 type HistoryEntry = { text: string; at: number };
@@ -289,21 +252,18 @@ export function StudioPrompt({
   const tc = useTranslations("common");
   const tVoice = useTranslations("editor.ai");
   const locale = useLocale();
-  const queryClient = useQueryClient();
   const create = useStudioCreate();
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const appliedTopic = useRef(false);
   const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const modelSearchRef = useRef<HTMLInputElement>(null);
   const promptShellRef = useRef<HTMLDivElement>(null);
   const historyPanelRef = useRef<HTMLDivElement>(null);
 
   const modelsQuery = useAiModels(signedIn);
-  const connectorsQuery = useConnectors(signedIn);
   const models = modelsQuery.data?.models ?? [];
-  const connectors = connectorsQuery.data?.connectors ?? [];
+  const connectors: ConnectorListItem[] = [];
 
   const [value, setValue] = useState(initialTopic);
   const dictate = useLocalDictate((said) => {
@@ -312,9 +272,6 @@ export function StudioPrompt({
   const [modelId, setModelId] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
-  const [modelQuery, setModelQuery] = useState("");
-  const [modelFilter, setModelFilter] = useState<ModelFilter>("all");
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const isPhone = useIsPhone();
   const mobilePlus = isPhone === true;
   const [plusOpen, setPlusOpen] = useState(false);
@@ -339,7 +296,7 @@ export function StudioPrompt({
       : "ru",
   );
   const [aspectRatio, setAspectRatio] = useState<RatioKey>("4:5");
-  const [slidesCount, setSlidesCount] = useState(7);
+  const [frameCount, setFrameCount] = useState(7);
   const [handle, setHandle] = useState<string>(() => pickRandomHandle());
   const [showHandle, setShowHandle] = useState(true);
   const [useBrandKit, setUseBrandKit] = useState(false);
@@ -372,7 +329,7 @@ export function StudioPrompt({
     if (!fillSkill) return;
     setSkillId(fillSkill.skillId);
     const skill = getPromptSkill(fillSkill.skillId);
-    if (skill) setSlidesCount(skill.slidesCount);
+    if (skill) setFrameCount(skill.frameCount);
     setSuggestionsOpen(fillSkill.skillId != null);
   }, [fillSkill]);
 
@@ -389,7 +346,7 @@ export function StudioPrompt({
     if (draft) {
       setLanguage(draft.language);
       setAspectRatio(draft.aspectRatio);
-      setSlidesCount(draft.slidesCount);
+      setFrameCount(draft.frameCount);
       setHandle(draft.handle);
       setShowHandle(draft.showHandle);
       setUseBrandKit(draft.useBrandKit);
@@ -467,7 +424,7 @@ export function StudioPrompt({
     writeGenerateDraft({
       language,
       aspectRatio,
-      slidesCount,
+      frameCount,
       handle,
       showHandle,
       modelId: modelId || undefined,
@@ -478,7 +435,7 @@ export function StudioPrompt({
     optionsOpen,
     language,
     aspectRatio,
-    slidesCount,
+    frameCount,
     handle,
     showHandle,
     modelId,
@@ -507,12 +464,6 @@ export function StudioPrompt({
       cancelled = true;
     };
   }, [assetsOpen]);
-
-  useEffect(() => {
-    if (!modelMenuOpen) return;
-    const id = window.setTimeout(() => modelSearchRef.current?.focus(), 30);
-    return () => window.clearTimeout(id);
-  }, [modelMenuOpen]);
 
   const selected = models.find((m) => m.modelId === modelId) ?? models[0];
   const trimmed = value.trim();
@@ -559,54 +510,6 @@ export function StudioPrompt({
     () => new Map(connectors.map((c) => [c.id, c])),
     [connectors],
   );
-
-  const availableFilters = useMemo(() => {
-    const present = new Set(
-      models.map((m) => resolveBrandFromModelId(m.modelId).key),
-    );
-    return PROVIDER_FILTERS.filter((item) => {
-      if (item.id === "all") return true;
-      return present.has(item.id);
-    });
-  }, [models]);
-
-  const filteredModels = useMemo(() => {
-    const q = modelQuery.trim().toLowerCase();
-    return models.filter((model) => {
-      if (
-        modelFilter !== "all" &&
-        resolveBrandFromModelId(model.modelId).key !== modelFilter
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        model.displayName.toLowerCase().includes(q) ||
-        model.modelId.toLowerCase().includes(q)
-      );
-    });
-  }, [models, modelQuery, modelFilter]);
-
-  const pickModel = (id: string) => {
-    setModelId(id);
-    try {
-      localStorage.setItem(MODEL_KEY, id);
-    } catch {
-      // ignore
-    }
-  };
-
-  const modelVoice = (model: AiModelInfo) => {
-    const versionKey = modelVoiceKey(model.modelId, model.displayName);
-    const brandKey = resolveBrandFromModelId(model.modelId).key;
-    if (versionKey && t.has(`prompt.modelVoice.${versionKey}`)) {
-      return t(`prompt.modelVoice.${versionKey}`);
-    }
-    if (t.has(`prompt.modelVoice.${brandKey}`)) {
-      return t(`prompt.modelVoice.${brandKey}`);
-    }
-    return t("prompt.modelVoice.unknown");
-  };
 
   useEffect(() => {
     if (!busy) return;
@@ -751,7 +654,7 @@ export function StudioPrompt({
     setSkillId(id);
     onSkillChange?.(id);
     const skill = getPromptSkill(id);
-    if (skill) setSlidesCount(skill.slidesCount);
+    if (skill) setFrameCount(skill.frameCount);
     setSuggestionsOpen(id != null);
   };
 
@@ -763,29 +666,14 @@ export function StudioPrompt({
     window.location.href = `/api/connectors/${id}/connect`;
   };
 
-  const disconnectProvider = async (id: ConnectorProviderId) => {
-    setConnectorBusy(id);
-    try {
-      const res = await disconnectConnectorAction(id);
-      if (res.success === false) {
-        toast.error(res.error);
-        return;
-      }
-      void invalidateStudioConnectors(queryClient);
-      trackEvent("connector_disconnected", {
-        provider: id,
-        source: "prompt_menu",
-      });
-      toast.success(t("prompt.disconnected", { name: providerLabel(id) }));
-    } finally {
-      setConnectorBusy(null);
-    }
+  const disconnectProvider = async (_id: ConnectorProviderId) => {
+    toast.message("Connectors are unavailable in this build");
   };
 
   const openOptions = () => {
     if (!canSend) return;
     if (skillId === "aesthetic") {
-      const needed = aestheticMinImages(slidesCount);
+      const needed = aestheticMinImages(frameCount);
       if (readyImageCount < needed) {
         toast.error(
           t("prompt.aestheticNeedsImages", {
@@ -819,7 +707,7 @@ export function StudioPrompt({
     setOutlineOpen(false);
     setOutline(next);
     setValue(next.topic || next.title || value);
-    setSlidesCount(Math.min(10, Math.max(1, next.slides.length || slidesCount)));
+    setFrameCount(Math.min(10, Math.max(1, next.slides.length || frameCount)));
     const readyAttachments = attachments.filter(
       (item) => item.status === "ready" && item.payload,
     );
@@ -905,7 +793,7 @@ export function StudioPrompt({
     }
     setAttaching(false);
     if (skillId === "aesthetic") {
-      const needed = aestheticMinImages(slidesCount);
+      const needed = aestheticMinImages(frameCount);
       if (images.length < needed) {
         toast.error(
           t("prompt.aestheticNeedsImages", {
@@ -916,7 +804,7 @@ export function StudioPrompt({
         return;
       }
     }
-    // Skill structure is applied on the AI server via skillId; slidesCount
+    // Skill structure is applied on the AI server via skillId; frameCount
     // comes from the dialog control (skill pick seeds the default).
     const topicForRun = (extras?.topicOverride || trimmed).trim();
     const activeSkill = extras?.skillOverride ?? skillId;
@@ -928,7 +816,7 @@ export function StudioPrompt({
     writeGenerateDraft({
       language,
       aspectRatio,
-      slidesCount,
+      frameCount,
       handle,
       showHandle,
       modelId: selected?.modelId,
@@ -941,7 +829,7 @@ export function StudioPrompt({
       images: images.length,
       language,
       aspectRatio,
-      slidesCount,
+      frameCount,
       skillId: activeSkill ?? shaped.skillId ?? null,
       useBrandKit: activeBrandKit,
     });
@@ -950,9 +838,9 @@ export function StudioPrompt({
       modelId: selected?.modelId,
       cover,
       skillId: shaped.skillId ?? activeSkill ?? undefined,
-      slidesCount: extras?.outlineSeed
-        ? Math.min(10, Math.max(1, outline?.slides.length || slidesCount))
-        : slidesCount,
+      frameCount: extras?.outlineSeed
+        ? Math.min(10, Math.max(1, outline?.slides.length || frameCount))
+        : frameCount,
       language,
       handle: showHandle ? handle : undefined,
       showHandle,
@@ -1978,131 +1866,6 @@ export function StudioPrompt({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {models.length > 0 ? (
-              <span className="inline-flex items-center">
-              <DropdownMenu
-                open={modelMenuOpen}
-                onOpenChange={(open) => {
-                  setModelMenuOpen(open);
-                  if (!open) {
-                    setModelQuery("");
-                    setModelFilter("all");
-                  }
-                }}
-              >
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    disabled={disabled || busy}
-                    title={selected?.displayName ?? t("prompt.model")}
-                    className={cn(
-                      controlH,
-                      "inline-flex max-w-[9.5rem] items-center gap-2 rounded-md px-2.5 text-[13px] font-normal text-foreground transition-colors hover:bg-muted/60 data-[state=open]:bg-muted/60 disabled:opacity-60 sm:max-w-[220px]",
-                    )}
-                  >
-                    {selected ? (
-                      <AiModelIcon modelId={selected.modelId} />
-                    ) : null}
-                    <span className="truncate">
-                      {selected?.displayName ?? t("prompt.model")}
-                    </span>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={10}
-                  collisionPadding={12}
-                  className="w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl p-1.5"
-                  onCloseAutoFocus={(event) => event.preventDefault()}
-                >
-                  <div
-                    className="space-y-2 px-1.5 pb-1.5 pt-1"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        ref={modelSearchRef}
-                        value={modelQuery}
-                        onChange={(event) => setModelQuery(event.target.value)}
-                        placeholder={t("prompt.searchModels")}
-                        className={cn(
-                          controlH,
-                          "w-full rounded-md bg-muted/40 pr-3 pl-10 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/60",
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {availableFilters.map((item) => {
-                        const active = modelFilter === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setModelFilter(item.id)}
-                            className={cn(
-                              "inline-flex h-7 items-center rounded-md px-2 text-[12px] font-medium transition-colors",
-                              active
-                                ? "bg-foreground text-background"
-                                : "bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                            )}
-                          >
-                            {item.id !== "all" ? (
-                              <span className="mr-1.5 inline-flex">
-                                <BrandIcon
-                                  brand={item.id}
-                                  className="size-3.5"
-                                />
-                              </span>
-                            ) : null}
-                            {item.id === "all" ? tc("all") : item.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <DropdownMenuSeparator className="my-1.5 bg-border/50" />
-
-                  <div className="max-h-80 overflow-y-auto overscroll-contain">
-                    {filteredModels.length === 0 ? (
-                      <p className="px-3 py-6 text-center text-[12px] text-muted-foreground">
-                        {t("prompt.noModelsMatch")}
-                      </p>
-                    ) : (
-                      filteredModels.map((model) => (
-                        <Tooltip key={model.modelId}>
-                          <TooltipTrigger asChild>
-                            <DropdownMenuItem
-                              className={cn(
-                                "flex cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-[13px] font-normal focus:bg-muted/50",
-                                model.modelId === selected?.modelId && "bg-muted/50",
-                              )}
-                              onSelect={() => pickModel(model.modelId)}
-                            >
-                              <AiModelIcon modelId={model.modelId} />
-                              <span className="min-w-0 flex-1 truncate">
-                                {model.displayName}
-                              </span>
-                            </DropdownMenuItem>
-                          </TooltipTrigger>
-                          <TooltipContent
-                            side="right"
-                            sideOffset={8}
-                            className="max-w-72 text-left"
-                          >
-                            {modelVoice(model)}
-                          </TooltipContent>
-                        </Tooltip>
-                      ))
-                    )}
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              </span>
-            ) : null}
-
           </div>
 
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-0.5">
@@ -2223,7 +1986,7 @@ export function StudioPrompt({
           setSkillId(nextSkill);
           onSkillChange?.(nextSkill);
           const skill = getPromptSkill(nextSkill);
-          if (skill) setSlidesCount(skill.slidesCount);
+          if (skill) setFrameCount(skill.frameCount);
           setSuggestionsOpen(false);
           trackEvent("prompt_skill_suggestion_picked", {
             skillId: nextSkill,
@@ -2247,16 +2010,12 @@ export function StudioPrompt({
         onLanguageChange={setLanguage}
         aspectRatio={aspectRatio}
         onAspectRatioChange={setAspectRatio}
-        slidesCount={slidesCount}
-        onSlidesCountChange={setSlidesCount}
+        frameCount={frameCount}
+        onFrameCountChange={setFrameCount}
         handle={handle}
         onHandleChange={setHandle}
         showHandle={showHandle}
         onShowHandleChange={setShowHandle}
-        models={models}
-        modelId={selected?.modelId}
-        modelName={selected?.displayName}
-        onModelChange={pickModel}
         useBrandKit={useBrandKit}
         onUseBrandKitChange={setUseBrandKit}
         isPublic={isPublic}
@@ -2264,10 +2023,10 @@ export function StudioPrompt({
         hint={
           skillId === "aesthetic"
             ? t("prompt.aestheticGenerateHint", {
-                count: aestheticMinImages(slidesCount),
+                count: aestheticMinImages(frameCount),
                 max: Math.min(
                   MAX_ATTACHMENTS,
-                  aestheticMinImages(slidesCount) * 2,
+                  aestheticMinImages(frameCount) * 2,
                 ),
               })
             : undefined
@@ -2302,7 +2061,7 @@ export function StudioPrompt({
         onConfirm={({
           slices,
           aspectRatio,
-          slidesCount,
+          frameCount,
           layout,
           width,
           height,
@@ -2318,7 +2077,7 @@ export function StudioPrompt({
             seamlessWidth: width,
             seamlessHeight: height,
             aspectRatio,
-            slidesCount,
+            frameCount,
             language,
             isPublic,
           });

@@ -11,8 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DownloadIcon as Download } from "@/components/icons/download";
-import { GlobeIcon as Globe } from "@/components/icons/globe";
-import { LinkIcon as Link } from "@/components/icons/link";
 import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
 
 const actionBtn =
@@ -22,15 +20,11 @@ export function ExportModal({
   open,
   onOpenChange,
   onExportPng,
-  onShareLink,
-  onPublishCommunity,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onNeedAuth?: () => void;
   onExportPng?: () => void;
-  onShareLink?: () => void;
-  onPublishCommunity?: () => void;
 }) {
   const t = useTranslations("infinity.header");
   const tc = useTranslations("common");
@@ -59,30 +53,6 @@ export function ExportModal({
           >
             <Download className={menuIconClass} />
             {t("exportPng")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className={actionBtn}
-            onClick={() => {
-              onShareLink?.();
-              onOpenChange(false);
-            }}
-          >
-            <Link className={menuIconClass} />
-            {t("shareLink")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className={actionBtn}
-            onClick={() => {
-              onPublishCommunity?.();
-              onOpenChange(false);
-            }}
-          >
-            <Globe className={menuIconClass} />
-            {t("publishCommunity")}
           </Button>
         </div>
       </DialogContent>

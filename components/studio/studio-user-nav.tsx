@@ -11,7 +11,6 @@ import { MessageSquareTextIcon as MessageSquare } from "@/components/icons/messa
 import { MoreIcon as More } from "@/components/icons/more";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as FeedbackIcon } from "@/components/icons/send";
-import { SettingsIcon as Settings } from "@/components/icons/settings";
 import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
 import { UserIcon as User } from "@/components/icons/user";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,10 +45,19 @@ import { invalidateStudioProfile, useMyProfile } from "@/lib/studio/queries";
 import { supportMailto } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
-const itemClass =
-  "cursor-pointer gap-3 rounded-xl px-3 py-2.5 text-[14px] text-foreground focus:bg-muted/50";
+const itemClass = cn(
+  "cursor-pointer gap-3 rounded-md px-3 py-2.5 text-[13px] font-normal text-foreground",
+  "transition-[background-color,opacity,color] duration-150",
+  "opacity-90 hover:opacity-100 focus:opacity-100 focus:bg-muted/50",
+  "data-[highlighted]:opacity-100 data-[highlighted]:bg-muted/50",
+);
 
-const iconClass = "size-4 shrink-0 stroke-[1.75] text-foreground";
+const iconClass = cn(
+  "size-5 shrink-0 stroke-[1.5] text-muted-foreground",
+  "transition-[color,opacity] duration-150",
+  "group-hover/item:text-foreground group-focus/item:text-foreground",
+  "group-data-[highlighted]/item:text-foreground",
+);
 
 function NavItem({
   icon,
@@ -63,7 +71,10 @@ function NavItem({
   className?: string;
 }) {
   return (
-    <DropdownMenuItem className={cn(itemClass, className)} onSelect={onSelect}>
+    <DropdownMenuItem
+      className={cn("group/item", itemClass, className)}
+      onSelect={onSelect}
+    >
       {icon}
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </DropdownMenuItem>
@@ -82,7 +93,7 @@ function NavLinkItem({
   external?: boolean;
 }) {
   return (
-    <DropdownMenuItem className={itemClass} asChild>
+    <DropdownMenuItem className={cn("group/item", itemClass)} asChild>
       {external ? (
         <a href={href} target="_blank" rel="noreferrer">
           {icon}
@@ -158,7 +169,12 @@ export function StudioUserNav({
         <Button
           type="button"
           variant="secondary"
-          className="rounded-md border-none bg-muted/30 px-3.5 text-[13px] font-medium shadow-none hover:bg-muted/50 dark:bg-white/10 dark:text-foreground dark:backdrop-blur-md dark:hover:bg-white/16"
+          className={cn(
+            "cursor-pointer rounded-md border-none bg-muted/30 px-3.5 text-[13px] font-normal shadow-none",
+            "transition-[background-color,opacity,transform] duration-150",
+            "hover:bg-muted/50 hover:opacity-90 active:scale-[0.98] active:opacity-80",
+            "dark:bg-white/10 dark:text-foreground dark:backdrop-blur-md dark:hover:bg-white/16",
+          )}
           onClick={() => setAuthOpen(true)}
         >
           {t("signIn")}
@@ -176,9 +192,12 @@ export function StudioUserNav({
             type="button"
             aria-label={t("accountMenu")}
             className={cn(
-              "inline-flex items-center outline-none transition-[background-color,opacity] duration-200 delay-75",
+              "group/nav inline-flex cursor-pointer items-center outline-none",
+              "transition-[background-color,opacity,transform] duration-150 ease-out",
               "focus-visible:ring-2 focus-visible:ring-ring/20",
-              "bg-muted/30 hover:bg-muted/50 data-[state=open]:bg-muted/50",
+              "bg-muted/30 opacity-90 hover:bg-muted/50 hover:opacity-100",
+              "active:scale-[0.98] active:opacity-80",
+              "data-[state=open]:bg-muted/50 data-[state=open]:opacity-100",
               "dark:bg-white/10 dark:backdrop-blur-md dark:hover:bg-white/16 dark:data-[state=open]:bg-white/16",
               showName ? "gap-2 rounded-md px-1.5 py-1" : "rounded-md p-0.5",
             )}
@@ -187,12 +206,20 @@ export function StudioUserNav({
               letter={userLetter}
               name={userName}
               src={avatarSrc}
-              className={
-                showName ? "size-8 text-[12px]" : "size-8 text-[12px]"
-              }
+              className={cn(
+                "size-8 text-[12px] transition-[opacity,transform] duration-150 ease-out",
+                "group-hover/nav:opacity-95 group-active/nav:scale-[0.97]",
+                "group-data-[state=open]/nav:opacity-100",
+              )}
             />
             {showName ? (
-              <span className="hidden max-w-[8rem] truncate text-[13px] font-normal text-foreground sm:inline">
+              <span
+                className={cn(
+                  "hidden max-w-[8rem] truncate text-[13px] font-normal text-foreground sm:inline",
+                  "transition-opacity duration-150",
+                  "opacity-80 group-hover/nav:opacity-100 group-data-[state=open]/nav:opacity-100",
+                )}
+              >
                 {userName}
               </span>
             ) : null}
@@ -244,7 +271,11 @@ export function StudioUserNav({
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger
-              className={cn(itemClass, "data-[state=open]:bg-muted/50")}
+              className={cn(
+                "group/item",
+                itemClass,
+                "data-[state=open]:bg-muted/50 data-[state=open]:opacity-100",
+              )}
             >
               <More className={iconClass} />
               <span className="min-w-0 flex-1 truncate">{t("more")}</span>
@@ -273,7 +304,11 @@ export function StudioUserNav({
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger
-              className={cn(itemClass, "data-[state=open]:bg-muted/50")}
+              className={cn(
+                "group/item",
+                itemClass,
+                "data-[state=open]:bg-muted/50 data-[state=open]:opacity-100",
+              )}
             >
               <ShareNodes className={iconClass} />
               <span className="min-w-0 flex-1 truncate">{t("social")}</span>
@@ -302,7 +337,11 @@ export function StudioUserNav({
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger
-              className={cn(itemClass, "data-[state=open]:bg-muted/50")}
+              className={cn(
+                "group/item",
+                itemClass,
+                "data-[state=open]:bg-muted/50 data-[state=open]:opacity-100",
+              )}
             >
               <Languages className={iconClass} />
               <span className="min-w-0 flex-1 truncate">{t("language")}</span>
@@ -314,8 +353,9 @@ export function StudioUserNav({
                   disabled={localePending}
                   onSelect={() => pickLocale(code)}
                   className={cn(
+                    "group/item",
                     itemClass,
-                    code === locale && "bg-muted/50 font-medium",
+                    code === locale && "bg-muted/50 opacity-100",
                   )}
                 >
                   {tCommon(`languages.${code}`)}
@@ -323,14 +363,6 @@ export function StudioUserNav({
               ))}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
-
-          {isAdmin ? (
-            <NavItem
-              icon={<Settings className={iconClass} />}
-              label={t("adminConsole")}
-              onSelect={() => router.push("/admin")}
-            />
-          ) : null}
 
           {onCommunity ? (
             <NavItem

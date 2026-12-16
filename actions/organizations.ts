@@ -116,10 +116,6 @@ export async function ensureUserOrganization(): Promise<
           where: { id: userId },
           data: { activeOrganizationId: org.id },
         }),
-        prisma.folder.updateMany({
-          where: { userId, organizationId: null },
-          data: { organizationId: org.id },
-        }),
         prisma.project.updateMany({
           where: { userId, organizationId: null },
           data: { organizationId: org.id },
@@ -142,16 +138,10 @@ export async function ensureUserOrganization(): Promise<
     }
 
     // Backfill orphaned personal content into the active org once.
-    await prisma.$transaction([
-      prisma.folder.updateMany({
-        where: { userId, organizationId: null },
-        data: { organizationId: activeMembership.organizationId },
-      }),
-      prisma.project.updateMany({
-        where: { userId, organizationId: null },
-        data: { organizationId: activeMembership.organizationId },
-      }),
-    ]);
+    await prisma.project.updateMany({
+      where: { userId, organizationId: null },
+      data: { organizationId: activeMembership.organizationId },
+    });
 
     return {
       success: true,

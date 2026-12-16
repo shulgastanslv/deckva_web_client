@@ -2,7 +2,6 @@
 
 import { requireUserId } from "@/lib/auth/session";
 import { messages } from "@/lib/messages";
-import { StudioNotify } from "@/lib/notifications/push";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/lib/generated/prisma/client";
 
@@ -13,16 +12,12 @@ import {
   canAccessOrgResource,
   canManageOrgResource,
 } from "@/lib/studio/org-access";
-import {
-  CANVAS_RATIOS,
-  type FabricCanvasJSON,
-  type RatioKey,
-  type SlideItem,
-} from "@/lib/types";
+import type { FabricCanvasJSON } from "@/lib/types";
 import {
   emptyInfinityDocument,
   isInfinityDocument,
 } from "@/lib/infinity/types";
+import { countCarouselFrames } from "@/lib/infinity/frame-count";
 import {
   normalizeDocument,
   type DocumentMeta,
@@ -31,47 +26,34 @@ import {
 export interface ProjectListItem {
   id: string;
   title: string;
-  aspectRatio: string;
   updatedAt: string;
-  isSaved: boolean;
-  slideCount: number;
+  /** Frames inside canvasJSON. */
+  frameCount: number;
   createdAt: string;
-  /** First slide thumb — same as previewUrls[0] when present. */
   previewUrl: string | null;
-  /** First 2–3 slide thumbnails for carousel stack peeks. */
   previewUrls: string[];
   authorName: string | null;
   authorImage: string | null;
   authorIsAdmin: boolean;
-  folderId: string | null;
   trashedAt: string | null;
-  /** Public projects are listed in Community (share link stays on). */
-  isPublic: boolean;
 }
 
 export interface ProjectDetail {
   id: string;
   title: string;
-  aspectRatio: RatioKey;
-  width: number;
-  height: number;
-  isPublic: boolean;
   updatedAt: string;
-  slides: SlideItem[];
-  /** Raw project.canvasJSON — infinity document or legacy Fabric JSON. */
+  thumbnail: string | null;
+  /** Infinity document — source of truth. */
   canvasJSON: FabricCanvasJSON;
   document: DocumentMeta;
 }
 
 export interface SaveProjectInput {
   title: string;
-  aspectRatio: RatioKey;
-  width: number;
-  height: number;
-  slides: Array<{
-    canvasJSON: FabricCanvasJSON;
-    thumbnail?: string | null;
-  }>;
+  /** Infinity (or legacy Fabric) document — source of truth for the canvas. */
+  canvasJSON: FabricCanvasJSON;
+  /** Cover preview for browse cards. */
+  thumbnail?: string | null;
   document?: DocumentMeta;
   /** Persist a change-history snapshot (manual saves). */
   recordRevision?: boolean;
@@ -82,7 +64,7 @@ export interface ProjectRevisionListItem {
   createdAt: string;
   title: string;
   thumbnail: string | null;
-  slideCount: number;
+  frameCount: number;
 }
 
 const MAX_PROJECT_REVISIONS = 25;
@@ -90,11 +72,6 @@ const MAX_PROJECT_REVISIONS = 25;
 type ActionResult<T extends object = object> =
   | ({ success: true } & T)
   | { success: false; error: string };
-
-
-function isRatioKey(value: string): value is RatioKey {
-  return value in CANVAS_RATIOS;
-}
 
 function toFabricJSON(value: unknown): FabricCanvasJSON {
   if (isInfinityDocument(value)) {
@@ -114,43 +91,47 @@ function toFabricJSON(value: unknown): FabricCanvasJSON {
   return emptyInfinityDocument() as unknown as FabricCanvasJSON;
 }
 
-function mapSlidesForClient(
-  slides: Array<{ canvasJSON: unknown; thumbnail: string | null }>,
-  projectThumbnail?: string | null,
-): SlideItem[] {
-  return slides.map((slide, index) => ({
-    id: index + 1,
-    canvasJSON: toFabricJSON(slide.canvasJSON),
-    thumbnail: slide.thumbnail || (index === 0 ? projectThumbnail || null : null),
-  }));
-}
-
 function emptyCanvasJSON(): FabricCanvasJSON {
   return emptyInfinityDocument() as unknown as FabricCanvasJSON;
 }
 
-/** Project.canvasJSON is required; keep it in sync with the first slide. */
 function readStoredDocument(canvasJSON: unknown): DocumentMeta {
   if (!canvasJSON || typeof canvasJSON !== "object") return normalizeDocument(null);
   return normalizeDocument((canvasJSON as { snapshot?: unknown }).snapshot);
 }
 
-function projectSnapshot(
-  slides: Array<{ canvasJSON: FabricCanvasJSON; thumbnail?: string | null }>,
+function projectSnapshotFromDocument(
+  canvasJSON: FabricCanvasJSON,
   document?: DocumentMeta,
+  thumbnail?: string | null,
 ) {
-  const first = slides[0];
   return {
     canvasJSON: {
-      ...(first?.canvasJSON ?? emptyCanvasJSON()),
+      ...canvasJSON,
       snapshot: document ?? null,
     } as unknown as Prisma.InputJsonValue,
-    thumbnail: first?.thumbnail ?? null,
+    thumbnail: thumbnail ?? null,
+  };
+}
+
+function toProjectDetail(project: {
+  id: string;
+  title: string;
+  updatedAt: Date;
+  canvasJSON: unknown;
+  thumbnail?: string | null;
+}): ProjectDetail {
+  return {
+    id: project.id,
+    title: project.title,
+    updatedAt: project.updatedAt.toISOString(),
+    thumbnail: project.thumbnail ?? null,
+    canvasJSON: toFabricJSON(project.canvasJSON),
+    document: readStoredDocument(project.canvasJSON),
   };
 }
 
 export async function getUserProjects(options?: {
-  folderId?: string | null;
   /** When true, only trashed projects; otherwise active (non-trashed). */
   trashed?: boolean;
 }): Promise<ActionResult<{ projects: ProjectListItem[] }>> {
@@ -170,50 +151,28 @@ export async function getUserProjects(options?: {
           : { userId }),
         ...(inTrash
           ? { trashedAt: { not: null } }
-          : {
-              trashedAt: null,
-              ...(options?.folderId ? { folderId: options.folderId } : {}),
-            }),
+          : { trashedAt: null }),
       },
       orderBy: inTrash ? { trashedAt: "desc" } : { updatedAt: "desc" },
       include: {
         user: { select: { name: true, email: true, image: true, role: true } },
-        savedBy: { where: { userId }, select: { id: true } },
-        _count: { select: { slides: true } },
-        slides: {
-          orderBy: { order: "asc" },
-          take: 3,
-          select: { thumbnail: true },
-        },
       },
     });
 
     const projects: ProjectListItem[] = rawProjects.map((p) => {
-      const fromSlides = p.slides
-        .map((s) => s.thumbnail)
-        .filter((url): url is string => Boolean(url));
-      const previewUrls =
-        fromSlides.length > 0
-          ? fromSlides
-          : p.thumbnail
-            ? [p.thumbnail]
-            : [];
+      const previewUrls = p.thumbnail ? [p.thumbnail] : [];
       return {
         id: p.id,
         title: p.title,
-        aspectRatio: p.aspectRatio,
         updatedAt: (p.trashedAt ?? p.updatedAt).toISOString(),
-        isSaved: p.savedBy.length > 0,
-        slideCount: p._count.slides,
+        frameCount: countCarouselFrames(p.canvasJSON),
         createdAt: p.createdAt.toISOString(),
         previewUrl: previewUrls[0] ?? null,
         previewUrls,
         authorName: p.user.name || p.user.email,
         authorImage: p.user.image,
         authorIsAdmin: isPlatformAdmin(p.user.role),
-        folderId: p.folderId,
         trashedAt: p.trashedAt?.toISOString() ?? null,
-        isPublic: p.isPublic,
       };
     });
 
@@ -226,13 +185,6 @@ export async function getUserProjects(options?: {
 
 export async function createProject(input?: {
   title?: string;
-  aspectRatio?: RatioKey;
-  slidesCount?: number;
-  /** Override preset size (e.g. photo-split tiles at native crop resolution). */
-  width?: number;
-  height?: number;
-  /** Public projects are listed in Community. Defaults to private. */
-  isPublic?: boolean;
 }): Promise<ActionResult<{ projectId: string; project: ProjectDetail }>> {
   try {
     const userId = await requireUserId();
@@ -244,77 +196,24 @@ export async function createProject(input?: {
     }
     const organizationId = org.organization.id;
 
-    const aspectRatio = input?.aspectRatio ?? "4:5";
-    const preset = CANVAS_RATIOS[aspectRatio] ?? CANVAS_RATIOS["4:5"];
-    const dims = {
-      width:
-        typeof input?.width === "number" && input.width > 0
-          ? Math.round(input.width)
-          : preset.width,
-      height:
-        typeof input?.height === "number" && input.height > 0
-          ? Math.round(input.height)
-          : preset.height,
-    };
-    const title = input?.title?.trim() || "Untitled Carousel";
-    const slidesCount = Math.min(
-      20,
-      Math.max(1, Math.round(input?.slidesCount ?? 1)),
-    );
-    const isPublic = input?.isPublic === true;
-    const now = new Date();
-    const blankSlides = Array.from({ length: slidesCount }, () => ({
-      canvasJSON: emptyCanvasJSON(),
-    }));
+    const title = input?.title?.trim() || "Untitled";
+    const blankDoc = emptyCanvasJSON();
 
     const project = await prisma.project.create({
       data: {
         userId,
         organizationId,
         title,
-        aspectRatio,
-        width: dims.width,
-        height: dims.height,
-        isPublic,
-        ...(isPublic
-          ? {
-              communityStatus: "APPROVED" as const,
-              publishedAt: now,
-              communityUpdatedAt: now,
-              communityUpdatedById: userId,
-            }
-          : {}),
-        ...projectSnapshot(blankSlides, normalizeDocument(null)),
-        slides: {
-          create: blankSlides.map((slide, order) => ({
-            order,
-            canvasJSON: slide.canvasJSON as unknown as Prisma.InputJsonValue,
-          })),
-        },
-      },
-      include: {
-        slides: { orderBy: { order: "asc" } },
+        ...projectSnapshotFromDocument(blankDoc, normalizeDocument(null), null),
       },
     });
 
     revalidatePath("/");
-    if (isPublic) revalidatePath("/studio/browse");
 
     return {
       success: true,
       projectId: project.id,
-      project: {
-        id: project.id,
-        title: project.title,
-        aspectRatio: isRatioKey(project.aspectRatio) ? project.aspectRatio : "4:5",
-        width: project.width,
-        height: project.height,
-        isPublic: project.isPublic,
-        updatedAt: project.updatedAt.toISOString(),
-        slides: mapSlidesForClient(project.slides),
-        canvasJSON: toFabricJSON(project.canvasJSON),
-        document: readStoredDocument(project.canvasJSON),
-      },
+      project: toProjectDetail(project),
     };
   } catch (err) {
     console.error("createProject error:", err);
@@ -332,9 +231,6 @@ export async function getProjectById(
 
     const project = await prisma.project.findFirst({
       where: { id: projectId, trashedAt: null },
-      include: {
-        slides: { orderBy: { order: "asc" } },
-      },
     });
 
     if (!project || !(await canAccessOrgResource(userId, project))) {
@@ -344,23 +240,7 @@ export async function getProjectById(
     return {
       success: true,
       isOwner: project.userId === userId,
-      project: {
-        id: project.id,
-        title: project.title,
-        aspectRatio: isRatioKey(project.aspectRatio) ? project.aspectRatio : "4:5",
-        width: project.width,
-        height: project.height,
-        isPublic: project.isPublic,
-        updatedAt: project.updatedAt.toISOString(),
-        slides: mapSlidesForClient(
-          project.slides.length > 0
-            ? project.slides
-            : [{ canvasJSON: project.canvasJSON, thumbnail: project.thumbnail }],
-          project.thumbnail,
-        ),
-        canvasJSON: toFabricJSON(project.canvasJSON),
-        document: readStoredDocument(project.canvasJSON),
-      },
+      project: toProjectDetail(project),
     };
   } catch (err) {
     console.error("getProjectById error:", err);
@@ -368,140 +248,7 @@ export async function getProjectById(
   }
 }
 
-async function applyProjectVisibility(
-  actorId: string,
-  existing: {
-    id: string;
-    title: string;
-    isPublic: boolean;
-    communityStatus: string;
-    publishedAt: Date | null;
-  },
-  isPublic: boolean,
-) {
-  const now = new Date();
-  const rejected = existing.communityStatus === "REJECTED";
-  const alreadyListed =
-    existing.isPublic && existing.communityStatus === "APPROVED";
-
-  await prisma.project.update({
-    where: { id: existing.id },
-    data: isPublic
-      ? {
-          isPublic: true,
-          ...(rejected || alreadyListed
-            ? {}
-            : {
-                communityStatus: "APPROVED",
-                publishedAt: existing.publishedAt ?? now,
-                communityUpdatedAt: now,
-                communityUpdatedById: actorId,
-              }),
-        }
-      : {
-          isPublic: false,
-          ...(rejected ? {} : { communityStatus: "DRAFT" }),
-        },
-  });
-
-  if (existing.isPublic !== isPublic && !rejected) {
-    StudioNotify.voidPush(actorId, isPublic ? "published" : "unpublished", {
-      projectId: existing.id,
-      title: existing.title,
-    });
-  }
-}
-
-/** Public projects are listed in Community. Trashed projects cannot be published. */
-export async function setProjectPublic(
-  projectId: string,
-  isPublic: boolean,
-): Promise<ActionResult<{ isPublic: boolean; sharePath: string }>> {
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
-
-    const existing = await prisma.project.findFirst({
-      where: { id: projectId },
-      select: {
-        id: true,
-        title: true,
-        isPublic: true,
-        communityStatus: true,
-        publishedAt: true,
-        trashedAt: true,
-        userId: true,
-        organizationId: true,
-      },
-    });
-    if (!existing || !(await canManageOrgResource(userId, existing))) {
-      return { success: false, error: messages.errors.projectNotFound };
-    }
-    if (existing.trashedAt) {
-      return { success: false, error: messages.errors.projectNotFound };
-    }
-
-    await applyProjectVisibility(userId, existing, isPublic);
-
-    revalidatePath("/studio/browse");
-    revalidatePath(`/view/${projectId}`);
-
-    return {
-      success: true,
-      isPublic,
-      sharePath: `/view/${projectId}`,
-    };
-  } catch (err) {
-    console.error("setProjectPublic error:", err);
-    return { success: false, error: messages.errors.updateAccess };
-  }
-}
-
-/** Public carousel for a share link. Only projects marked public. */
-export async function getPublicCarousel(projectId: string): Promise<
-  ActionResult<{
-    title: string;
-    aspectRatio: RatioKey;
-    slides: Array<string | null>;
-  }>
-> {
-  try {
-    if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
-
-    const project = await prisma.project.findFirst({
-      where: { id: projectId, isPublic: true, trashedAt: null },
-      select: {
-        title: true,
-        aspectRatio: true,
-        thumbnail: true,
-        slides: {
-          orderBy: { order: "asc" },
-          select: { thumbnail: true },
-        },
-      },
-    });
-
-    if (!project) return { success: false, error: messages.errors.carouselNotPublic };
-
-    const slides =
-      project.slides.length > 0
-        ? project.slides.map((slide) => slide.thumbnail)
-        : [project.thumbnail];
-
-    return {
-      success: true,
-      title: project.title,
-      aspectRatio: isRatioKey(project.aspectRatio) ? project.aspectRatio : "4:5",
-      slides,
-    };
-  } catch (err) {
-    console.error("getPublicCarousel error:", err);
-    return { success: false, error: messages.errors.loadCarousel };
-  }
-}
-
-/** Persist project meta + full slide list (replace-all by order). */
+/** Persist project meta + infinity canvasJSON. */
 export async function saveProject(
   projectId: string,
   input: SaveProjectInput,
@@ -510,7 +257,7 @@ export async function saveProject(
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
     if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
-    if (!input.slides?.length) {
+    if (!input.canvasJSON) {
       return { success: false, error: messages.errors.slideRequired };
     }
 
@@ -525,70 +272,23 @@ export async function saveProject(
       return { success: false, error: messages.errors.projectNotFound };
     }
 
-    const preset = CANVAS_RATIOS[input.aspectRatio];
-    const dims = {
-      width:
-        typeof input.width === "number" && input.width > 0
-          ? Math.round(input.width)
-          : (preset?.width ?? 1080),
-      height:
-        typeof input.height === "number" && input.height > 0
-          ? Math.round(input.height)
-          : (preset?.height ?? 1350),
-    };
-
-    const title = input.title.trim() || "Untitled Carousel";
-    const slideRows = input.slides.map((slide, order) => ({
-      projectId,
-      order,
-      canvasJSON: slide.canvasJSON as unknown as Prisma.InputJsonValue,
-      thumbnail: slide.thumbnail ?? null,
-    }));
+    const canvasJSON = toFabricJSON(input.canvasJSON);
+    const thumbnail = input.thumbnail ?? null;
+    const title = input.title.trim() || "Untitled";
+    const snapshot = projectSnapshotFromDocument(
+      canvasJSON,
+      input.document,
+      thumbnail,
+    );
 
     const updated = await prisma.$transaction(async (tx) => {
-      const existingSlides = await tx.slide.findMany({
-        where: { projectId },
-        orderBy: { order: "asc" },
-        select: { id: true },
-      });
-
-      const shared = Math.min(existingSlides.length, slideRows.length);
-      for (let order = 0; order < shared; order += 1) {
-        const row = slideRows[order]!;
-        await tx.slide.update({
-          where: { id: existingSlides[order]!.id },
-          data: {
-            order,
-            canvasJSON: row.canvasJSON,
-            thumbnail: row.thumbnail,
-          },
-        });
-      }
-
-      if (slideRows.length > existingSlides.length) {
-        await tx.slide.createMany({
-          data: slideRows.slice(existingSlides.length),
-        });
-      } else if (existingSlides.length > slideRows.length) {
-        await tx.slide.deleteMany({
-          where: {
-            id: {
-              in: existingSlides.slice(slideRows.length).map((slide) => slide.id),
-            },
-          },
-        });
-      }
-
       if (input.recordRevision) {
         await tx.projectRevision.create({
           data: {
             projectId,
             title,
-            thumbnail: input.slides[0]?.thumbnail ?? null,
-            slides: input.slides.map((slide) => ({
-              canvasJSON: slide.canvasJSON,
-              thumbnail: slide.thumbnail ?? null,
-            })) as unknown as Prisma.InputJsonValue,
+            thumbnail,
+            canvasJSON: canvasJSON as unknown as Prisma.InputJsonValue,
           },
         });
 
@@ -609,10 +309,7 @@ export async function saveProject(
         where: { id: projectId },
         data: {
           title,
-          aspectRatio: input.aspectRatio,
-          width: dims.width,
-          height: dims.height,
-          ...projectSnapshot(input.slides, input.document),
+          ...snapshot,
         },
         select: { updatedAt: true },
       });
@@ -646,7 +343,13 @@ export async function listProjectRevisions(
       where: { projectId },
       orderBy: { createdAt: "desc" },
       take: MAX_PROJECT_REVISIONS,
-      select: { id: true, createdAt: true, title: true, thumbnail: true, slides: true },
+      select: {
+        id: true,
+        createdAt: true,
+        title: true,
+        thumbnail: true,
+        canvasJSON: true,
+      },
     });
 
     return {
@@ -656,7 +359,7 @@ export async function listProjectRevisions(
         createdAt: row.createdAt.toISOString(),
         title: row.title,
         thumbnail: row.thumbnail,
-        slideCount: Array.isArray(row.slides) ? row.slides.length : 0,
+        frameCount: countCarouselFrames(row.canvasJSON),
       })),
     };
   } catch (err) {
@@ -682,9 +385,6 @@ export async function restoreProjectRevision(
         id: true,
         userId: true,
         organizationId: true,
-        aspectRatio: true,
-        width: true,
-        height: true,
         canvasJSON: true,
       },
     });
@@ -697,39 +397,18 @@ export async function restoreProjectRevision(
     });
     if (!revision) return { success: false, error: messages.errors.projectNotFound };
 
-    const slidesRaw = Array.isArray(revision.slides) ? revision.slides : [];
-    const slides = slidesRaw.map((entry) => {
-      const row = (entry && typeof entry === "object" ? entry : {}) as {
-        canvasJSON?: unknown;
-        thumbnail?: string | null;
-      };
-      return {
-        canvasJSON: toFabricJSON(row.canvasJSON),
-        thumbnail: typeof row.thumbnail === "string" ? row.thumbnail : null,
-      };
-    });
-    if (slides.length === 0) {
-      return { success: false, error: messages.errors.slideRequired };
-    }
-
-    const document = readStoredDocument(project.canvasJSON);
-    await prisma.$transaction(async (tx) => {
-      await tx.slide.deleteMany({ where: { projectId } });
-      await tx.slide.createMany({
-        data: slides.map((slide, order) => ({
-          projectId,
-          order,
-          canvasJSON: slide.canvasJSON as unknown as Prisma.InputJsonValue,
-          thumbnail: slide.thumbnail,
-        })),
-      });
-      await tx.project.update({
-        where: { id: projectId },
-        data: {
-          title: revision.title,
-          ...projectSnapshot(slides, document),
-        },
-      });
+    const canvasJSON = toFabricJSON(revision.canvasJSON);
+    const document = readStoredDocument(canvasJSON);
+    await prisma.project.update({
+      where: { id: projectId },
+      data: {
+        title: revision.title,
+        ...projectSnapshotFromDocument(
+          canvasJSON,
+          document,
+          revision.thumbnail,
+        ),
+      },
     });
 
     const fresh = await getProjectById(projectId);
@@ -782,41 +461,24 @@ export async function saveAsNewProject(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!input.slides?.length) {
+    if (!input.canvasJSON) {
       return { success: false, error: messages.errors.slideRequired };
     }
 
-    const preset = CANVAS_RATIOS[input.aspectRatio];
-    const dims = {
-      width:
-        typeof input.width === "number" && input.width > 0
-          ? Math.round(input.width)
-          : (preset?.width ?? 1080),
-      height:
-        typeof input.height === "number" && input.height > 0
-          ? Math.round(input.height)
-          : (preset?.height ?? 1350),
-    };
-
     const org = await ensureUserOrganization();
     const organizationId = org.success ? org.organization.id : null;
+    const canvasJSON = toFabricJSON(input.canvasJSON);
 
     const project = await prisma.project.create({
       data: {
         userId,
         organizationId,
-        title: input.title.trim() || "Untitled Carousel",
-        aspectRatio: input.aspectRatio,
-        width: dims.width,
-        height: dims.height,
-        ...projectSnapshot(input.slides, input.document),
-        slides: {
-          create: input.slides.map((slide, order) => ({
-            order,
-            canvasJSON: slide.canvasJSON as unknown as Prisma.InputJsonValue,
-            thumbnail: slide.thumbnail ?? null,
-          })),
-        },
+        title: input.title.trim() || "Untitled",
+        ...projectSnapshotFromDocument(
+          canvasJSON,
+          input.document,
+          input.thumbnail ?? null,
+        ),
       },
       select: { id: true, updatedAt: true },
     });
@@ -833,140 +495,36 @@ export async function saveAsNewProject(
   }
 }
 
-/** Patch slide/project previews without rewriting canvas JSON. */
-export async function saveProjectThumbnails(
+/** Update cover thumbnail without rewriting canvasJSON. */
+export async function saveProjectThumbnail(
   projectId: string,
-  thumbnails: Array<string | null>,
+  thumbnail: string | null,
 ): Promise<ActionResult<{ updated: boolean }>> {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
     if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
-    if (!thumbnails.length) {
-      return { success: false, error: messages.errors.slideRequired };
-    }
 
     const access = await prisma.project.findFirst({
       where: { id: projectId },
-      select: { userId: true, organizationId: true },
+      select: { userId: true, organizationId: true, thumbnail: true, updatedAt: true },
     });
     if (!access || !(await canAccessOrgResource(userId, access))) {
       return { success: false, error: messages.errors.projectNotFound };
     }
 
-    const project = await prisma.project.findFirst({
-      where: { id: projectId },
-      select: {
-        thumbnail: true,
-        updatedAt: true,
-        slides: {
-          orderBy: { order: "asc" },
-          select: { id: true, thumbnail: true },
-        },
-      },
-    });
-    if (!project) return { success: false, error: messages.errors.projectNotFound };
-    if (project.slides.length !== thumbnails.length) {
-      return { success: false, error: messages.errors.slideCountChanged };
-    }
-
-    const first = thumbnails[0] || null;
-    const slideWrites = project.slides.flatMap((slide, index) => {
-      const next = thumbnails[index] || null;
-      if (next === (slide.thumbnail ?? null)) return [];
-      return [{ id: slide.id, thumbnail: next }];
-    });
-    const projectThumbChanged = (project.thumbnail ?? null) !== first;
-    if (slideWrites.length === 0 && !projectThumbChanged) {
+    const next = thumbnail?.trim() || null;
+    if ((access.thumbnail ?? null) === next) {
       return { success: true, updated: false };
     }
 
-    await prisma.$transaction(async (tx) => {
-      for (const slide of slideWrites) {
-        await tx.slide.update({
-          where: { id: slide.id },
-          data: { thumbnail: slide.thumbnail },
-        });
-      }
-      if (projectThumbChanged) {
-        await tx.project.update({
-          where: { id: projectId },
-          data: { thumbnail: first, updatedAt: project.updatedAt },
-        });
-      }
-    }, { maxWait: 10_000, timeout: 30_000 });
-    return { success: true, updated: true };
-  } catch (err) {
-    console.error("saveProjectThumbnails error:", err);
-    return { success: false, error: messages.errors.saveThumbnails };
-  }
-}
-
-/**
- * One preview per call. Sending every JPEG beside the canvas JSON overflows
- * the proxy; the truncated body is invalid JSON and the browser never gets
- * a Server Action response.
- */
-export async function saveSlideThumbnail(input: {
-  projectId: string;
-  order: number;
-  thumbnail: string;
-}): Promise<ActionResult<{ updated: boolean }>> {
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const projectId = input.projectId?.trim() ?? "";
-    const thumbnail = input.thumbnail?.trim() ?? "";
-    const order = input.order;
-    if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
-    if (!thumbnail || !Number.isInteger(order) || order < 0) {
-      return { success: false, error: messages.errors.slideRequired };
-    }
-
-    const access = await prisma.project.findFirst({
+    await prisma.project.update({
       where: { id: projectId },
-      select: { userId: true, organizationId: true },
-    });
-    if (!access || !(await canAccessOrgResource(userId, access))) {
-      return { success: false, error: messages.errors.projectNotFound };
-    }
-
-    const project = await prisma.project.findFirst({
-      where: { id: projectId },
-      select: {
-        thumbnail: true,
-        updatedAt: true,
-        slides: {
-          orderBy: { order: "asc" },
-          select: { id: true, thumbnail: true },
-        },
-      },
-    });
-    if (!project) return { success: false, error: messages.errors.projectNotFound };
-    const slide = project.slides[order];
-    if (!slide) return { success: false, error: messages.errors.slideCountChanged };
-    if (
-      (slide.thumbnail ?? null) === thumbnail &&
-      (order !== 0 || (project.thumbnail ?? null) === thumbnail)
-    ) {
-      return { success: true, updated: false };
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await tx.slide.update({
-        where: { id: slide.id },
-        data: { thumbnail },
-      });
-      if (order === 0 && (project.thumbnail ?? null) !== thumbnail) {
-        await tx.project.update({
-          where: { id: projectId },
-          data: { thumbnail, updatedAt: project.updatedAt },
-        });
-      }
+      data: { thumbnail: next, updatedAt: access.updatedAt },
     });
     return { success: true, updated: true };
   } catch (err) {
-    console.error("saveSlideThumbnail error:", err);
+    console.error("saveProjectThumbnail error:", err);
     return { success: false, error: messages.errors.saveThumbnails };
   }
 }
@@ -1007,7 +565,6 @@ export async function duplicateProject(
 
     const project = await prisma.project.findFirst({
       where: { id: projectId },
-      include: { slides: { orderBy: { order: "asc" } } },
     });
     if (!project || !(await canAccessOrgResource(userId, project))) {
       return { success: false, error: messages.errors.projectNotFound };
@@ -1021,21 +578,10 @@ export async function duplicateProject(
     const copy = await prisma.project.create({
       data: {
         title: `${project.title} copy`,
-        aspectRatio: project.aspectRatio,
-        width: project.width,
-        height: project.height,
         canvasJSON: project.canvasJSON as Prisma.InputJsonValue,
         thumbnail: project.thumbnail,
-        isPublic: false,
         userId,
         organizationId,
-        slides: {
-          create: project.slides.map((slide) => ({
-            order: slide.order,
-            canvasJSON: slide.canvasJSON as Prisma.InputJsonValue,
-            thumbnail: slide.thumbnail,
-          })),
-        },
       },
       select: { id: true },
     });
@@ -1045,42 +591,6 @@ export async function duplicateProject(
   } catch (err) {
     console.error("duplicateProject error:", err);
     return { success: false, error: messages.errors.duplicateProject };
-  }
-}
-
-export async function toggleSaveProject(
-  projectId: string,
-): Promise<ActionResult<{ saved: boolean }>> {
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!projectId) return { success: false, error: messages.errors.projectIdRequired };
-
-    const project = await prisma.project.findFirst({
-      where: { id: projectId },
-      select: { id: true, userId: true, organizationId: true, isPublic: true },
-    });
-    if (
-      !project ||
-      (!(await canAccessOrgResource(userId, project)) && !project.isPublic)
-    ) {
-      return { success: false, error: messages.errors.projectNotFound };
-    }
-
-    const existing = await prisma.savedProject.findUnique({
-      where: { userId_projectId: { userId, projectId } },
-    });
-
-    if (existing) {
-      await prisma.savedProject.delete({ where: { id: existing.id } });
-      return { success: true, saved: false };
-    }
-
-    await prisma.savedProject.create({ data: { userId, projectId } });
-    return { success: true, saved: true };
-  } catch (err) {
-    console.error("toggleSaveProject error:", err);
-    return { success: false, error: messages.errors.saveFailed };
   }
 }
 
@@ -1121,12 +631,9 @@ export async function trashProjects(
       where: { id: { in: ids }, trashedAt: null },
       data: {
         trashedAt: new Date(),
-        isPublic: false,
-        communityStatus: "DRAFT",
       },
     });
     revalidatePath("/");
-    revalidatePath("/studio/browse");
     return { success: true, count: result.count };
   } catch {
     return { success: false, error: messages.errors.deleteProject };
@@ -1206,49 +713,3 @@ export async function emptyTrash(): Promise<ActionResult<{ count: number }>> {
   }
 }
 
-/** Star or unstar many projects for the current user. */
-export async function setProjectsStarred(
-  projectIds: string[],
-  starred: boolean,
-): Promise<ActionResult<{ count: number }>> {
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const unique = [...new Set(projectIds.filter(Boolean))];
-    if (unique.length === 0) {
-      return { success: false, error: messages.errors.projectIdRequired };
-    }
-
-    const accessible = await prisma.project.findMany({
-      where: {
-        id: { in: unique },
-        trashedAt: null,
-      },
-      select: { id: true, userId: true, organizationId: true, isPublic: true },
-    });
-    const ids: string[] = [];
-    for (const row of accessible) {
-      if ((await canAccessOrgResource(userId, row)) || row.isPublic) {
-        ids.push(row.id);
-      }
-    }
-    if (ids.length === 0) {
-      return { success: false, error: messages.errors.projectNotFound };
-    }
-
-    if (starred) {
-      await prisma.savedProject.createMany({
-        data: ids.map((projectId) => ({ userId, projectId })),
-        skipDuplicates: true,
-      });
-    } else {
-      await prisma.savedProject.deleteMany({
-        where: { userId, projectId: { in: ids } },
-      });
-    }
-    revalidatePath("/");
-    return { success: true, count: ids.length };
-  } catch {
-    return { success: false, error: messages.errors.saveFailed };
-  }
-}

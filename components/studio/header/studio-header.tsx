@@ -10,7 +10,6 @@ import { useTranslations } from "next-intl";
 
 import Logo from "@/components/logo/logo";
 import { useStudioCreate } from "@/components/studio/lib/use-studio-create";
-import { StudioNotifications } from "@/components/studio/header/studio-notifications";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,8 +20,6 @@ import {
 import { controlSize } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 import { KeyboardShortcutsMenu } from "./keyboard-shortcuts-menu";
-import { PlanDropdown } from "./plan-dropdown";
-import { InviteMembersDialog } from "./invite-members";
 
 export function StudioHeader({
   onSignIn,
@@ -103,11 +100,6 @@ export function StudioHeader({
             className="shrink-0 hover:rotate-0"
           />
         </button>
-        {signedIn ? (
-          <span data-tour="plan" className="inline-flex min-w-0 items-center">
-            <PlanDropdown />
-          </span>
-        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -126,9 +118,7 @@ export function StudioHeader({
               {tCreate("blankProject")}
             </Button>
           ) : null}
-          <InviteMembersDialog />
         </div>
-        <StudioNotifications />
 
         {!signedIn ? (
           <Button

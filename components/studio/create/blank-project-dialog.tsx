@@ -32,7 +32,7 @@ const RATIOS = STUDIO_RATIO_KEYS;
 export type BlankProjectInput = {
   title: string;
   aspectRatio: RatioKey;
-  slidesCount: number;
+  frameCount: number;
   isPublic: boolean;
 };
 
@@ -54,7 +54,7 @@ export function BlankProjectDialog({
   const t = useTranslations("studio.create");
   const [title, setTitle] = useState("");
   const [aspectRatio, setAspectRatio] = useState<RatioKey>("4:5");
-  const [slidesCount, setSlidesCount] = useState(5);
+  const [frameCount, setFrameCount] = useState(5);
   const [isPublic, setIsPublic] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -62,7 +62,7 @@ export function BlankProjectDialog({
     if (!open) return;
     setTitle("");
     setAspectRatio("4:5");
-    setSlidesCount(5);
+    setFrameCount(5);
     setIsPublic(false);
     setSubmitting(false);
   }, [open]);
@@ -74,7 +74,7 @@ export function BlankProjectDialog({
       await onSubmit({
         title: title.trim() || t("untitledCarousel"),
         aspectRatio,
-        slidesCount,
+        frameCount,
         isPublic,
       });
       onOpenChange(false);
@@ -151,15 +151,15 @@ export function BlankProjectDialog({
             label={t("slidesCount")}
             action={
               <span className="text-[12px] font-normal tabular-nums text-muted-foreground">
-                {slidesCount}
+                {frameCount}
               </span>
             }
           >
             <SlideCountPicker
-              value={slidesCount}
+              value={frameCount}
               disabled={locked}
               ariaLabel={t("slidesCount")}
-              onChange={setSlidesCount}
+              onChange={setFrameCount}
             />
           </StudioDialogField>
 

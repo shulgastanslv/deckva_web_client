@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 
 import { StudioPrompt } from "@/components/studio/studio-prompt";
 import { StudioSkillBadges } from "@/components/studio/start/studio-skill-badges";
-import { StudioTopTemplates } from "@/components/studio/start/studio-top-templates";
 import {
   studioHomeHeadlineClass,
   studioPromptWidthClass,
@@ -18,15 +17,11 @@ const headlineEase = [0.22, 1, 0.36, 1] as const;
 
 export function StudioStartSection({
   topic,
-  onBrandKit,
-  onConnectors,
   onGenerate,
   generating,
   generateError,
 }: {
   topic?: string;
-  onBrandKit?: () => void;
-  onConnectors?: () => void;
   onGenerate: (input: StudioPromptSubmit) => void | Promise<void>;
   generating?: boolean;
   generateError?: string | null;
@@ -73,11 +68,6 @@ export function StudioStartSection({
           onPickSkill={pickHomeSkill}
         />
       </div>
-
-      <StudioTopTemplates
-        onBrandKit={onBrandKit}
-        onConnectors={onConnectors}
-      />
     </section>
   );
 }

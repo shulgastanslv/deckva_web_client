@@ -30,8 +30,6 @@ async function ensureEditorProject(): Promise<string | null> {
 
   const created = await createProject({
     title: "Tour",
-    aspectRatio: "4:5",
-    slidesCount: 3,
   });
   if (created.success === false) return null;
   writeTourProjectId(created.projectId);

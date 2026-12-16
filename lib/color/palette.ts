@@ -1,19 +1,23 @@
-export type PaletteMode =
-  | "mono"
-  | "analogous"
-  | "complementary"
-  | "split"
-  | "triadic"
-  | "tetradic";
+const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-export const PALETTE_MODES: { id: PaletteMode; label: string }[] = [
-  { id: "mono", label: "Mono" },
-  { id: "analogous", label: "Analog" },
-  { id: "complementary", label: "Comp" },
-  { id: "split", label: "Split" },
-  { id: "triadic", label: "Triad" },
-  { id: "tetradic", label: "Tetra" },
-];
+/** Normalize `#rgb` / `#rrggbb` (optional leading #) to lowercase `#rrggbb`. */
+export function normalizeHex(raw: string): string | null {
+  let value = raw.trim();
+  if (!value) return null;
+  if (!value.startsWith("#")) value = `#${value}`;
+  if (!HEX_RE.test(value)) return null;
+  if (value.length === 4) {
+    const [, r, g, b] = value;
+    value = `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return value.toLowerCase();
+}
+
+/** Safe hex for native / saturation pickers when value may be empty or invalid. */
+export function toPickerHex(value: string, fallback = "#000000"): string {
+  const normalized = normalizeHex(value.slice(0, 7));
+  return normalized ?? fallback;
+}
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
@@ -24,13 +28,8 @@ function wrapHue(h: number) {
 }
 
 export function hexToHsl(hex: string): [number, number, number] {
-  let h = hex.replace("#", "").trim();
-  if (h.length === 3) {
-    h = h
-      .split("")
-      .map((c) => c + c)
-      .join("");
-  }
+  const normalized = normalizeHex(hex);
+  const h = (normalized ?? "#000000").slice(1);
   const n = Number.parseInt(h, 16);
   const r = ((n >> 16) & 255) / 255;
   const g = ((n >> 8) & 255) / 255;
@@ -84,79 +83,4 @@ export function hslToHex(h: number, s: number, l: number): string {
   const b = Math.round(hue2rgb(p, q, hh - 1 / 3) * 255);
 
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-}
-
-function colorAt(
-  h: number,
-  s: number,
-  l: number,
-  dh = 0,
-  ds = 0,
-  dl = 0,
-): string {
-  return hslToHex(h + dh, clamp(s + ds, 8, 96), clamp(l + dl, 8, 94));
-}
-
-/** Generate 5–6 swatches from a seed hex + harmony mode. */
-export function generatePalette(seed: string, mode: PaletteMode): string[] {
-  const [h, s, l] = hexToHsl(seed);
-
-  switch (mode) {
-    case "mono":
-      return [
-        colorAt(h, s, l, 0, -10, -28),
-        colorAt(h, s, l, 0, -4, -14),
-        colorAt(h, s, l),
-        colorAt(h, s, l, 0, -4, 14),
-        colorAt(h, s, l, 0, -10, 28),
-      ];
-    case "analogous":
-      return [
-        colorAt(h, s, l, -40, 0, -6),
-        colorAt(h, s, l, -20, 0, -2),
-        colorAt(h, s, l),
-        colorAt(h, s, l, 20, 0, 2),
-        colorAt(h, s, l, 40, 0, 6),
-      ];
-    case "complementary":
-      return [
-        colorAt(h, s, l, 0, 0, -18),
-        colorAt(h, s, l),
-        colorAt(h, s, l, 0, -8, 18),
-        colorAt(h, s, l, 180, 0, -8),
-        colorAt(h, s, l, 180, -4, 12),
-      ];
-    case "split":
-      return [
-        colorAt(h, s, l),
-        colorAt(h, s, l, 0, -6, 16),
-        colorAt(h, s, l, 150, 0, -4),
-        colorAt(h, s, l, 210, 0, -4),
-        colorAt(h, s, l, 180, -10, 10),
-      ];
-    case "triadic":
-      return [
-        colorAt(h, s, l),
-        colorAt(h, s, l, 0, -8, 16),
-        colorAt(h, s, l, 120, 0, -2),
-        colorAt(h, s, l, 240, 0, -2),
-        colorAt(h, s, l, 120, -10, 14),
-      ];
-    case "tetradic":
-      return [
-        colorAt(h, s, l),
-        colorAt(h, s, l, 90, 0, -2),
-        colorAt(h, s, l, 180, 0, -2),
-        colorAt(h, s, l, 270, 0, -2),
-        colorAt(h, s, l, 0, -8, 18),
-        colorAt(h, s, l, 180, -8, 18),
-      ];
-  }
-}
-
-export function randomSeedHex(): string {
-  const h = Math.floor(Math.random() * 360);
-  const s = 45 + Math.floor(Math.random() * 40);
-  const l = 38 + Math.floor(Math.random() * 28);
-  return hslToHex(h, s, l);
 }

@@ -21,7 +21,6 @@ import {
   BlankProjectDialog,
   type BlankProjectInput,
 } from "@/components/studio/create/blank-project-dialog";
-import { CommunityLibraryDialog } from "@/components/studio/dialogs/community-library-dialog";
 import { JsonImportDialog } from "@/components/studio/json-import-dialog";
 import {
   aiPaletteToProjectPalette,
@@ -49,7 +48,6 @@ function draftTitle(topic: string): string {
 type StudioCreateValue = {
   openBlank: () => void;
   openJsonImport: () => void;
-  openCommunity: () => void;
   generating: boolean;
   setGenerating: (v: boolean) => void;
   generateError: string | null;
@@ -60,7 +58,7 @@ type StudioCreateValue = {
     modelId?: string;
     cover?: string;
     aspectRatio?: RatioKey;
-    slidesCount?: number;
+    frameCount?: number;
     language?: string;
     handle?: string;
     showHandle?: boolean;
@@ -87,7 +85,6 @@ export function StudioCreateProvider({
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [blankOpen, setBlankOpen] = useState(false);
-  const [libraryOpen, setLibraryOpen] = useState(false);
   const [blankBusy, setBlankBusy] = useState(false);
   const [jsonDraft, setJsonDraft] = useState<{
     name: string;
@@ -127,11 +124,6 @@ export function StudioCreateProvider({
     jsonInputRef.current?.click();
   }, [requireAuth]);
 
-  const openCommunity = useCallback(() => {
-    if (!requireAuth()) return;
-    setLibraryOpen(true);
-  }, [requireAuth]);
-
   const importStagedJson = useCallback(async () => {
     if (!jsonDraft) return;
     setGenerateError(null);
@@ -145,8 +137,6 @@ export function StudioCreateProvider({
         );
       }
       const template = parsed.template;
-      const aspectRatio: RatioKey = template.aspectRatio || "4:5";
-      const dims = CANVAS_RATIOS[aspectRatio];
       let document = normalizeDocument(null);
       try {
         const row =
@@ -162,18 +152,18 @@ export function StudioCreateProvider({
       } catch {
         // optional
       }
+      const { infinityDocumentFromSlides } = await import(
+        "@/lib/infinity/from-slides"
+      );
+      const canvasJSON = infinityDocumentFromSlides(
+        template.slides.map((canvasJSON) => ({ canvasJSON })),
+      );
       const res = await saveAsNewProject({
         title:
           template.title ||
           jsonDraft.name.replace(/\.json$/i, "") ||
           "Imported",
-        aspectRatio,
-        width: dims.width,
-        height: dims.height,
-        slides: template.slides.map((canvasJSON) => ({
-          canvasJSON,
-          thumbnail: null,
-        })),
+        canvasJSON: canvasJSON as unknown as never,
         document,
       });
       if (!res.success || !("projectId" in res)) {
@@ -198,9 +188,6 @@ export function StudioCreateProvider({
       try {
         const created = await createProject({
           title: input.title,
-          aspectRatio: input.aspectRatio,
-          slidesCount: input.slidesCount,
-          isPublic: input.isPublic,
         });
         if (created.success === false) {
           notify.error(created.error);
@@ -208,7 +195,7 @@ export function StudioCreateProvider({
         }
         trackEvent("blank_project_created", {
           projectId: created.projectId,
-          slidesCount: input.slidesCount,
+          frameCount: input.frameCount,
           aspectRatio: input.aspectRatio,
         });
         router.push(`/studio/editor?project=${created.projectId}`);
@@ -228,7 +215,7 @@ export function StudioCreateProvider({
       modelId?: string;
       cover?: string;
       aspectRatio?: RatioKey;
-      slidesCount?: number;
+      frameCount?: number;
       language?: string;
       handle?: string;
       showHandle?: boolean;
@@ -247,7 +234,7 @@ export function StudioCreateProvider({
       try {
         const topic = input.topic.trim();
         const aspectRatio: RatioKey = input.aspectRatio ?? "4:5";
-        const slidesCount = Math.min(10, Math.max(1, input.slidesCount ?? 7));
+        const frameCount = Math.min(10, Math.max(1, input.frameCount ?? 7));
         const language = input.language?.trim() || inferPromptLanguage(topic);
         const showHandle = input.showHandle !== false;
         const handle = showHandle
@@ -279,7 +266,7 @@ export function StudioCreateProvider({
             const penalized = await generateCarouselAction({
               topic,
               aspectRatio,
-              slidesCount,
+              frameCount,
               language,
               handle,
               brand: handle,
@@ -306,12 +293,7 @@ export function StudioCreateProvider({
         }
 
         const title = draftTitle(topic);
-        const created = await createProject({
-          title,
-          aspectRatio,
-          slidesCount: 1,
-          isPublic: input.isPublic,
-        });
+        const created = await createProject({ title });
         if (!created.success) {
           notify.error(messages.errors.createCarousel);
           setGenerateError(messages.errors.createCarousel);
@@ -326,13 +308,13 @@ export function StudioCreateProvider({
           showHandle,
           language,
           aspectRatio,
-          slidesCount,
+          frameCount,
           cover: cover.startsWith("data:") ? "" : cover,
         });
 
         trackEvent("carousel_created", {
           projectId: created.projectId,
-          slidesCount,
+          frameCount,
           aspectRatio,
           language,
           images: images.length,
@@ -369,16 +351,9 @@ export function StudioCreateProvider({
       setGenerateError(null);
       try {
         const aspectRatio = input.aspectRatio;
-        const slidesCount = Math.min(10, slices.length);
+        const frameCount = Math.min(10, slices.length);
         const title = input.title?.trim() || "Seamless carousel";
-        const created = await createProject({
-          title,
-          aspectRatio,
-          slidesCount,
-          width: input.width,
-          height: input.height,
-          isPublic: input.isPublic,
-        });
+        const created = await createProject({ title });
         if (!created.success) {
           notify.error(messages.errors.createCarousel);
           setGenerateError(messages.errors.createCarousel);
@@ -387,7 +362,7 @@ export function StudioCreateProvider({
         stashStudioIntent({ type: "new" });
         trackEvent("carousel_created", {
           projectId: created.projectId,
-          slidesCount,
+          frameCount,
           aspectRatio,
           mode: "seamless",
         });
@@ -423,7 +398,7 @@ export function StudioCreateProvider({
         modelId: input.modelId,
         cover: input.cover,
         aspectRatio: (input.aspectRatio as RatioKey | undefined) ?? undefined,
-        slidesCount: input.slidesCount,
+        frameCount: input.frameCount,
         language: input.language,
         handle: input.handle,
         showHandle: input.showHandle,
@@ -442,7 +417,6 @@ export function StudioCreateProvider({
     () => ({
       openBlank,
       openJsonImport,
-      openCommunity,
       generating,
       setGenerating,
       generateError,
@@ -453,7 +427,6 @@ export function StudioCreateProvider({
     [
       openBlank,
       openJsonImport,
-      openCommunity,
       generating,
       generateError,
       generateFromPrompt,
@@ -494,10 +467,6 @@ export function StudioCreateProvider({
           if (!open && !jsonBusy) setJsonDraft(null);
         }}
         onImport={() => void importStagedJson()}
-      />
-      <CommunityLibraryDialog
-        open={libraryOpen}
-        onOpenChange={setLibraryOpen}
       />
     </StudioCreateContext.Provider>
   );

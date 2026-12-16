@@ -2,8 +2,6 @@
 
 import { Suspense } from "react";
 
-import { StudioOrgSwitcher } from "@/components/studio/org/studio-org-switcher";
-import { StudioFoldersSection } from "@/components/studio/sidebar/studio-folders-section";
 import { StudioRecentProjects } from "@/components/studio/sidebar/studio-recent-projects";
 import { StudioSidebarNav } from "@/components/studio/sidebar/studio-sidebar-nav";
 import { StudioSidebarSearch } from "@/components/studio/sidebar/studio-sidebar-search";
@@ -19,7 +17,7 @@ export function StudioSidebar({
   search: string;
   onSearchChange: (value: string) => void;
   onBlank: () => void;
-  onTemplates: () => void;
+  onTemplates?: () => void;
   className?: string;
 }) {
   return (
@@ -31,7 +29,6 @@ export function StudioSidebar({
       )}
     >
       <div className="relative z-20 flex min-h-0 flex-1 flex-col overflow-y-auto pt-3">
-        <StudioOrgSwitcher />
         <StudioSidebarSearch
           search={search}
           onSearchChange={onSearchChange}
@@ -43,9 +40,6 @@ export function StudioSidebar({
         </Suspense>
         <Suspense fallback={null}>
           <StudioRecentProjects />
-        </Suspense>
-        <Suspense fallback={null}>
-          <StudioFoldersSection />
         </Suspense>
       </div>
     </aside>

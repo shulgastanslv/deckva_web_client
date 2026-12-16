@@ -40,7 +40,7 @@ export type GenerationHistoryItem = {
   language: string;
   brand: string | null;
   createdAt: string;
-  slideCount: number;
+  frameCount: number;
   previewUrls: string[];
 };
 

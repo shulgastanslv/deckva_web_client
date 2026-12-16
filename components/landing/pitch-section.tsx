@@ -238,7 +238,7 @@ function PitchCopy({ id, meta }: { id: PitchId; meta: PitchMeta }) {
             className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
           >
             <a
-              href={meta.cta === "community" ? "/studio/community" : "/studio"}
+              href="/studio"
               onClick={() =>
                 trackEvent("landing_cta_click", {
                   place:

@@ -76,7 +76,7 @@ export function InfinityGenerationPanel({
       const result = await generateCarousel({
         topic: trimmed,
         projectId: projectId ?? undefined,
-        slidesCount: 6,
+        frameCount: 6,
         language: "ru",
       });
       if (result.success === false) {
@@ -95,7 +95,7 @@ export function InfinityGenerationPanel({
           language: result.data.language,
           brand: result.data.brand,
           createdAt: new Date().toISOString(),
-          slideCount: result.data.slidesContent.length,
+          frameCount: result.data.slidesContent.length,
           previewUrls: result.data.slidesContent
             .map((s) => s.imageUrl)
             .filter((u): u is string => Boolean(u)),
@@ -274,7 +274,7 @@ export function InfinityGenerationPanel({
                   <p className="mt-1.5 text-[12px] text-muted-foreground">
                     {t("resultMeta", {
                       style: item.style,
-                      count: item.slideCount,
+                      count: item.frameCount,
                     })}
                   </p>
                 </div>

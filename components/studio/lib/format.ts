@@ -29,7 +29,3 @@ export function formatBoardDate(iso: string, locale?: string) {
     return "";
   }
 }
-
-export function studioGreeting(_name?: string | null) {
-  return "New carousel";
-}

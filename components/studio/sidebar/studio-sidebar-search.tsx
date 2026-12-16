@@ -30,7 +30,7 @@ export function StudioSidebarSearch({
   search: string;
   onSearchChange: (value: string) => void;
   onBlank: () => void;
-  onTemplates: () => void;
+  onTemplates?: () => void;
 }) {
   const tc = useTranslations("common");
   const t = useTranslations("studio");
@@ -82,17 +82,19 @@ export function StudioSidebarSearch({
             <FilePlus className="size-4 stroke-[1.5] text-muted-foreground" />
             {t("blankCarousel")}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            className={itemClass}
-            onSelect={(event) => {
-              event.preventDefault();
-              setOpen(false);
-              onTemplates();
-            }}
-          >
-            <LayoutTemplate className="size-4 stroke-[1.5] text-muted-foreground" />
-            {tCreate("fromTemplate")}
-          </DropdownMenuItem>
+          {onTemplates ? (
+            <DropdownMenuItem
+              className={itemClass}
+              onSelect={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                onTemplates();
+              }}
+            >
+              <LayoutTemplate className="size-4 stroke-[1.5] text-muted-foreground" />
+              {tCreate("fromTemplate")}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { XIcon as X } from "@/components/icons/x";
 
-import { AuthModal } from "@/components/auth";
+import { AuthModal } from "@/components/auth/auth-modal";
 import { StudioHeader } from "@/components/studio/header/studio-header";
 import {
   StudioCreateProvider,
@@ -116,7 +116,6 @@ function StudioShellInner({
             search={sidebarSearch}
             onSearchChange={setSidebarSearch}
             onBlank={create.openBlank}
-            onTemplates={create.openCommunity}
           />
         </div>
 
@@ -157,7 +156,6 @@ function StudioShellInner({
                   search={sidebarSearch}
                   onSearchChange={setSidebarSearch}
                   onBlank={create.openBlank}
-                  onTemplates={create.openCommunity}
                 />
               </div>
             </div>

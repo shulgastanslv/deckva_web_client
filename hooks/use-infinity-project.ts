@@ -18,7 +18,6 @@ import {
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { useInfinityStore } from "@/store/useInfinityStore";
-import type { RatioKey } from "@/lib/types";
 
 function setProjectInUrl(projectId: string) {
   if (typeof window === "undefined") return;
@@ -34,13 +33,10 @@ function notifyProjectsChanged() {
 
 function documentFromProjectPayload(payload: {
   canvasJSON?: unknown;
-  slides?: Array<{ canvasJSON: unknown }>;
 }): InfinityDocument {
   if (isInfinityDocument(payload.canvasJSON)) {
     return payload.canvasJSON;
   }
-  const first = payload.slides?.[0]?.canvasJSON;
-  if (isInfinityDocument(first)) return first;
   return emptyInfinityDocument();
 }
 
@@ -62,15 +58,11 @@ export function useInfinityProject() {
 
         const doc = documentFromProjectPayload({
           canvasJSON: result.project.canvasJSON,
-          slides: result.project.slides.map((slide) => ({
-            canvasJSON: slide.canvasJSON,
-          })),
         });
 
         store.setProjectMeta({
           projectId: result.project.id,
           title: result.project.title,
-          isPublic: result.project.isPublic,
         });
         store.setDocument(doc, false);
         store.markClean();
@@ -110,21 +102,12 @@ export function useInfinityProject() {
     const store = useInfinityStore.getState();
     const live = manager ? manager.snapshot() : store.document;
     const title = store.projectTitle.trim() || "Untitled";
-    const aspectRatio = "4:5" as RatioKey;
-    const width = 1080;
-    const height = 1350;
 
     savingRef.current = true;
     try {
       let projectId = store.projectId;
       if (!projectId) {
-        const created = await createProject({
-          title,
-          aspectRatio,
-          width,
-          height,
-          slidesCount: 1,
-        });
+        const created = await createProject({ title });
         if (!created.success) {
           return { success: false as const, error: messages.errors.createProject };
         }
@@ -135,10 +118,8 @@ export function useInfinityProject() {
 
       const saved = await saveProject(projectId, {
         title,
-        aspectRatio,
-        width,
-        height,
-        slides: [{ canvasJSON: live as unknown as never, thumbnail: null }],
+        canvasJSON: live as unknown as never,
+        thumbnail: null,
       });
       if (!saved.success) {
         return { success: false as const, error: messages.errors.saveProject };

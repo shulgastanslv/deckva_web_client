@@ -16,8 +16,6 @@ import {
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
-import { PublishCommunityDialog } from "@/components/studio/publish-community-dialog";
-import { ShareModal } from "@/components/studio/share-modal";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,10 +38,10 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
 const menuItem =
-  "cursor-pointer rounded-md px-2 py-2.5 text-[13px] font-normal focus:bg-muted/50";
+  "cursor-pointer rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50";
 
 const menuItemDisabled =
-  "cursor-default rounded-md px-3 py-2.5 text-[13px] font-normal text-muted-foreground opacity-60";
+  "cursor-default rounded-md px-3 py-2 text-[13px] font-normal text-muted-foreground opacity-60";
 
 const shortcutClass = "ml-8 text-muted-foreground";
 
@@ -74,8 +72,6 @@ export function Header({
   const manager = useInfinityManager();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [showExport, setShowExport] = useState(false);
-  const [showShare, setShowShare] = useState(false);
-  const [showPublish, setShowPublish] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chromeDimmed, setChromeDimmed] = useState(false);
   const { status } = useSession();
@@ -143,10 +139,6 @@ export function Header({
           if (isDirty) await persist();
           const created = await createProject({
             title: tc("untitledCarousel"),
-            aspectRatio: "4:5",
-            width: 1080,
-            height: 1350,
-            slidesCount: 1,
           });
           if (!created.success) {
             toast.error(t("saveFailed"));
@@ -426,10 +418,7 @@ export function Header({
           </Button>
 
           {signedIn ? (
-            <StudioUserNav
-              showName={false}
-              onCommunity={() => requireAuth(() => setShowPublish(true))}
-            />
+            <StudioUserNav showName={false} showFeedback={false} />
           ) : (
             <Button
               variant="secondary"
@@ -464,21 +453,6 @@ export function Header({
             .slice(0, 48);
           manager?.exportCanvas(`${safe || "canvas"}.png`);
         }}
-        onShareLink={() => requireAuth(() => setShowShare(true))}
-        onPublishCommunity={() => requireAuth(() => setShowPublish(true))}
-      />
-      <ShareModal
-        open={showShare}
-        onOpenChange={setShowShare}
-        onNeedAuth={() => {
-          setShowShare(false);
-          setIsAuthModalOpen(true);
-        }}
-      />
-      <PublishCommunityDialog
-        open={showPublish}
-        onOpenChange={setShowPublish}
-        onAuthRequired={() => setIsAuthModalOpen(true)}
       />
     </>
   );

@@ -168,7 +168,7 @@ export async function placeGenerationOnCanvas(
     language: result.language,
     brand: brand || null,
     createdAt: new Date().toISOString(),
-    slideCount: slides.length,
+    frameCount: slides.length,
     previewUrls,
   };
 
@@ -177,7 +177,7 @@ export async function placeGenerationOnCanvas(
   return item;
 }
 
-export function estimateBoardWidth(slideCount: number) {
-  if (slideCount <= 0) return 0;
-  return slideCount * FRAME_W + (slideCount - 1) * GAP;
+export function estimateBoardWidth(frameCount: number) {
+  if (frameCount <= 0) return 0;
+  return frameCount * FRAME_W + (frameCount - 1) * GAP;
 }

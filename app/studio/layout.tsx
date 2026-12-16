@@ -16,24 +16,11 @@ const inter = Inter({
   preload: true,
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-studio-serif",
-});
-
-const cormorantGaramond = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-studio-serif",
-});
-
-/** Server Actions used by studio (AI / image tools). Thinking models may use most of this. */
 export const maxDuration = 420;
 
 export const metadata: Metadata = {
   title: "Studio",
-  description: "Canvas editing, community, folders, and PNG/ZIP slide export.",
+  description: "Canvas editing, community, and PNG export.",
   robots: { index: false, follow: false },
   keywords: ["Deckva", "studio", "carousel editor", "canvas", "community", "export PNG"],
   authors: [{ name: "Deckva", url: SITE_URL }],
@@ -66,7 +53,7 @@ export default function StudioLayout({
 }) {
   return (
     <div
-      className={`${inter.variable} ${instrumentSerif.variable} ${cormorantGaramond.variable} ${inter.className} h-dvh font-sans antialiased`}
+      className={`${inter.variable} ${inter.className} h-dvh font-sans antialiased`}
     >
       <InfinityCanvasProvider>
         <StudioSessionCache />
