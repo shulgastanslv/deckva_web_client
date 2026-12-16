@@ -49,7 +49,7 @@ export async function analyzeTopicUpstream(
         .slice(0, 3)
     : [];
   const ready =
-    Boolean(root.ready_to_generate) || prior.length >= 2 || suggestions.length === 0;
+    Boolean(root.ready_to_generate) || prior.length >= 1 || suggestions.length === 0;
 
   return {
     message:

@@ -24,7 +24,6 @@ import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { PlusIcon as Plus } from "@/components/icons/plus";
-import { ScrollTextIcon as ScrollText } from "@/components/icons/scroll-text";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
@@ -322,20 +321,6 @@ export function StudioPromptInput() {
                   <Paperclip className="size-5 stroke-[1.5] text-muted-foreground" />
                   {tPrompt("addFiles")}
                 </DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
-                    <ScrollText className="size-5 stroke-[1.5] text-muted-foreground" />
-                    {tPrompt("skills")}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="rounded-2xl p-1.5">
-                    <DropdownMenuItem
-                      className="cursor-pointer rounded-md px-2.5 py-2.5"
-                      onSelect={soon}
-                    >
-                      {tPrompt("comingSoon")}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
                     <Plug className="size-5 stroke-[1.5] text-muted-foreground" />

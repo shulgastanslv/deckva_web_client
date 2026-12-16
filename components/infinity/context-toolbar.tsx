@@ -46,6 +46,7 @@ import { DownloadIcon as Download } from "@/components/icons/download";
 import { EqualIcon as Equal } from "@/components/icons/equal";
 import { CircleDashedIcon as CircleDashed } from "@/components/icons/circle-dashed";
 import { CloudFogIcon as CloudFog } from "@/components/icons/cloud-fog";
+import { CropIcon as Crop } from "@/components/icons/crop";
 import { ImageUpscaleIcon as ImageUpscale } from "@/components/icons/image-upscale";
 import { Layers2Icon as Layers2 } from "@/components/icons/layers-2";
 import { LinkIcon as Link } from "@/components/icons/link";
@@ -61,6 +62,7 @@ import { StrikethroughIcon as Strikethrough } from "@/components/icons/strikethr
 import { UnderlineIcon as Underline } from "@/components/icons/underline";
 import { UnlinkIcon as Unlink } from "@/components/icons/unlink";
 import { XIcon as X } from "@/components/icons/x";
+import { ImageCropPanel } from "@/components/infinity/image-crop-panel";
 import { PillSlider } from "@/components/ui/pill-slider";
 import {
   DEFAULT_IMAGE_FX,
@@ -1071,6 +1073,8 @@ const IMAGE_FX_PRESETS: ImageFxPreset[] = [
   "polaroid",
 ];
 
+const MORE_CROP_BADGE_KEY = "deckva-image-more-crop-seen";
+
 function ImageBar() {
   const t = useTranslations("infinity.toolbar");
   const manager = useInfinityManager();
@@ -1083,6 +1087,17 @@ function ImageBar() {
   const [busy, setBusy] = useState<
     null | "removeBg" | "enhance" | "magicLayer"
   >(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [cropSource, setCropSource] = useState<string | null>(null);
+  const [moreBadge, setMoreBadge] = useState(false);
+
+  useEffect(() => {
+    try {
+      setMoreBadge(localStorage.getItem(MORE_CROP_BADGE_KEY) !== "1");
+    } catch {
+      setMoreBadge(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (selectionKind !== "image") return;
@@ -1255,6 +1270,7 @@ function ImageBar() {
               type="button"
               className={cn(
                 chipIcon,
+                "relative",
                 (fx.preset !== "none" ||
                   fx.blur > 0 ||
                   fx.vignette > 0 ||
@@ -1267,9 +1283,37 @@ function ImageBar() {
               disabled={busy !== null}
             >
               <More className={menuIconClass} />
+              {moreBadge ? (
+                <span
+                  aria-hidden
+                  className="absolute top-1 right-1 size-1.5 rounded-full bg-red-500"
+                />
+              ) : null}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className={menuPanel}>
+            <DropdownMenuItem
+              className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal"
+              disabled={busy !== null}
+              onSelect={() => {
+                const dataUrl = manager?.captureActiveImageDataUrl() ?? null;
+                if (!dataUrl) {
+                  toast.error(t("toolFailed"));
+                  return;
+                }
+                setCropSource(dataUrl);
+                setCropOpen(true);
+                setMoreBadge(false);
+                try {
+                  localStorage.setItem(MORE_CROP_BADGE_KEY, "1");
+                } catch {
+                  /* ignore */
+                }
+              }}
+            >
+              <Crop className={menuIconClass} />
+              {t("crop")}
+            </DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal">
                 <Sparkles className={menuIconClass} />
@@ -1387,6 +1431,22 @@ function ImageBar() {
             </DropdownMenuSub>
           </DropdownMenuContent>
         </DropdownMenu>
+        <ImageCropPanel
+          open={cropOpen}
+          onOpenChange={setCropOpen}
+          sourceUrl={cropSource}
+          initialWidth={width}
+          initialHeight={height}
+          onApply={async ({ dataUrl, width: nextW, height: nextH }) => {
+            if (!manager) return;
+            const ok = await manager.replaceActiveImageFromUrl(dataUrl);
+            if (!ok) {
+              toast.error(t("toolFailed"));
+              return;
+            }
+            commitSize(nextW, nextH);
+          }}
+        />
       </div>
     </FloatingAboveSelection>
   );

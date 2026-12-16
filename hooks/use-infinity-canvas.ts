@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 
 import {
-  deleteCanvas,
+  trashCanvas,
   getCanvas,
   renameCanvas,
   saveCanvas,
@@ -150,7 +150,7 @@ export function useInfinityCanvas() {
       if (status !== "authenticated") {
         return { success: false as const, error: messages.errors.signIn };
       }
-      const result = await deleteCanvas(canvasId);
+      const result = await trashCanvas(canvasId);
       if (result.success === false) {
         toast.error(result.error);
         return { success: false as const, error: result.error };

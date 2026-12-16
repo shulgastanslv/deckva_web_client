@@ -122,8 +122,8 @@ function chunkStyleCloud<T>(items: T[]): T[][] {
   return rows;
 }
 
-/** At most two clarifying rounds, then the consent card. */
-const MAX_CLARIFY = 2;
+/** At most one clarifying round, then the consent card. */
+const MAX_CLARIFY = 1;
 
 type LocalMessage = {
   id: string;
@@ -734,7 +734,7 @@ export function InfinityGenerationPanel({
     setAwaitingConsent(false);
 
     const seed = topicSeed(topic, chatMessages, label);
-    // Cap at two answers — then consent, no more analyze loops.
+    // Cap clarifying rounds — then consent, no more analyze loops.
     if (next.length >= MAX_CLARIFY || !thinking) {
       setChatMessages((prev) => [
         ...prev,
@@ -1071,7 +1071,7 @@ export function InfinityGenerationPanel({
                   {t("stylesEmpty")}
                 </p>
               ) : (
-                <div className="flex w-full max-w-[22rem] flex-col items-center gap-2.5">
+                <div className="flex w-full max-w-[26rem] flex-col items-center gap-2.5">
                   <p className="text-center text-[13px] font-normal text-muted-foreground">
                     {t("tryStyles")}
                   </p>
@@ -1080,7 +1080,7 @@ export function InfinityGenerationPanel({
                   ).map((row, rowIndex) => (
                     <div
                       key={`style-row-${rowIndex}`}
-                      className="flex flex-wrap items-center justify-center gap-1.5"
+                      className="flex flex-wrap items-center justify-center gap-2"
                     >
                       {row.map(({ style, index }) => {
                         const active = styleName === style.name;
@@ -1093,15 +1093,15 @@ export function InfinityGenerationPanel({
                               setStyleName(active ? null : style.name)
                             }
                             className={cn(
-                              "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-background px-2.5 py-1 text-[12px] font-normal leading-none text-foreground shadow-none transition-colors",
-                              "hover:bg-muted/40 dark:border-border/50 dark:bg-background/40 dark:hover:bg-muted/30",
+                              "inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-background px-3.5 py-2 text-[13px] font-normal leading-none text-foreground shadow-none transition-colors",
+                              "hover:bg-muted/40 dark:border-border/50 dark:bg-background dark:hover:bg-muted/30",
                               active &&
-                                "border-foreground/25 bg-muted/50 dark:bg-muted/40",
+                                "border-foreground/20 bg-muted/50 dark:bg-muted/40",
                             )}
                           >
                             <Icon
                               className={cn(
-                                "size-3.5 shrink-0 stroke-[1.5]",
+                                "size-4 shrink-0 stroke-[1.5]",
                                 tone,
                               )}
                             />
@@ -1116,9 +1116,9 @@ export function InfinityGenerationPanel({
                   <button
                     type="button"
                     onClick={() => setStylesOpen(true)}
-                    className="mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-2.5 py-1 text-[12px] font-normal leading-none text-foreground shadow-none transition-colors hover:bg-muted/40 dark:border-border/50 dark:bg-background/40 dark:hover:bg-muted/30"
+                    className="mt-0.5 inline-flex items-center gap-2 rounded-full border border-border/60 bg-background px-3.5 py-2 text-[13px] font-normal leading-none text-foreground shadow-none transition-colors hover:bg-muted/40 dark:border-border/50 dark:bg-background dark:hover:bg-muted/30"
                   >
-                    <BookOpen className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+                    <BookOpen className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
                     {t("allStyles")}
                   </button>
                 </div>
@@ -1444,7 +1444,7 @@ export function InfinityGenerationPanel({
                             key={style.name}
                             type="button"
                             className={cn(
-                              "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2.5 text-left transition-colors",
+                              "flex w-full items-start gap-2.5 rounded-full px-2.5 py-2.5 text-left transition-colors",
                               active ? "bg-muted/60" : "hover:bg-muted/40",
                             )}
                             onClick={() => pickStyle(style.name)}

@@ -9,14 +9,15 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
-  deleteCanvas,
   getCanvasPreview,
   renameCanvas,
   setCanvasPinned,
+  trashCanvas,
   type CanvasListItem,
 } from "@/actions/canvas";
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { HomeIcon as Home } from "@/components/icons/home";
+import { LibraryIcon as Library } from "@/components/icons/library";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
@@ -41,6 +42,8 @@ import {
   useUserCanvases,
 } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
+import { FoldersIcon } from "@/components/icons/folders";
+import { LibraryIcon } from "@/components/icons/library";
 
 const RECENT_LIMIT = 8;
 const PREVIEW_SLOTS = 4;
@@ -120,6 +123,7 @@ function RecentCanvasRow({
   onDeleted: (id: string) => void;
 }) {
   const tMenu = useTranslations("studio.canvasMenu");
+  const tBrowse = useTranslations("studio.browse");
   const router = useRouter();
   const [hoverOpen, setHoverOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -176,7 +180,7 @@ function RecentCanvasRow({
   const remove = async () => {
     setBusy(true);
     try {
-      const result = await deleteCanvas(id);
+      const result = await trashCanvas(id);
       if (result.success === false) {
         toast.error(result.error);
         return;
@@ -312,7 +316,7 @@ function RecentCanvasRow({
               onSelect={() => void remove()}
             >
               <Trash className={menuIcon} />
-              {tMenu("delete")}
+              {tBrowse("moveToTrash")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -347,8 +351,14 @@ export function StudioRecentCanvases({ query = "" }: { query?: string }) {
   const queryClient = useQueryClient();
   const activeId =
     searchParams.get("canvas") ?? searchParams.get("project") ?? "";
-  const homeActive =
-    pathname === "/studio" || pathname === "/studio/";
+  const homeActive = pathname === "/studio" || pathname === "/studio/";
+  const libraryActive =
+    pathname === "/studio/library" ||
+    pathname.startsWith("/studio/library/") ||
+    pathname === "/studio/browse" ||
+    pathname.startsWith("/studio/browse/");
+  const trashActive =
+    pathname === "/studio/trash" || pathname.startsWith("/studio/trash/");
   const signedIn = status === "authenticated";
   const canvasesQuery = useUserCanvases(signedIn, RECENT_LIMIT);
   useInvalidateCanvasesOnEvent();
@@ -410,22 +420,30 @@ export function StudioRecentCanvases({ query = "" }: { query?: string }) {
       );
     });
 
+  const navLinkClass = (active: boolean) =>
+    cn(
+      "flex h-10 items-center gap-2.5 rounded-md px-3 text-[14px] font-normal transition-colors",
+      active
+        ? "bg-muted/60 text-foreground"
+        : "text-muted-foreground hover:bg-background/70 hover:text-foreground dark:hover:bg-muted/50",
+    );
+
   return (
     <div className="mt-3 px-2.5 pt-1">
-      <div className="mb-3 px-0.5">
-        <Link
-          href="/studio"
-          className={cn(
-            "flex h-10 items-center gap-2.5 rounded-md px-3 text-[14px] font-normal transition-colors",
-            homeActive
-              ? "bg-muted/60 text-foreground"
-              : "text-muted-foreground hover:bg-background/70 hover:text-foreground dark:hover:bg-muted/50",
-          )}
-        >
+      <nav className="mb-3 flex flex-col gap-0.5 px-0.5">
+        <Link href="/studio" className={navLinkClass(homeActive)}>
           <Home className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("home")}</span>
         </Link>
-      </div>
+        <Link href="/studio/library" className={navLinkClass(libraryActive)}>
+          <Library className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("library")}</span>
+        </Link>
+        <Link href="/studio/trash" className={navLinkClass(trashActive)}>
+          <Trash className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("trash")}</span>
+        </Link>
+      </nav>
 
       {!signedIn ? (
         <>

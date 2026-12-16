@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
+import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
 import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
 import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
 import Logo from "@/components/logo/logo";
@@ -335,7 +336,11 @@ export function Header({
             aria-label={isDirty ? t("unsaved") : t("saved")}
             onClick={() => void persist()}
           >
-            <Cloud className={headerIconClass} />
+            {isDirty ? (
+              <CloudOff className={headerIconClass} />
+            ) : (
+              <Cloud className={headerIconClass} />
+            )}
           </Button>
         </div>
 

@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
+import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
 import { MaximizeIcon as Maximize } from "@/components/icons/maximize";
 import Logo from "@/components/logo/logo";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
@@ -153,7 +154,11 @@ export function InfinityChatHeader({
             aria-label={isDirty ? t("unsaved") : t("saved")}
             onClick={() => void persist()}
           >
-            <Cloud className={infinityChromeIcon} />
+            {isDirty ? (
+              <CloudOff className={infinityChromeIcon} />
+            ) : (
+              <Cloud className={infinityChromeIcon} />
+            )}
           </Button>
         </div>
 

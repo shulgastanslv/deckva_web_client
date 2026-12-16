@@ -373,6 +373,16 @@
     html {
         @apply font-sans;
     }
+    /* Hide native number spinners (W/H, brush size, etc.) */
+    input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
 }
 
 @keyframes logo-enter {

@@ -7,12 +7,16 @@ import { listCanvases, type CanvasListItem } from "@/actions/canvas";
 
 export const studioCanvasesQueryKey = ["studio", "canvases"] as const;
 
-export function useUserCanvases(enabled: boolean, take = 12) {
+export function useUserCanvases(
+  enabled: boolean,
+  take = 12,
+  scope: "active" | "trashed" = "active",
+) {
   return useQuery({
-    queryKey: [...studioCanvasesQueryKey, take],
+    queryKey: [...studioCanvasesQueryKey, scope, take],
     enabled,
     queryFn: async (): Promise<CanvasListItem[]> => {
-      const result = await listCanvases({ take });
+      const result = await listCanvases({ take, scope });
       if (!result.success) throw new Error(result.error);
       return result.canvases;
     },
