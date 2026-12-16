@@ -92,6 +92,9 @@ function applySelectionChrome() {
       "infinityTargetHeight",
       "infinityFitMode",
       "infinitySkeleton",
+      "infinityLayerRole",
+      "infinityFrameBgSrc",
+      "infinityFrameBgColor",
     ]),
   ];
   FabricObject.ownDefaults = {
@@ -1080,8 +1083,8 @@ export class InfinityManager {
     this.frameDrag.lastTop = top;
     if (dx === 0 && dy === 0) return;
 
+    // Clips refresh on object:modified — skipping per-tick hydrate keeps drag smooth.
     translateFrameChildren(this.canvas.getObjects(), frameId, dx, dy);
-    hydrateFrameClipsOnCanvas(this.canvas);
   }
 
   private beginFrameDragFromPointer(target: FabricObject | undefined) {

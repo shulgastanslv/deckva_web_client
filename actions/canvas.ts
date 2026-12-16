@@ -7,6 +7,7 @@ import {
   createEmptyCanvasSchema,
   type CreateEmptyCanvasInput,
 } from "@/lib/canvas/create-empty-schema";
+import { extractCanvasPreviewUrls } from "@/lib/infinity/canvas-preview";
 import { emptyInfinityDocument } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
@@ -104,6 +105,49 @@ export async function createEmptyCanvas(
   } catch (err) {
     console.error("createEmptyCanvas error:", err);
     return { success: false, error: messages.errors.createCanvas };
+  }
+}
+
+const getCanvasPreviewSchema = z.object({
+  id: z.string().trim().min(1),
+});
+
+/** Lightweight slide thumbnails for recents hover (max 4). */
+export async function getCanvasPreview(
+  input: z.infer<typeof getCanvasPreviewSchema>,
+): Promise<ActionResult<{ id: string; previewUrls: string[] }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = getCanvasPreviewSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const canvas = await prisma.canvas.findFirst({
+      where: {
+        id: parsed.data.id,
+        OR: [{ userId }, { isPublic: true }],
+      },
+      select: { id: true, canvasJSON: true, userId: true, isPublic: true },
+    });
+    if (!canvas) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+    if (canvas.userId !== userId && !canvas.isPublic) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    return {
+      success: true,
+      id: canvas.id,
+      previewUrls: extractCanvasPreviewUrls(canvas.canvasJSON),
+    };
+  } catch (err) {
+    console.error("getCanvasPreview error:", err);
+    return { success: false, error: messages.errors.loadCanvas };
   }
 }
 

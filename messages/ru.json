@@ -235,6 +235,7 @@
     "recentCanvases": "Недавние проекты",
     "recentCanvasesEmpty": "Пока нет проектов",
     "recentCanvasesSignIn": "Войдите, чтобы видеть недавние проекты.",
+    "recentPreviewEmpty": "Нет превью",
     "blankCarousel": "Пустая карусель",
     "viewOptions": "Ещё варианты",
     "otherWays": "Ещё способы",
@@ -3262,8 +3263,6 @@
       "text": "Текст",
       "pen": "Рисование",
       "uploadImage": "Загрузить изображение",
-      "uploadVideo": "Загрузить видео",
-      "uploadAudio": "Загрузить аудио",
       "rectangle": "Прямоугольник",
       "line": "Линия",
       "arrow": "Стрелка",
@@ -3318,6 +3317,7 @@
       "layersEmpty": "Пока нет слоёв.",
       "layerText": "Текст",
       "layerFrame": "Frame",
+      "layerFrameN": "Frame {n}",
       "layerRectangle": "Rectangle",
       "layerEllipse": "Ellipse",
       "layerArrow": "Arrow",
@@ -3361,26 +3361,36 @@
       "agent": "Agent",
       "ideas": "Идеи",
       "soon": "Скоро",
-      "skillsTitle": "Попробуйте навыки",
-      "resultMeta": "{style} · {count} слайдов",
-      "skills": {
-        "carousel": {
-          "label": "Карусель",
-          "prompt": "Сделай карусель из 6 слайдов про утренние ритуалы"
-        },
-        "instagram": {
-          "label": "Пост Instagram",
-          "prompt": "Один пост Instagram про керамическую посуду"
-        },
-        "logo": {
-          "label": "Логотип",
-          "prompt": "Направления логотипа для бренда ухода за кожей"
-        },
-        "ugc": {
-          "label": "UGC Lifestyle",
-          "prompt": "UGC-кадры продукта для бренда керамических мисок"
-        }
-      }
+      "styles": "Стили",
+      "allStyles": "Все стили",
+      "stylesSearch": "Поиск стилей…",
+      "stylesEmpty": "Стилей пока нет",
+      "stylesLoading": "Загрузка стилей…",
+      "styleAuto": "Авто",
+      "styleAutoHint": "Стиль подберётся по теме",
+      "styleLabels": {
+        "aesthetic": "Тёплая lifestyle-эстетика",
+        "base": "Спокойный editorial",
+        "cheatsheet": "Яркий необрутализм",
+        "collection": "Подборка с номерами",
+        "faq": "FAQ в студийном стиле",
+        "mistakes": "Частые ошибки",
+        "vibe": "Личный блог-вайб"
+      },
+      "styleHints": {
+        "aesthetic": "Фото на весь слайд и крупный заголовок поверх",
+        "base": "Сдержанная редакционная карусель почти под любую тему",
+        "cheatsheet": "Плоские цветные блоки, жирная типографика",
+        "collection": "Обложка и пронумерованные пункты с коллажами",
+        "faq": "Плотный FAQ с кремовыми и кирпичными акцентами",
+        "mistakes": "Слайды «ошибка → как надо» со стикерами",
+        "vibe": "Честный блог из соцсетей с розовым serif-заголовком"
+      },
+      "thinking": "Thinking",
+      "thinkingHint": "Уточняет бриф, затем генерирует",
+      "thinkingOn": "Thinking включён",
+      "thinkingOff": "Thinking выключен",
+      "resultMeta": "{style} · {count} слайдов"
     },
     "shortcuts": {
       "title": "Сочетания",

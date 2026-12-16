@@ -233,6 +233,7 @@
     "recent": "Нядаўняе",
     "recentHint": "Каруселі, якія вы нядаўна адкрывалі. Абярыце, каб працягнуць праўку.",
     "recentCanvases": "Нядаўнія праекты",
+    "recentPreviewEmpty": "Няма прагляду",
     "recentCanvasesEmpty": "Пакуль няма праектаў",
     "recentCanvasesSignIn": "Увайдзіце, каб бачыць нядаўнія праекты.",
     "blankCarousel": "Пустая карусель",
@@ -3262,8 +3263,6 @@
       "text": "Тэкст",
       "pen": "Маляванне",
       "uploadImage": "Загрузіць выяву",
-      "uploadVideo": "Загрузіць відэа",
-      "uploadAudio": "Загрузіць аўдыя",
       "rectangle": "Прамавугольнік",
       "line": "Лінія",
       "arrow": "Стрэлка",
@@ -3318,6 +3317,7 @@
       "layersEmpty": "Пакуль няма слаёў.",
       "layerText": "Тэкст",
       "layerFrame": "Frame",
+      "layerFrameN": "Frame {n}",
       "layerRectangle": "Rectangle",
       "layerEllipse": "Ellipse",
       "layerArrow": "Arrow",
@@ -3361,26 +3361,36 @@
       "agent": "Agent",
       "ideas": "Ідэі",
       "soon": "Хутка",
-      "skillsTitle": "Паспрабуйце навыкі",
-      "resultMeta": "{style} · {count} слайдаў",
-      "skills": {
-        "carousel": {
-          "label": "Карусель",
-          "prompt": "Зрабі карусель з 6 слайдаў пра ранішнія рытуалы"
-        },
-        "instagram": {
-          "label": "Пост Instagram",
-          "prompt": "Адзін пост Instagram пра керамічны посуд"
-        },
-        "logo": {
-          "label": "Лагатып",
-          "prompt": "Кірункі лагатыпа для брэнда догляду за скурай"
-        },
-        "ugc": {
-          "label": "UGC Lifestyle",
-          "prompt": "UGC-кадры прадукта для брэнда керамічных місак"
-        }
-      }
+      "styles": "Стылі",
+      "allStyles": "Усе стылі",
+      "stylesSearch": "Пошук стыляў…",
+      "stylesEmpty": "Стыляў пакуль няма",
+      "stylesLoading": "Загрузка стыляў…",
+      "styleAuto": "Аўта",
+      "styleAutoHint": "Стыль падбярэцца па тэме",
+      "styleLabels": {
+        "aesthetic": "Цёплая lifestyle-эстэтыка",
+        "base": "Спакойны editorial",
+        "cheatsheet": "Яркі неабруталізм",
+        "collection": "Падборка з нумарамі",
+        "faq": "FAQ у студыйным стылі",
+        "mistakes": "Частыя памылкі",
+        "vibe": "Асабісты блог-вайб"
+      },
+      "styleHints": {
+        "aesthetic": "Фота на ўвесь слайд і буйны загаловак зверху",
+        "base": "Сціплая рэдакцыйная карусель амаль пад любую тэму",
+        "cheatsheet": "Плоскія каляровыя блокі, тоўстая тыпаграфіка",
+        "collection": "Вокладка і пранумараваныя пункты з калажамі",
+        "faq": "Шчыльны FAQ з крэмавымі і цаглянымі акцэнтамі",
+        "mistakes": "Слайды «памылка → як трэба» са стыкерамі",
+        "vibe": "Шчыры блог з сацсетак з ружовым serif-загалоўкам"
+      },
+      "thinking": "Thinking",
+      "thinkingHint": "Удакладняе брыф, потым генеруе",
+      "thinkingOn": "Thinking уключаны",
+      "thinkingOff": "Thinking выключаны",
+      "resultMeta": "{style} · {count} слайдаў"
     },
     "shortcuts": {
       "title": "Спалучэнні",

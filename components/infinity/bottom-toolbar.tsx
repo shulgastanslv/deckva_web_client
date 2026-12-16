@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/tooltip";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { ArrowUpRightIcon as ArrowUpRight } from "@/components/icons/arrow-up-right";
-import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
 import { CircleIcon as Circle } from "@/components/icons/circle";
 import { HandIcon as Hand } from "@/components/icons/hand";
 import { HashIcon as Hash } from "@/components/icons/hash";
@@ -34,7 +33,6 @@ import { StarIcon as Star } from "@/components/icons/star";
 import { TriangleIcon as Triangle } from "@/components/icons/triangle";
 import { TypeIcon as Type } from "@/components/icons/type";
 import { UnlockIcon as Unlock } from "@/components/icons/unlock";
-import { VideoIcon as Video } from "@/components/icons/video";
 import {
   infinityChromeIcon,
   infinityChromeShellPad,
@@ -82,19 +80,24 @@ export function InfinityBottomToolbar() {
     useInfinityStore.getState().setTool(next);
   };
 
+  const placePoint = () => {
+    const vp = manager!.getViewport();
+    return {
+      left: (-vp.panX + 160) / vp.zoom,
+      top: (-vp.panY + 160) / vp.zoom,
+    };
+  };
+
   const placeImage = async (files: FileList | null) => {
     if (!files?.length || !manager) return;
     const file = files[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     try {
-      const vp = manager.getViewport();
-      const left = (-vp.panX + 160) / vp.zoom;
-      const top = (-vp.panY + 160) / vp.zoom;
+      const { left, top } = placePoint();
       await manager.addImageFromUrl(url, left, top);
       setTool("select");
     } finally {
-      URL.revokeObjectURL(url);
       if (imageRef.current) imageRef.current.value = "";
     }
   };
@@ -108,8 +111,6 @@ export function InfinityBottomToolbar() {
     }
     setPinned(next);
   };
-
-  const soon = () => toast.message(t("soon"));
   const selectActive = tool === "select" || tool === "hand";
   const shapeActive = isShapeTool(tool);
   const SelectIcon = tool === "hand" ? Hand : MousePointer;
@@ -180,45 +181,13 @@ export function InfinityBottomToolbar() {
             <PinIcon className={menuIconClass} />
           </ToolButton>
 
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    aria-label={t("uploadImage")}
-                    className={toolBtn}
-                  >
-                    <ImageUp className={menuIconClass} />
-                  </Button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={8}>
-                {t("uploadImage")}
-              </TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent
-              side="top"
-              align="center"
-              sideOffset={10}
-              className="min-w-48 rounded-2xl p-1.5"
-            >
-              <MenuItem
-                label={t("uploadImage")}
-                onSelect={() => imageRef.current?.click()}
-              >
-                <ImageUp className={menuIconClass} />
-              </MenuItem>
-              <MenuItem label={t("uploadVideo")} onSelect={soon}>
-                <Video className={menuIconClass} />
-              </MenuItem>
-              <MenuItem label={t("uploadAudio")} onSelect={soon}>
-                <AudioLines className={menuIconClass} />
-              </MenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ToolButton
+            label={t("uploadImage")}
+            onClick={() => imageRef.current?.click()}
+            className={toolBtn}
+          >
+            <ImageUp className={menuIconClass} />
+          </ToolButton>
 
           <ToolButton
             label={t("frame")}

@@ -1,0 +1,88 @@
+import {
+  FabricImage,
+  Pattern,
+  type Canvas,
+  type FabricObject,
+} from "fabric";
+
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { FRAME_H, FRAME_W } from "@/lib/infinity/types";
+
+type FrameBgMeta = FabricObject & {
+  infinityFrameBgSrc?: string;
+  infinityFrameBgColor?: string;
+};
+
+function frameBox(frame: FabricObject): { width: number; height: number } {
+  return {
+    width: Math.max(1, (frame.width ?? FRAME_W) * (frame.scaleX ?? 1)),
+    height: Math.max(1, (frame.height ?? FRAME_H) * (frame.scaleY ?? 1)),
+  };
+}
+
+/** Cover-scale pattern so the photo fills the frame without a separate Image layer. */
+export async function applyFrameBackgrounds(canvas: Canvas): Promise<void> {
+  const frames = canvas
+    .getObjects()
+    .filter((obj): obj is FrameBgMeta => isInfinityFrame(obj));
+
+  await Promise.all(
+    frames.map(async (frame) => {
+      const src = frame.infinityFrameBgSrc;
+      if (typeof src !== "string" || !src.trim()) return;
+
+      try {
+        const img = await FabricImage.fromURL(src, {
+          crossOrigin: "anonymous",
+        });
+        const el = img.getElement();
+        if (!el) return;
+
+        const naturalW = Math.max(1, img.width ?? 1);
+        const naturalH = Math.max(1, img.height ?? 1);
+        const box = frameBox(frame);
+        const scale = Math.max(box.width / naturalW, box.height / naturalH);
+        const offsetX = (box.width - naturalW * scale) / 2;
+        const offsetY = (box.height - naturalH * scale) / 2;
+
+        // Keep a solid fallback color for serialize / theme chrome.
+        if (typeof frame.fill === "string" && frame.fill) {
+          frame.infinityFrameBgColor = frame.fill;
+        }
+
+        frame.set(
+          "fill",
+          new Pattern({
+            source: el,
+            repeat: "no-repeat",
+            patternTransform: [scale, 0, 0, scale, offsetX, offsetY],
+          }),
+        );
+        frame.set("dirty", true);
+      } catch {
+        // Keep solid fill if the remote image fails.
+      }
+    }),
+  );
+
+  canvas.requestRenderAll();
+}
+
+/** Before save: Pattern fills don't round-trip cleanly — restore solid + keep src. */
+export function stripFramePatternsForSave(
+  objects: Record<string, unknown>[],
+): void {
+  for (const obj of objects) {
+    if (!obj || typeof obj !== "object") continue;
+    if (obj.infinityKind !== "frame" && obj.name !== "frame") continue;
+    const src = obj.infinityFrameBgSrc;
+    if (typeof src !== "string" || !src) continue;
+    const color =
+      typeof obj.infinityFrameBgColor === "string" && obj.infinityFrameBgColor
+        ? obj.infinityFrameBgColor
+        : typeof obj.fill === "string"
+          ? obj.fill
+          : "#ffffff";
+    obj.fill = color;
+  }
+}

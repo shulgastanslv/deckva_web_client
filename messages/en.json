@@ -235,6 +235,7 @@
     "recentCanvases": "Recent projects",
     "recentCanvasesEmpty": "No projects yet",
     "recentCanvasesSignIn": "Sign in to see recent projects.",
+    "recentPreviewEmpty": "No preview",
     "blankCarousel": "Blank carousel",
     "viewOptions": "View options",
     "otherWays": "More ways",
@@ -3262,8 +3263,6 @@
       "text": "Text",
       "pen": "Draw",
       "uploadImage": "Upload image",
-      "uploadVideo": "Upload video",
-      "uploadAudio": "Upload audio",
       "rectangle": "Rectangle",
       "line": "Line",
       "arrow": "Arrow",
@@ -3318,6 +3317,7 @@
       "layersEmpty": "No layers yet.",
       "layerText": "Text",
       "layerFrame": "Frame",
+      "layerFrameN": "Frame {n}",
       "layerRectangle": "Rectangle",
       "layerEllipse": "Ellipse",
       "layerArrow": "Arrow",
@@ -3361,26 +3361,36 @@
       "agent": "Agent",
       "ideas": "Ideas",
       "soon": "Coming soon",
-      "skillsTitle": "Try these skills",
-      "resultMeta": "{style} · {count} slides",
-      "skills": {
-        "carousel": {
-          "label": "Carousel",
-          "prompt": "Create a 6-slide Instagram carousel about morning routines"
-        },
-        "instagram": {
-          "label": "Instagram Post",
-          "prompt": "Design a single Instagram post about ceramic tableware"
-        },
-        "logo": {
-          "label": "Logo Design",
-          "prompt": "Propose logo directions for a skincare brand"
-        },
-        "ugc": {
-          "label": "UGC Lifestyle",
-          "prompt": "UGC-style product shots for a ceramic bowl brand"
-        }
-      }
+      "styles": "Styles",
+      "allStyles": "All styles",
+      "stylesSearch": "Search styles…",
+      "stylesEmpty": "No styles yet",
+      "stylesLoading": "Loading styles…",
+      "styleAuto": "Auto",
+      "styleAutoHint": "Pick a style from the topic",
+      "styleLabels": {
+        "aesthetic": "Warm lifestyle photos",
+        "base": "Clean editorial",
+        "cheatsheet": "Bold neobrutal blocks",
+        "collection": "Numbered photo picks",
+        "faq": "Studio FAQ slides",
+        "mistakes": "Common mistakes",
+        "vibe": "Personal blog vibe"
+      },
+      "styleHints": {
+        "aesthetic": "Full-bleed photo with a bold title overlay",
+        "base": "Calm editorial carousel for almost any topic",
+        "cheatsheet": "Flat color blocks, loud type, agency energy",
+        "collection": "Cover plus numbered items with photo collages",
+        "faq": "Dense FAQ with cream and brick accents",
+        "mistakes": "Mistake → fix slides with stickers and cutouts",
+        "vibe": "Honest social-blog slides with a pink serif title"
+      },
+      "thinking": "Thinking",
+      "thinkingHint": "Clarifies the brief, then generates",
+      "thinkingOn": "Thinking on",
+      "thinkingOff": "Thinking off",
+      "resultMeta": "{style} · {count} slides"
     },
     "shortcuts": {
       "title": "Shortcuts",

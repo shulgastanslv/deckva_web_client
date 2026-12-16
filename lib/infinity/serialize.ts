@@ -2,6 +2,10 @@ import type { Canvas } from "fabric";
 
 import { preloadDocumentFonts } from "@/lib/fonts/preload-document-fonts";
 import { fitImportedImages } from "@/lib/infinity/fit-image";
+import {
+  applyFrameBackgrounds,
+  stripFramePatternsForSave,
+} from "@/lib/infinity/frame-bg";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { remeasureCanvasText } from "@/lib/infinity/remeasure-text";
 import {
@@ -25,12 +29,13 @@ export function documentFromCanvas(
 ): InfinityDocument {
   const json = canvas.toJSON() as FabricJson;
   const objects = Array.isArray(json.objects) ? json.objects : [];
-  // clipPath is rehydrated from infinityFrameId on load — keep saves lean.
+  // clipPath / Pattern fills are rehydrated on load — keep saves lean.
   for (const obj of objects) {
     if (obj && typeof obj === "object") {
       delete (obj as Record<string, unknown>).clipPath;
     }
   }
+  stripFramePatternsForSave(objects);
   return {
     format: "infinity",
     version: 1,
@@ -87,6 +92,8 @@ export async function loadDocumentOntoCanvas(
     if (!canRender(canvas)) return;
     fitImportedImages(canvas);
     remeasureCanvasText(canvas);
+    await applyFrameBackgrounds(canvas);
+    if (!canRender(canvas)) return;
     hydrateFrameClipsOnCanvas(canvas);
     canvas.requestRenderAll();
   } catch (error) {

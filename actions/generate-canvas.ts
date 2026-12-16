@@ -109,6 +109,7 @@ async function buildDocumentFromGeneration(input: {
   slidesCount: number;
   styleName: string | null;
   brand: string | null;
+  questions?: string[];
 }): Promise<{
   document: InfinityDocument;
   title: string;
@@ -120,19 +121,31 @@ async function buildDocumentFromGeneration(input: {
     slidesCount: input.slidesCount,
     brand: input.brand,
     styleName: input.styleName,
+    questions: input.questions,
   });
 
   const fabric = await readFabricExport(result);
   let document = fabric ? infinityDocumentFromFabricExport(fabric) : null;
 
+  const httpPreviews = result.slidesContent
+    .map((slide) => slide.imageUrl?.trim() ?? "")
+    .filter((url) => /^https?:\/\//i.test(url))
+    .slice(0, 8);
+
   if (!document) {
-    const imageUrls = await readSlideImagesAsDataUrls(result);
-    if (imageUrls.length === 0) {
-      throw new Error("empty carousel");
+    if (httpPreviews.length > 0) {
+      document = buildGenerationDocument({
+        images: httpPreviews.map((src) => ({ src })),
+      });
+    } else {
+      const dataUrls = await readSlideImagesAsDataUrls(result);
+      if (dataUrls.length === 0) {
+        throw new Error("empty carousel");
+      }
+      document = buildGenerationDocument({
+        images: dataUrls.map((src) => ({ src })),
+      });
     }
-    document = buildGenerationDocument({
-      images: imageUrls.map((src) => ({ src })),
-    });
   }
 
   const frameCount = Math.max(
@@ -153,7 +166,7 @@ async function buildDocumentFromGeneration(input: {
     brand: result.brand,
     createdAt: new Date().toISOString(),
     frameCount,
-    previewUrls: [],
+    previewUrls: httpPreviews,
   };
 
   return {
@@ -172,14 +185,7 @@ async function buildDocumentFromGeneration(input: {
  */
 export async function finishGenerateCanvas(
   input: FinishGenerateCanvasInput,
-): Promise<
-  ActionResult<{
-    id: string;
-    title: string;
-    canvasJSON: InfinityDocument;
-    historyItem: GenerationHistoryItem;
-  }>
-> {
+): Promise<ActionResult<{ id: string; title: string }>> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
@@ -197,6 +203,7 @@ export async function finishGenerateCanvas(
       slidesCount,
       styleName,
       brand,
+      questions,
       title: titleOverride,
     } = parsed.data;
 
@@ -216,6 +223,7 @@ export async function finishGenerateCanvas(
         slidesCount,
         styleName: styleName ?? null,
         brand: brand ?? null,
+        questions,
       });
     } catch (error) {
       const message = actionErrorMessage(
@@ -243,12 +251,12 @@ export async function finishGenerateCanvas(
       },
     });
 
+    // Do not return the full document through the Server Action — large nested
+    // objects/strings trip React Flight's nesting guard. Client reloads via getCanvas.
     return {
       success: true,
       id: canvasId,
       title: nextTitle,
-      canvasJSON: built.document,
-      historyItem: built.historyItem,
     };
   } catch (err) {
     console.error("finishGenerateCanvas error:", err);

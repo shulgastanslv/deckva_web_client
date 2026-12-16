@@ -33,8 +33,9 @@ import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
+import { StudioUserNav } from "@/components/studio/studio-user-nav";
+import { ThemeToggle } from "@/components/studio/ui/theme-toggle";
 import { cn } from "@/lib/utils";
-import { UserNav } from "./user-nav";
 
 const menuItem =
   "cursor-pointer rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50";
@@ -405,7 +406,7 @@ export function Header({
           </Button>
 
           {signedIn ? (
-            <UserNav />
+            <StudioUserNav variant="header" />
           ) : (
             <Button
               variant="secondary"

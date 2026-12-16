@@ -7,6 +7,7 @@ export type StudioGenerateIntent = {
   styleName: string | null;
   language: string;
   brand: string | null;
+  questions?: string[];
 };
 
 const KEY = "deckva_studio_generate_intent";
@@ -52,6 +53,12 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
         typeof row.brand === "string" && row.brand.trim()
           ? row.brand.trim()
           : null,
+      questions: Array.isArray(row.questions)
+        ? row.questions
+            .filter((q): q is string => typeof q === "string" && Boolean(q.trim()))
+            .map((q) => q.trim())
+            .slice(0, 12)
+        : [],
     };
   } catch {
     return null;

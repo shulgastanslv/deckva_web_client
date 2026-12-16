@@ -4,6 +4,8 @@ export type GenerateCarouselInput = {
   slidesCount?: number;
   language?: string;
   brand?: string | null;
+  /** Clarifying answers / rules mixed into the AI prompt. */
+  questions?: string[];
 };
 
 export type GenerateSlideContent = {

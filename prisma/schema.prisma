@@ -35,12 +35,39 @@ model Canvas {
   isPublic    Boolean                @default(false)
   canvasJSON  Json
   revisions   CanvasRevision[]
+  chatSessions CanvasChatSession[]
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+model CanvasChatSession {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  title     String   @default("New chat")
+
+  canvasId String
+  canvas   Canvas @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+  messages CanvasChatMessage[]
+
+  @@index([canvasId, updatedAt])
+}
+
+model CanvasChatMessage {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  role      String
+  content   String   @db.Text
+  meta      Json?
+
+  sessionId String
+  session   CanvasChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
 }
 
 model CanvasRevision {

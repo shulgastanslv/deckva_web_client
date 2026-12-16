@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { FabricObject } from "fabric";
 
 import { Button } from "@/components/ui/button";
 import { ArrowUpRightIcon as ArrowUpRight } from "@/components/icons/arrow-up-right";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { HashIcon as Hash } from "@/components/icons/hash";
 import { ImageIcon as Image } from "@/components/icons/image";
@@ -14,19 +15,13 @@ import { TypeIcon as Type } from "@/components/icons/type";
 import { XIcon as X } from "@/components/icons/x";
 import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import {
+  buildLayerTree,
+  type LayerKind,
+  type LayerNode,
+} from "@/lib/infinity/layer-tree";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
-
-type LayerKind = "frame" | "text" | "image" | "arrow" | "path" | "shape";
-
-type LayerRow = {
-  index: number;
-  label: string;
-  kind: LayerKind;
-  selected: boolean;
-  previewUrl?: string;
-};
 
 type GeneratedFileRow = {
   id: string;
@@ -89,7 +84,8 @@ function LayersPanel() {
   const manager = useInfinityManager();
   const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
-  const [rows, setRows] = useState<LayerRow[]>([]);
+  const [rows, setRows] = useState<LayerNode[]>([]);
+  const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     void documentEpoch;
@@ -100,30 +96,12 @@ function LayersPanel() {
       return;
     }
     const active = canvas.getActiveObject();
-    const next = canvas.getObjects().map((obj, index) => {
-      const meta = obj as FabricObject & {
-        infinityKind?: string;
-        name?: string;
-        text?: string;
-        type?: string;
-      };
-      const kind = resolveLayerKind(obj);
-      const label = layerLabel(meta, kind, index, t);
-      const imageLike = obj as FabricObject & { getSrc?: () => string };
-      const previewUrl =
-        obj.type === "image" && typeof imageLike.getSrc === "function"
-          ? imageLike.getSrc()
-          : undefined;
-      return {
-        index,
-        label,
-        kind,
-        selected: obj === active,
-        previewUrl,
-      };
-    });
-    setRows([...next].reverse());
+    setRows(buildLayerTree(canvas.getObjects(), active, t));
   }, [documentEpoch, manager, selectionKind, t]);
+
+  const toggleCollapsed = (index: number) => {
+    setCollapsed((prev) => ({ ...prev, [index]: !prev[index] }));
+  };
 
   return (
     <aside className={panelShell}>
@@ -140,21 +118,14 @@ function LayersPanel() {
         ) : (
           <ul className="flex flex-col gap-0.5">
             {rows.map((row) => (
-              <li key={row.index}>
-                <button
-                  type="button"
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-[13px] font-normal transition-colors",
-                    row.selected
-                      ? "bg-muted/60 text-foreground"
-                      : "text-foreground hover:bg-muted/40",
-                  )}
-                  onClick={() => manager?.selectObjectAt(row.index)}
-                >
-                  <LayerIcon kind={row.kind} previewUrl={row.previewUrl} />
-                  <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                </button>
-              </li>
+              <LayerTreeItem
+                key={row.index}
+                node={row}
+                depth={0}
+                collapsed={Boolean(collapsed[row.index])}
+                onToggle={() => toggleCollapsed(row.index)}
+                onSelect={(index) => manager?.selectObjectAt(index)}
+              />
             ))}
           </ul>
         )}
@@ -163,6 +134,74 @@ function LayersPanel() {
   );
 }
 
+function LayerTreeItem({
+  node,
+  depth,
+  collapsed,
+  onToggle,
+  onSelect,
+}: {
+  node: LayerNode;
+  depth: number;
+  collapsed: boolean;
+  onToggle: () => void;
+  onSelect: (index: number) => void;
+}) {
+  const hasChildren = Boolean(node.children && node.children.length > 0);
+
+  return (
+    <li>
+      <div
+        className={cn(
+          "flex w-full items-center gap-1 rounded-md py-1.5 pr-2 text-[13px] font-normal transition-colors",
+          node.selected
+            ? "bg-muted/60 text-foreground"
+            : "text-foreground hover:bg-muted/40",
+        )}
+        style={{ paddingLeft: 6 + depth * 12 }}
+      >
+        {hasChildren ? (
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            onClick={onToggle}
+          >
+            {collapsed ? (
+              <ChevronRight className="size-3.5 stroke-[1.5]" />
+            ) : (
+              <ChevronDown className="size-3.5 stroke-[1.5]" />
+            )}
+          </button>
+        ) : (
+          <span className="size-6 shrink-0" aria-hidden />
+        )}
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+          onClick={() => onSelect(node.index)}
+        >
+          <LayerIcon kind={node.kind} previewUrl={node.previewUrl} />
+          <span className="min-w-0 flex-1 truncate">{node.label}</span>
+        </button>
+      </div>
+      {hasChildren && !collapsed ? (
+        <ul className="flex flex-col gap-0.5">
+          {node.children!.map((child) => (
+            <LayerTreeItem
+              key={child.index}
+              node={child}
+              depth={depth + 1}
+              collapsed={false}
+              onToggle={() => undefined}
+              onSelect={onSelect}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
 function GeneratedFilesPanel() {
   const t = useTranslations("infinity.zoom");
   const history = useInfinityStore((s) => s.generationHistory);
@@ -245,48 +284,6 @@ function GeneratedFilesPanel() {
       </div>
     </aside>
   );
-}
-
-function resolveLayerKind(obj: FabricObject): LayerKind {
-  const meta = obj as FabricObject & { infinityKind?: string };
-  if (isInfinityFrame(obj)) return "frame";
-  if (meta.infinityKind === "arrow") return "arrow";
-  if (obj.type === "textbox" || obj.type === "i-text" || obj.type === "text") {
-    return "text";
-  }
-  if (obj.type === "image") return "image";
-  if (obj.type === "path") return "path";
-  return "shape";
-}
-
-function layerLabel(
-  meta: {
-    name?: string;
-    text?: string;
-    type?: string;
-    infinityKind?: string;
-  },
-  kind: LayerKind,
-  index: number,
-  t: (key: string) => string,
-) {
-  if (kind === "frame") return t("layerFrame");
-  if (kind === "text") {
-    const text = String(meta.text ?? "").trim();
-    return text ? text.slice(0, 28) : t("layerText");
-  }
-  if (kind === "arrow") return t("layerArrow");
-  if (kind === "image") {
-    if (typeof meta.name === "string" && meta.name && meta.name !== "frame") {
-      return meta.name;
-    }
-    return t("layerImage");
-  }
-  if (kind === "path") return t("layerPath");
-  if (typeof meta.name === "string" && meta.name) return meta.name;
-  if (meta.type === "rect") return t("layerRectangle");
-  if (meta.type === "ellipse") return t("layerEllipse");
-  return `${t("layerShape")} ${index + 1}`;
 }
 
 function LayerIcon({

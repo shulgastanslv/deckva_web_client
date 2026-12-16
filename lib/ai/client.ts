@@ -3,7 +3,6 @@ import { isAxiosError } from "axios";
 
 const DEFAULT_AI_URL = "http://127.0.0.1:8000";
 
-/** Normalize `DECKVA_AI_URL` (`127.0.0.1:8000` or full URL). */
 export function aiBaseUrl() {
   const raw = process.env.DECKVA_AI_URL?.trim() || DEFAULT_AI_URL;
   const withProtocol = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;

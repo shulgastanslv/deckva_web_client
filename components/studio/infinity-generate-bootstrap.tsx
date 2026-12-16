@@ -4,18 +4,29 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
+import { getCanvas } from "@/actions/canvas";
 import { finishGenerateCanvas } from "@/actions/generate-canvas";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import {
   preloadDocumentFonts,
   preloadSuggestedCarouselFonts,
 } from "@/lib/fonts/preload-document-fonts";
+import {
+  emptyInfinityDocument,
+  isInfinityDocument,
+  type InfinityDocument,
+} from "@/lib/infinity/types";
 import { messages } from "@/lib/messages";
 import {
   clearStudioIntent,
   peekStudioIntent,
 } from "@/lib/studio/pending-intent";
 import { useInfinityStore } from "@/store/useInfinityStore";
+
+function asInfinityDocument(payload: unknown): InfinityDocument {
+  if (isInfinityDocument(payload)) return payload;
+  return emptyInfinityDocument();
+}
 
 /** Runs pending generate intent once the skeleton canvas has loaded. */
 export function InfinityGenerateBootstrap() {
@@ -55,6 +66,7 @@ export function InfinityGenerateBootstrap() {
             styleName: intent.styleName,
             language: intent.language,
             brand: intent.brand,
+            questions: intent.questions ?? [],
           }),
           fontsWarm,
         ]);
@@ -65,11 +77,20 @@ export function InfinityGenerateBootstrap() {
         }
 
         useInfinityStore.getState().setTitle(result.title);
-        // setDocument(…, false) already seeds chat history from canvasJSON.
-        useInfinityStore.getState().setDocument(result.canvasJSON, false);
+
+        // Reload from DB — finishGenerate no longer returns the heavy document
+        // (React Flight nesting guard + editor lag from base64 payloads).
+        const loaded = await getCanvas(result.id);
+        if (!loaded.success) {
+          toast.error(messages.errors.loadCanvas);
+          return;
+        }
+
+        const doc = asInfinityDocument(loaded.canvasJSON);
+        useInfinityStore.getState().setDocument(doc, false);
         useInfinityStore.getState().markClean();
-        await preloadDocumentFonts(result.canvasJSON);
-        await manager.loadDocument(result.canvasJSON);
+        await preloadDocumentFonts(doc);
+        await manager.loadDocument(doc);
       } catch (error) {
         toast.error(
           error instanceof Error

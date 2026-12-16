@@ -65,6 +65,28 @@ function isFullBleedBackground(obj: Record<string, unknown>): boolean {
   );
 }
 
+/** Full-bleed slide photo → frame fill (not a separate Image layer). */
+function isFullBleedImage(obj: Record<string, unknown>): boolean {
+  const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
+  if (type !== "image") return false;
+  const left = typeof obj.left === "number" ? obj.left : 0;
+  const top = typeof obj.top === "number" ? obj.top : 0;
+  if (Math.abs(left) > 1 || Math.abs(top) > 1) return false;
+  const width = typeof obj.width === "number" ? obj.width : 0;
+  const height = typeof obj.height === "number" ? obj.height : 0;
+  const role =
+    typeof obj.infinityLayerRole === "string" ? obj.infinityLayerRole : "";
+  if (role === "image" || role === "bg-image") return true;
+  return (
+    Math.abs(width - FRAME_W) < 2 && Math.abs(height - FRAME_H) < 2
+  );
+}
+
+function imageSrc(obj: Record<string, unknown>): string | null {
+  if (typeof obj.src === "string" && obj.src.trim()) return obj.src.trim();
+  return null;
+}
+
 /**
  * Merge per-slide Fabric canvases (e.g. deckva_ai `fabric.json`) into one
  * infinity document. Each slide becomes a frame + its editable objects.
@@ -98,8 +120,16 @@ export function infinityDocumentFromSlides(
       bg && typeof bg.fill === "string" && bg.fill.trim()
         ? bg.fill
         : "#ffffff";
+    const bgImage = slideObjects.find(isFullBleedImage);
+    const bgSrc = bgImage ? imageSrc(bgImage) : null;
+    const slideLabel =
+      raw &&
+      typeof raw === "object" &&
+      typeof (raw as { slideLabel?: unknown }).slideLabel === "string"
+        ? (raw as { slideLabel: string }).slideLabel.trim()
+        : "";
 
-    objects.push({
+    const frame: Record<string, unknown> = {
       type: "rect",
       version: "6.0.0",
       left: offsetX,
@@ -110,13 +140,19 @@ export function infinityDocumentFromSlides(
       stroke: "#e5e5e5",
       strokeWidth: 1,
       selectable: true,
-      name: "frame",
+      name: slideLabel || `Frame ${i + 1}`,
       infinityKind: "frame",
       infinityObjectId: frameId,
-    });
+      infinityFrameBgColor: fill,
+    };
+    if (bgSrc) {
+      frame.infinityFrameBgSrc = bgSrc;
+    }
+    objects.push(frame);
 
     for (const obj of slideObjects) {
       if (isFullBleedBackground(obj)) continue;
+      if (isFullBleedImage(obj)) continue;
       objects.push(prepareSlideObject(obj, offsetX, frameId));
     }
   }

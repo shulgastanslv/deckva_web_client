@@ -20,6 +20,11 @@ export async function generateCarouselUpstream(
   const language = input.language?.trim() || "ru";
   const brand = input.brand?.trim() || null;
 
+  const questions = (input.questions ?? [])
+    .map((q) => q.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
   const payload = await fetchAiJson(
     "/generate",
     {
@@ -30,6 +35,7 @@ export async function generateCarouselUpstream(
         ? { style_name: input.styleName.trim() }
         : {}),
       ...(brand ? { brand } : {}),
+      ...(questions.length > 0 ? { questions } : {}),
     },
     { timeoutMs: TIMEOUT_MS, label: "Carousel generation" },
   );

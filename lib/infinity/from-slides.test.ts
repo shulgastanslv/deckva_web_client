@@ -9,11 +9,12 @@ import {
 import { FRAME_W } from "./types";
 
 describe("infinityDocumentFromSlides", () => {
-  it("offsets each slide and wraps with frames", () => {
+  it("offsets each slide and wraps with named frames", () => {
     const doc = infinityDocumentFromSlides([
       {
         canvasJSON: {
-          objects: [{ type: "textbox", left: 10, top: 20, text: "A" }],
+          slideLabel: "Frame 1",
+          objects: [{ type: "textbox", left: 10, top: 20, text: "A", name: "Heading" }],
         },
       },
       {
@@ -25,10 +26,13 @@ describe("infinityDocumentFromSlides", () => {
 
     const frames = doc.objects.filter((o) => o.infinityKind === "frame");
     assert.equal(frames.length, 2);
+    assert.equal(frames[0]?.name, "Frame 1");
+    assert.equal(frames[1]?.name, "Frame 2");
     assert.equal(frames[1]?.left, FRAME_W + SLIDE_GAP);
 
     const texts = doc.objects.filter((o) => o.type === "textbox");
     assert.equal(texts[0]?.left, 10);
+    assert.equal(texts[0]?.name, "Heading");
     assert.equal(texts[1]?.left, FRAME_W + SLIDE_GAP + 5);
   });
 });
@@ -46,7 +50,7 @@ describe("infinityDocumentFromFabricExport", () => {
     assert.equal(doc!.objects.filter((o) => o.infinityKind === "frame").length, 2);
   });
 
-  it("stamps image fit targets and skips full-bleed backgrounds", () => {
+  it("folds full-bleed image into frame bg and skips solid backgrounds", () => {
     const doc = infinityDocumentFromFabricExport({
       slides: [
         {
@@ -67,6 +71,7 @@ describe("infinityDocumentFromFabricExport", () => {
               width: 1080,
               height: 1350,
               src: "https://example.com/a.jpg",
+              infinityLayerRole: "image",
             },
             { type: "textbox", left: 80, top: 120, text: "Hi" },
           ],
@@ -76,11 +81,8 @@ describe("infinityDocumentFromFabricExport", () => {
     assert.ok(doc);
     const frame = doc!.objects.find((o) => o.infinityKind === "frame");
     assert.equal(frame?.fill, "#111111");
-    const images = doc!.objects.filter((o) => o.type === "image");
-    assert.equal(images.length, 1);
-    assert.equal(images[0]?.infinityTargetWidth, 1080);
-    assert.equal(images[0]?.infinityTargetHeight, 1350);
-    assert.equal(images[0]?.width, undefined);
+    assert.equal(frame?.infinityFrameBgSrc, "https://example.com/a.jpg");
+    assert.equal(doc!.objects.filter((o) => o.type === "image").length, 0);
     assert.equal(
       doc!.objects.filter((o) => o.selectable === false).length,
       0,
