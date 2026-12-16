@@ -30,6 +30,7 @@ import {
   type ThinkingStep,
 } from "@/components/thinking-trace";
 import { Button } from "@/components/ui/button";
+import { controlSize } from "@/components/ui/control";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -189,15 +190,22 @@ function topicSeed(topic: string, messages: LocalMessage[], fallback: string) {
 export function InfinityGenerationPanel({
   className,
   onClose,
+  variant = "sidebar",
+  onStudioGenerateComplete,
 }: {
   className?: string;
   onClose?: () => void;
+  /** fullscreen = dedicated /studio/chat page. */
+  variant?: "sidebar" | "fullscreen";
+  /** Fired after studio bootstrap generate finishes (navigate to editor). */
+  onStudioGenerateComplete?: () => void;
 }) {
   const t = useTranslations("infinity.generate");
   const locale = useLocale();
   const language = locale === "en" || locale === "be" ? locale : "ru";
   const canvasId = useInfinityStore((s) => s.canvasId);
   const isGenerating = useInfinityStore((s) => s.isGenerating);
+  const studioChatBootstrap = useInfinityStore((s) => s.studioChatBootstrap);
   const manager = useInfinityManager();
 
   const [sessions, setSessions] = useState<ChatSessionDto[]>([]);
@@ -219,7 +227,10 @@ export function InfinityGenerationPanel({
   const [traceStatus, setTraceStatus] = useState<ThinkingStatus>("done");
   const [traceSteps, setTraceSteps] = useState<ThinkingStep[]>([]);
   const [traceStartedAt, setTraceStartedAt] = useState<number | undefined>();
+  const [sessionsReady, setSessionsReady] = useState(false);
   const workTokenRef = useRef(0);
+  const bootstrapStartedRef = useRef<string | null>(null);
+  const slidesCountRef = useRef(6);
 
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0],
@@ -344,8 +355,12 @@ export function InfinityGenerationPanel({
   }, []);
 
   useEffect(() => {
-    if (!canvasId) return;
+    if (!canvasId) {
+      setSessionsReady(false);
+      return;
+    }
     let cancelled = false;
+    setSessionsReady(false);
     void (async () => {
       const listed = await listChatSessions({ canvasId });
       if (cancelled || !listed.success) return;
@@ -356,6 +371,7 @@ export function InfinityGenerationPanel({
         setActiveSessionId(created.session.id);
         setChatMessages([]);
         setAnswers([]);
+        if (!cancelled) setSessionsReady(true);
         return;
       }
       setSessions(listed.sessions);
@@ -363,11 +379,21 @@ export function InfinityGenerationPanel({
       setActiveSessionId(first.id);
       const msgs = await listChatMessages({ sessionId: first.id });
       if (!cancelled && msgs.success) applyMessages(msgs.messages);
+      if (!cancelled) setSessionsReady(true);
     })();
     return () => {
       cancelled = true;
     };
   }, [canvasId]);
+
+  useEffect(() => {
+    if (studioChatBootstrap?.styleName) {
+      setStyleName(studioChatBootstrap.styleName);
+    }
+    if (studioChatBootstrap?.slidesCount) {
+      slidesCountRef.current = studioChatBootstrap.slidesCount;
+    }
+  }, [studioChatBootstrap]);
 
   const loadSession = async (sessionId: string) => {
     setActiveSessionId(sessionId);
@@ -383,7 +409,7 @@ export function InfinityGenerationPanel({
   };
 
   const reloadBoard = async () => {
-    if (!canvasId || !manager) return;
+    if (!canvasId) return;
     const { getCanvas } = await import("@/actions/canvas");
     const canvas = await getCanvas(canvasId);
     if (!canvas.success) return;
@@ -394,7 +420,7 @@ export function InfinityGenerationPanel({
       : emptyInfinityDocument();
     useInfinityStore.getState().setDocument(doc, false);
     useInfinityStore.getState().markClean();
-    await manager.loadDocument(doc);
+    if (manager) await manager.loadDocument(doc);
   };
 
   /** Generate with user chip answers only (never model question text). */
@@ -418,7 +444,7 @@ export function InfinityGenerationPanel({
         topic: text,
         language,
         questions: rulesFromAnswers(nextAnswers),
-        slidesCount: 6,
+        slidesCount: slidesCountRef.current,
         styleName,
       });
       if (isStale(token)) return;
@@ -458,6 +484,13 @@ export function InfinityGenerationPanel({
       if (isStale(token)) return;
       endTrace("done");
       playSound("success", 0.55);
+
+      // Studio chat page → editor after first generate.
+      if (useInfinityStore.getState().studioChatBootstrap) {
+        useInfinityStore.getState().clearStudioChatBootstrap();
+        useInfinityStore.getState().setCanvasRevealed(true);
+        onStudioGenerateComplete?.();
+      }
     } catch (error) {
       if (isStale(token)) return;
       endTrace("error");
@@ -568,6 +601,53 @@ export function InfinityGenerationPanel({
     }
   };
 
+  // Studio home → editor chat-first: seed the user bubble and run analyze once.
+  useEffect(() => {
+    if (!studioChatBootstrap || !sessionsReady || !canvasId || !activeSessionId) {
+      return;
+    }
+    if (bootstrapStartedRef.current === canvasId) return;
+
+    if (chatMessages.length > 0) {
+      bootstrapStartedRef.current = canvasId;
+      useInfinityStore.getState().clearStudioChatBootstrap();
+      return;
+    }
+    if (busy || isGenerating) return;
+
+    const text = studioChatBootstrap.topic.trim();
+    if (text.length < 2) {
+      bootstrapStartedRef.current = canvasId;
+      useInfinityStore.getState().clearStudioChatBootstrap();
+      useInfinityStore.getState().setCanvasRevealed(true);
+      return;
+    }
+
+    bootstrapStartedRef.current = canvasId;
+    slidesCountRef.current = studioChatBootstrap.slidesCount;
+    if (studioChatBootstrap.styleName) {
+      setStyleName(studioChatBootstrap.styleName);
+    }
+    setChatMessages([
+      {
+        id: `local-user-${Date.now()}`,
+        role: "user",
+        content: text,
+      },
+    ]);
+    void runAnalyze(text);
+    // Intentionally once per canvas bootstrap — runAnalyze is stable enough here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    studioChatBootstrap,
+    sessionsReady,
+    canvasId,
+    activeSessionId,
+    chatMessages.length,
+    busy,
+    isGenerating,
+  ]);
+
   const submit = async () => {
     const text = topic.trim();
     if (text.length < 2 || busy || isGenerating) return;
@@ -662,12 +742,21 @@ export function InfinityGenerationPanel({
   };
 
   const working = busy || isGenerating;
+  const outputting =
+    traceStatus === "running" &&
+    traceSteps.some(
+      (step) =>
+        step.status === "running" && step.label === t("traceGenerate"),
+    );
 
   return (
     <TooltipProvider>
       <aside
         className={cn(
-          "flex h-full w-[min(100%,24rem)] shrink-0 flex-col border-l border-border/40 bg-background",
+          "flex h-full shrink-0 flex-col bg-background",
+          variant === "sidebar" &&
+            "w-[min(100%,24rem)] border-l border-border/40",
+          variant === "fullscreen" && "w-full max-w-2xl border-0",
           className,
         )}
       >
@@ -1140,7 +1229,7 @@ export function InfinityGenerationPanel({
                     steps={traceSteps}
                     status={traceStatus}
                     startedAt={traceStartedAt}
-                    label={t("thinking")}
+                    label={outputting ? t("outputting") : t("thinking")}
                     doneLabel={
                       traceStatus === "cancelled"
                         ? t("cancelled")
@@ -1161,11 +1250,11 @@ export function InfinityGenerationPanel({
               onChange={(e) => setTopic(e.target.value)}
               placeholder={t("placeholder")}
               rows={3}
-              disabled={working}
-              className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
+              className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                   e.preventDefault();
+                  if (working) return;
                   void submit();
                 }
               }}
@@ -1357,23 +1446,29 @@ export function InfinityGenerationPanel({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                  className={cn(
+                    controlSize,
+                    "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+                  )}
                   aria-label={t("cancelGenerate")}
                   onClick={cancelWork}
                 >
-                  <Square className="size-3.5 fill-current stroke-[1.5]" />
+                  <Square className="w-4 h-4 fill-current stroke-[1.5]" />
                 </Button>
               ) : (
                 <Button
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                  className={cn(
+                    controlSize,
+                    "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+                  )}
                   disabled={topic.trim().length < 2}
                   aria-label={t("generate")}
                   onClick={() => void submit()}
                 >
-                  <ArrowUp className="size-4 stroke-[1.5]" />
+                  <ArrowUp className="size-5 stroke-[1.5]"  />
                 </Button>
               )}
             </div>

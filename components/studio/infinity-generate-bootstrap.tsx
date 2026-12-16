@@ -50,9 +50,24 @@ export function InfinityGenerateBootstrap() {
     ranRef.current = canvasId;
 
     clearStudioIntent();
-    useInfinityStore.getState().setGenerating(true);
     useInfinityStore.getState().setTitle(intent.title);
-    // Warm carousel faces while the server is still generating.
+
+    // Chat-first: hand topic to the generation panel; canvas stays hidden.
+    if (intent.flow !== "direct") {
+      useInfinityStore.getState().setCanvasRevealed(false);
+      useInfinityStore.getState().setStudioChatBootstrap({
+        topic: intent.topic,
+        title: intent.title,
+        slidesCount: intent.slidesCount,
+        styleName: intent.styleName,
+        language: intent.language,
+      });
+      useInfinityStore.getState().setGenerating(false);
+      return;
+    }
+
+    useInfinityStore.getState().setCanvasRevealed(true);
+    useInfinityStore.getState().setGenerating(true);
     const fontsWarm = preloadSuggestedCarouselFonts();
 
     void (async () => {
@@ -78,8 +93,6 @@ export function InfinityGenerateBootstrap() {
 
         useInfinityStore.getState().setTitle(result.title);
 
-        // Reload from DB — finishGenerate no longer returns the heavy document
-        // (React Flight nesting guard + editor lag from base64 payloads).
         const loaded = await getCanvas(result.id);
         if (!loaded.success) {
           toast.error(messages.errors.loadCanvas);

@@ -3420,6 +3420,7 @@
       "thinkingHint": "Удакладняе брыф, потым генеруе",
       "thinkingOn": "Thinking уключаны",
       "thinkingOff": "Thinking выключаны",
+      "outputting": "Outputting…",
       "resultMeta": "{style} · {count} слайдаў",
       "cancelGenerate": "Спыніць",
       "cancelled": "Спынена",
@@ -3488,7 +3489,8 @@
       "shareLink": "Падзяліцца спасылкай",
       "publishCommunity": "Апублікаваць у супольнасці",
       "backStudio": "У студыю",
-      "canvas": "Канвас"
+      "canvas": "Канвас",
+      "openEditor": "Рэдактар"
     }
   }
 }

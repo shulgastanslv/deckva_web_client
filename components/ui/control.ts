@@ -6,7 +6,7 @@
 export const controlH = "h-10";
 /** @deprecated same as `controlH` — kept for call-sites that still import it */
 export const controlHSm = "h-10";
-export const controlSize = "size-10";
+export const controlSize = "size-8";
 
 /**
  * Shared Input / SelectTrigger / custom select-shell chrome.

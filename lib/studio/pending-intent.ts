@@ -1,3 +1,5 @@
+export type StudioGenerateFlow = "chat" | "direct";
+
 export type StudioGenerateIntent = {
   type: "generate";
   canvasId: string;
@@ -8,6 +10,8 @@ export type StudioGenerateIntent = {
   language: string;
   brand: string | null;
   questions?: string[];
+  /** chat = analyze/clarify first, reveal canvas after generate. */
+  flow?: StudioGenerateFlow;
 };
 
 const KEY = "deckva_studio_generate_intent";
@@ -59,6 +63,7 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
             .map((q) => q.trim())
             .slice(0, 12)
         : [],
+      flow: row.flow === "direct" ? "direct" : "chat",
     };
   } catch {
     return null;

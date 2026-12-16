@@ -3420,6 +3420,7 @@
       "thinkingHint": "Уточняет бриф, затем генерирует",
       "thinkingOn": "Thinking включён",
       "thinkingOff": "Thinking выключен",
+      "outputting": "Outputting…",
       "resultMeta": "{style} · {count} слайдов",
       "cancelGenerate": "Остановить",
       "cancelled": "Остановлено",
@@ -3488,7 +3489,8 @@
       "shareLink": "Поделиться ссылкой",
       "publishCommunity": "Опубликовать в сообществе",
       "backStudio": "В студию",
-      "canvas": "Канвас"
+      "canvas": "Канвас",
+      "openEditor": "Редактор"
     }
   }
 }

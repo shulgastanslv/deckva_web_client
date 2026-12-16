@@ -23,6 +23,14 @@ import {
 
 export type InfinitySidePanel = "none" | "layers" | "files";
 
+export type StudioChatBootstrap = {
+  topic: string;
+  title: string;
+  slidesCount: number;
+  styleName: string | null;
+  language: string;
+};
+
 const NEW_CHAT_TITLE = "New chat";
 const INFINITY_STORE_REV = "canvas-meta-v1";
 
@@ -33,6 +41,12 @@ type InfinityStore = {
   isDirty: boolean;
   isLoading: boolean;
   isGenerating: boolean;
+  /**
+   * When false, editor stays in fullscreen chat until first studio generate
+   * finishes (Lovart-like: chat → then canvas).
+   */
+  canvasRevealed: boolean;
+  studioChatBootstrap: StudioChatBootstrap | null;
   tool: InfinityTool;
   brush: InfinityBrush;
   selectionKind: InfinitySelectionKind;
@@ -57,6 +71,9 @@ type InfinityStore = {
   setPublic: (isPublic: boolean) => void;
   setLoading: (loading: boolean) => void;
   setGenerating: (generating: boolean) => void;
+  setCanvasRevealed: (revealed: boolean) => void;
+  setStudioChatBootstrap: (bootstrap: StudioChatBootstrap | null) => void;
+  clearStudioChatBootstrap: () => void;
   setTool: (tool: InfinityTool) => void;
   setBrush: (brush: Partial<InfinityBrush>) => void;
   setSelectionKind: (kind: InfinitySelectionKind) => void;
@@ -114,6 +131,8 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   isDirty: false,
   isLoading: false,
   isGenerating: false,
+  canvasRevealed: true,
+  studioChatBootstrap: null,
   tool: "select",
   brush: { ...DEFAULT_BRUSH },
   selectionKind: "none",
@@ -139,6 +158,9 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setPublic: (isPublic) => set({ isPublic }),
   setLoading: (isLoading) => set({ isLoading }),
   setGenerating: (isGenerating) => set({ isGenerating }),
+  setCanvasRevealed: (canvasRevealed) => set({ canvasRevealed }),
+  setStudioChatBootstrap: (studioChatBootstrap) => set({ studioChatBootstrap }),
+  clearStudioChatBootstrap: () => set({ studioChatBootstrap: null }),
   setTool: (tool) => set({ tool }),
   setBrush: (brush) =>
     set((state) => ({ brush: { ...state.brush, ...brush } })),
@@ -293,6 +315,8 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       isDirty: false,
       isLoading: false,
       isGenerating: false,
+      canvasRevealed: true,
+      studioChatBootstrap: null,
       tool: "select",
       brush: { ...DEFAULT_BRUSH },
       selectionKind: "none",

@@ -3420,6 +3420,7 @@
       "thinkingHint": "Clarifies the brief, then generates",
       "thinkingOn": "Thinking on",
       "thinkingOff": "Thinking off",
+      "outputting": "Outputting…",
       "resultMeta": "{style} · {count} slides",
       "cancelGenerate": "Stop",
       "cancelled": "Stopped",
@@ -3488,7 +3489,8 @@
       "shareLink": "Share link",
       "publishCommunity": "Publish to community",
       "backStudio": "Back to studio",
-      "canvas": "Canvas"
+      "canvas": "Canvas",
+      "openEditor": "Editor"
     }
   }
 }

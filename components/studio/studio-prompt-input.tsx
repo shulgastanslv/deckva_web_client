@@ -88,11 +88,18 @@ export function StudioPromptInput() {
     useState<PromptCategoryId>("education");
   const [preferredStyle, setPreferredStyle] = useState<string | null>(null);
   const [styleChips, setStyleChips] = useState<StyleTheme[]>([]);
+  const [featuredSkillId, setFeaturedSkillId] = useState<string | null>(null);
   const [seedThemeId, setSeedThemeId] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    setStyleChips(pickRandomStyles(allStyleThemes(), 6, 7));
+    const chips = pickRandomStyles(allStyleThemes(), 8, 8);
+    setStyleChips(chips);
+    const featured =
+      chips.length > 0
+        ? chips[Math.floor(Math.random() * chips.length)]!.id
+        : null;
+    setFeaturedSkillId(featured);
   }, []);
 
   const language = locale === "en" || locale === "be" ? locale : "ru";
@@ -192,8 +199,10 @@ export function StudioPromptInput() {
         styleName: values.styleName,
         language,
         brand: null,
+        flow: "chat",
       });
-      useInfinityStore.getState().setGenerating(true);
+      useInfinityStore.getState().setCanvasRevealed(false);
+      useInfinityStore.getState().setGenerating(false);
 
       setDialogOpen(false);
       setValue("");
@@ -246,7 +255,7 @@ export function StudioPromptInput() {
               rows={1}
               placeholder={rotatingPlaceholder}
               aria-label={tPrompt("topic")}
-              className="block max-h-40 min-h-10 w-full min-w-0 resize-none overflow-y-auto border-none bg-transparent px-1.5 py-2 text-[15px] leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
+              className="block w-full max-h-50 min-w-0 resize-none overflow-y-auto border-none bg-transparent px-1.5 py-2 text-[15px] leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -404,28 +413,38 @@ export function StudioPromptInput() {
               }}
             />
           ) : (
-            <div className="flex w-full flex-wrap items-center justify-center gap-2.5">
-              {styleChips.map((theme) => {
-                const Icon = styleIcon(theme.style);
-                const active = seedThemeId === theme.id;
-                return (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    disabled={busy || voiceBusy}
-                    onClick={() => onStyleChipClick(theme)}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-full border border-border/70 bg-background px-4 py-2 text-[13px] font-normal text-foreground shadow-none transition-colors",
-                      "hover:bg-muted/40 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
-                      active && "border-border bg-muted/50 dark:bg-muted/45",
-                      "disabled:opacity-50",
-                    )}
+            <div className="flex w-full flex-col items-center gap-2.5">
+              {[styleChips.slice(0, 6), styleChips.slice(6, 8)].map(
+                (row, rowIndex) => (
+                  <div
+                    key={rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"}
+                    className="flex flex-wrap items-center justify-center gap-2.5"
                   >
-                    <Icon className="size-4 stroke-[1.5] text-muted-foreground" />
-                    {theme.style}
-                  </button>
-                );
-              })}
+                    {row.map((theme) => {
+                      const Icon = styleIcon(theme.style);
+                      const active = seedThemeId === theme.id;
+                      const featured = featuredSkillId === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          disabled={busy || voiceBusy}
+                          onClick={() => onStyleChipClick(theme)}
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-full border border-border/70 bg-background px-4 py-2 text-[13px] font-normal text-foreground shadow-none transition-colors",
+                            "hover:bg-muted/40 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
+                            active && "border-border bg-muted/50 dark:bg-muted/45",
+                            "disabled:opacity-50",
+                          )}
+                        >
+                          <Icon className="size-4 stroke-[1.5] text-muted-foreground" />
+                          {theme.style}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ),
+              )}
             </div>
           )}
         </div>
