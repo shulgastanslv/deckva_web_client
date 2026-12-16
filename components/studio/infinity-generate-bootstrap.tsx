@@ -61,6 +61,7 @@ export function InfinityGenerateBootstrap() {
         slidesCount: intent.slidesCount,
         styleName: intent.styleName,
         language: intent.language,
+        thinking: intent.thinking !== false,
       });
       useInfinityStore.getState().setGenerating(false);
       return;

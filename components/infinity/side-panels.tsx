@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ImageGalleryPreview } from "@/components/export/image-gallery-preview";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRightIcon as ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
@@ -25,8 +26,11 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 
 type GeneratedFileRow = {
   id: string;
+  historyId: string;
   title: string;
+  topic: string;
   previewUrl: string;
+  indexInHistory: number;
 };
 
 const panelShell =
@@ -211,6 +215,10 @@ function LayerTreeItem({
 function GeneratedFilesPanel() {
   const t = useTranslations("infinity.zoom");
   const history = useInfinityStore((s) => s.generationHistory);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const [galleryTitle, setGalleryTitle] = useState("");
 
   const files = useMemo<GeneratedFileRow[]>(() => {
     const rows: GeneratedFileRow[] = [];
@@ -218,16 +226,30 @@ function GeneratedFilesPanel() {
       item.previewUrls.forEach((url, i) => {
         rows.push({
           id: `${item.id}-${i}`,
+          historyId: item.id,
           title:
             item.previewUrls.length > 1
               ? `${item.topic || item.style} ${i + 1}`
               : item.topic || item.style || t("generatedFile"),
+          topic: item.topic || item.style || t("generatedFile"),
           previewUrl: url,
+          indexInHistory: i,
         });
       });
     }
     return rows;
   }, [history, t]);
+
+  const openGallery = (file: GeneratedFileRow) => {
+    const item = history.find((row) => row.id === file.historyId);
+    const urls = item?.previewUrls?.length
+      ? item.previewUrls
+      : [file.previewUrl];
+    setGalleryUrls(urls);
+    setGalleryIndex(file.indexInHistory);
+    setGalleryTitle(file.topic);
+    setGalleryOpen(true);
+  };
 
   const download = async (file: GeneratedFileRow) => {
     try {
@@ -261,17 +283,25 @@ function GeneratedFilesPanel() {
             {files.map((file) => (
               <li key={file.id}>
                 <div className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted/40">
-                  <div className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted/50">
+                  <button
+                    type="button"
+                    className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                    onClick={() => openGallery(file)}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={file.previewUrl}
                       alt=""
                       className="size-full object-cover"
                     />
-                  </div>
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-normal text-foreground">
+                  </button>
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 truncate text-left text-[13px] font-normal text-foreground outline-none"
+                    onClick={() => openGallery(file)}
+                  >
                     {file.title}
-                  </span>
+                  </button>
                   <Button
                     type="button"
                     size="icon"
@@ -288,6 +318,14 @@ function GeneratedFilesPanel() {
           </ul>
         )}
       </div>
+
+      <ImageGalleryPreview
+        open={galleryOpen}
+        onOpenChange={setGalleryOpen}
+        urls={galleryUrls}
+        initialIndex={galleryIndex}
+        title={galleryTitle}
+      />
     </aside>
   );
 }

@@ -19,6 +19,7 @@ import {
 } from "@/components/studio/studio-prompt-styles-panel";
 import { VoiceInput } from "@/components/voice-input";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
+import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
 import { PlugIcon as Plug } from "@/components/icons/plug";
@@ -36,6 +37,12 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useDictate } from "@/hooks/use-dictate";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import {
@@ -78,6 +85,7 @@ export function StudioPromptInput() {
 
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  const [thinking, setThinking] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
@@ -200,6 +208,7 @@ export function StudioPromptInput() {
         language,
         brand: null,
         flow: "chat",
+        thinking,
       });
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
@@ -293,7 +302,7 @@ export function StudioPromptInput() {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+                  className="shrink-0 rounded-md text-muted-foreground hover:text-foreground"
                   aria-label={tPrompt("add")}
                   disabled={busy || voiceBusy}
                 >
@@ -350,6 +359,44 @@ export function StudioPromptInput() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className={cn(
+                      "shrink-0 rounded-md",
+                      thinking
+                        ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
+                        : "text-muted-foreground",
+                    )}
+                    aria-label={
+                      thinking ? tPrompt("thinkingOn") : tPrompt("thinkingOff")
+                    }
+                    aria-pressed={thinking}
+                    disabled={busy || voiceBusy}
+                    onClick={() => setThinking((prev) => !prev)}
+                  >
+                    <Lightbulb className="size-4 stroke-[1.5]" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="top"
+                  sideOffset={8}
+                  className="max-w-[14rem] flex-col items-start gap-0.5 px-3 py-2"
+                >
+                  <span className="text-[13px] font-semibold">
+                    {tPrompt("thinking")}
+                  </span>
+                  <span className="text-[12px] font-normal opacity-80">
+                    {tPrompt("thinkingHint")}
+                  </span>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
 
             <div
               className={cn(
@@ -431,14 +478,39 @@ export function StudioPromptInput() {
                           disabled={busy || voiceBusy}
                           onClick={() => onStyleChipClick(theme)}
                           className={cn(
-                            "inline-flex items-center gap-2 rounded-full border border-border/70 bg-background px-4 py-2 text-[13px] font-normal text-foreground shadow-none transition-colors",
-                            "hover:bg-muted/40 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
-                            active && "border-border bg-muted/50 dark:bg-muted/45",
-                            "disabled:opacity-50",
+                            "relative inline-flex rounded-full text-[13px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50",
+                            featured
+                              ? "p-[1.5px]"
+                              : cn(
+                                  "border border-border/70 bg-background hover:bg-muted/40",
+                                  "dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
+                                  active &&
+                                    "border-border bg-muted/50 dark:bg-muted/45",
+                                ),
                           )}
                         >
-                          <Icon className="size-4 stroke-[1.5] text-muted-foreground" />
-                          {theme.style}
+                          {featured ? (
+                            <span
+                              aria-hidden
+                              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+                            >
+                              <span className="absolute top-1/2 left-1/2 aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 animate-[spin_2.2s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0_52%,#93c5fd_68%,#3b82f6_82%,#60a5fa_90%,transparent_100%)] motion-reduce:animate-none motion-reduce:bg-sky-400/80" />
+                            </span>
+                          ) : null}
+                          <span
+                            className={cn(
+                              "relative inline-flex items-center gap-2 rounded-full px-4 py-2",
+                              featured
+                                ? "bg-background dark:bg-card"
+                                : null,
+                              featured && active
+                                ? "bg-muted/50 dark:bg-muted/45"
+                                : null,
+                            )}
+                          >
+                            <Icon className="size-4 stroke-[1.5] text-muted-foreground" />
+                            {theme.style}
+                          </span>
                         </button>
                       );
                     })}

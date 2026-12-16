@@ -29,6 +29,8 @@ export type StudioChatBootstrap = {
   slidesCount: number;
   styleName: string | null;
   language: string;
+  /** false = no clarifying questions. */
+  thinking?: boolean;
 };
 
 const NEW_CHAT_TITLE = "New chat";

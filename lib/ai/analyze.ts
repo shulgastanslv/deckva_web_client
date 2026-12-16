@@ -37,23 +37,29 @@ export async function analyzeTopicUpstream(
       ? (payload as Record<string, unknown>)
       : {};
 
+  const prior = (input.answers ?? [])
+    .map((a) => a.trim())
+    .filter(Boolean);
+  const taken = new Set(prior.map((a) => a.toLowerCase()));
+  const suggestions = Array.isArray(root.suggestions)
+    ? root.suggestions
+        .filter((s): s is string => typeof s === "string" && Boolean(s.trim()))
+        .map((s) => s.trim())
+        .filter((s) => !taken.has(s.toLowerCase()))
+        .slice(0, 3)
+    : [];
+  const ready =
+    Boolean(root.ready_to_generate) || prior.length >= 2 || suggestions.length === 0;
+
   return {
     message:
       typeof root.message === "string" && root.message.trim()
         ? root.message.trim()
-        : "Уточните пару деталей — и соберу карусель.",
-    suggestions: Array.isArray(root.suggestions)
-      ? root.suggestions
-          .filter((s): s is string => typeof s === "string" && Boolean(s.trim()))
-          .map((s) => s.trim())
-          .slice(0, 3)
-      : [],
-    questions: Array.isArray(root.questions)
-      ? root.questions
-          .filter((q): q is string => typeof q === "string" && Boolean(q.trim()))
-          .map((q) => q.trim())
-          .slice(0, 3)
-      : [],
-    readyToGenerate: Boolean(root.ready_to_generate),
+        : ready
+          ? "Можно собирать карусель."
+          : "Уточните пару деталей — и соберу карусель.",
+    suggestions: ready ? [] : suggestions,
+    questions: [],
+    readyToGenerate: ready,
   };
 }

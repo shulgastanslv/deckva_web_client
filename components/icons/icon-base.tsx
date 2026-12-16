@@ -3,7 +3,7 @@ import { useId, type SVGProps } from 'react';
 export type IconVariant = 'outline' | 'solid';
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children' | 'dangerouslySetInnerHTML'> {
-  /** Rendered size in px. The 20px drawing is used at every size; the line stays 1.5. */
+  /** Rendered size in px. 17 and below use the drawing fitted to 16 px; above 20 the line grows slower than the icon. */
   size?: number;
   /** Outline (default) or Solid, the filled version for selected and pressed states. */
   variant?: IconVariant;
@@ -25,11 +25,8 @@ export interface IconData {
   s16: string;
 }
 
-/** Every product icon is the 20px drawing at one line weight. */
-export const ICON_PX = 20;
-export const ICON_STROKE = 1.5;
-
-export const iconStroke = (_size?: number) => ICON_STROKE;
+/** Line weight in viewBox units: 1.5 at 16, 1.75 at 20, and above 20 it grows slower than the icon (about 3 px at 48). */
+export const iconStroke = (size: number) => (size <= 17 ? 1.5 : size > 20 ? 1.75 * Math.pow(size / 20, -0.4) : 1.75);
 
 /**
  * The fill between outline and solid, shared by every icon (React 19 puts it in the head once). Going solid, the fill
@@ -39,10 +36,12 @@ export const iconStroke = (_size?: number) => ICON_STROKE;
 const ACTIVE_CSS = ".hl-sel>.hl-o{transition:opacity 70ms linear}.hl-sel>.hl-s{opacity:0;transition:opacity 120ms cubic-bezier(.22,1,.36,1) 30ms}.hl-sel[data-active]>.hl-s{opacity:1;transition-delay:0ms}.hl-sel[data-active]>.hl-o{opacity:0;transition-delay:80ms}@media (prefers-reduced-motion:reduce){.hl-sel>g{transition:none!important}}";
 
 /** Draws one Hairline icon. Mask ids are made unique per instance, so cut-outs work wherever an icon appears twice. */
-export function HairlineIcon({ data, size = ICON_PX, variant = 'outline', active, label, className, style, ...rest }: IconProps & { data: IconData }) {
+export function HairlineIcon({ data, size = 20, variant = 'outline', active, label, className, ...rest }: IconProps & { data: IconData }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const outline = data.o20;
-  const solid = data.s20;
+  const small = size <= 17;
+  const grid = small ? 16 : 20;
+  const outline = small ? data.o16 : data.o20;
+  const solid = small ? data.s16 : data.s20;
   // line glyphs (arrows, x, plus) have no inside to fill, so they have nothing to fade
   const fades = active !== undefined && solid !== outline;
   const body = fades
@@ -51,9 +50,12 @@ export function HairlineIcon({ data, size = ICON_PX, variant = 'outline', active
   const svg = (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={`0 0 ${ICON_PX} ${ICON_PX}`}
+      viewBox={`0 0 ${grid} ${grid}`}
+      width={size}
+      height={size}
       fill="none"
       stroke="currentColor"
+      strokeWidth={+iconStroke(size).toFixed(3)}
       strokeLinecap="round"
       strokeLinejoin="round"
       role={label ? 'img' : undefined}
@@ -63,10 +65,6 @@ export function HairlineIcon({ data, size = ICON_PX, variant = 'outline', active
       className={fades ? (className ? `hl-sel ${className}` : 'hl-sel') : className}
       data-active={fades && active ? '' : undefined}
       {...rest}
-      width={size}
-      height={size}
-      strokeWidth={ICON_STROKE}
-      style={{ ...style, width: size, height: size, strokeWidth: ICON_STROKE }}
       dangerouslySetInnerHTML={{ __html: body }}
     />
   );

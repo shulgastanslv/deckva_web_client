@@ -23,6 +23,7 @@ import {
   ClarifyingQuestion,
   type QuestionAnswer,
 } from "@/components/clarifying-question";
+import { ImageGalleryPreview } from "@/components/export/image-gallery-preview";
 import { playSound } from "@/components/effects/ui-sounds";
 import {
   ThinkingTrace,
@@ -121,6 +122,9 @@ function chunkStyleCloud<T>(items: T[]): T[][] {
   return rows;
 }
 
+/** At most two clarifying rounds, then the consent card. */
+const MAX_CLARIFY = 2;
+
 type LocalMessage = {
   id: string;
   role: "user" | "assistant" | "generation" | "system";
@@ -130,6 +134,17 @@ type LocalMessage = {
   kind?: "clarifying_answer" | "finish";
   answer?: QuestionAnswer | null;
 };
+
+function freshSuggestions(
+  suggestions: string[] | undefined,
+  taken: readonly string[],
+): string[] {
+  const used = new Set(taken.map((a) => a.trim().toLowerCase()).filter(Boolean));
+  return (suggestions ?? [])
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !used.has(s.toLowerCase()))
+    .slice(0, 3);
+}
 
 function dtoToLocal(row: ChatMessageDto): LocalMessage {
   const meta =
@@ -213,6 +228,11 @@ export function InfinityGenerationPanel({
   const [chatMessages, setChatMessages] = useState<LocalMessage[]>([]);
   const [topic, setTopic] = useState("");
   const [answers, setAnswers] = useState<string[]>([]);
+  const [awaitingConsent, setAwaitingConsent] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const [galleryTitle, setGalleryTitle] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyQuery, setHistoryQuery] = useState("");
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
@@ -371,6 +391,7 @@ export function InfinityGenerationPanel({
         setActiveSessionId(created.session.id);
         setChatMessages([]);
         setAnswers([]);
+        setAwaitingConsent(false);
         if (!cancelled) setSessionsReady(true);
         return;
       }
@@ -404,8 +425,22 @@ export function InfinityGenerationPanel({
     }
     applyMessages(msgs.messages);
     setAnswers([]);
+    setAwaitingConsent(false);
     setTraceSteps([]);
     setTraceStatus("done");
+  };
+
+  const askConsent = () => {
+    setAwaitingConsent(true);
+    endTrace("done");
+  };
+
+  const confirmGenerate = () => {
+    const seed = topicSeed(topic, chatMessages, "");
+    if (!activeSession || seed.length < 2) return;
+    setAwaitingConsent(false);
+    const token = ++workTokenRef.current;
+    void runGenerate(seed, answers, activeSession.id, token);
   };
 
   const reloadBoard = async () => {
@@ -519,6 +554,7 @@ export function InfinityGenerationPanel({
     if (!sessionId) return;
 
     const token = ++workTokenRef.current;
+    setAwaitingConsent(false);
     setBusy(true);
     useInfinityStore.getState().setGenerating(true);
     beginTrace([
@@ -543,14 +579,20 @@ export function InfinityGenerationPanel({
       }
 
       setChatMessages((prev) => {
-        const incoming = result.messages.map(dtoToLocal);
+        const incoming = result.messages.map((row) => {
+          const local = dtoToLocal(row);
+          if (!local.suggestions?.length) return local;
+          return {
+            ...local,
+            suggestions: freshSuggestions(local.suggestions, nextAnswers),
+          };
+        });
         const withoutLocal = prev.filter(
           (m) =>
             !m.id.startsWith("local-user-") &&
             !m.id.startsWith("local-answer-"),
         );
 
-        // Clarifying follow-up: only the question plaque (and hidden answer for fold).
         if (opts?.clarifyingAnswer) {
           const answer = incoming.find((m) => m.kind === "clarifying_answer");
           const assistants = incoming.filter((m) => m.role === "assistant");
@@ -561,7 +603,6 @@ export function InfinityGenerationPanel({
           ];
         }
 
-        // First analyze: one user bubble — drop optimistic / same-content dupes.
         const serverUser = incoming.find(
           (m) => m.role === "user" && m.kind !== "clarifying_answer",
         );
@@ -583,12 +624,13 @@ export function InfinityGenerationPanel({
         ];
       });
 
-      if (result.readyToGenerate) {
-        setTraceSteps([
-          { label: t("traceClarify"), status: "done" },
-          { label: t("traceGenerate"), status: "running" },
-        ]);
-        await runGenerate(text.trim(), nextAnswers, sessionId, token);
+      const chips = freshSuggestions(result.suggestions, nextAnswers);
+      const done =
+        result.readyToGenerate ||
+        nextAnswers.length >= MAX_CLARIFY ||
+        chips.length === 0;
+      if (done) {
+        askConsent();
         return;
       }
       endTrace("done");
@@ -631,6 +673,8 @@ export function InfinityGenerationPanel({
     if (studioChatBootstrap.styleName) {
       setStyleName(studioChatBootstrap.styleName);
     }
+    const thinkingOn = studioChatBootstrap.thinking !== false;
+    setThinking(thinkingOn);
     setChatMessages([
       {
         id: `local-user-${Date.now()}`,
@@ -638,6 +682,12 @@ export function InfinityGenerationPanel({
         content: text,
       },
     ]);
+    useInfinityStore.getState().clearStudioChatBootstrap();
+    // Not-thinking: skip clarifying questions.
+    if (!thinkingOn) {
+      setAwaitingConsent(true);
+      return;
+    }
     void runAnalyze(text);
     // Intentionally once per canvas bootstrap — runAnalyze is stable enough here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -655,6 +705,8 @@ export function InfinityGenerationPanel({
     const text = topic.trim();
     if (text.length < 2 || busy || isGenerating) return;
     setTopic("");
+    setAnswers([]);
+    setAwaitingConsent(false);
     setChatMessages((prev) => [
       ...prev.filter((m) => !m.id.startsWith("local-user-")),
       {
@@ -664,50 +716,43 @@ export function InfinityGenerationPanel({
       },
     ]);
     if (thinking) {
-      await runAnalyze(text);
+      await runAnalyze(text, []);
       return;
     }
-    const sessionId = await ensureSession();
-    if (!sessionId) return;
-    const token = ++workTokenRef.current;
-    await runGenerate(text, answers, sessionId, token);
+    setAwaitingConsent(true);
   };
 
   const answerClarifying = (answer: QuestionAnswer) => {
-    const labels = [
+    const label = [
       ...answer.labels.map((l) => l.trim()).filter(Boolean),
       ...(answer.other?.trim() ? [answer.other.trim()] : []),
-    ].slice(0, 3);
-    if (labels.length === 0) return;
-    const next = [...answers];
-    for (const label of labels) {
-      if (!next.includes(label)) next.push(label);
-    }
+    ][0];
+    if (!label) return;
+
+    const next = answers.includes(label) ? answers : [...answers, label];
     setAnswers(next);
-    const seed = topicSeed(topic, chatMessages, labels[0] ?? "");
-    const userContent = labels.join(", ");
-    if (thinking) {
-      void runAnalyze(seed, next, {
-        userContent,
-        clarifyingAnswer: true,
-      });
-      return;
-    }
-    void (async () => {
-      const sessionId = await ensureSession();
-      if (!sessionId) return;
-      const token = ++workTokenRef.current;
+    setAwaitingConsent(false);
+
+    const seed = topicSeed(topic, chatMessages, label);
+    // Cap at two answers — then consent, no more analyze loops.
+    if (next.length >= MAX_CLARIFY || !thinking) {
       setChatMessages((prev) => [
         ...prev,
         {
-          id: `local-answer-${token}`,
+          id: `local-answer-${Date.now()}`,
           role: "user",
           kind: "clarifying_answer",
-          content: userContent,
+          content: label,
         },
       ]);
-      await runGenerate(seed, next, sessionId, token);
-    })();
+      askConsent();
+      return;
+    }
+
+    void runAnalyze(seed, next, {
+      userContent: label,
+      clarifyingAnswer: true,
+    });
   };
 
   const removeMessage = async (messageId: string, andAfter: boolean) => {
@@ -786,6 +831,7 @@ export function InfinityGenerationPanel({
                 setActiveSessionId(created.session.id);
                 setChatMessages([]);
                 setAnswers([]);
+                setAwaitingConsent(false);
                 setTopic("");
                 setTraceSteps([]);
                 setTraceStatus("done");
@@ -975,6 +1021,7 @@ export function InfinityGenerationPanel({
                                       else {
                                         setChatMessages([]);
                                         setAnswers([]);
+                                        setAwaitingConsent(false);
                                         setTopic("");
                                         setTraceSteps([]);
                                         setTraceStatus("done");
@@ -1129,21 +1176,33 @@ export function InfinityGenerationPanel({
                 }
 
                 if (item.role === "generation") {
+                  const urls = item.previewUrls ?? [];
                   return (
                     <li key={item.id} className="space-y-2">
                       <p className="text-[13px] leading-relaxed text-foreground">
                         {item.content}
                       </p>
-                      {item.previewUrls && item.previewUrls.length > 0 ? (
+                      {urls.length > 0 ? (
                         <div className="grid grid-cols-2 gap-2">
-                          {item.previewUrls.slice(0, 4).map((url) => (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              key={url}
-                              src={url}
-                              alt=""
-                              className="aspect-[4/5] w-full rounded-md object-cover"
-                            />
+                          {urls.slice(0, 4).map((url, imageIndex) => (
+                            <button
+                              key={`${url}-${imageIndex}`}
+                              type="button"
+                              className="overflow-hidden rounded-md bg-muted/30 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/20"
+                              onClick={() => {
+                                setGalleryUrls(urls);
+                                setGalleryIndex(imageIndex);
+                                setGalleryTitle(item.content);
+                                setGalleryOpen(true);
+                              }}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url}
+                                alt=""
+                                className="aspect-[4/5] w-full object-cover"
+                              />
+                            </button>
                           ))}
                         </div>
                       ) : null}
@@ -1151,17 +1210,19 @@ export function InfinityGenerationPanel({
                   );
                 }
 
-                const options = (item.suggestions ?? []).slice(0, 3).map(
-                  (label, optionIndex) => ({
-                    id: `${item.id}-${optionIndex}`,
-                    label,
-                  }),
-                );
+                const options = freshSuggestions(
+                  item.suggestions,
+                  answers,
+                ).map((label, optionIndex) => ({
+                  id: `${item.id}-${optionIndex}`,
+                  label,
+                }));
                 const folded = answerFromFollowUp(chatMessages, index);
                 const isLiveQuestion =
                   options.length > 0 &&
                   !folded &&
                   !working &&
+                  !awaitingConsent &&
                   index ===
                     chatMessages.reduce(
                       (last, msg, msgIndex) =>
@@ -1186,19 +1247,7 @@ export function InfinityGenerationPanel({
                           isLiveQuestion ? answerClarifying : () => undefined
                         }
                         onSkip={
-                          isLiveQuestion
-                            ? () => {
-                                const seed = topicSeed(topic, chatMessages, "");
-                                if (seed.length < 2 || !activeSession) return;
-                                const token = ++workTokenRef.current;
-                                void runGenerate(
-                                  seed,
-                                  answers,
-                                  activeSession.id,
-                                  token,
-                                );
-                              }
-                            : undefined
+                          isLiveQuestion ? () => askConsent() : undefined
                         }
                         className="border-border/50"
                       />
@@ -1243,27 +1292,37 @@ export function InfinityGenerationPanel({
                 </li>
               ) : null}
 
-              {answers.length > 0 && !working && activeSession ? (
-                <li className="pt-1">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="w-full rounded-md gap-2"
-                    onClick={() => {
-                      const seed = topicSeed(topic, chatMessages, "");
-                      if (!activeSession || seed.length < 2) return;
-                      const token = ++workTokenRef.current;
-                      void runGenerate(
-                        seed,
-                        answers,
-                        activeSession.id,
-                        token,
-                      );
-                    }}
-                  >
-                    <Sparkles className="size-4 stroke-[1.5]" />
-                    {t("generate")}
-                  </Button>
+              {awaitingConsent && !working ? (
+                <li>
+                  <div className="rounded-md bg-muted/40 p-3.5 dark:bg-muted/30">
+                    <p className="text-[14px] font-normal text-foreground">
+                      {t("consentTitle")}
+                    </p>
+                    <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                      {t("consentBody")}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="min-w-0 flex-1 gap-1.5"
+                        disabled={!activeSession}
+                        onClick={confirmGenerate}
+                      >
+                        <Sparkles className="size-4 stroke-[1.5]" />
+                        {t("consentYes")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="min-w-0 flex-1"
+                        onClick={() => setAwaitingConsent(false)}
+                      >
+                        {t("consentNo")}
+                      </Button>
+                    </div>
+                  </div>
                 </li>
               ) : null}
             </ul>
@@ -1484,6 +1543,13 @@ export function InfinityGenerationPanel({
           </div>
         </div>
       </aside>
+      <ImageGalleryPreview
+        open={galleryOpen}
+        onOpenChange={setGalleryOpen}
+        urls={galleryUrls}
+        initialIndex={galleryIndex}
+        title={galleryTitle}
+      />
     </TooltipProvider>
   );
 }

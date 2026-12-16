@@ -47,6 +47,13 @@ import {
   isObjectInViewportForMath,
 } from "@/lib/infinity/viewport-cull";
 import {
+  applyImageFx,
+  isFabricImage,
+  readImageFx,
+  type ImageFxState,
+} from "@/lib/infinity/image-fx";
+import { mapLayerToCanvas } from "@/lib/tools/layer-map";
+import {
   DEFAULT_BRUSH,
   DEFAULT_ZOOM,
   FRAME_H,
@@ -101,6 +108,7 @@ function applySelectionChrome() {
       "infinityLayerRole",
       "infinityFrameBgSrc",
       "infinityFrameBgColor",
+      "infinityImageFx",
     ]),
   ];
   FabricObject.ownDefaults = {
@@ -540,6 +548,166 @@ export class InfinityManager {
     this.commit();
   }
 
+  /** Rasterize the active image object (for tools upload). */
+  captureActiveImageDataUrl(): string | null {
+    if (typeof document === "undefined") return null;
+    const obj = this.canvas.getActiveObject();
+    if (!obj || (obj.type !== "image" && obj.type !== "Image")) return null;
+    return obj.toDataURL({
+      format: "png",
+      multiplier: 1,
+      enableRetinaScaling: false,
+    });
+  }
+
+  /**
+   * Swap the active image pixels while keeping on-canvas size / position / frame link.
+   */
+  getActiveImageFx(): ImageFxState | null {
+    const obj = this.canvas.getActiveObject();
+    if (!isFabricImage(obj)) return null;
+    return readImageFx(obj);
+  }
+
+  async setActiveImageFx(partial: Partial<ImageFxState>): Promise<boolean> {
+    const obj = this.canvas.getActiveObject();
+    if (!isFabricImage(obj)) return false;
+    this.silent = true;
+    try {
+      await applyImageFx(obj, partial);
+      this.canvas.requestRenderAll();
+    } finally {
+      this.silent = false;
+    }
+    this.scheduleCommit();
+    return true;
+  }
+
+  async replaceActiveImageFromUrl(url: string): Promise<boolean> {
+    const obj = this.canvas.getActiveObject() as InfinityMeta | null;
+    if (!obj || (obj.type !== "image" && obj.type !== "Image")) return false;
+
+    const left = obj.left ?? 0;
+    const top = obj.top ?? 0;
+    const displayW = Math.max(1, (obj.width ?? 1) * (obj.scaleX ?? 1));
+    const displayH = Math.max(1, (obj.height ?? 1) * (obj.scaleY ?? 1));
+    const index = this.canvas.getObjects().indexOf(obj);
+    const frameId = obj.infinityFrameId;
+    const objectId = obj.infinityObjectId;
+    const name = obj.name;
+
+    this.silent = true;
+    try {
+      const img = await FabricImage.fromURL(url, { crossOrigin: "anonymous" });
+      const nativeW = Math.max(1, img.width ?? 1);
+      const nativeH = Math.max(1, img.height ?? 1);
+      img.set({
+        left,
+        top,
+        scaleX: displayW / nativeW,
+        scaleY: displayH / nativeH,
+        selectable: true,
+        name,
+      });
+      const meta = img as InfinityMeta;
+      if (typeof frameId === "string" && frameId) meta.infinityFrameId = frameId;
+      if (typeof objectId === "string" && objectId) {
+        meta.infinityObjectId = objectId;
+      }
+
+      this.canvas.remove(obj);
+      if (index >= 0) this.canvas.insertAt(index, img);
+      else this.canvas.add(img);
+      this.canvas.setActiveObject(img);
+      this.emitSelection();
+    } finally {
+      this.silent = false;
+    }
+    this.commit();
+    return true;
+  }
+
+  /**
+   * Replace the active image with magic-layer cutouts, mapped into its bounds.
+   */
+  async replaceActiveImageWithLayers(input: {
+    sourceWidth: number;
+    sourceHeight: number;
+    layers: Array<{
+      name: string;
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+      dataUrl: string;
+    }>;
+  }): Promise<boolean> {
+    const obj = this.canvas.getActiveObject() as InfinityMeta | null;
+    if (!obj || (obj.type !== "image" && obj.type !== "Image")) return false;
+    if (input.layers.length === 0) return false;
+
+    const target = {
+      left: obj.left ?? 0,
+      top: obj.top ?? 0,
+      width: Math.max(1, (obj.width ?? 1) * (obj.scaleX ?? 1)),
+      height: Math.max(1, (obj.height ?? 1) * (obj.scaleY ?? 1)),
+    };
+    const index = this.canvas.getObjects().indexOf(obj);
+    const frameId = obj.infinityFrameId;
+
+    this.silent = true;
+    try {
+      const created: FabricImage[] = [];
+      for (const layer of input.layers) {
+        const box = mapLayerToCanvas(
+          {
+            left: layer.left,
+            top: layer.top,
+            width: layer.width,
+            height: layer.height,
+          },
+          {
+            width: input.sourceWidth,
+            height: input.sourceHeight,
+          },
+          target,
+        );
+        const img = await FabricImage.fromURL(layer.dataUrl, {
+          crossOrigin: "anonymous",
+        });
+        const nativeW = Math.max(1, img.width ?? 1);
+        const nativeH = Math.max(1, img.height ?? 1);
+        img.set({
+          left: box.left,
+          top: box.top,
+          scaleX: box.width / nativeW,
+          scaleY: box.height / nativeH,
+          selectable: true,
+          name: layer.name,
+        });
+        const meta = img as InfinityMeta;
+        if (typeof frameId === "string" && frameId) {
+          meta.infinityFrameId = frameId;
+        }
+        created.push(img);
+      }
+
+      this.canvas.remove(obj);
+      let insertAt = index >= 0 ? index : this.canvas.getObjects().length;
+      for (const img of created) {
+        this.canvas.insertAt(insertAt, img);
+        insertAt += 1;
+      }
+      const last = created[created.length - 1];
+      if (last) this.canvas.setActiveObject(last);
+      this.emitSelection();
+    } finally {
+      this.silent = false;
+    }
+    this.commit();
+    return true;
+  }
+
   addFrame(left = 0, top = 0) {
     this.silent = true;
     try {
@@ -712,16 +880,9 @@ export class InfinityManager {
   }
 
   exportActiveObject(filename = "object.png") {
-    const obj = this.canvas.getActiveObject();
-    if (!obj || typeof document === "undefined") return;
-    this.downloadDataUrl(
-      obj.toDataURL({
-        format: "png",
-        multiplier: 2,
-        enableRetinaScaling: true,
-      }),
-      filename,
-    );
+    const dataUrl = this.captureSelectionDataUrl("png");
+    if (!dataUrl) return;
+    this.downloadDataUrl(dataUrl, filename);
   }
 
   exportCanvas(filename = "canvas.png") {
@@ -741,7 +902,146 @@ export class InfinityManager {
     );
   }
 
-  private downloadDataUrl(dataUrl: string, filename: string) {
+  /** Rasterize the current selection (frame region includes children). */
+  captureSelectionDataUrl(
+    format: "png" | "jpeg" = "png",
+    quality = 0.92,
+  ): string | null {
+    if (typeof document === "undefined") return null;
+    const obj = this.canvas.getActiveObject();
+    if (!obj) return null;
+
+    if (isInfinityFrame(obj)) {
+      return this.captureSceneRectDataUrl(
+        {
+          left: obj.left ?? 0,
+          top: obj.top ?? 0,
+          width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
+          height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+        },
+        format,
+        quality,
+      );
+    }
+
+    clearViewportCull(this.canvas);
+    try {
+      return obj.toDataURL({
+        format,
+        quality,
+        multiplier: 2,
+        enableRetinaScaling: false,
+      });
+    } finally {
+      this.cullViewport(false);
+    }
+  }
+
+  listFrameRects(): Array<{
+    id: string;
+    name: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }> {
+    const frames: Array<{
+      id: string;
+      name: string;
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    }> = [];
+    for (const obj of this.canvas.getObjects()) {
+      if (!isInfinityFrame(obj)) continue;
+      const meta = obj as InfinityMeta;
+      const id =
+        typeof meta.infinityObjectId === "string" && meta.infinityObjectId
+          ? meta.infinityObjectId
+          : `frame_${frames.length + 1}`;
+      const name =
+        typeof meta.name === "string" && meta.name && meta.name !== "frame"
+          ? meta.name
+          : id;
+      frames.push({
+        id,
+        name,
+        left: obj.left ?? 0,
+        top: obj.top ?? 0,
+        width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
+        height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+      });
+    }
+    return frames;
+  }
+
+  captureFrameDataUrl(
+    rect: { left: number; top: number; width: number; height: number },
+    format: "png" | "jpeg" = "png",
+    quality = 0.92,
+  ): string | null {
+    return this.captureSceneRectDataUrl(rect, format, quality);
+  }
+
+  /**
+   * Crop in scene coords. Fabric's toDataURL multiplies crop by current zoom,
+   * so we force identity VPT; also un-cull so offscreen children paint.
+   */
+  private captureSceneRectDataUrl(
+    rect: { left: number; top: number; width: number; height: number },
+    format: "png" | "jpeg",
+    quality: number,
+  ): string | null {
+    if (typeof document === "undefined") return null;
+
+    clearViewportCull(this.canvas);
+
+    const canvas = this.canvas;
+    const prevVpt = canvas.viewportTransform
+      ? ([...canvas.viewportTransform] as [
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+        ])
+      : ([1, 0, 0, 1, 0, 0] as [
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+        ]);
+    const prevActive = canvas.getActiveObject();
+
+    canvas.discardActiveObject();
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+
+    try {
+      return canvas.toDataURL({
+        format,
+        quality,
+        multiplier: 2,
+        enableRetinaScaling: false,
+        left: rect.left,
+        top: rect.top,
+        width: Math.max(1, rect.width),
+        height: Math.max(1, rect.height),
+      });
+    } finally {
+      canvas.setViewportTransform(prevVpt);
+      if (prevActive) {
+        canvas.setActiveObject(prevActive);
+      }
+      this.cullViewport(false);
+      canvas.requestRenderAll();
+    }
+  }
+
+  downloadDataUrl(dataUrl: string, filename: string) {
     if (typeof document === "undefined") return;
     const anchor = document.createElement("a");
     anchor.href = dataUrl;

@@ -31,7 +31,9 @@ export const StudioAvatar = forwardRef<HTMLButtonElement, StudioAvatarProps>(
       setBroken(false);
     }, [src]);
 
-    const initial = (letter?.trim() || name?.trim()?.[0] || "U").toUpperCase();
+    const initial = (letter?.trim() || name?.trim()?.[0] || "U")
+      .slice(0, 1)
+      .toLocaleUpperCase();
     const showImage = Boolean(src) && !broken;
 
     const face = showImage ? (
@@ -40,17 +42,18 @@ export const StudioAvatar = forwardRef<HTMLButtonElement, StudioAvatarProps>(
         src={src!}
         alt=""
         referrerPolicy="no-referrer"
-        className="absolute inset-0 size-full rounded-full object-cover"
+        className="absolute inset-0 size-full object-cover"
         onError={() => setBroken(true)}
       />
     ) : (
-      <span className="relative z-10 select-none">{initial}</span>
+      <span className="relative z-10 select-none leading-none uppercase">
+        {initial}
+      </span>
     );
 
     const shellClass = cn(
-      "relative inline-flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full",
-      "border-none bg-primary font-semibold text-primary-foreground ring-1 ring-[#9bb4cc]/50 dark:ring-[#d7e7f6]/28",
-      "isolate [transform:translateZ(0)]",
+      "relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full",
+      "bg-primary text-[12px] font-semibold text-primary-foreground",
       className,
     );
 
@@ -71,7 +74,7 @@ export const StudioAvatar = forwardRef<HTMLButtonElement, StudioAvatarProps>(
         suppressHydrationWarning
         className={cn(
           shellClass,
-          "group cursor-pointer outline-none transition-[opacity] duration-150",
+          "cursor-pointer outline-none transition-opacity duration-150",
           "hover:opacity-90",
           "focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "data-[state=open]:ring-2 data-[state=open]:ring-ring/40 data-[state=open]:ring-offset-2 data-[state=open]:ring-offset-background",

@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { AuthModal } from "@/components/auth/auth-modal";
-import { ExportModal } from "@/components/export/export-modal";
 import {
   infinityChromeH,
   infinityChromeIcon,
@@ -25,7 +24,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
-import { DownloadIcon as Download } from "@/components/icons/download";
 import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
 import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
 import Logo from "@/components/logo/logo";
@@ -65,7 +63,6 @@ export function Header({
   const router = useRouter();
   const manager = useInfinityManager();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [showExport, setShowExport] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chromeDimmed, setChromeDimmed] = useState(false);
   const { status } = useSession();
@@ -352,23 +349,6 @@ export function Header({
             triggerClassName={cn(headerControlSize, ghostBtn)}
           />
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn(
-              headerControlH,
-              infinityChromeText,
-              ghostBtn,
-              "gap-1.5 px-2.5 transition-[background-color,opacity] duration-200 delay-75",
-            )}
-            onClick={() => requireAuth(() => setShowExport(true))}
-          >
-            <Download className={headerIconClass} />
-            <span className="hidden sm:inline">{tc("export")}</span>
-            <ChevronDown className="size-3 stroke-[1.5] text-muted-foreground" />
-          </Button>
-
           {signedIn ? (
             <StudioUserNav variant="header" />
           ) : (
@@ -414,22 +394,6 @@ export function Header({
       </header>
 
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
-      <ExportModal
-        open={showExport}
-        onOpenChange={setShowExport}
-        onNeedAuth={() => {
-          setShowExport(false);
-          setIsAuthModalOpen(true);
-        }}
-        onExportPng={() => {
-          const safe = (canvasTitle || "canvas")
-            .trim()
-            .replace(/[^\w\-]+/g, "-")
-            .replace(/^-|-$/g, "")
-            .slice(0, 48);
-          manager?.exportCanvas(`${safe || "canvas"}.png`);
-        }}
-      />
     </>
   );
 }

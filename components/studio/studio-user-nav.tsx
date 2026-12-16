@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 import { AuthModal } from "@/components/auth/auth-modal";
+import { UserSettingsDialog } from "@/components/studio/settings/user-settings-dialog";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,11 +19,13 @@ import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SettingsIcon as Settings } from "@/components/icons/settings";
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import { locales, type AppLocale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
@@ -35,12 +38,14 @@ export function StudioUserNav({
   variant?: "header" | "sidebar";
 }) {
   const t = useTranslations("studio.userNav");
+  const ts = useTranslations("dialogs.settings");
   const tc = useTranslations("common");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const { data: session, status } = useSession();
   const { theme, setTheme } = useTheme();
   const [authOpen, setAuthOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [localePending, startLocaleTransition] = useTransition();
 
@@ -142,6 +147,16 @@ export function StudioUserNav({
           ) : null}
         </div>
 
+        <DropdownMenuItem
+          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+          onSelect={() => setSettingsOpen(true)}
+        >
+          <Settings className="size-5 stroke-[1.5] text-muted-foreground" />
+          {ts("title")}
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal data-[state=open]:bg-muted/50">
             <Languages className="size-5 stroke-[1.5] text-muted-foreground" />
@@ -216,6 +231,7 @@ export function StudioUserNav({
           {t("logOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
+      <UserSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </DropdownMenu>
   );
 }

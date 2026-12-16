@@ -12,6 +12,8 @@ export type StudioGenerateIntent = {
   questions?: string[];
   /** chat = analyze/clarify first, reveal canvas after generate. */
   flow?: StudioGenerateFlow;
+  /** When false, skip clarifying questions and go to generate consent. */
+  thinking?: boolean;
 };
 
 const KEY = "deckva_studio_generate_intent";
@@ -64,6 +66,7 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
             .slice(0, 12)
         : [],
       flow: row.flow === "direct" ? "direct" : "chat",
+      thinking: row.thinking !== false,
     };
   } catch {
     return null;

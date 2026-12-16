@@ -43,7 +43,7 @@ export function StudioSidebarNew({
           isPublic: false,
         });
         if (!result.success) {
-          toast.error(result.error);
+          toast.error(messages.errors.createCanvas);
           return;
         }
         window.dispatchEvent(new CustomEvent("core:canvases-changed"));
@@ -81,7 +81,7 @@ export function StudioSidebarNew({
           type="button"
           size="icon"
           variant="secondary"
-          className={cn(controlSize, "shrink-0 rounded-md")}
+          className={cn("h-10 w-10 shrink-0 rounded-md")}
           aria-label={t("blankCanvas")}
           disabled={busy}
           data-tour="create"
