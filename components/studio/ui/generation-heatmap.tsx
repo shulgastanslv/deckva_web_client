@@ -10,7 +10,7 @@ import {
   sidebarSegmentedItem,
   sidebarSegmentedItemActive,
   sidebarSegmentedItemIdle,
-} from "@/components/canvas/sidebar/sidebar-ui";
+} from "@/components/studio/ui/sidebar-ui";
 import { TrendChart } from "@/components/trend-chart";
 import type {
   GenerationDayPoint,

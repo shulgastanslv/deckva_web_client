@@ -16,7 +16,7 @@ import {
   undoBrandKitApplyToProjects,
 } from "@/actions/brand-kit";
 import { AuthModal } from "@/components/auth";
-import { FontSelect } from "@/components/canvas/font-select";
+import { FontSelect } from "@/components/studio/ui/font-select";
 import {
   StudioContent,
   StudioContentBody,
@@ -33,7 +33,7 @@ import {
   TEXT_STYLES,
   type PaletteSlot,
   type TextStyleId,
-} from "@/lib/canvas/document";
+} from "@/lib/infinity/document-meta";
 import {
   BRAND_KIT_APPLY_BACKUP_CHANGED,
   BRAND_KIT_STORAGE_KEY,

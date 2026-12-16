@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { navIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import { navIconClass } from "@/components/studio/ui/sidebar-ui";
 import { PaletteIcon as Palette } from "@/components/icons/palette";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { StudioAssetsBrowser } from "@/components/studio/assets/studio-assets-browser";

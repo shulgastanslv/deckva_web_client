@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { heroThreadsPosts } from "@/components/landing/threads-content";
 import { ThreadsUI, type ThreadsPostData } from "@/components/landing/threads-ui";
-import { IPHONE_17_PRO, PhoneFrame } from "@/components/canvas/phone-frame";
+import { IPHONE_17_PRO, PhoneFrame } from "@/components/studio/ui/phone-frame";
 import { landWash } from "@/components/landing/landing-shell";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";

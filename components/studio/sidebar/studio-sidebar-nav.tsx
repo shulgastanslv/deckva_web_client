@@ -11,7 +11,7 @@ import { UsersIcon } from "@/components/icons/users";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
-import { navIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import { navIconClass } from "@/components/studio/ui/sidebar-ui";
 import {
   HoverCard,
   HoverCardContent,

@@ -32,14 +32,14 @@ import { useSession } from "next-auth/react";
 import {
   readRecentPhotos,
   type RecentPhoto,
-} from "@/lib/canvas/recent-photos";
+} from "@/lib/studio/recent-photos";
 import {
   AiModelIcon,
   BrandIcon,
   resolveBrandFromModelId,
   type BrandKey,
 } from "@/components/studio/brand-icon";
-import { menuIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
 import {
   Tooltip,
   TooltipContent,
@@ -65,7 +65,6 @@ import {
 import { OutlineReviewDialog } from "@/components/studio/create/outline-review-dialog";
 import { ArticleLinkDialog } from "@/components/studio/create/article-link-dialog";
 import { SeamlessSplitDialog } from "@/components/studio/create/seamless-split-dialog";
-import { outlineFromUrl } from "@/actions/ai";
 import type { AiModelInfo, CarouselOutline } from "@/lib/ai/types";
 import { LinkIcon as LinkIcon } from "@/components/icons/link";
 import { ImagesIcon as Images } from "@/components/icons/images";
@@ -821,30 +820,8 @@ export function StudioPrompt({
     );
     const trimmed = value.trim();
     if (looksLikeHttpUrl(trimmed)) {
-      void (async () => {
-        setOutlineBusy(true);
-        try {
-          const result = await outlineFromUrl({
-            url: trimmed,
-            language,
-            slidesCount,
-            modelId: selected?.modelId,
-          });
-          if (result.success === false) {
-            toast.error(result.error);
-            return;
-          }
-          setOutline(result.data);
-          setOptionsOpen(false);
-          setOutlineOpen(true);
-        } catch (err) {
-          toast.error(
-            err instanceof Error ? err.message : "Couldn't build an outline",
-          );
-        } finally {
-          setOutlineBusy(false);
-        }
-      })();
+      toast.message("Article outline is unavailable in this build");
+      void trimmed;
       return;
     }
     void submitGenerated(readyAttachments);

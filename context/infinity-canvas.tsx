@@ -1,0 +1,100 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { InfinityManager } from "@/lib/infinity/manager";
+import { useInfinityStore } from "@/store/useInfinityStore";
+
+type InfinityCanvasContextValue = {
+  manager: InfinityManager | null;
+  attach: (element: HTMLCanvasElement) => void;
+  detach: () => void;
+};
+
+const InfinityCanvasContext = createContext<InfinityCanvasContextValue | null>(
+  null,
+);
+
+export function InfinityCanvasProvider({ children }: { children: ReactNode }) {
+  const [manager, setManager] = useState<InfinityManager | null>(null);
+  const managerRef = useRef<InfinityManager | null>(null);
+  const unsubsRef = useRef<Array<() => void>>([]);
+
+  const detach = useCallback(() => {
+    for (const unsub of unsubsRef.current) unsub();
+    unsubsRef.current = [];
+    managerRef.current?.dispose();
+    managerRef.current = null;
+    setManager(null);
+  }, []);
+
+  const attach = useCallback(
+    (element: HTMLCanvasElement) => {
+      detach();
+      const next = new InfinityManager(element);
+      managerRef.current = next;
+
+      const store = useInfinityStore.getState();
+      next.setGenerationHistory(store.generationHistory);
+      void next.loadDocument(store.document).then(() => {
+        useInfinityStore.getState().setHistoryFlags({
+          canUndo: next.canUndo(),
+          canRedo: next.canRedo(),
+        });
+      });
+
+      unsubsRef.current = [
+        next.onChange((doc) => {
+          useInfinityStore.getState().setDocument(doc, true);
+          useInfinityStore.getState().setHistoryFlags({
+            canUndo: next.canUndo(),
+            canRedo: next.canRedo(),
+          });
+        }),
+        next.onViewport((viewport) => {
+          useInfinityStore.getState().setViewport(viewport);
+        }),
+        next.onTool((tool) => {
+          useInfinityStore.getState().setTool(tool);
+        }),
+        next.onSelection((kind) => {
+          useInfinityStore.getState().setSelectionKind(kind);
+        }),
+      ];
+
+      setManager(next);
+    },
+    [detach],
+  );
+
+  const value = useMemo(
+    () => ({ manager, attach, detach }),
+    [manager, attach, detach],
+  );
+
+  return (
+    <InfinityCanvasContext.Provider value={value}>
+      {children}
+    </InfinityCanvasContext.Provider>
+  );
+}
+
+export function useInfinityCanvas() {
+  const ctx = useContext(InfinityCanvasContext);
+  if (!ctx) {
+    throw new Error("useInfinityCanvas must be used within InfinityCanvasProvider");
+  }
+  return ctx;
+}
+
+export function useInfinityManager() {
+  return useInfinityCanvas().manager;
+}

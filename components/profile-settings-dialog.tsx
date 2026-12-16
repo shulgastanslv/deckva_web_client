@@ -32,7 +32,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { navIconClass } from "@/components/canvas/sidebar/sidebar-ui";
+import { navIconClass } from "@/components/studio/ui/sidebar-ui";
 import { controlH } from "@/components/ui/control";
 import { fileToDataUrl } from "@/lib/image/file-to-data-url";
 import {

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
-import { sidebarSelectTrigger } from "@/components/canvas/sidebar/sidebar-ui";
+import { sidebarSelectTrigger } from "@/components/studio/ui/sidebar-ui";
 import {
   Select,
   SelectContent,

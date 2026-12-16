@@ -15,11 +15,6 @@ import {
   type GenerateCarouselInput,
   type GenerateCarouselResult,
 } from "@/lib/ai/generate";
-import { editCarouselUpstream } from "@/lib/ai/edit";
-import type { EditDocument, EditPatch } from "@/lib/ai/edit-document";
-import { listAiModelsUpstream } from "@/lib/ai/models";
-import { outlineFromUrlUpstream } from "@/lib/ai/outline";
-import type { CarouselOutline, OutlineFromUrlInput } from "@/lib/ai/types";
 import {
   AiUpstreamError,
   toSerializableDebug,
@@ -35,6 +30,8 @@ export type GenerateCarouselActionResult =
   | { success: true; data: GenerateCarouselResult }
   | { success: false; error: string; debug?: UpstreamErrorDetail };
 
+const DEFAULT_MODEL_ID = "google/gemini-2.5-flash-lite";
+
 function actionErrorMessage(error: unknown, fallback: string): string {
   const raw =
     error instanceof Error
@@ -43,7 +40,6 @@ function actionErrorMessage(error: unknown, fallback: string): string {
         ? error.trim()
         : "";
   if (!raw) return fallback;
-  // Strip CORA status wrapper so the toast shows the underlying reason.
   return raw.replace(/^CORA failed\s*(?:\([^)]*\))?\s*:\s*/i, "").trim() || fallback;
 }
 
@@ -60,13 +56,6 @@ function actionDebug(error: unknown): UpstreamErrorDetail | undefined {
   return undefined;
 }
 
-/** Full model catalog — daily generation cap is enforced below. */
-export async function listAiModels() {
-  const userId = await requireUserId();
-  if (!userId) throw new Error(messages.errors.signIn);
-  return listAiModelsUpstream();
-}
-
 /** Daily generations left for UI chips + heatmap history. */
 export async function getGenerationStatus() {
   const userId = await requireUserId();
@@ -75,11 +64,8 @@ export async function getGenerationStatus() {
 }
 
 /**
- * Gate on the daily generation cap, then run CORA.
- * Refunds the consume if CORA fails.
- *
- * Returns a result object instead of throwing so production clients get the
- * real message (thrown Server Actions collapse to React #441).
+ * Gate on the daily generation cap, then call `POST /generate`.
+ * Refunds the consume if upstream fails.
  */
 export async function generateCarousel(
   input: Omit<GenerateCarouselInput, "userId"> & {
@@ -99,18 +85,13 @@ export async function generateCarousel(
     }
 
     const topic = typeof input.topic === "string" ? input.topic : "";
-    const seedText =
-      typeof input.seedText === "string" ? input.seedText : undefined;
-    const guard = assessGenerationPrompt(topic, seedText);
-
-    const modelId = input.modelId?.trim() || "gemini-flash";
-    const slidesCount = input.slidesCount ?? 7;
+    const guard = assessGenerationPrompt(topic);
+    const slidesCount = input.slidesCount ?? 6;
     const startedAt = Date.now();
 
-    // Abuse / injection / pasted code: consume one generation as penalty, no CORA call, no refund.
     if (guard.ok === false && isTopicAbuseReason(guard.reason)) {
       const consumed = await consumeGeneration(userId, {
-        modelId,
+        modelId: DEFAULT_MODEL_ID,
         projectId: input.projectId,
         slidesCount,
         aspectRatio: input.aspectRatio,
@@ -134,7 +115,7 @@ export async function generateCarousel(
     }
 
     const consumed = await consumeGeneration(userId, {
-      modelId,
+      modelId: DEFAULT_MODEL_ID,
       projectId: input.projectId,
       slidesCount,
       aspectRatio: input.aspectRatio,
@@ -144,12 +125,14 @@ export async function generateCarousel(
 
     try {
       const result = await generateCarouselUpstream({
-        ...input,
         topic,
-        seedText,
         userId,
-        modelId,
         slidesCount,
+        language: input.language,
+        brand: input.brand,
+        handle: input.handle,
+        styleName: input.styleName,
+        aspectRatio: input.aspectRatio,
       });
       await markGenerationSucceeded(consumed.eventId, Date.now() - startedAt);
 
@@ -179,66 +162,5 @@ export async function generateCarousel(
     );
     console.warn("[generateCarousel] failed:", message);
     return { success: false, error: message, debug: actionDebug(error) };
-  }
-}
-
-export type OutlineFromUrlActionResult =
-  | { success: true; data: CarouselOutline }
-  | { success: false; error: string; debug?: UpstreamErrorDetail };
-
-/** Fetch article URL → editable slide outline. Does not spend a generation. */
-export async function outlineFromUrl(
-  input: OutlineFromUrlInput,
-): Promise<OutlineFromUrlActionResult> {
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const url = input.url.trim();
-    if (url.length < 8) {
-      return { success: false, error: "Paste a full article URL" };
-    }
-    const data = await outlineFromUrlUpstream({
-      ...input,
-      url,
-      userId,
-    });
-    return { success: true, data };
-  } catch (error) {
-    const message = actionErrorMessage(error, "Couldn't build an outline from that link");
-    console.warn("[outlineFromUrl] failed:", message);
-    return { success: false, error: message, debug: actionDebug(error) };
-  }
-}
-
-export type EditCarouselActionResult =
-  | { success: true; data: EditPatch }
-  | { success: false; error: string };
-
-/** Rewrite copy, colors, or type on the open carousel. Does not spend a generation. */
-export async function editCarousel(input: {
-  instruction: string;
-  language: string;
-  document: EditDocument;
-  modelId?: string;
-}): Promise<EditCarouselActionResult> {
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const instruction = input.instruction.trim();
-    if (instruction.length < 2) {
-      return { success: false, error: "Describe what should change" };
-    }
-    const data = await editCarouselUpstream({
-      userId,
-      instruction,
-      language: input.language,
-      document: input.document,
-      modelId: input.modelId,
-    });
-    return { success: true, data };
-  } catch (error) {
-    const message = actionErrorMessage(error, messages.errors.generateCarousel);
-    console.warn("[editCarousel] failed:", message);
-    return { success: false, error: message };
   }
 }

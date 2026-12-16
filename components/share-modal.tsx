@@ -20,16 +20,15 @@ import { useTranslations } from "next-intl";
 import { setProjectPublic } from "@/actions/projects";
 import { trackEvent } from "@/lib/analytics";
 import { signalProjectVisibilityChanged } from "@/lib/studio/queries";
-import { useCanvasStore } from "@/store/useCanvasStore";
+import { useInfinityStore } from "@/store/useInfinityStore";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
-import { useProject } from "@/hooks/use-project";
+import { useInfinityProject } from "@/hooks/use-infinity-project";
 import { useSession } from "next-auth/react";
 
 interface ShareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Called when auth is required before sharing */
   onNeedAuth?: () => void;
 }
 
@@ -40,7 +39,8 @@ export function ShareModal({
 }: ShareModalProps) {
   const t = useTranslations("dialogs.share");
   const { status } = useSession();
-  const { currentProjectId, persist } = useProject();
+  const { persist } = useInfinityProject();
+  const currentProjectId = useInfinityStore((s) => s.projectId);
   const [copied, setCopied] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,13 +61,12 @@ export function ShareModal({
     if (status !== "authenticated") return;
     if (!currentProjectId) return;
 
-    // Ensure link works for recipients: turn public on when opening share.
     setBusy(true);
     void setProjectPublic(currentProjectId, true)
       .then((res) => {
         if (res.success) {
           setIsPublic(true);
-          useCanvasStore.getState().setProjectIsPublic(true);
+          useInfinityStore.getState().setPublic(true);
           signalProjectVisibilityChanged();
         } else reportError(res, messages.errors.publicAccess);
       })
@@ -100,7 +99,7 @@ export function ShareModal({
         return null;
       }
       setIsPublic(true);
-      useCanvasStore.getState().setProjectIsPublic(true);
+      useInfinityStore.getState().setPublic(true);
       signalProjectVisibilityChanged();
       return id;
     } finally {
@@ -123,7 +122,7 @@ export function ShareModal({
       reportError(res, messages.errors.publicAccess);
       return;
     }
-    useCanvasStore.getState().setProjectIsPublic(next);
+    useInfinityStore.getState().setPublic(next);
     signalProjectVisibilityChanged();
   };
 

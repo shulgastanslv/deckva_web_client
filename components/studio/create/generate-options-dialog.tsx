@@ -8,7 +8,7 @@ import { ThinkingIndicator } from "@/components/thinking-indicator";
 import {
   sidebarSelectTrigger,
   sidebarTextarea,
-} from "@/components/canvas/sidebar/sidebar-ui";
+} from "@/components/studio/ui/sidebar-ui";
 import { AiModelIcon } from "@/components/studio/brand-icon";
 import { PrivacyPicker } from "@/components/studio/create/privacy-picker";
 import { SlideCountPicker } from "@/components/studio/create/slide-count-picker";

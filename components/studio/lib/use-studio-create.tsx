@@ -31,22 +31,17 @@ import {
   aiPaletteToProjectPalette,
   parseAiPalette,
 } from "@/lib/ai/generate-palette";
-import { normalizeDocument } from "@/lib/canvas/document";
 import { inferPromptLanguage, normalizeHandle } from "@/lib/ai/prompt";
 import { trackEvent } from "@/lib/analytics";
+import { normalizeDocument } from "@/lib/infinity/document-meta";
 import { messages } from "@/lib/messages";
 import { notify } from "@/lib/notify";
 import { reportError } from "@/lib/report-error";
-import { stashPendingCover } from "@/lib/studio/pending-cover";
-import { stashPendingMedia } from "@/lib/studio/pending-attachments";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
-import { stashPendingSeamless } from "@/lib/studio/pending-seamless";
-import { seedGeneratingDeck } from "@/lib/studio/generating-deck";
 import { parseImportedTemplate } from "@/lib/templates/parse";
 import { primeCompletionSound } from "@/lib/ui/completion-sound";
 import type { StudioPromptSubmit } from "@/lib/studio/generation/types";
 import { CANVAS_RATIOS, type RatioKey } from "@/lib/types";
-import { useCanvasStore } from "@/store/useCanvasStore";
 
 
 function draftTitle(topic: string): string {
@@ -319,14 +314,11 @@ export function StudioCreateProvider({
             );
             const penalized = await generateCarouselAction({
               topic,
-              seedText: seedText || undefined,
               aspectRatio,
               slidesCount,
               language,
               handle,
-              showHandle,
-              modelId: input.modelId,
-              skillId,
+              brand: handle,
             });
             const penalty =
               penalized.success === false
@@ -353,7 +345,7 @@ export function StudioCreateProvider({
         const created = await createProject({
           title,
           aspectRatio,
-          slidesCount,
+          slidesCount: 1,
           isPublic: input.isPublic,
         });
         if (!created.success) {
@@ -362,12 +354,6 @@ export function StudioCreateProvider({
           return;
         }
 
-        stashPendingCover(created.projectId, cover);
-        stashPendingMedia(created.projectId, {
-          cover,
-          images: images.length > 0 ? images : cover ? [cover] : [],
-          seedText,
-        });
         stashStudioIntent({
           type: "generate",
           projectId: created.projectId,
@@ -378,17 +364,6 @@ export function StudioCreateProvider({
           aspectRatio,
           slidesCount,
           cover: cover.startsWith("data:") ? "" : cover,
-          modelId: input.modelId,
-          skillId,
-          seedText: seedText || undefined,
-          useBrandKit: input.useBrandKit === true,
-        });
-
-        seedGeneratingDeck({
-          projectId: created.projectId,
-          title,
-          aspectRatio,
-          slidesCount,
         });
 
         trackEvent("carousel_created", {
@@ -396,8 +371,6 @@ export function StudioCreateProvider({
           slidesCount,
           aspectRatio,
           language,
-          modelId: input.modelId ?? null,
-          skillId: skillId ?? null,
           images: images.length,
           hasSeedText: Boolean(seedText),
         });
@@ -447,26 +420,14 @@ export function StudioCreateProvider({
           setGenerateError(messages.errors.createCarousel);
           return;
         }
-        stashPendingSeamless({
-          projectId: created.projectId,
-          aspectRatio,
-          slices: slices.slice(0, slidesCount),
-          width: input.width,
-          height: input.height,
-        });
         stashStudioIntent({ type: "new" });
-        seedGeneratingDeck({
-          projectId: created.projectId,
-          title,
-          aspectRatio,
-          slidesCount,
-        });
         trackEvent("carousel_created", {
           projectId: created.projectId,
           slidesCount,
           aspectRatio,
           mode: "seamless",
         });
+        // Seamless split UI still creates a blank infinity board for now.
         router.push(`/studio/editor?project=${created.projectId}`);
       } catch (err) {
         reportError(err, messages.errors.createCarousel);

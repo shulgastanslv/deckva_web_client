@@ -1268,8 +1268,8 @@
       "beforeFaq": "Short answers before you start."
     },
     "pitch": {
-        "reveal": "Carousel generation for social media. Build slides from a topic, Figma, or the community, edit on the canvas, and download with no watermark.",
-        "generate": {
+      "reveal": "Carousel generation for social media. Build slides from a topic, Figma, or the community, edit on the canvas, and download with no watermark.",
+      "generate": {
         "title": "Generate a carousel",
         "body": "Model, topic, language, format, handle, and slide count — confirm the settings and get the frames.",
         "alt": "Carousel generation prompt and presets"
@@ -3237,6 +3237,132 @@
       "place": "Place on canvas",
       "itemPlaceholder": "List item…",
       "removeItem": "Remove item"
+    }
+  },
+  "infinity": {
+    "toolbar": {
+      "select": "Select",
+      "hand": "Hand",
+      "image": "Image",
+      "frame": "Frame",
+      "section": "Section",
+      "rect": "Shape",
+      "text": "Text",
+      "pen": "Draw",
+      "uploadImage": "Upload image",
+      "uploadVideo": "Upload video",
+      "uploadAudio": "Upload audio",
+      "rectangle": "Rectangle",
+      "line": "Line",
+      "arrow": "Arrow",
+      "ellipse": "Ellipse",
+      "polygon": "Polygon",
+      "star": "Star",
+      "aiImage": "AI image",
+      "aiVideo": "AI video",
+      "aiText": "AI text",
+      "brushColor": "Brush color",
+      "brushSize": "Brush size",
+      "fill": "Fill",
+      "weightRegular": "Regular",
+      "weightMedium": "Medium",
+      "weightSemibold": "Semibold",
+      "weightBold": "Bold",
+      "alignLeft": "Align left",
+      "alignCenter": "Align center",
+      "alignRight": "Align right",
+      "textSettings": "Text settings",
+      "exportObject": "Export",
+      "layoutAuto": "Auto",
+      "layoutFreeform": "Freeform",
+      "custom": "Custom",
+      "width": "Width",
+      "height": "Height",
+      "lockAspect": "Lock aspect ratio",
+      "soon": "Coming soon"
+    },
+    "zoom": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "reset": "Reset zoom",
+      "settings": "Settings",
+      "layers": "Layers",
+      "layersEmpty": "No layers yet.",
+      "layerText": "Text",
+      "find": "Find",
+      "findSoon": "Find comes later",
+      "minimap": "Minimap",
+      "canvasBackground": "Canvas Background",
+      "close": "Close",
+      "hex": "Hex color",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "settingsSoon": "Canvas settings come later",
+      "layersSoon": "Layers come later"
+    },
+    "generate": {
+      "title": "New chat",
+      "empty": "Start with an idea to place assets on the canvas.",
+      "placeholder": "Start with an idea, or type @ to mention",
+      "generate": "Generate",
+      "generating": "Generating…",
+      "failed": "Generation failed",
+      "slides": "slides",
+      "share": "Share",
+      "close": "Close",
+      "shareSoon": "Share comes later",
+      "attach": "Attach",
+      "library": "Library",
+      "agent": "Agent",
+      "ideas": "Ideas",
+      "soon": "Coming soon",
+      "skillsTitle": "Try these skills",
+      "resultMeta": "{style} · {count} slides",
+      "skills": {
+        "carousel": {
+          "label": "Carousel",
+          "prompt": "Create a 6-slide Instagram carousel about morning routines"
+        },
+        "instagram": {
+          "label": "Instagram Post",
+          "prompt": "Design a single Instagram post about ceramic tableware"
+        },
+        "logo": {
+          "label": "Logo Design",
+          "prompt": "Propose logo directions for a skincare brand"
+        },
+        "ugc": {
+          "label": "UGC Lifestyle",
+          "prompt": "UGC-style product shots for a ceramic bowl brand"
+        }
+      }
+    },
+    "header": {
+      "save": "Save",
+      "saved": "Saved",
+      "unsaved": "Unsaved",
+      "exportSoon": "Export comes in a later update",
+      "saveFailed": "Could not save",
+      "deleteFailed": "Could not delete project",
+      "untitled": "Untitled",
+      "credits": "Generations left",
+      "toggleChat": "Chat panel",
+      "fileMenu": "File",
+      "logoMenu": "Project menu",
+      "home": "Home",
+      "project": "Project",
+      "newProject": "New project",
+      "deleteProject": "Delete project",
+      "localHistory": "Local History",
+      "localHistorySoon": "Local history comes later",
+      "importImages": "Import images",
+      "duplicateSelection": "Duplicate selection",
+      "zoomToFit": "Zoom to fit",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "shareLink": "Share link",
+      "publishCommunity": "Publish to community",
+      "backStudio": "Back to studio"
     }
   }
 }

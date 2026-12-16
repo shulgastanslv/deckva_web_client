@@ -1,15 +1,12 @@
 import {
   defaultDocument,
-  paintSlide,
   TEXT_STYLES,
   type DocumentMeta,
   type ProjectPalette,
   type TextStyleDef,
   type TextStyleId,
-} from "@/lib/canvas/document";
+} from "@/lib/infinity/document-meta";
 import { loadGoogleFont } from "@/lib/fonts/google-fonts";
-import type { FabricCanvasJSON } from "@/lib/types";
-import { useCanvasStore } from "@/store/useCanvasStore";
 
 export const BRAND_KIT_STORAGE_KEY = "deckva.brand-kit";
 export const BRAND_KIT_APPLY_BACKUP_KEY = "deckva.brand-kit-apply-backup";
@@ -197,34 +194,17 @@ type LiveCanvas = {
   requestRenderAll?: () => void;
 };
 
-/** Apply brand palette + type styles onto the open carousel store (and optional live canvas). */
+/** Infinity MVP: brand kit persists in localStorage; live canvas paint is deferred. */
 export function applyBrandKitToStore(options?: {
   kit?: BrandKit;
   paintBackground?: boolean;
   canvas?: LiveCanvas | null;
 }): BrandKit {
   const kit = options?.kit ?? loadBrandKit();
-  const doc = brandKitDocument(kit);
-  const store = useCanvasStore.getState();
-  store.replaceDocument?.(doc);
-
-  if (options?.paintBackground !== false) {
-    const bg = kit.palette.background;
-    store.setSlides(
-      store.slides.map((slide) => ({
-        ...slide,
-        canvasJSON: paintSlide(slide.canvasJSON as FabricCanvasJSON, "background", bg),
-      })),
-    );
-    const canvas = options?.canvas;
-    if (canvas) {
-      canvas.backgroundColor = bg;
-      canvas.requestRenderAll?.();
-    }
-  }
-
+  void options?.paintBackground;
+  void options?.canvas;
+  void brandKitDocument(kit);
   void preloadBrandKitFonts(kit);
-  store.setDirty(true);
   return kit;
 }
 

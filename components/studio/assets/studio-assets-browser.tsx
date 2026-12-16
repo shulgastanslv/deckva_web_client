@@ -19,7 +19,7 @@ import {
   listGoogleDriveFilesAction,
   type GoogleDriveImageFile,
 } from "@/actions/connectors";
-import { UploadOrDrop } from "@/components/canvas/sidebar/upload-or-drop";
+import { UploadOrDrop } from "@/components/studio/ui/upload-or-drop";
 import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { DownloadIcon as Download } from "@/components/icons/download";

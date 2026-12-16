@@ -13,7 +13,7 @@ import {
 import {
   hasAcceptedCookies,
   markCookiesAccepted,
-} from "@/lib/editor-prefs";
+} from "@/lib/studio/cookie-ack";
 
 const STORAGE_KEY = "deckva.cookie-consent";
 

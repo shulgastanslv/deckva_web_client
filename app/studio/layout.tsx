@@ -5,7 +5,7 @@ import { GenerationErrorOverlay } from "@/components/dev/generation-error-overla
 import { StudioOnboarding } from "@/components/studio/onboarding/studio-onboarding";
 import { StudioSessionCache } from "@/components/studio/studio-session-cache";
 import { StudioTourHost } from "@/components/studio/tour/studio-tour-host";
-import { CanvasManagerProvider } from "@/context/canvas-manager";
+import { InfinityCanvasProvider } from "@/context/infinity-canvas";
 import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
 
@@ -68,13 +68,13 @@ export default function StudioLayout({
     <div
       className={`${inter.variable} ${instrumentSerif.variable} ${cormorantGaramond.variable} ${inter.className} h-dvh font-sans antialiased`}
     >
-      <CanvasManagerProvider>
+      <InfinityCanvasProvider>
         <StudioSessionCache />
         <StudioOnboarding />
         <StudioTourHost />
         <GenerationErrorOverlay />
         {children}
-      </CanvasManagerProvider>
+      </InfinityCanvasProvider>
     </div>
   );
 }

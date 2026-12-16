@@ -20,7 +20,7 @@ import {
   resolveRecentPlaceSrc,
   RECENT_PHOTOS_CHANGED,
   type RecentPhoto,
-} from "@/lib/canvas/recent-photos";
+} from "@/lib/studio/recent-photos";
 import { cn } from "@/lib/utils";
 
 type Props = {

@@ -25,7 +25,7 @@ import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import {
   sidebarFieldInput,
   sidebarSelectTrigger,
-} from "@/components/canvas/sidebar/sidebar-ui";
+} from "@/components/studio/ui/sidebar-ui";
 
 const RATIOS = STUDIO_RATIO_KEYS;
 

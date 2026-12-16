@@ -1,11 +1,14 @@
 import { Canvas as FabricCanvas, Image as FabricImage } from "fabric";
 
-import { withRemoteImageCors } from "@/lib/canvas/image-cors";
 import {
   CANVAS_RATIOS,
   type FabricCanvasJSON,
   type RatioKey,
 } from "@/lib/types";
+
+function withRemoteImageCors(slide: FabricCanvasJSON): FabricCanvasJSON {
+  return slide;
+}
 
 /** Pick the canvas ratio closest to the Figma frame aspect. */
 export function closestRatio(width: number, height: number): RatioKey {

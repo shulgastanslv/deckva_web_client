@@ -390,7 +390,11 @@
       "ratioPhoto": "Фота",
       "ratioTall": "Высокі",
       "ratioBanner": "Банер",
-      "ratioGolden": "Залатое"
+      "ratioGolden": "Залатое",
+      "starredFilter": "Starred",
+      "starredOnly": "Starred only",
+      "noStarredTemplates": "No starred templates",
+      "starredTemplatesHint": "Bookmark templates from the preview to find them here."
     },
     "projectMenu": {
       "more": "Яшчэ",
@@ -875,7 +879,11 @@
         "other": "Іншае"
       },
       "related": "Падобныя",
-      "relatedEmpty": "Пакуль няма іншых шаблонаў у супольнасці."
+      "relatedEmpty": "Пакуль няма іншых шаблонаў у супольнасці.",
+      "bestFor": "Best for",
+      "style": "Style",
+      "colorPalette": "Color Palette",
+      "fonts": "Fonts"
     },
     "prompt": {
       "askPrefix": "Папрасі Deckva:",
@@ -3229,6 +3237,132 @@
       "place": "Размясціць на палатне",
       "itemPlaceholder": "Пункт спісу…",
       "removeItem": "Выдаліць пункт"
+    }
+  },
+  "infinity": {
+    "toolbar": {
+      "select": "Выбар",
+      "hand": "Рука",
+      "image": "Выява",
+      "frame": "Фрэйм",
+      "section": "Секцыя",
+      "rect": "Фігура",
+      "text": "Тэкст",
+      "pen": "Маляванне",
+      "uploadImage": "Загрузіць выяву",
+      "uploadVideo": "Загрузіць відэа",
+      "uploadAudio": "Загрузіць аўдыя",
+      "rectangle": "Прамавугольнік",
+      "line": "Лінія",
+      "arrow": "Стрэлка",
+      "ellipse": "Эліпс",
+      "polygon": "Многавугольнік",
+      "star": "Зорка",
+      "aiImage": "AI выява",
+      "aiVideo": "AI відэа",
+      "aiText": "AI тэкст",
+      "brushColor": "Колер пэндзля",
+      "brushSize": "Таўшчыня пэндзля",
+      "fill": "Заліўка",
+      "weightRegular": "Regular",
+      "weightMedium": "Medium",
+      "weightSemibold": "Semibold",
+      "weightBold": "Bold",
+      "alignLeft": "Злева",
+      "alignCenter": "Па цэнтры",
+      "alignRight": "Справа",
+      "textSettings": "Налады тэксту",
+      "exportObject": "Экспарт",
+      "layoutAuto": "Auto",
+      "layoutFreeform": "Freeform",
+      "custom": "Custom",
+      "width": "Шырыня",
+      "height": "Вышыня",
+      "lockAspect": "Захаваць прапорцыі",
+      "soon": "Хутка"
+    },
+    "zoom": {
+      "undo": "Адмяніць",
+      "redo": "Паўтарыць",
+      "reset": "Скінуць зум",
+      "settings": "Налады",
+      "layers": "Слаі",
+      "layersEmpty": "Пакуль няма слаёў.",
+      "layerText": "Тэкст",
+      "find": "Пошук",
+      "findSoon": "Пошук з'явіцца пазней",
+      "minimap": "Мінікарта",
+      "canvasBackground": "Фон канваса",
+      "close": "Закрыць",
+      "hex": "HEX колер",
+      "zoomIn": "Наблізіць",
+      "zoomOut": "Аддаліць",
+      "settingsSoon": "Налады палатна з'явяцца пазней",
+      "layersSoon": "Слаі з'явяцца пазней"
+    },
+    "generate": {
+      "title": "Новы чат",
+      "empty": "Пачніце з ідэі — ассеты з'явяцца на палатне.",
+      "placeholder": "Пачніце з ідэі або ўвядзіце @ для згадкі",
+      "generate": "Згенерыраваць",
+      "generating": "Генерацыя…",
+      "failed": "Не атрымалася згенерыраваць",
+      "slides": "слайдаў",
+      "share": "Падзяліцца",
+      "close": "Закрыць",
+      "shareSoon": "Шэрынг з'явіцца пазней",
+      "attach": "Дадатак",
+      "library": "Бібліятэка",
+      "agent": "Agent",
+      "ideas": "Ідэі",
+      "soon": "Хутка",
+      "skillsTitle": "Паспрабуйце навыкі",
+      "resultMeta": "{style} · {count} слайдаў",
+      "skills": {
+        "carousel": {
+          "label": "Карусель",
+          "prompt": "Зрабі карусель з 6 слайдаў пра ранішнія рытуалы"
+        },
+        "instagram": {
+          "label": "Пост Instagram",
+          "prompt": "Адзін пост Instagram пра керамічны посуд"
+        },
+        "logo": {
+          "label": "Лагатып",
+          "prompt": "Кірункі лагатыпа для брэнда догляду за скурай"
+        },
+        "ugc": {
+          "label": "UGC Lifestyle",
+          "prompt": "UGC-кадры прадукта для брэнда керамічных місак"
+        }
+      }
+    },
+    "header": {
+      "save": "Захаваць",
+      "saved": "Захавана",
+      "unsaved": "Не захавана",
+      "exportSoon": "Экспарт з'явіцца пазней",
+      "saveFailed": "Не атрымалася захаваць",
+      "untitled": "Без назвы",
+      "credits": "Засталося генерацый",
+      "toggleChat": "Чат",
+      "fileMenu": "Файл",
+      "logoMenu": "Меню праекта",
+      "home": "Home",
+      "project": "Project",
+      "newProject": "New project",
+      "deleteProject": "Delete project",
+      "localHistory": "Local History",
+      "localHistorySoon": "Лакальная гісторыя з'явіцца пазней",
+      "importImages": "Import images",
+      "duplicateSelection": "Duplicate selection",
+      "zoomToFit": "Zoom to fit",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "deleteFailed": "Не атрымалася выдаліць праект",
+      "shareLink": "Падзяліцца спасылкай",
+      "publishCommunity": "Апублікаваць у супольнасці",
+      "backStudio": "У студыю"
     }
   }
 }

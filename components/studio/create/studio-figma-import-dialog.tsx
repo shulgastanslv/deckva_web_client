@@ -27,7 +27,7 @@ import {
 import { CANVAS_RATIOS, type FabricCanvasJSON, type RatioKey } from "@/lib/types";
 import { StudioDialogFieldLabel } from "@/components/studio/ui/dialog-field";
 import { cn } from "@/lib/utils";
-import { sidebarFieldInput } from "@/components/canvas/sidebar/sidebar-ui";
+import { sidebarFieldInput } from "@/components/studio/ui/sidebar-ui";
 
 const TOKEN_KEY = "deckva.figma.pat";
 

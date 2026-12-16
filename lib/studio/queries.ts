@@ -14,7 +14,7 @@ import {
   toggleNotificationRead,
   type NotificationItem,
 } from "@/actions/admin";
-import { getGenerationStatus, listAiModels } from "@/actions/ai";
+import { getGenerationStatus } from "@/actions/ai";
 import { listCommunityProjects } from "@/actions/community";
 import {
   listMediaAssets,
@@ -208,11 +208,24 @@ export function useGenerationStatus(enabled: boolean) {
   });
 }
 
+const STATIC_AI_MODELS = {
+  models: [
+    {
+      modelId: "google/gemini-2.5-flash-lite",
+      displayName: "Gemini Flash Lite",
+      tier: "standard" as const,
+      openRouterSlug: "google/gemini-2.5-flash-lite",
+      enabled: true,
+    },
+  ],
+};
+
+/** Single hardcoded model — catalog endpoint removed with CORA. */
 export function useAiModels(enabled = true) {
   return useQuery({
     queryKey: studioKeys.aiModels,
-    queryFn: () => listAiModels(),
-    staleTime: studioStaleTime.aiModels,
+    queryFn: async () => STATIC_AI_MODELS,
+    staleTime: Infinity,
     enabled,
   });
 }

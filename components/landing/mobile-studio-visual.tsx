@@ -1,6 +1,6 @@
 "use client";
 
-import { PhoneFrame } from "@/components/canvas/phone-frame";
+import { PhoneFrame } from "@/components/studio/ui/phone-frame";
 import { cn } from "@/lib/utils";
 
 /** Native size of `/landing/mobile-editor.webp`. */

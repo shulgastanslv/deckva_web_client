@@ -1,4 +1,4 @@
-import type { ProjectPalette } from "@/lib/canvas/document";
+import type { ProjectPalette } from "@/lib/infinity/document-meta";
 
 /** Palette shape returned inside CORA `POST /cora/run`. */
 export type AiPalette = {

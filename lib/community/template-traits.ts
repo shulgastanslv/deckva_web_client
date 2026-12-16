@@ -2,7 +2,7 @@ import {
   normalizeDocument,
   type DocumentMeta,
   type ProjectPalette,
-} from "@/lib/canvas/document";
+} from "@/lib/infinity/document-meta";
 import { hexToHsl } from "@/lib/color/palette";
 import type { FabricCanvasJSON } from "@/lib/types";
 

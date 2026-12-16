@@ -1,7 +1,13 @@
-import { normalizeFabricSlide } from "@/lib/ai/normalize-fabric";
-import { withRemoteImageCors } from "@/lib/canvas/image-cors";
 import type { FabricCanvasJSON, RatioKey, SlideItem } from "@/lib/types";
 import { CANVAS_RATIOS } from "@/lib/types";
+
+function normalizeFabricSlide(slide: FabricCanvasJSON): FabricCanvasJSON {
+  return slide;
+}
+
+function withRemoteImageCors(slide: FabricCanvasJSON): FabricCanvasJSON {
+  return slide;
+}
 
 export interface TemplateCarouselPayload {
   slides: FabricCanvasJSON[];

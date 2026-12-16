@@ -15,7 +15,7 @@ import {
   slicesFromCropFrame,
   type SeamlessCropFrame,
   type SeamlessLayout,
-} from "@/lib/canvas/seamless-split";
+} from "@/lib/studio/seamless-split";
 import { cn } from "@/lib/utils";
 
 type Props = {

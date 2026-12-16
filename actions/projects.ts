@@ -19,7 +19,14 @@ import {
   type RatioKey,
   type SlideItem,
 } from "@/lib/types";
-import { normalizeDocument, type DocumentMeta } from "@/lib/canvas/document";
+import {
+  emptyInfinityDocument,
+  isInfinityDocument,
+} from "@/lib/infinity/types";
+import {
+  normalizeDocument,
+  type DocumentMeta,
+} from "@/lib/infinity/document-meta";
 
 export interface ProjectListItem {
   id: string;
@@ -51,6 +58,8 @@ export interface ProjectDetail {
   isPublic: boolean;
   updatedAt: string;
   slides: SlideItem[];
+  /** Raw project.canvasJSON — infinity document or legacy Fabric JSON. */
+  canvasJSON: FabricCanvasJSON;
   document: DocumentMeta;
 }
 
@@ -88,6 +97,9 @@ function isRatioKey(value: string): value is RatioKey {
 }
 
 function toFabricJSON(value: unknown): FabricCanvasJSON {
+  if (isInfinityDocument(value)) {
+    return value as unknown as FabricCanvasJSON;
+  }
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const record = value as Record<string, unknown>;
     const { snapshot: _document, ...rest } = record;
@@ -99,7 +111,7 @@ function toFabricJSON(value: unknown): FabricCanvasJSON {
       ...rest,
     };
   }
-  return { version: "6.0.0", objects: [], background: "#ffffff" };
+  return emptyInfinityDocument() as unknown as FabricCanvasJSON;
 }
 
 function mapSlidesForClient(
@@ -114,7 +126,7 @@ function mapSlidesForClient(
 }
 
 function emptyCanvasJSON(): FabricCanvasJSON {
-  return { version: "6.0.0", objects: [], background: "#ffffff" };
+  return emptyInfinityDocument() as unknown as FabricCanvasJSON;
 }
 
 /** Project.canvasJSON is required; keep it in sync with the first slide. */
@@ -300,6 +312,7 @@ export async function createProject(input?: {
         isPublic: project.isPublic,
         updatedAt: project.updatedAt.toISOString(),
         slides: mapSlidesForClient(project.slides),
+        canvasJSON: toFabricJSON(project.canvasJSON),
         document: readStoredDocument(project.canvasJSON),
       },
     };
@@ -345,6 +358,7 @@ export async function getProjectById(
             : [{ canvasJSON: project.canvasJSON, thumbnail: project.thumbnail }],
           project.thumbnail,
         ),
+        canvasJSON: toFabricJSON(project.canvasJSON),
         document: readStoredDocument(project.canvasJSON),
       },
     };

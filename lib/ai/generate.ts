@@ -1,7 +1,8 @@
 "use server";
+
 import { aiBaseUrl, fetchAiJson } from "@/lib/ai/client";
-import { parseCoraCarouselPayload } from "@/lib/ai/parse-cora";
-import { inferPromptLanguage, normalizeHandle } from "@/lib/ai/prompt";
+import { parseGenerateResponse } from "@/lib/ai/parse-generate";
+import { normalizeHandle } from "@/lib/ai/prompt";
 import type {
   GenerateCarouselInput,
   GenerateCarouselResult,
@@ -12,7 +13,7 @@ export type { GenerateCarouselInput, GenerateCarouselResult };
 
 const TIMEOUT_MS = 420_000;
 
-/** Call CORA only — daily generation limit lives in `actions/ai.ts`. */
+/** Call deckva_ai `POST /generate` — daily limit lives in `actions/ai.ts`. */
 export async function generateCarouselUpstream(
   input: GenerateCarouselInput,
 ): Promise<Omit<GenerateCarouselResult, "entitlement">> {
@@ -23,45 +24,26 @@ export async function generateCarouselUpstream(
   const userId = input.userId.trim();
   if (!userId) throw new Error("Sign in to generate");
 
-  const aspectRatio = input.aspectRatio ?? "4:5";
-  const slidesCount = Math.min(10, Math.max(1, input.slidesCount ?? 7));
-  const language = input.language?.trim() || inferPromptLanguage(topic);
-  const showHandle = input.showHandle !== false;
-  const handle = showHandle ? normalizeHandle(input.handle) : "";
-
-  const attachments =
-    input.attachments
-      ?.map((a) => ({
-        name: a.name,
-        kind: a.kind,
-        ...(a.dataUrl ? { dataUrl: a.dataUrl } : {}),
-        ...(a.text ? { text: a.text } : {}),
-        ...(a.role ? { role: a.role } : {}),
-      }))
-      .filter((a) => a.kind === "image" ? Boolean(a.dataUrl) : Boolean(a.text)) ??
-    [];
+  const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 6));
+  const language = input.language?.trim() || "ru";
+  const brand =
+    input.brand?.trim() ||
+    (input.handle ? normalizeHandle(input.handle) : null) ||
+    null;
 
   const payload = await fetchAiJson(
-    "/cora/run",
+    "/generate",
     {
-      userId,
       topic,
       language,
-      ratio: aspectRatio,
-      slidesCount,
-      handle,
-      showHandle,
-      cover: input.cover ?? "",
-      mode: input.mode ?? "fast",
-      ...(input.modelId ? { modelId: input.modelId } : {}),
-      ...(input.seedText?.trim() ? { seedText: input.seedText.trim() } : {}),
-      ...(input.skillId?.trim() ? { skillId: input.skillId.trim() } : {}),
-      ...(input.brandKit ? { brandKit: input.brandKit } : {}),
-      ...(attachments.length > 0 ? { attachments } : {}),
-      save: false,
+      slides_count: slidesCount,
+      ...(input.styleName?.trim()
+        ? { style_name: input.styleName.trim() }
+        : {}),
+      ...(brand ? { brand } : {}),
     },
     { timeoutMs: TIMEOUT_MS, label: "Carousel generation" },
   );
 
-  return parseCoraCarouselPayload(payload, { topic, aspectRatio });
+  return parseGenerateResponse(payload, topic);
 }

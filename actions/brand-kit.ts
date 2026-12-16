@@ -9,7 +9,7 @@ import {
   normalizeDocument,
   paintSlide,
   type DocumentMeta,
-} from "@/lib/canvas/document";
+} from "@/lib/infinity/document-meta";
 import { messages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 import { canManageOrgResource } from "@/lib/studio/org-access";

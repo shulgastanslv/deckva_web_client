@@ -30,7 +30,7 @@ import {
   type SeamlessCropFrame,
   type SeamlessLayout,
   type SeamlessQualityPlan,
-} from "@/lib/canvas/seamless-split";
+} from "@/lib/studio/seamless-split";
 import { CANVAS_RATIOS, STUDIO_RATIO_KEYS, type RatioKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
