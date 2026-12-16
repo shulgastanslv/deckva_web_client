@@ -11,7 +11,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { landIsland, landMuted, landSerif } from "@/components/landing/landing-shell";
-import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const TOOL_IDS = ["article", "photoSplit", "postPack"] as const;
@@ -124,7 +123,6 @@ function ToolRow({ id, meta }: { id: ToolId; meta: ToolMeta }) {
             },
           }}
           href={meta.href}
-          onClick={() => trackEvent("landing_cta_click", { place: meta.place })}
           className="mt-7 inline-flex text-[15px] font-medium text-[#050038] transition-opacity hover:opacity-70 dark:text-foreground"
         >
           {t(`${id}.cta`)}
@@ -226,14 +224,7 @@ export function ToolBlocks() {
             asChild
             className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
           >
-            <a
-              href="/studio"
-              onClick={() =>
-                trackEvent("landing_cta_click", { place: "tools_footer" })
-              }
-            >
-              {t("footerCta")}
-            </a>
+            <a href="/studio">{t("footerCta")}</a>
           </Button>
           <p className="text-[13px] text-[#050038]/50 dark:text-muted-foreground">
             {t("footerHint")}

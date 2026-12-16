@@ -6,14 +6,13 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { landMuted, landSerif } from "@/components/landing/landing-shell";
 import { RevealItem, RevealStagger } from "@/components/landing/reveal";
-import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
 
 export function PricingSection() {
   const tp = useTranslations("landing.pricing");
 
   const freeFeatures = [
-    tp("freeGenerations", { count: DAILY_GENERATION_LIMIT }),
+    tp("freeGenerations"),
     tp("fromTopic"),
     tp("editDownload"),
     tp("folders"),

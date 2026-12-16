@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
-import { Inter, Instrument_Serif, Cormorant_Garamond } from "next/font/google";
+import { Inter } from "next/font/google";
 
-import { GenerationErrorOverlay } from "@/components/dev/generation-error-overlay";
-import { StudioOnboarding } from "@/components/studio/onboarding/studio-onboarding";
-import { StudioSessionCache } from "@/components/studio/studio-session-cache";
-import { StudioTourHost } from "@/components/studio/tour/studio-tour-host";
 import { InfinityCanvasProvider } from "@/context/infinity-canvas";
 import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
@@ -20,17 +16,16 @@ export const maxDuration = 420;
 
 export const metadata: Metadata = {
   title: "Studio",
-  description: "Canvas editing, community, and PNG export.",
+  description: "Infinite canvas editor and PNG export.",
   robots: { index: false, follow: false },
-  keywords: ["Deckva", "studio", "carousel editor", "canvas", "community", "export PNG"],
+  keywords: ["Deckva", "studio", "canvas editor", "export PNG"],
   authors: [{ name: "Deckva", url: SITE_URL }],
   creator: "Deckva",
   publisher: "Deckva",
   icons: siteIcons,
   openGraph: {
-    title: "AI Carousel Editor",
-    description:
-      "Generate carousels, edit slides, and export to PNG, ZIP, or PDF.",
+    title: "Deckva Studio",
+    description: "Create and edit infinite canvases, then export to PNG.",
     siteName: "Deckva",
     locale: "en_US",
     type: "website",
@@ -39,9 +34,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Carousel Editor",
-    description:
-      "Generate carousels, edit slides, and export to PNG, ZIP, or PDF.",
+    title: "Deckva Studio",
+    description: "Create and edit infinite canvases, then export to PNG.",
     images: [ogImage],
   },
 };
@@ -56,10 +50,6 @@ export default function StudioLayout({
       className={`${inter.variable} ${inter.className} h-dvh font-sans antialiased`}
     >
       <InfinityCanvasProvider>
-        <StudioSessionCache />
-        <StudioOnboarding />
-        <StudioTourHost />
-        <GenerationErrorOverlay />
         {children}
       </InfinityCanvasProvider>
     </div>

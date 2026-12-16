@@ -15,16 +15,7 @@ import {
   loadGoogleFont,
   normalizeFontFamily,
 } from "@/lib/fonts/google-fonts";
-import {
-  readRecentFonts,
-  rememberRecentFont,
-  RECENT_FONTS_CHANGED,
-} from "@/lib/fonts/recent-fonts";
-import {
-  BRAND_KIT_CHANGED,
-  brandKitFonts,
-  loadBrandKit,
-} from "@/lib/studio/brand-kit";
+
 import {
   Popover,
   PopoverContent,
@@ -66,18 +57,6 @@ export function FontSelect({
 
   const current = normalizeFontFamily(value);
 
-  useEffect(() => {
-    const refreshBrand = () => setBrandFonts(brandKitFonts(loadBrandKit()));
-    const refreshRecent = () => setRecentFonts(readRecentFonts());
-    refreshBrand();
-    refreshRecent();
-    window.addEventListener(BRAND_KIT_CHANGED, refreshBrand);
-    window.addEventListener(RECENT_FONTS_CHANGED, refreshRecent);
-    return () => {
-      window.removeEventListener(BRAND_KIT_CHANGED, refreshBrand);
-      window.removeEventListener(RECENT_FONTS_CHANGED, refreshRecent);
-    };
-  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -154,8 +133,6 @@ export function FontSelect({
     setLoadingFont(true);
     try {
       await loadGoogleFont(family);
-      rememberRecentFont(family);
-      setRecentFonts(readRecentFonts());
       onChange(family);
       setOpen(false);
       setQuery("");

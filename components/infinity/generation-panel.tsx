@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { generateCarousel } from "@/actions/ai";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -21,9 +20,7 @@ import { PlusIcon as Plus } from "@/components/icons/plus";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { XIcon as X } from "@/components/icons/x";
-import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { placeGenerationOnCanvas } from "@/lib/infinity/place-generation";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -45,7 +42,6 @@ export function InfinityGenerationPanel({
   const chatSessions = useInfinityStore((s) => s.chatSessions);
   const activeChatId = useInfinityStore((s) => s.activeChatId);
   const isGenerating = useInfinityStore((s) => s.isGenerating);
-  const projectId = useInfinityStore((s) => s.projectId);
   const manager = useInfinityManager();
   const [topic, setTopic] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -73,38 +69,7 @@ export function InfinityGenerationPanel({
 
     useInfinityStore.getState().setGenerating(true);
     try {
-      const result = await generateCarousel({
-        topic: trimmed,
-        projectId: projectId ?? undefined,
-        frameCount: 6,
-        language: "ru",
-      });
-      if (result.success === false) {
-        toast.error(result.error);
-        return;
-      }
-
-      if (manager) {
-        const item = await placeGenerationOnCanvas(manager, result.data);
-        useInfinityStore.getState().prependGeneration(item);
-      } else {
-        useInfinityStore.getState().prependGeneration({
-          id: result.data.runId,
-          topic: result.data.topic,
-          style: result.data.style,
-          language: result.data.language,
-          brand: result.data.brand,
-          createdAt: new Date().toISOString(),
-          frameCount: result.data.slidesContent.length,
-          previewUrls: result.data.slidesContent
-            .map((s) => s.imageUrl)
-            .filter((u): u is string => Boolean(u)),
-        });
-      }
-
-      if (result.data.title) {
-        useInfinityStore.getState().setTitle(result.data.title);
-      }
+      useInfinityStore.getState().setTitle(trimmed);
       setTopic("");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("failed"));
@@ -137,7 +102,7 @@ export function InfinityGenerationPanel({
             setHistoryOpen(false);
           }}
         >
-          <MessageSquarePlus className={menuIconClass} />
+          <MessageSquarePlus className="size-4 stroke-[1.5]" />
         </Button>
 
         <Popover
@@ -232,7 +197,7 @@ export function InfinityGenerationPanel({
             aria-label={t("close")}
             onClick={onClose}
           >
-            <X className={menuIconClass} />
+            <X className="size-4 stroke-[1.5]" />
           </Button>
         ) : null}
       </header>
@@ -322,7 +287,7 @@ export function InfinityGenerationPanel({
               aria-label={t("attach")}
               onClick={() => toast.message(t("soon"))}
             >
-              <Plus className={menuIconClass} />
+              <Plus className="size-4 stroke-[1.5]" />
             </Button>
             <Button
               type="button"
@@ -332,7 +297,7 @@ export function InfinityGenerationPanel({
               aria-label={t("library")}
               onClick={() => toast.message(t("soon"))}
             >
-              <BookOpen className={menuIconClass} />
+              <BookOpen className="size-4 stroke-[1.5]" />
             </Button>
             <button
               type="button"
@@ -351,7 +316,7 @@ export function InfinityGenerationPanel({
               aria-label={t("ideas")}
               onClick={() => toast.message(t("soon"))}
             >
-              <Lightbulb className={menuIconClass} />
+              <Lightbulb className="size-4 stroke-[1.5]" />
             </Button>
             <Button
               type="button"
@@ -365,7 +330,7 @@ export function InfinityGenerationPanel({
               {isGenerating ? (
                 <Loader2 className="size-5 animate-spin stroke-[1.5]" />
               ) : (
-                <AudioLines className={menuIconClass} />
+                <AudioLines className="size-4 stroke-[1.5]" />
               )}
             </Button>
           </div>

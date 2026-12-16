@@ -1,0 +1,205 @@
+"use server";
+
+import { z } from "zod";
+
+import { requireUserId } from "@/lib/auth/session";
+import {
+  createEmptyCanvasSchema,
+  type CreateEmptyCanvasInput,
+} from "@/lib/canvas/create-empty-schema";
+import { emptyInfinityDocument } from "@/lib/infinity/types";
+import { getMessages } from "@/lib/messages";
+import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/lib/generated/prisma/client";
+
+export type { CreateEmptyCanvasInput };
+
+type ActionResult<T extends object = object> =
+  | ({ success: true } & T)
+  | { success: false; error: string };
+
+export async function createEmptyCanvas(
+  input: CreateEmptyCanvasInput,
+): Promise<ActionResult<{ id: string; title: string; isPublic: boolean }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = createEmptyCanvasSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.createCanvas };
+    }
+
+    const title = parsed.data.title;
+    const canvasJSON = emptyInfinityDocument() as unknown as Prisma.InputJsonValue;
+
+    const canvas = await prisma.canvas.create({
+      data: {
+        title,
+        isPublic: parsed.data.isPublic,
+        canvasJSON,
+        userId,
+      },
+      select: { id: true, title: true, isPublic: true },
+    });
+
+    return {
+      success: true,
+      id: canvas.id,
+      title: canvas.title,
+      isPublic: canvas.isPublic,
+    };
+  } catch (err) {
+    console.error("createEmptyCanvas error:", err);
+    return { success: false, error: messages.errors.createCanvas };
+  }
+}
+
+export async function getCanvas(id: string): Promise<
+  ActionResult<{
+    id: string;
+    title: string;
+    isPublic: boolean;
+    canvasJSON: unknown;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    if (!id.trim()) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const canvas = await prisma.canvas.findFirst({
+      where: {
+        id,
+        OR: [{ userId }, { isPublic: true }],
+      },
+      select: {
+        id: true,
+        title: true,
+        isPublic: true,
+        canvasJSON: true,
+        userId: true,
+      },
+    });
+    if (!canvas) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+    if (canvas.userId !== userId && !canvas.isPublic) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    return {
+      success: true,
+      id: canvas.id,
+      title: canvas.title,
+      isPublic: canvas.isPublic,
+      canvasJSON: canvas.canvasJSON,
+    };
+  } catch (err) {
+    console.error("getCanvas error:", err);
+    return { success: false, error: messages.errors.loadCanvas };
+  }
+}
+
+const renameCanvasSchema = z.object({
+  id: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(120),
+});
+
+export async function renameCanvas(
+  input: z.infer<typeof renameCanvasSchema>,
+): Promise<ActionResult<{ title: string }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = renameCanvasSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.saveCanvas };
+    }
+
+    const updated = await prisma.canvas.updateMany({
+      where: { id: parsed.data.id, userId },
+      data: { title: parsed.data.title },
+    });
+    if (updated.count === 0) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    return { success: true, title: parsed.data.title };
+  } catch (err) {
+    console.error("renameCanvas error:", err);
+    return { success: false, error: messages.errors.saveCanvas };
+  }
+}
+
+const saveCanvasSchema = z.object({
+  id: z.string().trim().min(1),
+  canvasJSON: z.unknown(),
+  title: z.string().trim().min(1).max(120).optional(),
+  isPublic: z.boolean().optional(),
+});
+
+export async function saveCanvas(
+  input: z.infer<typeof saveCanvasSchema>,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = saveCanvasSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.saveCanvas };
+    }
+
+    const data: Prisma.CanvasUpdateManyMutationInput = {
+      canvasJSON: parsed.data.canvasJSON as Prisma.InputJsonValue,
+    };
+    if (parsed.data.title !== undefined) data.title = parsed.data.title;
+    if (parsed.data.isPublic !== undefined) data.isPublic = parsed.data.isPublic;
+
+    const updated = await prisma.canvas.updateMany({
+      where: { id: parsed.data.id, userId },
+      data,
+    });
+    if (updated.count === 0) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error("saveCanvas error:", err);
+    return { success: false, error: messages.errors.saveCanvas };
+  }
+}
+
+export async function deleteCanvas(
+  id: string,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    if (!id.trim()) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const deleted = await prisma.canvas.deleteMany({
+      where: { id, userId },
+    });
+    if (deleted.count === 0) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error("deleteCanvas error:", err);
+    return { success: false, error: messages.errors.deleteCanvas };
+  }
+}

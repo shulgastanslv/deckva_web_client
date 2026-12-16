@@ -121,8 +121,8 @@
     "cookiesPreferencesLabel": "Налады",
     "pageNotFoundTitle": "Старонка не знойдзена",
     "pageNotFoundBody": "Па гэтай спасылцы ў Deckva нічога няма.",
-    "projectNotFoundTitle": "Праект не знойдзены",
-    "projectNotFoundBody": "Праект адсутнічае, закрыты або спасылка больш не дзейнічае.",
+    "canvasNotFoundTitle": "Канвас не знойдзены",
+    "canvasNotFoundBody": "Канвас адсутнічае, закрыты або спасылка больш не дзейнічае.",
     "goHome": "На галоўную",
     "goToStudio": "У студыю"
   },
@@ -231,9 +231,9 @@
     "makeLikeThis": "Зрабіць такую ж",
     "recent": "Нядаўняе",
     "recentHint": "Каруселі, якія вы нядаўна адкрывалі. Абярыце, каб працягнуць праўку.",
-    "recentProjects": "Нядаўнія праекты",
-    "recentProjectsEmpty": "Пакуль няма праектаў",
-    "recentProjectsSignIn": "Увайдзіце, каб бачыць нядаўнія праекты.",
+    "recentCanvases": "Нядаўнія праекты",
+    "recentCanvasesEmpty": "Пакуль няма праектаў",
+    "recentCanvasesSignIn": "Увайдзіце, каб бачыць нядаўнія праекты.",
     "blankCarousel": "Пустая карусель",
     "viewOptions": "Яшчэ варыянты",
     "otherWays": "Іншыя спосабы",
@@ -284,7 +284,7 @@
       "assets": "Асэты",
       "connectors": "Канэктары",
       "studio": "Студыя",
-      "newProject": "Новы праект",
+      "newCanvas": "Новы канвас",
       "openMenu": "Адкрыць меню",
       "closeMenu": "Закрыць меню",
       "studioHome": "Галоўная студыі",
@@ -307,11 +307,11 @@
       "moreForYouHint": "Свежая падборка акрамя паліц вышэй.",
       "categoryShelfHint": "Папулярныя шаблоны ў катэгорыі {category}.",
       "searchCommunity": "Тэма, катэгорыя, аўтар ці фармат…",
-      "searchProjects": "Назва, аўтар, фармат ці даўжыня…",
+      "searchCanvases": "Назва, аўтар, фармат ці даўжыня…",
       "nothingMatches": "Нічога не знойдзена",
       "nothingInCommunity": "У супольнасці пакуль пуста",
       "noStarred": "Няма абраных праектаў",
-      "noProjects": "Пакуль няма праектаў",
+      "noCanvases": "Пакуль няма праектаў",
       "noTrash": "Сметнік пусты",
       "trash": "Сметнік",
       "trashSub": "Выдаленыя праекты захоўваюцца тут, пакуль вы не выдаліце іх назаўсёды.",
@@ -396,7 +396,7 @@
       "noStarredTemplates": "No starred templates",
       "starredTemplatesHint": "Bookmark templates from the preview to find them here."
     },
-    "projectMenu": {
+    "canvasMenu": {
       "more": "Яшчэ",
       "rename": "Перайменаваць",
       "duplicate": "Дубляваць",
@@ -626,7 +626,7 @@
     },
     "create": {
       "create": "Стварыць",
-      "blankProject": "Пусты праект",
+      "blankCanvas": "Пусты канвас",
       "blankCarousel": "Пустая карусель",
       "fromTemplate": "З шаблона",
       "brandKit": "Брэнд-кіт",
@@ -653,9 +653,9 @@
       "seamlessCreate": "Стварыць карусель",
       "signInRequired": "Увайдзіце, каб карыстацца інструментам",
       "exploreCommunity": "Глядзець супольнасць",
-      "blankDialogTitle": "Новы пусты праект",
-      "blankDialogSubtitle": "Назавіце карусель, абярыце ratio і колькасць слайдаў.",
-      "projectName": "Назва",
+      "blankDialogTitle": "Новы пусты канвас",
+      "blankDialogSubtitle": "Укажыце назву і хто можа адкрыць канвас.",
+      "canvasName": "Назва",
       "untitledCarousel": "Без назвы",
       "ratio": "Ratio",
       "slidesCount": "Колькасць слайдаў",
@@ -663,10 +663,10 @@
       "private": "Прыватны",
       "public": "Публічны",
       "privateHint": "Адкрыць можаце толькі вы.",
-      "publicHint": "З’явіцца ў Community.",
+      "publicHint": "Адкрыць зможа любы па спасылцы.",
       "cancel": "Адмена",
       "creating": "Стварэнне…",
-      "createProject": "Стварыць праект"
+      "createCanvas": "Стварыць канвас"
     },
     "notifications": {
       "search": "Пошук…",
@@ -676,7 +676,7 @@
       "tryAnotherSearch": "Паспрабуйце іншы запыт",
       "loadMore": "Паказаць яшчэ",
       "openInvite": "Адкрыць запрашэнне",
-      "openProject": "Адкрыць праект",
+      "openCanvas": "Адкрыць праект",
       "openLink": "Адкрыць",
       "read": "Прачытана",
       "markUnread": "Адзначыць непрачытаным",
@@ -1253,7 +1253,7 @@
     "heroEyebrow": "Студыя каруселяў",
     "desktopBanner": "Зручней на камп’ютары",
     "telegramSupport": "Падтрымка ў Telegram",
-    "freeLine": "Пакуль бясплатна — {count} генерацый у дзень",
+    "freeLine": "Пакуль бясплатна",
     "whereDesktop": "Працуе ў браўзеры на камп’ютары. Студыя разлічана на вялікі экран.",
     "legalStatus": "Плацельшчык падатку на прафесійны даход",
     "legalCountry": "Рэспубліка Беларусь",
@@ -1544,7 +1544,7 @@
       "priceFree": "0",
       "freeBadge": "Без карты і падпіскі",
       "startFree": "Адкрыць студыю",
-      "freeGenerations": "{count} генерацый у дзень",
+      "freeGenerations": "Генерацыі без дзённага ліміту, пакуль растем",
       "fromTopic": "Генерацыя па тэме",
       "editDownload": "Рэдагаванне і спампоўка",
       "hiRes": "Экспарт у высокай якасці",
@@ -1553,17 +1553,13 @@
     "faq": {
       "title": "Пытанні",
       "sub": "Коратка перад стартам.",
-      "project": {
-        "q": "Што такое праект?",
-        "a": "Гэта адна карусель: слайды, іх парадак і файл, які вы спампоўваеце."
-      },
       "output": {
         "q": "Што я спампоўваю?",
         "a": "PNG ці JPG для слайдаў, PDF для шматстаронкавага файла, GIF ці відэа для анімацыі, ZIP для ўсяго набору. Без вадзяных знакаў."
       },
       "price": {
         "q": "Колькі гэта каштуе?",
-        "a": "Зараз бясплатна. {count} генерацый у дзень (UTC). Рэдагаванне і спампоўка не лічацца."
+        "a": "Зараз бясплатна. Рэдагаванне і спампоўка нікуды не спісваюцца."
       },
       "where": {
         "q": "Дзе гэтым карыстацца?",
@@ -1583,7 +1579,7 @@
       },
       "credits": {
         "q": "Як працуюць генерацыі?",
-        "a": "Адна генерацыя каруселі па тэме спісвае адну з {count} дзённых генерацый. Ліміт абнаўляецца апоўначы UTC. Рэдагаванне і спампоўка не лічацца."
+        "a": "Згенеруйце карусель па тэме ў студыі. Рэдагаванне і спампоўка не лічацца генерацыямі."
       },
       "mobile": {
         "q": "Ці можна з тэлефона?",
@@ -1592,6 +1588,10 @@
       "commercial": {
         "q": "Ці можна выкарыстоўваць у камерцыі?",
         "a": "Так. Каруселі з вашых праектаў можна публікаваць у сваіх акаўнтах і для кліентаў."
+      },
+      "canvas": {
+        "q": "Што такое канвас?",
+        "a": "Гэта адна карусель: слайды, іх парадак і файл, які вы спампоўваеце."
       }
     },
     "heroPosts": {
@@ -1684,7 +1684,7 @@
     "emptyMenu": "Няма новых апавяшчэнняў"
   },
   "notify": {
-    "projectCreated": {
+    "canvasCreated": {
       "title": "Праект створаны",
       "body": "«{title}» гатовы ў рэдактары."
     },
@@ -1816,31 +1816,31 @@
     "renameFolder": "Не ўдалося перайменаваць папку",
     "folderIdRequired": "Патрэбны folderId",
     "deleteFolder": "Не ўдалося выдаліць папку",
-    "moveProject": "Не ўдалося перамясціць праект",
-    "loadProjects": "Не ўдалося загрузіць праекты",
+    "moveCanvas": "Не ўдалося перамясціць праект",
+    "loadCanvases": "Не ўдалося загрузіць праекты",
     "ensureOrganization": "Не ўдалося падрыхтаваць арганізацыю",
-    "createProject": "Не ўдалося стварыць праект",
+    "createCanvas": "Не ўдалося стварыць канвас",
     "createCarousel": "Не ўдалося стварыць карусель",
     "startGeneration": "Не ўдалося пачаць генерацыю",
-    "projectIdRequired": "Патрэбны projectId",
-    "projectNotFound": "Праект не знойдзены",
-    "loadProject": "Не ўдалося загрузіць",
+    "canvasIdRequired": "Патрэбны canvasId",
+    "canvasNotFound": "Канвас не знойдзены",
+    "loadCanvas": "Не ўдалося загрузіць",
     "loadChats": "Не ўдалося загрузіць чаты",
     "saveChat": "Не ўдалося захаваць чат",
     "updateAccess": "Не ўдалося абнавіць доступ",
     "carouselNotPublic": "Карусель не публічная",
     "loadCarousel": "Не ўдалося загрузіць карусель",
     "slideRequired": "Патрэбны хаця б адзін слайд",
-    "saveProject": "Не ўдалося захаваць праект",
+    "saveCanvas": "Не ўдалося захаваць канвас",
     "saveFailed": "Не ўдалося захаваць",
     "slideCountChanged": "Колькасць слайдаў змянілася",
     "saveThumbnails": "Не ўдалося захаваць прэв'ю",
-    "renameProject": "Не ўдалося перайменаваць праект",
-    "duplicateProject": "Не ўдалося дубляваць праект",
+    "renameCanvas": "Не ўдалося перайменаваць праект",
+    "duplicateCanvas": "Не ўдалося дубляваць праект",
     "loadCommunity": "Не ўдалося загрузіць супольнасць",
     "publishCommunity": "Не ўдалося апублікаваць у супольнасці",
-    "deleteProject": "Не ўдалося выдаліць праект",
-    "restoreProject": "Не ўдалося аднавіць праект",
+    "deleteCanvas": "Не ўдалося выдаліць канвас",
+    "restoreCanvas": "Не ўдалося аднавіць праект",
     "loadTemplates": "Не ўдалося загрузіць шаблоны",
     "templateIdRequired": "Патрэбны templateId",
     "templateNotFound": "Шаблон не знойдзены",
@@ -2029,7 +2029,7 @@
       "hoursAgo": "{n} гадз таму"
     },
     "header": {
-      "projectName": "Назва праекта",
+      "canvasName": "Назва праекта",
       "resize": "Памер",
       "preview": "Прэвью",
       "previewCarousel": "Прэвью каруселі",
@@ -2045,7 +2045,7 @@
       "newAnimation": "New Animation",
       "name": "Назва",
       "canvasSize": "Памер палатна",
-      "projectName": "Назва праекта",
+      "canvasName": "Назва праекта",
       "newDesign": "Новы дызайн",
       "makeCopy": "Стварыць копію",
       "quickExport": "Экспарт",
@@ -3414,11 +3414,10 @@
       "credits": "Засталося генерацый",
       "toggleChat": "Чат",
       "fileMenu": "Файл",
-      "logoMenu": "Меню праекта",
+      "logoMenu": "Меню Канваса",
       "home": "Home",
-      "project": "Project",
-      "newProject": "New project",
-      "deleteProject": "Delete project",
+      "newCanvas": "Новы канвас",
+      "deleteCanvas": "Выдаліць канвас",
       "localHistory": "Local History",
       "localHistorySoon": "Лакальная гісторыя з'явіцца пазней",
       "importImages": "Import images",
@@ -3426,10 +3425,11 @@
       "zoomToFit": "Zoom to fit",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "deleteFailed": "Не атрымалася выдаліць праект",
+      "deleteFailed": "Не атрымалася выдаліць канвас",
       "shareLink": "Падзяліцца спасылкай",
       "publishCommunity": "Апублікаваць у супольнасці",
-      "backStudio": "У студыю"
+      "backStudio": "У студыю",
+      "canvas": "Канвас"
     }
   }
 }

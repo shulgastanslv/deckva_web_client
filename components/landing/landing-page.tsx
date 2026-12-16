@@ -26,9 +26,7 @@ import {
 } from "@/components/landing/brand-icons";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
-import { trackEvent } from "@/lib/analytics";
 import { SOCIAL_LINKS } from "@/lib/social";
-import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
 
 type ExtraModules = {
@@ -46,7 +44,7 @@ const SOCIAL = [
 
 
 const FAQ_IDS = [
-  "project",
+  "canvas",
   "output",
   "edit",
   "credits",
@@ -74,10 +72,7 @@ export function LandingPage() {
       FAQ_IDS.map((id) => ({
         value: id,
         q: t(`faq.${id}.q`),
-        a:
-          id === "price" || id === "credits"
-            ? t(`faq.${id}.a`, { count: DAILY_GENERATION_LIMIT })
-            : t(`faq.${id}.a`),
+        a: t(`faq.${id}.a`),
       })),
     [t],
   );
@@ -244,14 +239,7 @@ export function LandingPage() {
               asChild
               className="h-10 rounded-full bg-foreground px-4 text-background hover:bg-foreground/90"
             >
-              <a
-                href="/studio"
-                onClick={() =>
-                  trackEvent("landing_cta_click", { place: "nav_primary" })
-                }
-              >
-                {t("ctaStudio")}
-              </a>
+              <a href="/studio">{t("ctaStudio")}</a>
             </Button>
           </div>
         </div>
@@ -430,7 +418,7 @@ export function LandingPage() {
               </div>
 
               <p className="text-xs leading-relaxed text-white/45">
-                {t("freeLine", { count: DAILY_GENERATION_LIMIT })}
+                {t("freeLine")}
               </p>
             </div>
 

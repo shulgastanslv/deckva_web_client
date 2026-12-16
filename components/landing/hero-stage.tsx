@@ -8,8 +8,6 @@ import { ThreadsUI, type ThreadsPostData } from "@/components/landing/threads-ui
 import { IPHONE_17_PRO, PhoneFrame } from "@/components/studio/ui/phone-frame";
 import { landWash } from "@/components/landing/landing-shell";
 import { Button } from "@/components/ui/button";
-import { trackEvent } from "@/lib/analytics";
-import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";
 import { cn } from "@/lib/utils";
 
 export { PhoneFrame };
@@ -148,14 +146,7 @@ export function HeroSection() {
               asChild
               className="h-12 rounded-full bg-white px-6 text-land-blue hover:bg-white/90"
             >
-              <a
-                href="/studio"
-                onClick={() =>
-                  trackEvent("landing_cta_click", { place: "hero" })
-                }
-              >
-                {t("ctaStudio")}
-              </a>
+              <a href="/studio">{t("ctaStudio")}</a>
             </Button>
             <a
               href="#features"
@@ -165,7 +156,7 @@ export function HeroSection() {
             </a>
           </div>
           <p className="mt-3 text-sm text-white/65 sm:mt-4">
-            {t("freeLine", { count: DAILY_GENERATION_LIMIT })}
+            {t("freeLine")}
           </p>
         </div>
 

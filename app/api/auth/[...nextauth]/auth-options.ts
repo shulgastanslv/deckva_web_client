@@ -5,9 +5,12 @@ import {
 } from "@/lib/auth/oauth";
 import { emailIsAdmin } from "@/lib/auth-role";
 import { prisma } from "@/lib/prisma";
-import { UserRole } from "@/lib/roles";
-import { promotePlatformAdmin } from "@/lib/studio/admin-unlimited";
 import { type AuthOptions } from "next-auth";
+
+enum UserRole {
+  USER = "USER",
+  ADMIN = "ADMIN",
+}
 
 /** Session JWT is stored in cookies — never put data URLs or OAuth secrets in it. */
 function cookieSafeImage(value: unknown): string | null {
@@ -46,12 +49,6 @@ export const authOptions: AuthOptions = {
 
       const email = provider.resolveEmail(profile);
       if (!email) return false;
-
-      const row = await prisma.user.findUnique({
-        where: { email },
-        select: { bannedAt: true },
-      });
-      if (row?.bannedAt) return false;
       return true;
     },
     async jwt({ token, user, account, profile, trigger, session }) {
@@ -75,9 +72,6 @@ export const authOptions: AuthOptions = {
           name: user?.name,
           image: cookieSafeImage(user?.image),
         });
-        if (dbUser.bannedAt) {
-          throw new Error("This account has been suspended");
-        }
         token.id = dbUser.id;
         token.sub = dbUser.id;
         token.email = dbUser.email;
@@ -94,24 +88,16 @@ export const authOptions: AuthOptions = {
           select: {
             role: true,
             email: true,
-            unlimitedGenerations: true,
-            bannedAt: true,
           },
         });
-        if (!row || row.bannedAt) {
+        if (!row) {
           token.banned = true;
           delete token.role;
         } else {
           token.banned = false;
           if (user || account || !token.role) {
-            const role = emailIsAdmin(row.email) ? UserRole.ADMIN : row.role;
-            const needsAdminSync =
-              role === UserRole.ADMIN &&
-              (role !== row.role || !row.unlimitedGenerations);
-            if (needsAdminSync) {
-              await promotePlatformAdmin(token.id as string);
-            }
-            token.role = role;
+            const role = emailIsAdmin(row.email) ? UserRole.ADMIN : UserRole.USER;
+            token.role = role as unknown as UserRole;
           }
         }
       }
@@ -123,8 +109,7 @@ export const authOptions: AuthOptions = {
       }
       if (session.user) {
         session.user.id = token.id;
-        session.user.role =
-          token.role === UserRole.ADMIN ? UserRole.ADMIN : UserRole.USER;
+        session.user.role = token.role as unknown as UserRole;
         if (token.email) session.user.email = token.email;
         session.user.name = token.name ?? null;
         session.user.image = cookieSafeImage(token.picture ?? token.image);

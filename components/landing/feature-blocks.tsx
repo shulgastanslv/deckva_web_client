@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { landIsland, landSerif } from "@/components/landing/landing-shell";
 import { MobileStudioVisual } from "@/components/landing/mobile-studio-visual";
-import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const FEATURE_IDS = [
@@ -383,14 +382,7 @@ export function FeatureBlocks() {
                 </ul>
                 {meta.kind === "skills" ? (
                   <Button asChild className={cn(studioButton, "mt-9")}>
-                    <a
-                      href="/studio"
-                      onClick={() =>
-                        trackEvent("landing_cta_click", { place: "feature_assistant" })
-                      }
-                    >
-                      {t("assistant.cta")}
-                    </a>
+                    <a href="/studio">{t("assistant.cta")}</a>
                   </Button>
                 ) : (
                   <Button
@@ -402,14 +394,7 @@ export function FeatureBlocks() {
                       "mt-9",
                     )}
                   >
-                    <a
-                      href={meta.href}
-                      onClick={() =>
-                        trackEvent("landing_cta_click", { place: meta.place })
-                      }
-                    >
-                      {t(`${id}.cta`)}
-                    </a>
+                    <a href={meta.href}>{t(`${id}.cta`)}</a>
                   </Button>
                 )}
               </div>

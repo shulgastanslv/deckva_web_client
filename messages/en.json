@@ -121,8 +121,8 @@
     "cookiesPreferencesLabel": "Preferences",
     "pageNotFoundTitle": "Page not found",
     "pageNotFoundBody": "This link doesn’t go anywhere in Deckva.",
-    "projectNotFoundTitle": "Project not found",
-    "projectNotFoundBody": "This project is missing, private, or the link is no longer valid.",
+    "canvasNotFoundTitle": "Canvas not found",
+    "canvasNotFoundBody": "This canvas is missing, private, or the link is no longer valid.",
     "goHome": "Home",
     "goToStudio": "Back to studio"
   },
@@ -231,9 +231,9 @@
     "makeLikeThis": "Make one like this",
     "recent": "Recent",
     "recentHint": "Carousels you worked on lately. Open one to keep editing.",
-    "recentProjects": "Recent projects",
-    "recentProjectsEmpty": "No projects yet",
-    "recentProjectsSignIn": "Sign in to see recent projects.",
+    "recentCanvases": "Recent projects",
+    "recentCanvasesEmpty": "No projects yet",
+    "recentCanvasesSignIn": "Sign in to see recent projects.",
     "blankCarousel": "Blank carousel",
     "viewOptions": "View options",
     "otherWays": "More ways",
@@ -284,7 +284,7 @@
       "assets": "Assets",
       "connectors": "Connectors",
       "studio": "Studio",
-      "newProject": "New project",
+      "newCanvas": "New canvas",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
       "studioHome": "Studio home",
@@ -307,11 +307,11 @@
       "moreForYouHint": "A fresh mix beyond the shelves above.",
       "categoryShelfHint": "Popular templates in {category}.",
       "searchCommunity": "Topic, category, creator, or format…",
-      "searchProjects": "Title, author, format, or length…",
+      "searchCanvases": "Title, author, format, or length…",
       "nothingMatches": "Nothing matches",
       "nothingInCommunity": "Nothing in community yet",
       "noStarred": "No starred projects",
-      "noProjects": "No projects yet",
+      "noCanvases": "No projects yet",
       "noTrash": "Trash is empty",
       "trash": "Trash",
       "trashSub": "Deleted projects stay here until you remove them forever.",
@@ -396,7 +396,7 @@
       "ratioBanner": "Banner",
       "ratioGolden": "Golden"
     },
-    "projectMenu": {
+    "canvasMenu": {
       "more": "More",
       "rename": "Rename",
       "duplicate": "Duplicate",
@@ -626,7 +626,7 @@
     },
     "create": {
       "create": "Create",
-      "blankProject": "Blank project",
+      "blankCanvas": "Blank canvas",
       "blankCarousel": "Blank carousel",
       "fromTemplate": "From template",
       "brandKit": "Brand kit",
@@ -653,20 +653,20 @@
       "seamlessCreate": "Create carousel",
       "signInRequired": "Sign in to use this tool",
       "exploreCommunity": "Explore community",
-      "blankDialogTitle": "New blank project",
-      "blankDialogSubtitle": "Name the carousel, pick a ratio, and choose how many slides to start with.",
-      "projectName": "Name",
-      "untitledCarousel": "Untitled Carousel",
+      "blankDialogTitle": "New blank canvas",
+      "blankDialogSubtitle": "Name the canvas and choose who can open it.",
+      "canvasName": "Title",
+      "untitledCarousel": "Untitled",
       "ratio": "Ratio",
       "slidesCount": "Slides count",
       "privacy": "Privacy",
       "private": "Private",
       "public": "Public",
       "privateHint": "Only you can open it.",
-      "publicHint": "Listed in Community.",
+      "publicHint": "Anyone with the link can open it.",
       "cancel": "Cancel",
       "creating": "Creating…",
-      "createProject": "Create project"
+      "createCanvas": "Create canvas"
     },
     "notifications": {
       "search": "Search…",
@@ -676,7 +676,7 @@
       "tryAnotherSearch": "Try another search",
       "loadMore": "Load more",
       "openInvite": "Open invite",
-      "openProject": "Open project",
+      "openCanvas": "Open project",
       "openLink": "Open",
       "read": "Read",
       "markUnread": "Mark unread",
@@ -1253,7 +1253,7 @@
     "heroEyebrow": "Carousel studio",
     "desktopBanner": "Best on desktop",
     "telegramSupport": "Support in Telegram",
-    "freeLine": "Free while we grow — {count} generations a day",
+    "freeLine": "Free while we grow",
     "whereDesktop": "Works in the browser on a computer. The studio is built for a larger screen.",
     "legalStatus": "Professional income tax payer",
     "legalCountry": "Republic of Belarus",
@@ -1544,7 +1544,7 @@
       "priceFree": "0",
       "freeBadge": "No card or subscription",
       "startFree": "Open studio",
-      "freeGenerations": "{count} generations / day",
+      "freeGenerations": "Unlimited generations while we grow",
       "fromTopic": "Generate from a topic",
       "editDownload": "Edit and download",
       "hiRes": "High-quality exports",
@@ -1553,17 +1553,13 @@
     "faq": {
       "title": "FAQ",
       "sub": "A few quick answers before you start.",
-      "project": {
-        "q": "What is a project?",
-        "a": "One carousel: the slides, their order, and the file you download."
-      },
       "output": {
         "q": "What do I download?",
         "a": "PNG or JPG for slides, PDF for a multi-page file, GIF or video for motion, and ZIP for the full set. No watermarks."
       },
       "price": {
         "q": "How much does it cost?",
-        "a": "It's free right now. You get {count} generations per day (UTC). Editing and downloading don’t count."
+        "a": "It's free right now. Editing and downloading don’t count against anything."
       },
       "where": {
         "q": "Where do I use it?",
@@ -1583,7 +1579,7 @@
       },
       "credits": {
         "q": "How do generations work?",
-        "a": "One topic-to-carousel run uses one of your {count} daily generations. The limit resets at midnight UTC. Editing and downloading don’t count."
+        "a": "Generate a carousel from a topic in the studio. Editing and downloading don’t count as generations."
       },
       "mobile": {
         "q": "Can I use it on my phone?",
@@ -1592,6 +1588,10 @@
       "commercial": {
         "q": "Can I use this commercially?",
         "a": "Yes. Carousels from your projects can go on your accounts and for client work."
+      },
+      "canvas": {
+        "q": "What is a canvas?",
+        "a": "One carousel: the slides, their order, and the file you download."
       }
     },
     "heroPosts": {
@@ -1684,7 +1684,7 @@
     "emptyMenu": "No new notifications"
   },
   "notify": {
-    "projectCreated": {
+    "canvasCreated": {
       "title": "Project created",
       "body": "“{title}” is ready in the editor."
     },
@@ -1816,31 +1816,31 @@
     "renameFolder": "Couldn't rename folder",
     "folderIdRequired": "folderId is required",
     "deleteFolder": "Couldn't delete folder",
-    "moveProject": "Couldn't move project",
-    "loadProjects": "Couldn't load projects",
+    "moveCanvas": "Couldn't move project",
+    "loadCanvases": "Couldn't load projects",
     "ensureOrganization": "Couldn't ensure organization",
-    "createProject": "Couldn't create the project",
+    "createCanvas": "Couldn't create the canvas",
     "createCarousel": "Couldn't create the carousel",
     "startGeneration": "Couldn't start generation",
-    "projectIdRequired": "projectId is required",
-    "projectNotFound": "Project not found",
-    "loadProject": "Couldn't load",
+    "canvasIdRequired": "canvasId is required",
+    "canvasNotFound": "Canvas not found",
+    "loadCanvas": "Couldn't load",
     "loadChats": "Couldn't load chats",
     "saveChat": "Couldn't save the chat",
     "updateAccess": "Couldn't update access",
     "carouselNotPublic": "This carousel is not public",
     "loadCarousel": "Couldn't load the carousel",
     "slideRequired": "At least one slide is required",
-    "saveProject": "Couldn't save the project",
+    "saveCanvas": "Couldn't save the canvas",
     "saveFailed": "Couldn't save",
     "slideCountChanged": "Slide count changed",
     "saveThumbnails": "Couldn't save thumbnails",
-    "renameProject": "Couldn't rename the project",
-    "duplicateProject": "Couldn't duplicate the project",
+    "renameCanvas": "Couldn't rename the canvas",
+    "duplicateCanvas": "Couldn't duplicate the canvas",
     "loadCommunity": "Couldn't load community projects",
     "publishCommunity": "Couldn't publish to community",
-    "deleteProject": "Couldn't delete the project",
-    "restoreProject": "Couldn't restore the project",
+    "deleteCanvas": "Couldn't delete the canvas",
+    "restoreCanvas": "Couldn't restore the canvas",
     "loadTemplates": "Couldn't load templates",
     "templateIdRequired": "templateId is required",
     "templateNotFound": "Template not found",
@@ -2029,7 +2029,7 @@
       "hoursAgo": "{n}h ago"
     },
     "header": {
-      "projectName": "Project name",
+      "canvasName": "Project name",
       "resize": "Resize",
       "preview": "Preview",
       "previewCarousel": "Preview Carousel",
@@ -2045,7 +2045,7 @@
       "newAnimation": "New Animation",
       "name": "Name",
       "canvasSize": "Canvas size",
-      "projectName": "Project name",
+      "canvasName": "Project name",
       "newDesign": "New design",
       "makeCopy": "Make a copy",
       "quickExport": "Export",
@@ -3410,16 +3410,15 @@
       "exportHint": "Download a PNG, share a link, or publish to community.",
       "exportPng": "Export PNG",
       "saveFailed": "Could not save",
-      "deleteFailed": "Could not delete project",
+      "deleteFailed": "Could not delete canvas",
       "untitled": "Untitled",
       "credits": "Generations left",
       "toggleChat": "Chat panel",
       "fileMenu": "File",
-      "logoMenu": "Project menu",
+      "logoMenu": "Canvas menu",
       "home": "Home",
-      "project": "Project",
-      "newProject": "New project",
-      "deleteProject": "Delete project",
+      "newCanvas": "New canvas",
+      "deleteCanvas": "Delete canvas",
       "localHistory": "Local History",
       "localHistorySoon": "Local history comes later",
       "importImages": "Import images",
@@ -3429,7 +3428,8 @@
       "zoomOut": "Zoom out",
       "shareLink": "Share link",
       "publishCommunity": "Publish to community",
-      "backStudio": "Back to studio"
+      "backStudio": "Back to studio",
+      "canvas": "Canvas"
     }
   }
 }

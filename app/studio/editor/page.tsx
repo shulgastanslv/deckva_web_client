@@ -10,38 +10,38 @@ import { InfinityGenerationPanel } from "@/components/infinity/generation-panel"
 import { InfinitySidePanels } from "@/components/infinity/side-panels";
 import { InfinityZoomChrome } from "@/components/infinity/zoom-chrome";
 import { Header } from "@/components/infinity/header";
-import { InfinityIntentBootstrap } from "@/components/studio/infinity-intent-bootstrap";
 import { MissingPage } from "@/components/status/missing-page";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
-import { useInfinityProject } from "@/hooks/use-infinity-project";
+import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { messages } from "@/lib/messages";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
 
-function ProjectBootstrap({
+function CanvasBootstrap({
   onMissingChange,
 }: {
   onMissingChange: (missing: boolean) => void;
 }) {
   const searchParams = useSearchParams();
-  const projectId = searchParams.get("project");
-  const { loadProject, persist } = useInfinityProject();
+  const canvasId =
+    searchParams.get("canvas") ?? searchParams.get("project");
+  const { loadCanvas, persist } = useInfinityCanvas();
   useInfinityAutoSave(persist);
 
   useLayoutEffect(() => {
-    if (!projectId) {
+    if (!canvasId) {
       onMissingChange(false);
       useInfinityStore.getState().reset();
       return;
     }
     const store = useInfinityStore.getState();
-    if (store.projectId === projectId && !store.isLoading) return;
+    if (store.canvasId === canvasId && !store.isLoading) return;
 
-    void loadProject(projectId).then((result) => {
+    void loadCanvas(canvasId).then((result) => {
       onMissingChange(Boolean(result.missing));
     });
-  }, [projectId, loadProject, onMissingChange]);
+  }, [canvasId, loadCanvas, onMissingChange]);
 
   return null;
 }
@@ -54,8 +54,8 @@ function EditorShell() {
   if (missing) {
     return (
       <MissingPage
-        title={messages.common.projectNotFoundTitle}
-        description={messages.common.projectNotFoundBody}
+        title={messages.common.canvasNotFoundTitle}
+        description={messages.common.canvasNotFoundBody}
         homeHref="/studio"
         homeLabel={messages.common.goToStudio}
       />
@@ -65,8 +65,7 @@ function EditorShell() {
   return (
     <div className="relative flex h-dvh w-full overflow-hidden bg-background">
       <Suspense fallback={null}>
-        <ProjectBootstrap onMissingChange={setMissing} />
-        <InfinityIntentBootstrap />
+        <CanvasBootstrap onMissingChange={setMissing} />
       </Suspense>
 
       <InfinitySidePanels />

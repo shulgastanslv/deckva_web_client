@@ -31,6 +31,8 @@ model User {
 model Canvas {
   id          String                 @id @default(cuid())
   createdAt   DateTime               @default(now())
+  title       String
+  isPublic    Boolean                @default(false)
   canvasJSON  Json
   revisions   CanvasRevision[]
 

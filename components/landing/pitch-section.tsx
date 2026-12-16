@@ -14,7 +14,6 @@ import {
 
 import { landMuted, landSerif } from "@/components/landing/landing-shell";
 import { Button } from "@/components/ui/button";
-import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const PITCH_IDS = ["generate", "community"] as const;
@@ -237,19 +236,7 @@ function PitchCopy({ id, meta }: { id: PitchId; meta: PitchMeta }) {
             asChild
             className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
           >
-            <a
-              href="/studio"
-              onClick={() =>
-                trackEvent("landing_cta_click", {
-                  place:
-                    meta.cta === "community"
-                      ? "pitch_community"
-                      : "pitch_studio",
-                })
-              }
-            >
-              {t(`${id}.cta`)}
-            </a>
+            <a href="/studio">{t(`${id}.cta`)}</a>
           </Button>
         </motion.div>
       ) : null}

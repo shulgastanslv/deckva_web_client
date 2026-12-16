@@ -13,7 +13,6 @@ import { useTranslations } from "next-intl";
 import { landIsland } from "@/components/landing/landing-shell";
 import { Button } from "@/components/ui/button";
 import { LANDING_SHOWCASE_YOUTUBE_ID } from "@/lib/landing-media";
-import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const SHOWCASE_VIDEO_SRC = "/deckva.mp4";
@@ -292,14 +291,7 @@ export function EditorShowcase() {
           asChild
           className="mt-5 h-11 rounded-full bg-primary px-6 text-[15px] font-medium text-primary-foreground hover:bg-primary/90 sm:mt-7"
         >
-          <a
-            href="/studio"
-            onClick={() =>
-              trackEvent("landing_cta_click", { place: "showcase" })
-            }
-          >
-            {tLanding("ctaStudio")}
-          </a>
+          <a href="/studio">{tLanding("ctaStudio")}</a>
         </Button>
       </div>
 

@@ -23,10 +23,11 @@ import {
 export type InfinitySidePanel = "none" | "layers" | "files";
 
 const NEW_CHAT_TITLE = "New chat";
+const INFINITY_STORE_REV = "canvas-meta-v1";
 
 type InfinityStore = {
-  projectId: string | null;
-  projectTitle: string;
+  canvasId: string | null;
+  canvasTitle: string;
   isPublic: boolean;
   isDirty: boolean;
   isLoading: boolean;
@@ -44,8 +45,8 @@ type InfinityStore = {
   canRedo: boolean;
   sidePanel: InfinitySidePanel;
 
-  setProjectMeta: (meta: {
-    projectId: string | null;
+  setCanvasMeta: (meta: {
+    canvasId: string | null;
     title?: string;
     isPublic?: boolean;
   }) => void;
@@ -99,9 +100,11 @@ function ensureSessions(
   return seedChatSessions(history, NEW_CHAT_TITLE);
 }
 
+void INFINITY_STORE_REV;
+
 export const useInfinityStore = create<InfinityStore>((set) => ({
-  projectId: null,
-  projectTitle: "Untitled",
+  canvasId: null,
+  canvasTitle: "Untitled",
   isPublic: false,
   isDirty: false,
   isLoading: false,
@@ -119,14 +122,14 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   canRedo: false,
   sidePanel: "none",
 
-  setProjectMeta: ({ projectId, title, isPublic }) =>
+  setCanvasMeta: ({ canvasId, title, isPublic }) =>
     set((state) => ({
-      projectId,
-      projectTitle: title ?? state.projectTitle,
+      canvasId,
+      canvasTitle: title ?? state.canvasTitle,
       isPublic: isPublic ?? state.isPublic,
     })),
 
-  setTitle: (projectTitle) => set({ projectTitle, isDirty: true }),
+  setTitle: (canvasTitle) => set({ canvasTitle, isDirty: true }),
   setPublic: (isPublic) => set({ isPublic }),
   setLoading: (isLoading) => set({ isLoading }),
   setGenerating: (isGenerating) => set({ isGenerating }),
@@ -267,8 +270,8 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
 
   reset: () =>
     set({
-      projectId: null,
-      projectTitle: "Untitled",
+      canvasId: null,
+      canvasTitle: "Untitled",
       isPublic: false,
       isDirty: false,
       isLoading: false,

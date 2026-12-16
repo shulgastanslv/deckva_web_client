@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { createProject, deleteProject } from "@/actions/projects";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { ExportModal } from "@/components/export/export-modal";
 import {
@@ -16,7 +15,6 @@ import {
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
-import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -33,9 +31,10 @@ import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
 import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
 import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { useInfinityProject } from "@/hooks/use-infinity-project";
+import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
+import { UserNav } from "./user-nav";
 
 const menuItem =
   "cursor-pointer rounded-md px-2 py-2 text-[13px] font-normal focus:bg-muted/50";
@@ -78,15 +77,15 @@ export function Header({
   const t = useTranslations("infinity.header");
   const tc = useTranslations("common");
 
-  const projectId = useInfinityStore((s) => s.projectId);
-  const projectTitle = useInfinityStore((s) => s.projectTitle);
+  const canvasId = useInfinityStore((s) => s.canvasId);
+  const canvasTitle = useInfinityStore((s) => s.canvasTitle);
   const isDirty = useInfinityStore((s) => s.isDirty);
   const canUndo = useInfinityStore((s) => s.canUndo);
   const canRedo = useInfinityStore((s) => s.canRedo);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const zoom = useInfinityStore((s) => s.viewport.zoom);
-  const { rename, persist } = useInfinityProject();
-  const [name, setName] = useState(projectTitle);
+  const { rename, persist, remove } = useInfinityCanvas();
+  const [name, setName] = useState(canvasTitle);
   const nameRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const signedIn = status === "authenticated";
@@ -98,8 +97,8 @@ export function Header({
       : "Ctrl";
 
   useEffect(() => {
-    setName(projectTitle);
-  }, [projectTitle]);
+    setName(canvasTitle);
+  }, [canvasTitle]);
 
   useEffect(() => {
     setChromeDimmed(true);
@@ -110,7 +109,7 @@ export function Header({
   const commitName = () => {
     const next = name.trim() || tc("untitledCarousel");
     setName(next);
-    if (next !== projectTitle) void rename(next);
+    if (next !== canvasTitle) void rename(next);
   };
 
   const requireAuth = (open: () => void) => {
@@ -125,26 +124,19 @@ export function Header({
     router.push("/studio");
   };
 
-  const focusProject = () => {
+  const focusCanvas = () => {
     nameRef.current?.focus();
     nameRef.current?.select();
   };
 
-  const newProject = async () => {
+  const newCanvas = async () => {
     if (busy) return;
     requireAuth(() => {
       void (async () => {
         setBusy(true);
         try {
           if (isDirty) await persist();
-          const created = await createProject({
-            title: tc("untitledCarousel"),
-          });
-          if (!created.success) {
-            toast.error(t("saveFailed"));
-            return;
-          }
-          router.push(`/studio/editor?project=${created.projectId}`);
+          router.push("/studio");
         } finally {
           setBusy(false);
         }
@@ -152,17 +144,14 @@ export function Header({
     });
   };
 
-  const removeProject = async () => {
-    if (!projectId || busy) return;
+  const removeCanvas = async () => {
+    if (!canvasId || busy) return;
     requireAuth(() => {
       void (async () => {
         setBusy(true);
         try {
-          const result = await deleteProject(projectId);
-          if (!result.success) {
-            toast.error(t("deleteFailed"));
-            return;
-          }
+          const result = await remove(canvasId);
+          if (!result.success) return;
           useInfinityStore.getState().reset();
           router.push("/studio");
         } finally {
@@ -237,24 +226,24 @@ export function Header({
               <DropdownMenuItem className={menuItem} onSelect={goHome}>
                 {t("home")}
               </DropdownMenuItem>
-              <DropdownMenuItem className={menuItem} onSelect={focusProject}>
-                {t("project")}
+              <DropdownMenuItem className={menuItem} onSelect={focusCanvas}>
+                {t("canvas")}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
                 className={menuItem}
-                onSelect={() => void newProject()}
+                onSelect={() => void newCanvas()}
               >
-                {t("newProject")}
+                {t("newCanvas")}
               </DropdownMenuItem>
               <DropdownMenuItem
-                className={cn(menuItem, !projectId && "opacity-50")}
-                disabled={!projectId || busy}
-                onSelect={() => void removeProject()}
+                className={cn(menuItem, !canvasId && "opacity-50")}
+                disabled={!canvasId || busy}
+                onSelect={() => void removeCanvas()}
               >
-                {t("deleteProject")}
+                {t("deleteCanvas")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className={menuItem}
@@ -418,7 +407,7 @@ export function Header({
           </Button>
 
           {signedIn ? (
-            <StudioUserNav showName={false} showFeedback={false} />
+            <UserNav />
           ) : (
             <Button
               variant="secondary"
@@ -446,7 +435,7 @@ export function Header({
           setIsAuthModalOpen(true);
         }}
         onExportPng={() => {
-          const safe = (projectTitle || "canvas")
+          const safe = (canvasTitle || "canvas")
             .trim()
             .replace(/[^\w\-]+/g, "-")
             .replace(/^-|-$/g, "")

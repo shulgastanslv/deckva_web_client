@@ -1,0 +1,160 @@
+"use client";
+
+import { useCallback, useRef } from "react";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
+
+import {
+  deleteCanvas,
+  getCanvas,
+  renameCanvas,
+  saveCanvas,
+} from "@/actions/canvas";
+import { useInfinityManager } from "@/context/infinity-canvas";
+import {
+  emptyInfinityDocument,
+  isInfinityDocument,
+  type InfinityDocument,
+} from "@/lib/infinity/types";
+import { messages } from "@/lib/messages";
+import { reportError } from "@/lib/report-error";
+import { useInfinityStore } from "@/store/useInfinityStore";
+
+function setCanvasInUrl(canvasId: string) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  url.searchParams.delete("project");
+  url.searchParams.set("canvas", canvasId);
+  window.history.replaceState({}, "", url.toString());
+}
+
+function notifyCanvasesChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+}
+
+function documentFromCanvasPayload(payload: {
+  canvasJSON?: unknown;
+}): InfinityDocument {
+  if (isInfinityDocument(payload.canvasJSON)) {
+    return payload.canvasJSON;
+  }
+  return emptyInfinityDocument();
+}
+
+export function useInfinityCanvas() {
+  const { status } = useSession();
+  const manager = useInfinityManager();
+  const savingRef = useRef(false);
+
+  const loadCanvas = useCallback(
+    async (canvasId: string) => {
+      if (!canvasId) return { missing: false as const };
+      useInfinityStore.getState().setLoading(true);
+      try {
+        const result = await getCanvas(canvasId);
+        if (!result.success) {
+          useInfinityStore.getState().reset();
+          return { missing: true as const };
+        }
+
+        const doc = documentFromCanvasPayload(result);
+        // Prefer setState so Turbopack HMR can't leave a stale store
+        // without the renamed setCanvasMeta action.
+        useInfinityStore.setState({
+          canvasId: result.id,
+          canvasTitle: result.title,
+          isPublic: result.isPublic,
+        });
+        useInfinityStore.getState().setDocument(doc, false);
+        useInfinityStore.getState().markClean();
+        if (manager) {
+          await manager.loadDocument(doc);
+        }
+        setCanvasInUrl(result.id);
+        return { missing: false as const };
+      } catch (err) {
+        reportError(err, messages.errors.loadCanvas);
+        useInfinityStore.getState().reset();
+        return { missing: true as const };
+      } finally {
+        useInfinityStore.getState().setLoading(false);
+      }
+    },
+    [manager],
+  );
+
+  const persist = useCallback(async () => {
+    if (status !== "authenticated") {
+      return { success: false as const, error: messages.errors.signIn };
+    }
+    if (savingRef.current) {
+      return { success: true as const };
+    }
+    const store = useInfinityStore.getState();
+    if (!store.canvasId) {
+      return { success: false as const, error: messages.errors.canvasIdRequired };
+    }
+
+    savingRef.current = true;
+    try {
+      const canvasJSON =
+        manager?.snapshot() ?? store.document ?? emptyInfinityDocument();
+      const result = await saveCanvas({
+        id: store.canvasId,
+        canvasJSON,
+        title: store.canvasTitle,
+        isPublic: store.isPublic,
+      });
+      if (result.success === false) {
+        toast.error(result.error);
+        return { success: false as const, error: result.error };
+      }
+      useInfinityStore.getState().markClean();
+      notifyCanvasesChanged();
+      return { success: true as const };
+    } catch (err) {
+      reportError(err, messages.errors.saveCanvas);
+      return { success: false as const, error: messages.errors.saveCanvas };
+    } finally {
+      savingRef.current = false;
+    }
+  }, [manager, status]);
+
+  const rename = useCallback(
+    async (title: string) => {
+      if (status !== "authenticated") return;
+      const store = useInfinityStore.getState();
+      if (!store.canvasId) return;
+      const next = title.trim();
+      if (!next) return;
+
+      useInfinityStore.getState().setTitle(next);
+      const result = await renameCanvas({ id: store.canvasId, title: next });
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      notifyCanvasesChanged();
+    },
+    [status],
+  );
+
+  const remove = useCallback(
+    async (canvasId: string) => {
+      if (status !== "authenticated") {
+        return { success: false as const, error: messages.errors.signIn };
+      }
+      const result = await deleteCanvas(canvasId);
+      if (result.success === false) {
+        toast.error(result.error);
+        return { success: false as const, error: result.error };
+      }
+      notifyCanvasesChanged();
+      return { success: true as const };
+    },
+    [status],
+  );
+
+  return { loadCanvas, persist, rename, remove };
+}
