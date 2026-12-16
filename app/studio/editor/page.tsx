@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
 import { InfinityCanvasView } from "@/components/infinity/canvas-view";
 import { InfinityChatHeader } from "@/components/infinity/chat-header";
+import { InfinityCanvasContextMenu } from "@/components/infinity/canvas-context-menu";
 import { InfinityContextToolbar } from "@/components/infinity/context-toolbar";
 import { InfinityGenerationPanel } from "@/components/infinity/generation-panel";
 import { InfinitySidePanels } from "@/components/infinity/side-panels";
@@ -118,6 +119,7 @@ function EditorShell() {
           {!incompleteChat ? (
             <>
               <InfinityContextToolbar />
+              <InfinityCanvasContextMenu />
               <InfinityBottomToolbar />
               <InfinityZoomChrome />
             </>

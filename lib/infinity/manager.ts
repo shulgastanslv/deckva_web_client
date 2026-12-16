@@ -46,12 +46,13 @@ import {
   cullOffscreenObjects,
   isObjectInViewportForMath,
 } from "@/lib/infinity/viewport-cull";
+import { type ImageFxState } from "@/lib/infinity/image-fx";
 import {
-  applyImageFx,
-  isFabricImage,
-  readImageFx,
-  type ImageFxState,
-} from "@/lib/infinity/image-fx";
+  applyObjectFx,
+  readObjectFx,
+  supportsObjectFx,
+  type ObjectFxState,
+} from "@/lib/infinity/object-fx";
 import { mapLayerToCanvas } from "@/lib/tools/layer-map";
 import {
   DEFAULT_BRUSH,
@@ -71,6 +72,15 @@ type ChangeListener = (doc: InfinityDocument) => void;
 type ViewportListener = (viewport: InfinityViewport) => void;
 type ToolListener = (tool: InfinityTool) => void;
 type SelectionListener = (kind: InfinitySelectionKind) => void;
+
+export type InfinityContextMenuPayload = {
+  clientX: number;
+  clientY: number;
+  /** `canvas` = empty board; otherwise at least one object is selected. */
+  target: "canvas" | "object";
+};
+
+type ContextMenuListener = (payload: InfinityContextMenuPayload) => void;
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
@@ -179,6 +189,8 @@ export class InfinityManager {
   private viewportListeners = new Set<ViewportListener>();
   private toolListeners = new Set<ToolListener>();
   private selectionListeners = new Set<SelectionListener>();
+  private contextMenuListeners = new Set<ContextMenuListener>();
+  private clipboard: FabricObject[] = [];
   private alignGuides: AlignGuide[] = [];
   private frameDrag: FrameDragState | null = null;
 
@@ -525,6 +537,116 @@ export class InfinityManager {
     this.commit();
   }
 
+  async copySelection() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return;
+    const clones: FabricObject[] = [];
+    for (const obj of active) {
+      clones.push(await obj.clone());
+    }
+    this.clipboard = clones;
+  }
+
+  async cutSelection() {
+    await this.copySelection();
+    this.deleteSelection();
+  }
+
+  async pasteClipboard(offset = 24) {
+    if (this.clipboard.length === 0) return;
+    this.silent = true;
+    try {
+      this.canvas.discardActiveObject();
+      const placed: FabricObject[] = [];
+      for (const obj of this.clipboard) {
+        const cloned = await obj.clone();
+        cloned.set({
+          left: (cloned.left ?? 0) + offset,
+          top: (cloned.top ?? 0) + offset,
+          evented: true,
+          selectable: true,
+        });
+        this.canvas.add(cloned);
+        placed.push(cloned);
+      }
+      // Refresh clipboard so repeated paste keeps stepping.
+      this.clipboard = [];
+      for (const obj of placed) {
+        this.clipboard.push(await obj.clone());
+      }
+      if (placed.length === 1) {
+        this.canvas.setActiveObject(placed[0]!);
+      } else if (placed.length > 1) {
+        const selection = new ActiveSelection(placed, { canvas: this.canvas });
+        this.canvas.setActiveObject(selection);
+      }
+      this.emitSelection();
+    } finally {
+      this.silent = false;
+    }
+    this.commit();
+  }
+
+  hasClipboard() {
+    return this.clipboard.length > 0;
+  }
+
+  bringSelectionForward() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return;
+    for (const obj of active) this.canvas.bringObjectForward(obj);
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  sendSelectionBackward() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return;
+    for (const obj of active) this.canvas.sendObjectBackwards(obj);
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  bringSelectionToFront() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return;
+    for (const obj of active) this.canvas.bringObjectToFront(obj);
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  sendSelectionToBack() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return;
+    for (const obj of active) this.canvas.sendObjectToBack(obj);
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  toggleSelectionVisibility(): boolean | null {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return null;
+    const next = !active.every((obj) => obj.visible !== false);
+    for (const obj of active) obj.set("visible", next);
+    this.canvas.requestRenderAll();
+    this.commit();
+    this.emitSelection();
+    return next;
+  }
+
+  isSelectionVisible() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return true;
+    return active.every((obj) => obj.visible !== false);
+  }
+
+  onContextMenu(listener: ContextMenuListener) {
+    this.contextMenuListeners.add(listener);
+    return () => {
+      this.contextMenuListeners.delete(listener);
+    };
+  }
+
   panBy(dx: number, dy: number) {
     this.canvas.relativePan(new Point(dx, dy));
     this.syncViewportFromCanvas();
@@ -564,17 +686,25 @@ export class InfinityManager {
    * Swap the active image pixels while keeping on-canvas size / position / frame link.
    */
   getActiveImageFx(): ImageFxState | null {
+    return this.getActiveObjectFx();
+  }
+
+  getActiveObjectFx(): ObjectFxState | null {
     const obj = this.canvas.getActiveObject();
-    if (!isFabricImage(obj)) return null;
-    return readImageFx(obj);
+    if (!supportsObjectFx(obj)) return null;
+    return readObjectFx(obj);
   }
 
   async setActiveImageFx(partial: Partial<ImageFxState>): Promise<boolean> {
+    return this.setActiveObjectFx(partial);
+  }
+
+  async setActiveObjectFx(partial: Partial<ObjectFxState>): Promise<boolean> {
     const obj = this.canvas.getActiveObject();
-    if (!isFabricImage(obj)) return false;
+    if (!supportsObjectFx(obj)) return false;
     this.silent = true;
     try {
-      await applyImageFx(obj, partial);
+      await applyObjectFx(obj, partial);
       this.canvas.requestRenderAll();
     } finally {
       this.silent = false;
@@ -1337,6 +1467,23 @@ export class InfinityManager {
 
   private preventContextMenu = (event: Event) => {
     event.preventDefault();
+    const e = event as MouseEvent;
+    const target = this.canvas.findTarget(e);
+    if (target) {
+      if (this.canvas.getActiveObjects().indexOf(target) === -1) {
+        this.canvas.setActiveObject(target);
+        this.emitSelection();
+      }
+    } else {
+      this.canvas.discardActiveObject();
+      this.emitSelection();
+    }
+    const payload: InfinityContextMenuPayload = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      target: this.canvas.getActiveObjects().length > 0 ? "object" : "canvas",
+    };
+    for (const listener of this.contextMenuListeners) listener(payload);
   };
 
   private onWindowBlur = () => {
@@ -1380,6 +1527,42 @@ export class InfinityManager {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "d") {
       event.preventDefault();
       void this.duplicateSelection();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "c") {
+      event.preventDefault();
+      void this.copySelection();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "x") {
+      event.preventDefault();
+      void this.cutSelection();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "v") {
+      event.preventDefault();
+      void this.pasteClipboard();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key === "0") {
+      event.preventDefault();
+      this.setZoom(1);
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key === "]") {
+      event.preventDefault();
+      this.bringSelectionForward();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key === "[") {
+      event.preventDefault();
+      this.sendSelectionBackward();
       return;
     }
 
@@ -1482,14 +1665,15 @@ export class InfinityManager {
 
   private onPointerDown(opt: TPointerEventInfo) {
     const event = opt.e as MouseEvent;
-    const middleOrRight = event.button === 1 || event.button === 2;
-    const hand = this.isHandMode() || middleOrRight;
+    // Middle mouse pans; right-click opens the context menu (see preventContextMenu).
+    const hand = this.isHandMode() || event.button === 1;
     if (hand) {
       event.preventDefault();
       event.stopPropagation();
       this.beginPan(event.clientX, event.clientY);
       return;
     }
+    if (event.button === 2) return;
 
     if (this.tool === "pen" || this.tool === "select" || this.tool === "image") {
       this.beginFrameDragFromPointer(opt.target ?? undefined);

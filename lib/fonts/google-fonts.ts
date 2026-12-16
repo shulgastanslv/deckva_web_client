@@ -125,13 +125,23 @@ export function isNativeSystemFont(family: string): boolean {
   );
 }
 
+/** Cyrillic sample so unicode-range faces actually fetch CYR glyphs (not only Latin). */
+const FONT_LOAD_SAMPLE =
+  "ABCabcАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя";
+
 /** Inject Google Fonts stylesheet and wait until the family is usable. */
 export async function loadGoogleFont(family: string): Promise<void> {
   if (typeof document === "undefined") return;
   if (isNativeSystemFont(family)) return;
 
   const quoted = `"${family.replace(/"/g, "")}"`;
-  if (loadedFamilies.has(family) && document.fonts.check(`16px ${quoted}`)) return;
+  if (
+    loadedFamilies.has(family) &&
+    (document.fonts.check(`16px ${quoted}`, "Ая") ||
+      document.fonts.check(`16px ${quoted}`, "Aa"))
+  ) {
+    return;
+  }
   const id = `gf-${family.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   let link = document.getElementById(id) as HTMLLinkElement | null;
   if (!link) {
@@ -149,13 +159,19 @@ export async function loadGoogleFont(family: string): Promise<void> {
   }
 
   await Promise.all([
-    document.fonts.load(`400 16px ${quoted}`),
-    document.fonts.load(`500 16px ${quoted}`),
-    document.fonts.load(`600 16px ${quoted}`),
-    document.fonts.load(`700 16px ${quoted}`),
+    document.fonts.load(`400 16px ${quoted}`, FONT_LOAD_SAMPLE),
+    document.fonts.load(`500 16px ${quoted}`, FONT_LOAD_SAMPLE),
+    document.fonts.load(`600 16px ${quoted}`, FONT_LOAD_SAMPLE),
+    document.fonts.load(`700 16px ${quoted}`, FONT_LOAD_SAMPLE),
   ]).catch(() => undefined);
   await document.fonts.ready;
-  if (document.fonts.check(`16px ${quoted}`)) loadedFamilies.add(family);
+  // Prefer Cyrillic readiness; Latin-only faces still mark loaded so we don't loop.
+  if (
+    document.fonts.check(`16px ${quoted}`, "Ая") ||
+    document.fonts.check(`16px ${quoted}`, "Aa")
+  ) {
+    loadedFamilies.add(family);
+  }
 }
 
 export function normalizeFontFamily(raw: string | undefined | null): string {

@@ -24,6 +24,7 @@ import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
 import { PinOffIcon as PinOff } from "@/components/icons/pin-off";
 import { PlugIcon as Plug } from "@/components/icons/plug";
+import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
 import { ShareIcon as Share } from "@/components/icons/share";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import {
@@ -357,6 +358,9 @@ export function StudioRecentCanvases() {
     pathname.startsWith("/studio/library/") ||
     pathname === "/studio/browse" ||
     pathname.startsWith("/studio/browse/");
+  const brandKitActive =
+    pathname === "/studio/brand-kit" ||
+    pathname.startsWith("/studio/brand-kit/");
   const assetsActive =
     pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
   const connectionsActive =
@@ -438,6 +442,10 @@ export function StudioRecentCanvases() {
         <Link href="/studio/library" className={navLinkClass(libraryActive)}>
           <Library className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("library")}</span>
+        </Link>
+        <Link href="/studio/brand-kit" className={navLinkClass(brandKitActive)}>
+          <SwatchBook className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("brandKit")}</span>
         </Link>
         <Link href="/studio/assets" className={navLinkClass(assetsActive)}>
           <Images className="size-5 shrink-0 stroke-[1.5]" />

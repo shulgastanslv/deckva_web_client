@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
@@ -11,25 +11,44 @@ import {
   listMediaAssets,
   type MediaAssetListItem,
 } from "@/actions/assets";
-import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
+import { CircleCheckIcon as CircleCheck } from "@/components/icons/circle-check";
+import { FolderIcon as Folder } from "@/components/icons/folder";
+import { ImageIcon as ImageIcon } from "@/components/icons/image";
+import { LayersIcon as Layers } from "@/components/icons/layers";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { ShapesIcon as Shapes } from "@/components/icons/shapes";
+import { StarIcon as Star } from "@/components/icons/star";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import { UploadIcon as Upload } from "@/components/icons/upload";
+import { UserIcon as User } from "@/components/icons/user";
 import {
-  StudioPageFrame,
-  studioListBody,
-  studioListColsAssets,
-  studioListHead,
-  studioListRow,
-  studioPageHeader,
-  studioPageSubtitle,
-  studioPageTitle,
-} from "@/components/studio/ui/page-ui";
+  GammaPageShell,
+  gammaMainPad,
+  gammaSectionLabel,
+  gammaSideNav,
+  gammaSideNavItem,
+  gammaSideTitle,
+} from "@/components/studio/ui/gamma-page-shell";
 import { Button } from "@/components/ui/button";
+import { controlSize } from "@/components/ui/control";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
-import { fileToDataUrl } from "@/lib/studio/pending-assets";
-import { formatLibrarySize } from "@/lib/studio/library-format";
-import { cn } from "@/lib/utils";
 import { messages } from "@/lib/messages";
+import { fileToDataUrl } from "@/lib/studio/pending-assets";
+import { cn } from "@/lib/utils";
 
 type RowStatus = "uploading" | "ready";
 
@@ -40,7 +59,10 @@ type AssetRow = {
   size: number | null;
   status: RowStatus;
   persisted: boolean;
+  createdAt: number;
 };
+
+type MediaNav = "mine" | "all" | "graphics" | "favorites";
 
 const ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif";
 
@@ -52,20 +74,28 @@ function fromListItem(row: MediaAssetListItem): AssetRow {
     size: row.bytes,
     status: "ready",
     persisted: true,
+    createdAt: Date.parse(row.createdAt) || Date.now(),
   };
+}
+
+function monthKey(ts: number, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    year: "numeric",
+  }).format(new Date(ts));
 }
 
 export function StudioAssetsPage() {
   const t = useTranslations("studio.assets");
-  const tn = useTranslations("studio.nav");
-  const tb = useTranslations("studio.browse");
   const tc = useTranslations("common");
+  const locale = useLocale();
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const inputRef = useRef<HTMLInputElement>(null);
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [loading, setLoading] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const [nav, setNav] = useState<MediaNav>("all");
+  const [selectMode, setSelectMode] = useState(false);
 
   useEffect(() => {
     if (!signedIn) {
@@ -90,6 +120,22 @@ export function StudioAssetsPage() {
     };
   }, [signedIn, t]);
 
+  const visible = useMemo(() => {
+    if (nav === "graphics" || nav === "favorites") return [];
+    return assets;
+  }, [assets, nav]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, AssetRow[]>();
+    for (const row of visible) {
+      const key = monthKey(row.createdAt, locale);
+      const list = map.get(key) ?? [];
+      list.push(row);
+      map.set(key, list);
+    }
+    return Array.from(map.entries());
+  }, [visible, locale]);
+
   const addFiles = (files: FileList | File[]) => {
     if (!signedIn) return;
     const batch = Array.from(files).filter(
@@ -112,6 +158,7 @@ export function StudioAssetsPage() {
           size: file.size,
           status: "uploading",
           persisted: false,
+          createdAt: Date.now(),
         },
         ...prev,
       ]);
@@ -162,128 +209,236 @@ export function StudioAssetsPage() {
     setAssets((prev) => prev.filter((asset) => asset.id !== id));
   };
 
+  const navItems: { id: MediaNav; label: string; icon: typeof User }[] = [
+    { id: "mine", label: t("nav.mine"), icon: User },
+    { id: "all", label: t("nav.all"), icon: Layers },
+    { id: "graphics", label: t("nav.graphics"), icon: Shapes },
+    { id: "favorites", label: t("nav.favorites"), icon: Star },
+  ];
+
   return (
-    <StudioPageFrame>
-      <div className={studioPageHeader}>
-        <div className="min-w-0 space-y-1">
-          <h1 className={studioPageTitle}>{tn("assets")}</h1>
-          <p className={studioPageSubtitle}>{t("uploadHint")}</p>
-        </div>
-        <Button
-          type="button"
-          disabled={!signedIn}
-          className="gap-1.5"
-          onClick={() => inputRef.current?.click()}
-        >
-          <Upload className="size-4 stroke-[1.5]" />
-          {t("tabs.uploaded")}
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPT}
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            if (e.target.files) addFiles(e.target.files);
-            e.target.value = "";
-          }}
-        />
-      </div>
-
-      {!signedIn ? (
-        <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
-      ) : (
+    <GammaPageShell
+      sidebar={
         <>
-          <button
-            type="button"
-            onDragEnter={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-            }}
-            onClick={() => inputRef.current?.click()}
-            className={cn(
-              "flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-md bg-muted/30 px-4 py-6 text-center transition-colors",
-              dragging ? "bg-muted/50" : "hover:bg-muted/40",
-            )}
-          >
-            <ImagePlus className="size-6 stroke-[1.5] text-muted-foreground" />
-            <span className="text-[13px] text-muted-foreground">
-              {t("uploadHint")}
-            </span>
-          </button>
+          <h1 className={gammaSideTitle}>{t("libraryTitle")}</h1>
+          <nav className={gammaSideNav}>
+            {navItems.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={gammaSideNavItem(nav === id)}
+                onClick={() => setNav(id)}
+              >
+                <Icon className="size-5 shrink-0 stroke-[1.5]" />
+                <span className="truncate">{label}</span>
+              </button>
+            ))}
+          </nav>
 
-          {loading ? (
-            <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
-          ) : assets.length === 0 ? (
-            <p className="text-center text-[13px] text-muted-foreground">
-              {t("emptyTable")}
-            </p>
-          ) : (
-            <div className="w-full min-w-0">
-              <div className={cn(studioListColsAssets, studioListHead)}>
-                <span>{tb("colName")}</span>
-                <span>{t("colStatus")}</span>
-                <span className="text-right">{tb("colSize")}</span>
-                <span aria-hidden className="size-8" />
-              </div>
-              <ul className={studioListBody}>
-                {assets.map((asset) => (
-                  <li
-                    key={asset.id}
-                    className={cn(studioListColsAssets, studioListRow)}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="size-10 shrink-0 overflow-hidden rounded-md bg-muted/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={asset.url}
-                          alt=""
-                          className="size-full object-cover"
-                        />
-                      </div>
-                      <span className="min-w-0 truncate text-[13px] text-foreground">
-                        {asset.name}
-                      </span>
-                    </div>
-                    <span
-                      className={cn(
-                        "text-[13px]",
-                        asset.status === "uploading"
-                          ? "text-muted-foreground"
-                          : "text-foreground",
-                      )}
-                    >
-                      {asset.status === "uploading"
-                        ? t("converting")
-                        : t("ready")}
-                    </span>
-                    <span className="text-right text-[13px] text-muted-foreground">
-                      {formatLibrarySize(asset.size)}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t("delete")}
-                      disabled={asset.status === "uploading"}
-                      onClick={() => void removeAsset(asset.id)}
-                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-destructive disabled:opacity-40"
-                    >
-                      <Trash className="size-4 stroke-[1.5]" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          <div className="mt-6 flex items-center justify-between gap-2 px-2">
+            <p className={gammaSectionLabel}>{t("folders")}</p>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+              >
+                {t("seeAll")}
+              </button>
+              <button
+                type="button"
+                aria-label={t("createFolder")}
+                className={cn(
+                  controlSize,
+                  "inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                )}
+                onClick={() => toast.message(t("foldersSoon"))}
+              >
+                <Plus className="size-4 stroke-[1.5]" />
+              </button>
             </div>
-          )}
+          </div>
+
+          <div className="mt-2 flex flex-col items-center gap-2 rounded-md bg-muted/30 px-3 py-5 text-center">
+            <Folder className="size-6 stroke-[1.5] text-muted-foreground" />
+            <p className="text-[12px] text-muted-foreground">
+              {t("foldersEmpty")}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => toast.message(t("foldersSoon"))}
+            >
+              {t("createFolder")}
+            </Button>
+          </div>
         </>
-      )}
-    </StudioPageFrame>
+      }
+    >
+      <div className={gammaMainPad}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="size-5 stroke-[1.5] text-muted-foreground" />
+              <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
+                {t("mediaTitle")}
+              </h2>
+            </div>
+            <p className="text-[13px] text-muted-foreground">{t("mediaHint")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              disabled={!signedIn}
+              className="gap-1.5"
+              onClick={() => inputRef.current?.click()}
+            >
+              <Upload className="size-5 stroke-[1.5]" />
+              {t("upload")}
+            </Button>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={ACCEPT}
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files) addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </div>
+
+        {!signedIn ? (
+          <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select defaultValue="all-sources">
+                  <SelectTrigger className="w-auto min-w-[8.5rem] gap-1.5 bg-transparent px-2.5 hover:bg-muted/40">
+                    <SelectValue placeholder={t("filterSources")} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    <SelectItem value="all-sources">{t("filterSources")}</SelectItem>
+                    <SelectItem value="uploaded">{t("tabs.uploaded")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select defaultValue="all-types">
+                  <SelectTrigger className="w-auto min-w-[8.5rem] gap-1.5 bg-transparent px-2.5 hover:bg-muted/40">
+                    <SelectValue placeholder={t("filterTypes")} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    <SelectItem value="all-types">{t("filterTypes")}</SelectItem>
+                    <SelectItem value="image">{t("typeImage")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select defaultValue="all-gen">
+                  <SelectTrigger className="w-auto min-w-[9rem] gap-1.5 bg-transparent px-2.5 hover:bg-muted/40">
+                    <SelectValue placeholder={t("filterGeneration")} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl">
+                    <SelectItem value="all-gen">{t("filterGeneration")}</SelectItem>
+                    <SelectItem value="upload">{t("genUpload")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                className="gap-1.5"
+                aria-pressed={selectMode}
+                onClick={() => setSelectMode((v) => !v)}
+              >
+                <CircleCheck className="size-5 stroke-[1.5]" />
+                {t("selectMedia")}
+              </Button>
+            </div>
+
+            {loading ? (
+              <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
+            ) : visible.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-20 text-center">
+                <p className="text-[15px] text-foreground">
+                  {nav === "graphics" || nav === "favorites"
+                    ? t("sectionEmpty")
+                    : t("emptyTable")}
+                </p>
+                {nav === "all" || nav === "mine" ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="gap-1.5"
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    <Upload className="size-5 stroke-[1.5]" />
+                    {t("upload")}
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {grouped.map(([label, rows]) => (
+                  <section key={label} className="space-y-3">
+                    <h3 className="text-[13px] font-normal text-muted-foreground">
+                      {label}
+                    </h3>
+                    <ul className="columns-2 gap-2.5 sm:columns-3 lg:columns-4 xl:columns-5">
+                      {rows.map((asset) => (
+                        <li
+                          key={asset.id}
+                          className="group relative mb-2.5 break-inside-avoid overflow-hidden rounded-md bg-muted/30"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={asset.url}
+                            alt={asset.name}
+                            className="block w-full object-cover"
+                          />
+                          <span className="absolute bottom-2 right-2 inline-flex size-7 items-center justify-center rounded-md bg-black/55 text-white">
+                            <ImageIcon className="size-3.5 stroke-[1.5]" />
+                          </span>
+                          {selectMode ? (
+                            <span className="absolute left-2 top-2 size-5 rounded-md bg-background/90 ring-1 ring-border/50" />
+                          ) : (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={t("delete")}
+                                  disabled={asset.status === "uploading"}
+                                  className={cn(
+                                    controlSize,
+                                    "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100 disabled:opacity-40",
+                                  )}
+                                >
+                                  <MoreHorizontal className="size-5 stroke-[1.5]" />
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                className="min-w-36 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
+                              >
+                                <DropdownMenuItem
+                                  className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
+                                  onSelect={() => void removeAsset(asset.id)}
+                                >
+                                  <Trash className="size-5 stroke-[1.5]" />
+                                  {t("delete")}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </GammaPageShell>
   );
 }

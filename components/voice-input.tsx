@@ -4,7 +4,6 @@ import * as React from "react";
 import { MicIcon as Mic } from "@/components/icons/mic";
 import { MicOffIcon as MicOff } from "@/components/icons/mic-off";
 import { RefreshCcwIcon as RefreshCcw } from "@/components/icons/refresh-ccw";
-import { SquareIcon as Square } from "@/components/icons/square";
 import { XIcon as X } from "@/components/icons/x";
 import { controlSize } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
@@ -356,7 +355,8 @@ export function VoiceInput({
               className="absolute inset-0 flex items-center justify-center"
               style={swap(icon === "stop", reduced)}
             >
-              <Square className="size-3.5 stroke-[1.5]" />
+              {/* ~45% of controlSize — rounded stop square (ref). */}
+              <span className="block size-[14px] rounded-[3.5px] bg-current" />
             </span>
             <span
               aria-hidden="true"

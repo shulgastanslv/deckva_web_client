@@ -70,7 +70,6 @@ import { SearchIcon as Search } from "@/components/icons/search";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
 import { ShoppingBagIcon as ShoppingBag } from "@/components/icons/shopping-bag";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
-import { SquareIcon as Square } from "@/components/icons/square";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import { TypeIcon as Type } from "@/components/icons/type";
 import { WandIcon as Wand } from "@/components/icons/wand";
@@ -1533,7 +1532,7 @@ export function InfinityGenerationPanel({
                   aria-label={t("cancelGenerate")}
                   onClick={cancelWork}
                 >
-                  <Square className="w-4 h-4 fill-current stroke-[1.5]" />
+                  <span className="block size-[14px] rounded-[3.5px] bg-current" />
                 </Button>
               ) : (
                 <Button

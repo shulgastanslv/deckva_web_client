@@ -1,0 +1,288 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useInfinityManager } from "@/context/infinity-canvas";
+import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
+import { cn } from "@/lib/utils";
+
+const menuPanel =
+  "min-w-56 rounded-2xl border-0 bg-popover p-1.5 text-popover-foreground shadow-sm dark:border dark:border-border/50";
+
+const itemClass =
+  "cursor-pointer rounded-md px-2.5 py-2 text-[13px] font-normal focus:bg-muted/50";
+
+function isMac() {
+  if (typeof navigator === "undefined") return false;
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+}
+
+export function InfinityCanvasContextMenu() {
+  const manager = useInfinityManager();
+  const t = useTranslations("infinity.contextMenu");
+  const tz = useTranslations("infinity.zoom");
+  const tt = useTranslations("infinity.toolbar");
+  const [open, setOpen] = useState(false);
+  const [payload, setPayload] = useState<InfinityContextMenuPayload | null>(
+    null,
+  );
+  const fileRef = useRef<HTMLInputElement>(null);
+  const mod = isMac() ? "⌘" : "Ctrl";
+
+  useEffect(() => {
+    if (!manager) return;
+    const unsubscribe = manager.onContextMenu((next) => {
+      setPayload(next);
+      setOpen(true);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [manager]);
+
+  const close = () => {
+    setOpen(false);
+    setPayload(null);
+  };
+
+  const onUpload = async (files: FileList | null) => {
+    if (!manager || !files?.length) return;
+    const file = files[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const v = manager.getViewport();
+      const left = (-v.panX + 80) / v.zoom;
+      const top = (-v.panY + 80) / v.zoom;
+      await manager.addImageFromUrl(url, left, top);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  if (!payload) return null;
+
+  const objectMode = payload.target === "object";
+  const locked = manager?.isActiveObjectLocked() ?? false;
+  const visible = manager?.isSelectionVisible() ?? true;
+
+  return (
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          void onUpload(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <DropdownMenu
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) close();
+          else setOpen(true);
+        }}
+      >
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-none fixed size-0 overflow-hidden opacity-0"
+            style={{ left: payload.clientX, top: payload.clientY }}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          side="bottom"
+          sideOffset={4}
+          className={cn(menuPanel, "w-64")}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          {objectMode ? (
+            <>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => void manager?.copySelection()}
+              >
+                {t("copy")}
+                <DropdownMenuShortcut>{mod}+C</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => void manager?.cutSelection()}
+              >
+                {t("cut")}
+                <DropdownMenuShortcut>{mod}+X</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                disabled={!manager?.hasClipboard()}
+                onSelect={() => void manager?.pasteClipboard()}
+              >
+                {t("paste")}
+                <DropdownMenuShortcut>{mod}+V</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => void manager?.duplicateSelection()}
+              >
+                {t("duplicate")}
+                <DropdownMenuShortcut>{mod}+D</DropdownMenuShortcut>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.bringSelectionForward()}
+              >
+                {t("moveUp")}
+                <DropdownMenuShortcut>{mod}+]</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.sendSelectionBackward()}
+              >
+                {t("moveDown")}
+                <DropdownMenuShortcut>{mod}+[</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.bringSelectionToFront()}
+              >
+                {t("bringToFront")}
+                <DropdownMenuShortcut>]</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.sendSelectionToBack()}
+              >
+                {t("sendToBack")}
+                <DropdownMenuShortcut>[</DropdownMenuShortcut>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.toggleSelectionVisibility()}
+              >
+                {visible ? t("hide") : t("show")}
+                <DropdownMenuShortcut>{mod}+Shift+H</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.toggleActiveObjectLock()}
+              >
+                {locked ? t("unlock") : t("lock")}
+                <DropdownMenuShortcut>{mod}+Shift+L</DropdownMenuShortcut>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className={itemClass}>
+                  {tt("export")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent
+                  sideOffset={8}
+                  className={cn(menuPanel, "min-w-40")}
+                >
+                  <DropdownMenuItem
+                    className={itemClass}
+                    onSelect={() => manager?.exportActiveObject("object.png")}
+                  >
+                    PNG
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                variant="destructive"
+                onSelect={() => manager?.deleteSelection()}
+              >
+                {t("delete")}
+                <DropdownMenuShortcut>Delete</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </>
+          ) : (
+            <>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => fileRef.current?.click()}
+              >
+                {t("uploadImage")}
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} disabled>
+                {t("uploadVideo")}
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemClass} disabled>
+                {t("uploadAudio")}
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                disabled={!manager?.hasClipboard()}
+                onSelect={() => void manager?.pasteClipboard()}
+              >
+                {t("paste")}
+                <DropdownMenuShortcut>{mod}+V</DropdownMenuShortcut>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.zoomBy(1.1)}
+              >
+                {tz("zoomIn")}
+                <DropdownMenuShortcut>{mod}++</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.zoomBy(0.9)}
+              >
+                {tz("zoomOut")}
+                <DropdownMenuShortcut>{mod}+−</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.zoomToFit()}
+              >
+                {tz("zoomFit")}
+                <DropdownMenuShortcut>Shift+1</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => manager?.setZoom(1)}
+              >
+                {t("zoom100")}
+                <DropdownMenuShortcut>{mod}+0</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+}
