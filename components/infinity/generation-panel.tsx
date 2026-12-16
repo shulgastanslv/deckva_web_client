@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
   createChatSession,
+  deleteChatMessage,
+  deleteChatSession,
   listChatMessages,
   listChatSessions,
+  renameChatSession,
   type ChatMessageDto,
   type ChatSessionDto,
 } from "@/actions/chat";
@@ -16,7 +19,24 @@ import {
   generateChatCarousel,
 } from "@/actions/chat-generate";
 import { listAiStyles, type AiStyleInfo } from "@/actions/generate-canvas";
+import {
+  ClarifyingQuestion,
+  type QuestionAnswer,
+} from "@/components/clarifying-question";
+import { playSound } from "@/components/effects/ui-sounds";
+import {
+  ThinkingTrace,
+  type ThinkingStatus,
+  type ThinkingStep,
+} from "@/components/thinking-trace";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -39,14 +59,17 @@ import { FrameIcon as Frame } from "@/components/icons/frame";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
-import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { MessageSquarePlusIcon as MessageSquarePlus } from "@/components/icons/message-square-plus";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PaletteIcon as Palette } from "@/components/icons/palette";
+import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PlayIcon as Play } from "@/components/icons/play";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
 import { ShoppingBagIcon as ShoppingBag } from "@/components/icons/shopping-bag";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
+import { SquareIcon as Square } from "@/components/icons/square";
+import { TrashIcon as Trash } from "@/components/icons/trash";
 import { TypeIcon as Type } from "@/components/icons/type";
 import { WandIcon as Wand } from "@/components/icons/wand";
 import { XIcon as X } from "@/components/icons/x";
@@ -99,10 +122,12 @@ function chunkStyleCloud<T>(items: T[]): T[][] {
 
 type LocalMessage = {
   id: string;
-  role: "user" | "assistant" | "generation";
+  role: "user" | "assistant" | "generation" | "system";
   content: string;
   suggestions?: string[];
   previewUrls?: string[];
+  kind?: "clarifying_answer" | "finish";
+  answer?: QuestionAnswer | null;
 };
 
 function dtoToLocal(row: ChatMessageDto): LocalMessage {
@@ -114,15 +139,24 @@ function dtoToLocal(row: ChatMessageDto): LocalMessage {
     meta.historyItem && typeof meta.historyItem === "object"
       ? (meta.historyItem as { previewUrls?: unknown })
       : null;
+  const kind =
+    meta.kind === "clarifying_answer" || meta.kind === "finish"
+      ? meta.kind
+      : undefined;
   return {
     id: row.id,
     role:
-      row.role === "assistant" || row.role === "generation"
+      row.role === "assistant" ||
+      row.role === "generation" ||
+      row.role === "system"
         ? row.role
         : "user",
     content: row.content,
+    kind,
     suggestions: Array.isArray(meta.suggestions)
-      ? meta.suggestions.filter((s): s is string => typeof s === "string")
+      ? meta.suggestions
+          .filter((s): s is string => typeof s === "string")
+          .slice(0, 3)
       : undefined,
     previewUrls: Array.isArray(historyItem?.previewUrls)
       ? historyItem.previewUrls.filter(
@@ -132,6 +166,16 @@ function dtoToLocal(row: ChatMessageDto): LocalMessage {
         ? meta.previewUrls.filter((u): u is string => typeof u === "string")
         : undefined,
   };
+}
+
+function answerFromFollowUp(
+  messages: LocalMessage[],
+  index: number,
+): QuestionAnswer | null {
+  const next = messages[index + 1];
+  if (!next || next.role !== "user") return null;
+  if (next.kind !== "clarifying_answer") return null;
+  return { ids: [], labels: [next.content] };
 }
 
 function topicSeed(topic: string, messages: LocalMessage[], fallback: string) {
@@ -161,9 +205,10 @@ export function InfinityGenerationPanel({
   const [chatMessages, setChatMessages] = useState<LocalMessage[]>([]);
   const [topic, setTopic] = useState("");
   const [answers, setAnswers] = useState<string[]>([]);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyQuery, setHistoryQuery] = useState("");
+  const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(true);
   const [styles, setStyles] = useState<AiStyleInfo[]>([]);
@@ -171,6 +216,10 @@ export function InfinityGenerationPanel({
   const [stylesOpen, setStylesOpen] = useState(false);
   const [stylesQuery, setStylesQuery] = useState("");
   const [styleName, setStyleName] = useState<string | null>(null);
+  const [traceStatus, setTraceStatus] = useState<ThinkingStatus>("done");
+  const [traceSteps, setTraceSteps] = useState<ThinkingStep[]>([]);
+  const [traceStartedAt, setTraceStartedAt] = useState<number | undefined>();
+  const workTokenRef = useRef(0);
 
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0],
@@ -180,12 +229,16 @@ export function InfinityGenerationPanel({
 
   const filteredSessions = useMemo(() => {
     const q = historyQuery.trim().toLowerCase();
-    const list = [...sessions].sort(
-      (a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt),
+    const list = [...sessions].sort((a, b) =>
+      (a.title.trim() || t("title")).localeCompare(
+        b.title.trim() || t("title"),
+        undefined,
+        { sensitivity: "base" },
+      ),
     );
     if (!q) return list;
     return list.filter((s) => s.title.toLowerCase().includes(q));
-  }, [sessions, historyQuery]);
+  }, [sessions, historyQuery, t]);
 
   const localizeStyle = (name: string) => {
     const key = normalizeStyleKey(name);
@@ -236,13 +289,43 @@ export function InfinityGenerationPanel({
   };
 
   const applyMessages = (rows: ChatMessageDto[]) => {
-    const local = rows.map(dtoToLocal);
-    setChatMessages(local);
-    const lastAssistant = [...local]
-      .reverse()
-      .find((m) => m.role === "assistant");
-    setSuggestions(lastAssistant?.suggestions ?? []);
+    setChatMessages(rows.map(dtoToLocal));
   };
+
+  const beginTrace = (steps: ThinkingStep[]) => {
+    setTraceSteps(steps);
+    setTraceStatus("running");
+    setTraceStartedAt(Date.now());
+  };
+
+  const endTrace = (status: ThinkingStatus) => {
+    setTraceStatus(status);
+    setTraceSteps((prev) =>
+      prev.map((step, i) =>
+        i === prev.length - 1
+          ? {
+              ...step,
+              status:
+                status === "cancelled"
+                  ? "error"
+                  : status === "error"
+                    ? "error"
+                    : "done",
+            }
+          : { ...step, status: "done" },
+      ),
+    );
+  };
+
+  const cancelWork = () => {
+    workTokenRef.current += 1;
+    setBusy(false);
+    useInfinityStore.getState().setGenerating(false);
+    endTrace("cancelled");
+    toast.message(t("cancelled"));
+  };
+
+  const isStale = (token: number) => token !== workTokenRef.current;
 
   useEffect(() => {
     let cancelled = false;
@@ -272,7 +355,6 @@ export function InfinityGenerationPanel({
         setSessions([created.session]);
         setActiveSessionId(created.session.id);
         setChatMessages([]);
-        setSuggestions([]);
         setAnswers([]);
         return;
       }
@@ -296,6 +378,8 @@ export function InfinityGenerationPanel({
     }
     applyMessages(msgs.messages);
     setAnswers([]);
+    setTraceSteps([]);
+    setTraceStatus("done");
   };
 
   const reloadBoard = async () => {
@@ -318,10 +402,15 @@ export function InfinityGenerationPanel({
     text: string,
     nextAnswers: string[],
     sessionId: string,
+    token = workTokenRef.current,
   ) => {
     if (!canvasId) return;
     setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    beginTrace([
+      { label: t("tracePrepare"), status: "done" },
+      { label: t("traceGenerate"), status: "running" },
+    ]);
     try {
       const result = await generateChatCarousel({
         canvasId,
@@ -332,7 +421,9 @@ export function InfinityGenerationPanel({
         slidesCount: 6,
         styleName,
       });
+      if (isStale(token)) return;
       if (result.success === false) {
+        endTrace("error");
         toast.error(result.error);
         return;
       }
@@ -348,29 +439,56 @@ export function InfinityGenerationPanel({
           content: result.title,
           previewUrls: result.historyItem.previewUrls,
         },
+        {
+          id: `finish-${result.historyItem.id}`,
+          role: "system",
+          kind: "finish",
+          content: t("ready", {
+            title: result.title,
+            count: result.frameCount,
+          }),
+        },
       ]);
-      setSuggestions([]);
       setAnswers([]);
 
       const loaded = await listChatSessions({ canvasId });
-      if (loaded.success) setSessions(loaded.sessions);
+      if (!isStale(token) && loaded.success) setSessions(loaded.sessions);
 
       await reloadBoard();
+      if (isStale(token)) return;
+      endTrace("done");
+      playSound("success", 0.55);
     } catch (error) {
+      if (isStale(token)) return;
+      endTrace("error");
       toast.error(error instanceof Error ? error.message : t("failed"));
     } finally {
-      setBusy(false);
-      useInfinityStore.getState().setGenerating(false);
+      if (!isStale(token)) {
+        setBusy(false);
+        useInfinityStore.getState().setGenerating(false);
+      }
     }
   };
 
-  const runAnalyze = async (text: string, nextAnswers = answers) => {
+  const runAnalyze = async (
+    text: string,
+    nextAnswers = answers,
+    opts?: {
+      userContent?: string;
+      clarifyingAnswer?: boolean;
+    },
+  ) => {
     if (!canvasId || text.trim().length < 2 || busy || isGenerating) return;
     const sessionId = await ensureSession();
     if (!sessionId) return;
 
+    const token = ++workTokenRef.current;
     setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    beginTrace([
+      { label: t("traceClarify"), status: "running" },
+      { label: t("traceGenerate"), status: "pending" },
+    ]);
     try {
       const result = await analyzeChatTopic({
         canvasId,
@@ -378,53 +496,163 @@ export function InfinityGenerationPanel({
         topic: text.trim(),
         language,
         answers: rulesFromAnswers(nextAnswers),
+        userContent: opts?.userContent,
+        clarifyingAnswer: opts?.clarifyingAnswer ?? false,
       });
+      if (isStale(token)) return;
       if (result.success === false) {
+        endTrace("error");
         toast.error(result.error);
         return;
       }
 
-      setChatMessages((prev) => [...prev, ...result.messages.map(dtoToLocal)]);
-      setSuggestions(result.suggestions);
-      setTopic("");
+      setChatMessages((prev) => {
+        const incoming = result.messages.map(dtoToLocal);
+        const withoutLocal = prev.filter(
+          (m) =>
+            !m.id.startsWith("local-user-") &&
+            !m.id.startsWith("local-answer-"),
+        );
+
+        // Clarifying follow-up: only the question plaque (and hidden answer for fold).
+        if (opts?.clarifyingAnswer) {
+          const answer = incoming.find((m) => m.kind === "clarifying_answer");
+          const assistants = incoming.filter((m) => m.role === "assistant");
+          return [
+            ...withoutLocal,
+            ...(answer ? [answer] : []),
+            ...assistants,
+          ];
+        }
+
+        // First analyze: one user bubble — drop optimistic / same-content dupes.
+        const serverUser = incoming.find(
+          (m) => m.role === "user" && m.kind !== "clarifying_answer",
+        );
+        const rest = incoming.filter((m) => m.id !== serverUser?.id);
+        const deduped = serverUser
+          ? withoutLocal.filter(
+              (m) =>
+                !(
+                  m.role === "user" &&
+                  m.kind !== "clarifying_answer" &&
+                  m.content === serverUser.content
+                ),
+            )
+          : withoutLocal;
+        return [
+          ...deduped,
+          ...(serverUser ? [serverUser] : []),
+          ...rest,
+        ];
+      });
 
       if (result.readyToGenerate) {
-        await runGenerate(text.trim(), nextAnswers, sessionId);
+        setTraceSteps([
+          { label: t("traceClarify"), status: "done" },
+          { label: t("traceGenerate"), status: "running" },
+        ]);
+        await runGenerate(text.trim(), nextAnswers, sessionId, token);
+        return;
       }
+      endTrace("done");
     } catch (error) {
+      if (isStale(token)) return;
+      endTrace("error");
       toast.error(error instanceof Error ? error.message : t("failed"));
     } finally {
-      setBusy(false);
-      useInfinityStore.getState().setGenerating(false);
+      if (!isStale(token)) {
+        setBusy(false);
+        useInfinityStore.getState().setGenerating(false);
+      }
     }
   };
 
   const submit = async () => {
     const text = topic.trim();
     if (text.length < 2 || busy || isGenerating) return;
+    setTopic("");
+    setChatMessages((prev) => [
+      ...prev.filter((m) => !m.id.startsWith("local-user-")),
+      {
+        id: `local-user-${Date.now()}`,
+        role: "user",
+        content: text,
+      },
+    ]);
     if (thinking) {
       await runAnalyze(text);
       return;
     }
     const sessionId = await ensureSession();
     if (!sessionId) return;
-    setTopic("");
-    await runGenerate(text, answers, sessionId);
+    const token = ++workTokenRef.current;
+    await runGenerate(text, answers, sessionId, token);
   };
 
-  const pickSuggestion = (chip: string) => {
-    const next = answers.includes(chip) ? answers : [...answers, chip];
+  const answerClarifying = (answer: QuestionAnswer) => {
+    const labels = [
+      ...answer.labels.map((l) => l.trim()).filter(Boolean),
+      ...(answer.other?.trim() ? [answer.other.trim()] : []),
+    ].slice(0, 3);
+    if (labels.length === 0) return;
+    const next = [...answers];
+    for (const label of labels) {
+      if (!next.includes(label)) next.push(label);
+    }
     setAnswers(next);
-    const seed = topicSeed(topic, chatMessages, chip);
+    const seed = topicSeed(topic, chatMessages, labels[0] ?? "");
+    const userContent = labels.join(", ");
     if (thinking) {
-      void runAnalyze(seed, next);
+      void runAnalyze(seed, next, {
+        userContent,
+        clarifyingAnswer: true,
+      });
       return;
     }
     void (async () => {
       const sessionId = await ensureSession();
       if (!sessionId) return;
-      await runGenerate(seed, next, sessionId);
+      const token = ++workTokenRef.current;
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `local-answer-${token}`,
+          role: "user",
+          kind: "clarifying_answer",
+          content: userContent,
+        },
+      ]);
+      await runGenerate(seed, next, sessionId, token);
     })();
+  };
+
+  const removeMessage = async (messageId: string, andAfter: boolean) => {
+    const localOnly =
+      messageId.startsWith("local-") || messageId.startsWith("finish-");
+    if (!localOnly) {
+      const result = await deleteChatMessage({ messageId, andAfter });
+      if (result.success === false) {
+        toast.error(result.error);
+        return false;
+      }
+    }
+    setChatMessages((prev) => {
+      const index = prev.findIndex((m) => m.id === messageId);
+      if (index < 0) return prev;
+      return andAfter
+        ? prev.slice(0, index)
+        : prev.filter((m) => m.id !== messageId);
+    });
+    return true;
+  };
+
+  const editMessage = async (item: LocalMessage) => {
+    if (item.role !== "user") return;
+    const ok = await removeMessage(item.id, true);
+    if (!ok) return;
+    setTopic(item.content);
+    setAnswers([]);
   };
 
   const pickStyle = (next: string | null) => {
@@ -465,9 +693,10 @@ export function InfinityGenerationPanel({
                 setSessions((prev) => [created.session, ...prev]);
                 setActiveSessionId(created.session.id);
                 setChatMessages([]);
-                setSuggestions([]);
                 setAnswers([]);
                 setTopic("");
+                setTraceSteps([]);
+                setTraceStatus("done");
                 useInfinityStore.getState().createChat();
               })();
             }}
@@ -479,7 +708,10 @@ export function InfinityGenerationPanel({
             open={historyOpen}
             onOpenChange={(open) => {
               setHistoryOpen(open);
-              if (!open) setHistoryQuery("");
+              if (!open) {
+                setHistoryQuery("");
+                setRenamingSessionId(null);
+              }
             }}
           >
             <PopoverTrigger asChild>
@@ -531,26 +763,142 @@ export function InfinityGenerationPanel({
                 ) : (
                   filteredSessions.map((session) => {
                     const active = session.id === activeSession?.id;
+                    const label = session.title.trim() || t("title");
+                    const renaming = renamingSessionId === session.id;
+
+                    if (renaming) {
+                      return (
+                        <div
+                          key={session.id}
+                          className="flex items-center rounded-md px-2.5 py-1.5"
+                        >
+                          <input
+                            autoFocus
+                            value={renameDraft}
+                            aria-label={t("chatTitle")}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            onBlur={() => {
+                              void (async () => {
+                                const next = renameDraft.trim() || label;
+                                setRenamingSessionId(null);
+                                if (next === label) return;
+                                const result = await renameChatSession({
+                                  sessionId: session.id,
+                                  title: next,
+                                });
+                                if (result.success === false) {
+                                  toast.error(result.error);
+                                  return;
+                                }
+                                setSessions((prev) =>
+                                  prev.map((row) =>
+                                    row.id === session.id ? result.session : row,
+                                  ),
+                                );
+                              })();
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                (e.target as HTMLInputElement).blur();
+                              }
+                              if (e.key === "Escape") {
+                                setRenamingSessionId(null);
+                              }
+                            }}
+                            className="h-8 w-full rounded-md bg-muted/40 px-2 text-[13px] font-normal text-foreground outline-none"
+                          />
+                        </div>
+                      );
+                    }
+
                     return (
-                      <button
+                      <div
                         key={session.id}
-                        type="button"
                         className={cn(
-                          "flex w-full items-center rounded-md px-2.5 py-2.5 text-left text-[13px] font-normal transition-colors",
+                          "group flex w-full items-center gap-0.5 rounded-md transition-colors",
                           active
                             ? "bg-muted/60 text-foreground"
                             : "text-foreground hover:bg-muted/40",
                         )}
-                        onClick={() => {
-                          void loadSession(session.id);
-                          setHistoryOpen(false);
-                          setHistoryQuery("");
-                        }}
                       >
-                        <span className="min-w-0 flex-1 truncate">
-                          {session.title.trim() || t("title")}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          className="min-w-0 flex-1 truncate px-2.5 py-2.5 text-left text-[13px] font-normal"
+                          onClick={() => {
+                            void loadSession(session.id);
+                            setHistoryOpen(false);
+                            setHistoryQuery("");
+                          }}
+                        >
+                          {label}
+                        </button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={t("chatActions")}
+                              className="mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted/50 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreHorizontal className="size-4 stroke-[1.5]" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            sideOffset={6}
+                            className="min-w-40 rounded-md border-0 bg-popover p-1.5 shadow-sm dark:border-0"
+                            onCloseAutoFocus={(e) => e.preventDefault()}
+                          >
+                            <DropdownMenuItem
+                              className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-[13px] font-normal focus:bg-muted/50"
+                              onSelect={() => {
+                                setRenameDraft(label);
+                                setRenamingSessionId(session.id);
+                              }}
+                            >
+                              <Pencil className="size-5 stroke-[1.5]" />
+                              {t("renameChat")}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
+                              onSelect={() => {
+                                void (async () => {
+                                  const result = await deleteChatSession({
+                                    sessionId: session.id,
+                                  });
+                                  if (result.success === false) {
+                                    toast.error(result.error);
+                                    return;
+                                  }
+                                  setSessions((prev) => {
+                                    const next = prev.filter(
+                                      (row) => row.id !== session.id,
+                                    );
+                                    if (activeSessionId === session.id) {
+                                      const fallback = next[0];
+                                      setActiveSessionId(fallback?.id ?? null);
+                                      if (fallback) void loadSession(fallback.id);
+                                      else {
+                                        setChatMessages([]);
+                                        setAnswers([]);
+                                        setTopic("");
+                                        setTraceSteps([]);
+                                        setTraceStatus("done");
+                                      }
+                                    }
+                                    return next;
+                                  });
+                                })();
+                              }}
+                            >
+                              <Trash className="size-5 stroke-[1.5]" />
+                              {t("deleteChat")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     );
                   })
                 )}
@@ -573,7 +921,7 @@ export function InfinityGenerationPanel({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
-          {chatMessages.length === 0 ? (
+          {chatMessages.length === 0 && !working && traceSteps.length === 0 ? (
             <div className="flex min-h-full flex-col items-center justify-center gap-1.5 px-1 py-6">
               {stylesLoading ? (
                 <p className="text-[12px] text-muted-foreground">
@@ -639,16 +987,58 @@ export function InfinityGenerationPanel({
             </div>
           ) : (
             <ul className="flex flex-col gap-3 pt-1">
-              {chatMessages.map((item) => (
-                <li key={item.id} className="space-y-2">
-                  {item.role === "user" ? (
-                    <div className="ml-8 rounded-2xl bg-muted/50 px-3.5 py-2.5 dark:bg-muted/35">
-                      <p className="text-[13px] leading-relaxed text-foreground">
+              {chatMessages.map((item, index) => {
+                if (item.kind === "clarifying_answer") return null;
+
+                if (item.kind === "finish" || item.role === "system") {
+                  return (
+                    <li key={item.id}>
+                      <p className="rounded-md bg-emerald-500/10 px-3 py-2 text-[13px] leading-relaxed text-emerald-700 dark:text-emerald-300">
                         {item.content}
                       </p>
-                    </div>
-                  ) : item.role === "generation" ? (
-                    <div className="space-y-2">
+                    </li>
+                  );
+                }
+
+                if (item.role === "user") {
+                  return (
+                    <li key={item.id} className="group ml-8 space-y-1">
+                      <div className="rounded-2xl bg-muted/50 px-3.5 py-2.5 dark:bg-muted/35">
+                        <p className="text-[13px] leading-relaxed text-foreground">
+                          {item.content}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="size-7 rounded-md text-muted-foreground"
+                          aria-label={t("editMessage")}
+                          disabled={working}
+                          onClick={() => void editMessage(item)}
+                        >
+                          <Pencil className="size-3.5 stroke-[1.5]" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="size-7 rounded-md text-muted-foreground hover:text-destructive"
+                          aria-label={t("deleteMessage")}
+                          disabled={working}
+                          onClick={() => void removeMessage(item.id, true)}
+                        >
+                          <Trash className="size-3.5 stroke-[1.5]" />
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                }
+
+                if (item.role === "generation") {
+                  return (
+                    <li key={item.id} className="space-y-2">
                       <p className="text-[13px] leading-relaxed text-foreground">
                         {item.content}
                       </p>
@@ -665,46 +1055,104 @@ export function InfinityGenerationPanel({
                           ))}
                         </div>
                       ) : null}
-                    </div>
-                  ) : (
-                    <div className="space-y-2 pr-4">
+                    </li>
+                  );
+                }
+
+                const options = (item.suggestions ?? []).slice(0, 3).map(
+                  (label, optionIndex) => ({
+                    id: `${item.id}-${optionIndex}`,
+                    label,
+                  }),
+                );
+                const folded = answerFromFollowUp(chatMessages, index);
+                const isLiveQuestion =
+                  options.length > 0 &&
+                  !folded &&
+                  !working &&
+                  index ===
+                    chatMessages.reduce(
+                      (last, msg, msgIndex) =>
+                        msg.role === "assistant" &&
+                        (msg.suggestions?.length ?? 0) > 0
+                          ? msgIndex
+                          : last,
+                      -1,
+                    );
+
+                return (
+                  <li key={item.id} className="group space-y-1 pr-1">
+                    {options.length > 0 ? (
+                      <ClarifyingQuestion
+                        question={item.content}
+                        options={options}
+                        answer={folded}
+                        allowOther
+                        otherLabel={t("somethingElse")}
+                        skippedText={t("agentWillDecide")}
+                        onAnswer={
+                          isLiveQuestion ? answerClarifying : () => undefined
+                        }
+                        onSkip={
+                          isLiveQuestion
+                            ? () => {
+                                const seed = topicSeed(topic, chatMessages, "");
+                                if (seed.length < 2 || !activeSession) return;
+                                const token = ++workTokenRef.current;
+                                void runGenerate(
+                                  seed,
+                                  answers,
+                                  activeSession.id,
+                                  token,
+                                );
+                              }
+                            : undefined
+                        }
+                        className="border-border/50"
+                      />
+                    ) : (
                       <p className="text-[13px] leading-relaxed text-foreground">
                         {item.content}
                       </p>
+                    )}
+                    <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-7 rounded-md text-muted-foreground hover:text-destructive"
+                        aria-label={t("deleteMessage")}
+                        disabled={working}
+                        onClick={() => void removeMessage(item.id, true)}
+                      >
+                        <Trash className="size-3.5 stroke-[1.5]" />
+                      </Button>
                     </div>
-                  )}
+                  </li>
+                );
+              })}
+
+              {traceStatus === "running" ||
+              traceStatus === "cancelled" ||
+              (traceStatus === "done" && traceSteps.length > 0) ? (
+                <li>
+                  <ThinkingTrace
+                    steps={traceSteps}
+                    status={traceStatus}
+                    startedAt={traceStartedAt}
+                    label={t("thinking")}
+                    doneLabel={
+                      traceStatus === "cancelled"
+                        ? t("cancelled")
+                        : t("thoughtThrough")
+                    }
+                    variant="steps"
+                  />
                 </li>
-              ))}
+              ) : null}
             </ul>
           )}
         </div>
-
-        {suggestions.length > 0 ? (
-          <div className="shrink-0 px-3.5 pb-2">
-            <div className="flex flex-wrap gap-1.5">
-              {suggestions.map((chip) => {
-                const active = answers.includes(chip);
-                return (
-                  <button
-                    key={chip}
-                    type="button"
-                    disabled={working}
-                    onClick={() => pickSuggestion(chip)}
-                    className={cn(
-                      "inline-flex max-w-full items-center rounded-md px-2.5 py-1.5 text-[12px] font-normal transition-colors",
-                      active
-                        ? "bg-foreground text-background"
-                        : "bg-muted/50 text-foreground hover:bg-muted/70 dark:bg-muted/35",
-                      "disabled:opacity-50",
-                    )}
-                  >
-                    <span className="truncate">{chip}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
 
         <div className="shrink-0 px-3 pb-3 pt-1">
           <div className="rounded-md bg-muted/40 p-2.5 dark:bg-muted/30">
@@ -886,38 +1334,48 @@ export function InfinityGenerationPanel({
 
               <div className="flex-1" />
 
-              {answers.length > 0 ? (
+              {answers.length > 0 && !working ? (
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
                   className="rounded-md px-2.5 text-[12px]"
-                  disabled={working || !activeSession}
+                  disabled={!activeSession}
                   onClick={() => {
                     const seed = topicSeed(topic, chatMessages, "");
                     if (!activeSession || seed.length < 2) return;
-                    void runGenerate(seed, answers, activeSession.id);
+                    const token = ++workTokenRef.current;
+                    void runGenerate(seed, answers, activeSession.id, token);
                   }}
                 >
                   {t("generate")}
                 </Button>
               ) : null}
 
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="rounded-md bg-foreground text-background hover:bg-foreground/90 hover:text-background"
-                disabled={working || topic.trim().length < 2}
-                aria-label={working ? t("generating") : t("generate")}
-                onClick={() => void submit()}
-              >
-                {working ? (
-                  <Loader2 className="size-5 animate-spin stroke-[1.5]" />
-                ) : (
+              {working ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                  aria-label={t("cancelGenerate")}
+                  onClick={cancelWork}
+                >
+                  <Square className="size-3.5 fill-current stroke-[1.5]" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                  disabled={topic.trim().length < 2}
+                  aria-label={t("generate")}
+                  onClick={() => void submit()}
+                >
                   <ArrowUp className="size-4 stroke-[1.5]" />
-                )}
-              </Button>
+                </Button>
+              )}
             </div>
           </div>
         </div>

@@ -46,13 +46,13 @@ export async function analyzeTopicUpstream(
       ? root.suggestions
           .filter((s): s is string => typeof s === "string" && Boolean(s.trim()))
           .map((s) => s.trim())
-          .slice(0, 8)
+          .slice(0, 3)
       : [],
     questions: Array.isArray(root.questions)
       ? root.questions
           .filter((q): q is string => typeof q === "string" && Boolean(q.trim()))
           .map((q) => q.trim())
-          .slice(0, 6)
+          .slice(0, 3)
       : [],
     readyToGenerate: Boolean(root.ready_to_generate),
   };

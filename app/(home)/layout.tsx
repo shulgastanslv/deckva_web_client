@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -59,7 +60,13 @@ export default function MarketingLayout({
 }) {
   return (
     <div
-      className={`${manrope.className} min-h-full bg-land-mist text-land-ink`}
+      className={`${manrope.variable} ${manrope.className} min-h-full bg-land-mist text-land-ink`}
+      style={
+        {
+          "--font-sans":
+            "var(--font-landing), ui-sans-serif, system-ui, sans-serif",
+        } as CSSProperties
+      }
     >
       <link
         rel="preload"

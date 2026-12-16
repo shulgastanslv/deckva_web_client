@@ -58,22 +58,22 @@ export function StudioSidebarNew({
 
   return (
     <>
-      <div className="flex w-full items-center gap-1.5 px-2.5 pb-1">
+      <div className="flex w-full items-center gap-2 px-2.5 pb-1">
         <label
           className={cn(
             controlH,
-            "flex w-0 min-w-0 flex-1 items-center gap-2 rounded-md bg-muted/40 px-2.5",
+            "flex w-0 min-w-0 flex-1 items-center gap-2.5 rounded-md bg-muted/40 px-3",
             "hover:bg-muted/50 focus-within:bg-muted/50",
           )}
         >
-          <Search className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
+          <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
           <input
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={t("searchChats")}
             aria-label={t("searchChats")}
-            className="min-w-0 flex-1 bg-transparent text-[13px] font-normal text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-[14px] font-normal text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
 

@@ -100,7 +100,7 @@ function EditorShell() {
         {/* Overlay — keep Fabric buffer size stable (no flex-width resize flash). */}
         <div
           className={cn(
-            "pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-[min(100%,24rem)] md:block",
+            "pointer-events-none absolute inset-y-0 right-0 z-40 hidden w-[min(100%,24rem)] md:block",
             "transition-transform duration-300 ease-out",
             chatOpen ? "translate-x-0" : "translate-x-full",
           )}

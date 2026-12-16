@@ -58,7 +58,7 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 
 /** Floating object chrome — compact Lovart-like density. */
 const shell = cn(
-  "pointer-events-auto flex items-center gap-0.5 rounded-md bg-background text-foreground shadow-sm dark:bg-muted/90",
+  "pointer-events-auto flex items-center gap-0.5 rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
   infinityChromeShellPad,
 );
 
@@ -89,7 +89,7 @@ const segmentBtn = cn(
 const segmentBtnActive = "bg-background text-foreground shadow-sm";
 
 const menuPanel =
-  "min-w-36 rounded-2xl border-0 bg-popover p-1.5 text-popover-foreground shadow-sm dark:border dark:border-border/50";
+  "min-w-36 rounded-md border-0 bg-popover p-1.5 text-popover-foreground shadow-sm dark:border-0 dark:shadow-none";
 
 const colorSwatch =
   "inline-flex size-9 shrink-0 items-center justify-center [&_button]:!size-[1.125rem] [&_button]:rounded-full [&_button]:ring-1 [&_button]:ring-border";

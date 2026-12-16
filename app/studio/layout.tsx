@@ -1,16 +1,9 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 
 import { InfinityCanvasProvider } from "@/context/infinity-canvas";
 import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
-
-const inter = Inter({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  variable: "--font-studio-sans",
-  preload: true,
-});
 
 export const maxDuration = 420;
 
@@ -47,11 +40,15 @@ export default function StudioLayout({
 }) {
   return (
     <div
-      className={`${inter.variable} ${inter.className} h-dvh font-sans antialiased`}
+      className="h-dvh font-sans antialiased"
+      style={
+        {
+          "--font-sans":
+            "var(--font-studio-sans), ui-sans-serif, system-ui, sans-serif",
+        } as CSSProperties
+      }
     >
-      <InfinityCanvasProvider>
-        {children}
-      </InfinityCanvasProvider>
+      <InfinityCanvasProvider>{children}</InfinityCanvasProvider>
     </div>
   );
 }

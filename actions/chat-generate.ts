@@ -76,11 +76,16 @@ export async function analyzeChatTopic(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    const userContent =
+      parsed.data.userContent?.trim() || parsed.data.topic;
     const userRow = await prisma.canvasChatMessage.create({
       data: {
         sessionId: session.id,
         role: "user",
-        content: parsed.data.topic,
+        content: userContent,
+        meta: parsed.data.clarifyingAnswer
+          ? ({ kind: "clarifying_answer" } as Prisma.InputJsonValue)
+          : undefined,
       },
     });
 
@@ -90,13 +95,14 @@ export async function analyzeChatTopic(
       answers: parsed.data.answers,
     });
 
+    const suggestions = result.suggestions.slice(0, 3);
     const assistantRow = await prisma.canvasChatMessage.create({
       data: {
         sessionId: session.id,
         role: "assistant",
         content: result.message,
         meta: {
-          suggestions: result.suggestions,
+          suggestions,
           readyToGenerate: result.readyToGenerate,
         } as Prisma.InputJsonValue,
       },
@@ -113,7 +119,7 @@ export async function analyzeChatTopic(
     return {
       success: true,
       message: result.message,
-      suggestions: result.suggestions,
+      suggestions,
       readyToGenerate: result.readyToGenerate,
       messages: [toMessageDto(userRow), toMessageDto(assistantRow)],
     };

@@ -358,7 +358,7 @@ function InfinityMinimap() {
   });
 
   return (
-    <div className="pointer-events-auto overflow-hidden rounded-md bg-background shadow-sm dark:bg-muted/90">
+    <div className="pointer-events-auto overflow-hidden rounded-md border-0 bg-background shadow-sm dark:shadow-none">
       <div className="relative" style={{ width: mapW, height: mapH }}>
         {scene.objects.map((obj, i) => {
           const box = toMap(obj.x, obj.y, obj.w, obj.h);

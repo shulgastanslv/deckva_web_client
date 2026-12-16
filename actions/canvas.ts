@@ -23,6 +23,7 @@ export type CanvasListItem = {
   id: string;
   title: string;
   isPublic: boolean;
+  pinned: boolean;
   createdAt: string;
 };
 
@@ -45,12 +46,13 @@ export async function listCanvases(
 
     const rows = await prisma.canvas.findMany({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ pinned: "desc" }, { title: "asc" }],
       take: parsed.data.take,
       select: {
         id: true,
         title: true,
         isPublic: true,
+        pinned: true,
         createdAt: true,
       },
     });
@@ -61,6 +63,7 @@ export async function listCanvases(
         id: row.id,
         title: row.title,
         isPublic: row.isPublic,
+        pinned: row.pinned,
         createdAt: row.createdAt.toISOString(),
       })),
     };
@@ -296,5 +299,38 @@ export async function deleteCanvas(
   } catch (err) {
     console.error("deleteCanvas error:", err);
     return { success: false, error: messages.errors.deleteCanvas };
+  }
+}
+
+const setCanvasPinnedSchema = z.object({
+  id: z.string().trim().min(1),
+  pinned: z.boolean(),
+});
+
+export async function setCanvasPinned(
+  input: z.infer<typeof setCanvasPinnedSchema>,
+): Promise<ActionResult<{ pinned: boolean }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = setCanvasPinnedSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.saveCanvas };
+    }
+
+    const updated = await prisma.canvas.updateMany({
+      where: { id: parsed.data.id, userId },
+      data: { pinned: parsed.data.pinned },
+    });
+    if (updated.count === 0) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    return { success: true, pinned: parsed.data.pinned };
+  } catch (err) {
+    console.error("setCanvasPinned error:", err);
+    return { success: false, error: messages.errors.saveCanvas };
   }
 }

@@ -49,6 +49,10 @@ export const analyzeChatTopicSchema = z.object({
   topic: topicField,
   language: languageField,
   answers: clarifyingAnswersField,
+  /** Chat bubble text; defaults to topic. Use for clarifying answers so topic isn't duplicated. */
+  userContent: z.string().trim().min(1).max(2000).optional(),
+  /** When true, stores user row as a clarifying answer (hidden bubble in UI). */
+  clarifyingAnswer: z.boolean().optional().default(false),
 });
 
 export type AnalyzeChatTopicInput = z.input<typeof analyzeChatTopicSchema>;

@@ -45,7 +45,7 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 const menuIconClass = infinityChromeIcon;
 
 const shell = cn(
-  "pointer-events-auto flex items-center gap-0.5 rounded-md bg-background text-foreground shadow-sm dark:bg-muted/80",
+  "pointer-events-auto flex items-center gap-0.5 rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
   infinityChromeShellPad,
 );
 

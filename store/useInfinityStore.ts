@@ -9,6 +9,7 @@ import {
   truncateChatTitle,
   type InfinityChatSession,
 } from "@/lib/infinity/chat-sessions";
+import { defaultCanvasBackground } from "@/lib/infinity/canvas-background";
 import {
   DEFAULT_BRUSH,
   emptyInfinityDocument,
@@ -116,7 +117,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   tool: "select",
   brush: { ...DEFAULT_BRUSH },
   selectionKind: "none",
-  canvasBackground: "#f5f5f5",
+  canvasBackground: defaultCanvasBackground(),
   viewport: initialViewport,
   document: emptyInfinityDocument(),
   documentEpoch: 0,
@@ -295,7 +296,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       tool: "select",
       brush: { ...DEFAULT_BRUSH },
       selectionKind: "none",
-      canvasBackground: "#f5f5f5",
+      canvasBackground: defaultCanvasBackground(),
       viewport: initialViewport,
       document: emptyInfinityDocument(),
       documentEpoch: 0,

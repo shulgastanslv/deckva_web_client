@@ -121,6 +121,140 @@ const listMessagesSchema = z.object({
   sessionId: z.string().trim().min(1),
 });
 
+const renameSessionSchema = z.object({
+  sessionId: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(120),
+});
+
+export async function renameChatSession(
+  input: z.infer<typeof renameSessionSchema>,
+): Promise<ActionResult<{ session: ChatSessionDto }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = renameSessionSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.saveCanvas };
+    }
+
+    const owned = await prisma.canvasChatSession.findFirst({
+      where: { id: parsed.data.sessionId, canvas: { userId } },
+      select: { id: true },
+    });
+    if (!owned) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const row = await prisma.canvasChatSession.update({
+      where: { id: owned.id },
+      data: { title: parsed.data.title },
+      select: { id: true, title: true, updatedAt: true, createdAt: true },
+    });
+
+    return {
+      success: true,
+      session: {
+        id: row.id,
+        title: row.title,
+        updatedAt: row.updatedAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+      },
+    };
+  } catch (err) {
+    console.error("renameChatSession error:", err);
+    return { success: false, error: messages.errors.saveCanvas };
+  }
+}
+
+const deleteSessionSchema = z.object({
+  sessionId: z.string().trim().min(1),
+});
+
+export async function deleteChatSession(
+  input: z.infer<typeof deleteSessionSchema>,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = deleteSessionSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const owned = await prisma.canvasChatSession.findFirst({
+      where: { id: parsed.data.sessionId, canvas: { userId } },
+      select: { id: true },
+    });
+    if (!owned) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    await prisma.canvasChatSession.delete({ where: { id: owned.id } });
+    return { success: true };
+  } catch (err) {
+    console.error("deleteChatSession error:", err);
+    return { success: false, error: messages.errors.deleteCanvas };
+  }
+}
+
+const deleteMessageSchema = z.object({
+  messageId: z.string().trim().min(1),
+  /** When true, also delete every message after this one in the session. */
+  andAfter: z.boolean().optional().default(false),
+});
+
+export async function deleteChatMessage(
+  input: z.infer<typeof deleteMessageSchema>,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = deleteMessageSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const row = await prisma.canvasChatMessage.findFirst({
+      where: {
+        id: parsed.data.messageId,
+        session: { canvas: { userId } },
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        sessionId: true,
+      },
+    });
+    if (!row) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    if (parsed.data.andAfter) {
+      await prisma.canvasChatMessage.deleteMany({
+        where: {
+          sessionId: row.sessionId,
+          createdAt: { gte: row.createdAt },
+        },
+      });
+    } else {
+      await prisma.canvasChatMessage.delete({ where: { id: row.id } });
+    }
+
+    await prisma.canvasChatSession.update({
+      where: { id: row.sessionId },
+      data: { updatedAt: new Date() },
+    });
+
+    return { success: true };
+  } catch (err) {
+    console.error("deleteChatMessage error:", err);
+    return { success: false, error: messages.errors.deleteCanvas };
+  }
+}
+
 export async function listChatMessages(
   input: z.infer<typeof listMessagesSchema>,
 ): Promise<ActionResult<{ messages: ChatMessageDto[] }>> {

@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
-import { CloudUploadIcon as CloudUpload } from "@/components/icons/cloud-upload";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
 import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
@@ -34,7 +33,6 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
-import { ThemeToggle } from "@/components/studio/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const menuItem =
@@ -50,12 +48,10 @@ const headerControlSize = infinityChromeSize;
 const headerIconClass = infinityChromeIcon;
 
 const chromeCluster =
-  "pointer-events-auto flex items-center gap-1 rounded-md bg-white px-1 py-0.5 transition-opacity duration-300 ease-out delay-100 dark:bg-white/10 dark:backdrop-blur-md";
+  "pointer-events-auto flex items-center gap-1 rounded-md border-0 bg-background px-1 py-0.5 shadow-sm transition-opacity duration-300 ease-out delay-100 dark:shadow-none";
 
-/** Light: muted wash; dark: frosted glass over the canvas. */
-const chromeSurface = ""
-
-const chromeSurfaceOpen = ""
+const ghostBtn =
+  "rounded-md border-none bg-transparent shadow-none text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground";
 
 export function Header({
   className,
@@ -208,9 +204,9 @@ export function Header({
               <button
                 type="button"
                 className={cn(
-                  "shrink-0 rounded-md outline-none transition-[background-color,opacity] duration-200 delay-75 focus-visible:ring-2 focus-visible:ring-ring/20",
-                  chromeSurfaceOpen,
-                  "data-[state=open]:opacity-100",
+                  headerControlSize,
+                  ghostBtn,
+                  "shrink-0 outline-none transition-[background-color,opacity] duration-200 delay-75 focus-visible:ring-2 focus-visible:ring-ring/20",
                 )}
                 aria-label={t("logoMenu")}
               >
@@ -337,17 +333,16 @@ export function Header({
             variant="ghost"
             className={cn(
               headerControlSize,
-              "rounded-md text-muted-foreground transition-opacity duration-200 delay-75 hover:opacity-80",
+              "rounded-md transition-opacity duration-200 delay-75 hover:opacity-80",
+              isDirty
+                ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
+                : "text-muted-foreground",
             )}
             title={isDirty ? t("unsaved") : t("saved")}
             aria-label={isDirty ? t("unsaved") : t("saved")}
             onClick={() => void persist()}
           >
-            {isDirty ? (
-              <CloudUpload className={headerIconClass} />
-            ) : (
-              <Cloud className={headerIconClass} />
-            )}
+            <Cloud className={headerIconClass} />
           </Button>
         </div>
 
@@ -357,45 +352,19 @@ export function Header({
             "gap-2",
           )}
         >
-          {onToggleChat ? (
-            <Button
-              type="button"
-              size="icon"
-              variant="secondary"
-              className={cn(
-                headerControlSize,
-                "rounded-md border-none shadow-none transition-[background-color,opacity] duration-200 delay-75",
-                chromeSurface,
-              )}
-              aria-label={t("toggleChat")}
-              aria-pressed={chatOpen}
-              onClick={onToggleChat}
-            >
-              {chatOpen ? (
-                <PanelRightClose className={headerIconClass} />
-              ) : (
-                <PanelRight className={headerIconClass} />
-              )}
-            </Button>
-          ) : null}
-
           <InfinityKeyboardShortcutsMenu
-            triggerClassName={cn(
-              headerControlSize,
-              chromeSurface,
-              "text-foreground",
-            )}
+            triggerClassName={cn(headerControlSize, ghostBtn)}
           />
 
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
             className={cn(
               headerControlH,
               infinityChromeText,
-              "gap-1.5 rounded-md border-none px-2.5 shadow-none transition-[background-color,opacity] duration-200 delay-75",
-              chromeSurface,
+              ghostBtn,
+              "gap-1.5 px-2.5 transition-[background-color,opacity] duration-200 delay-75",
             )}
             onClick={() => requireAuth(() => setShowExport(true))}
           >
@@ -408,19 +377,43 @@ export function Header({
             <StudioUserNav variant="header" />
           ) : (
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               className={cn(
                 headerControlH,
                 infinityChromeText,
-                "rounded-md border-none px-2.5 shadow-none transition-[background-color,opacity] duration-200 delay-75",
-                chromeSurface,
+                ghostBtn,
+                "px-2.5 transition-[background-color,opacity] duration-200 delay-75",
               )}
               onClick={() => setIsAuthModalOpen(true)}
             >
               {tc("signIn")}
             </Button>
           )}
+
+          {onToggleChat ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn(
+                headerControlH,
+                infinityChromeText,
+                ghostBtn,
+                "gap-1.5 px-2.5 transition-[background-color,opacity] duration-200 delay-75",
+              )}
+              aria-label={t("toggleChat")}
+              aria-pressed={chatOpen}
+              onClick={onToggleChat}
+            >
+              {chatOpen ? (
+                <PanelRightClose className={headerIconClass} />
+              ) : (
+                <PanelRight className={headerIconClass} />
+              )}
+              <span>{t("toggleChat")}</span>
+            </Button>
+          ) : null}
         </div>
       </header>
 

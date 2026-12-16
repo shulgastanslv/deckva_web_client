@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 
 import { useInfinityCanvas } from "@/context/infinity-canvas";
+import {
+  canvasBackgroundForTheme,
+  isThemeCanvasBackground,
+} from "@/lib/infinity/canvas-background";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +16,8 @@ export function InfinityCanvasView({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { attach, detach, manager } = useInfinityCanvas();
   const canvasBackground = useInfinityStore((s) => s.canvasBackground);
+  const { resolvedTheme } = useTheme();
+  const themeWash = isThemeCanvasBackground(canvasBackground);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -18,6 +25,17 @@ export function InfinityCanvasView({ className }: { className?: string }) {
     attach(canvas);
     return () => detach();
   }, [attach, detach]);
+
+  // Follow app theme for the default wash; keep a user-picked preset as-is.
+  useEffect(() => {
+    if (!resolvedTheme) return;
+    const current = useInfinityStore.getState().canvasBackground;
+    if (!isThemeCanvasBackground(current)) return;
+    const next = canvasBackgroundForTheme(resolvedTheme);
+    if (current !== next) {
+      useInfinityStore.getState().setCanvasBackground(next);
+    }
+  }, [resolvedTheme]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -45,8 +63,12 @@ export function InfinityCanvasView({ className }: { className?: string }) {
   return (
     <div
       ref={hostRef}
-      className={cn("relative h-full w-full overflow-hidden", className)}
-      style={{ backgroundColor: canvasBackground }}
+      className={cn(
+        "relative h-full w-full overflow-hidden",
+        themeWash && "bg-[var(--wash-3)]",
+        className,
+      )}
+      style={themeWash ? undefined : { backgroundColor: canvasBackground }}
     >
       {/* Size comes from Fabric setDimensions — CSS stretch causes a flash. */}
       <canvas ref={canvasRef} className="absolute left-0 top-0 block" />

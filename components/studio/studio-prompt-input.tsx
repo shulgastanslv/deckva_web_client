@@ -269,7 +269,7 @@ export function StudioPromptInput() {
             />
             {!value.trim() && !focused && !voiceBusy ? (
               <kbd
-                className="pointer-events-none absolute top-1/2 right-1 hidden h-5 -translate-y-1/2 items-center rounded-full border border-border/50 bg-background/80 px-1.5 text-[11px] font-normal text-muted-foreground sm:inline-flex"
+                className="pointer-events-none absolute top-1/2 right-1.5 hidden h-7 -translate-y-1/2 items-center rounded-md border border-border/50 bg-background/80 px-2.5 text-[12px] font-normal text-muted-foreground sm:inline-flex"
                 title={tPrompt("tabAcceptHint")}
               >
                 {tPrompt("tabAccept")}

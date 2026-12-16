@@ -39,7 +39,7 @@ export function InfinitySidePanels() {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-[min(100%,20rem)] md:block",
+        "pointer-events-none absolute inset-y-0 left-0 z-40 hidden w-[min(100%,20rem)] md:block",
         "transition-transform duration-300 ease-out",
         open ? "translate-x-0" : "-translate-x-full",
       )}

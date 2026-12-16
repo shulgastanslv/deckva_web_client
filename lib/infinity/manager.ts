@@ -42,6 +42,11 @@ import {
   loadDocumentOntoCanvas,
 } from "@/lib/infinity/serialize";
 import {
+  clearViewportCull,
+  cullOffscreenObjects,
+  isObjectInViewportForMath,
+} from "@/lib/infinity/viewport-cull";
+import {
   DEFAULT_BRUSH,
   DEFAULT_ZOOM,
   FRAME_H,
@@ -340,6 +345,7 @@ export class InfinityManager {
       return;
     }
     this.canvas.setDimensions({ width: nextW, height: nextH });
+    this.cullViewport(false);
     this.canvas.requestRenderAll();
   }
 
@@ -366,11 +372,15 @@ export class InfinityManager {
   }
 
   snapshot(): InfinityDocument {
-    return documentFromCanvas(
+    // Cull flags must not persist into history / disk.
+    clearViewportCull(this.canvas);
+    const doc = documentFromCanvas(
       this.canvas,
       this.viewport,
       this.generationHistory,
     );
+    this.cullViewport(false);
+    return doc;
   }
 
   commit() {
@@ -510,6 +520,8 @@ export class InfinityManager {
   panBy(dx: number, dy: number) {
     this.canvas.relativePan(new Point(dx, dy));
     this.syncViewportFromCanvas();
+    // Keep cull in sync while panning so newly visible frames appear.
+    this.cullViewport(true);
     // During drag-pan keep React out of the loop — flush on pointer up.
     if (!this.panning) this.scheduleViewportEmit();
   }
@@ -857,6 +869,7 @@ export class InfinityManager {
     vpt[4] = this.viewport.panX;
     vpt[5] = this.viewport.panY;
     this.canvas.setViewportTransform(vpt);
+    this.cullViewport(false);
     this.canvas.requestRenderAll();
     this.emitViewportNow();
   }
@@ -883,8 +896,18 @@ export class InfinityManager {
   }
 
   private emitViewportNow() {
+    this.cullViewport(true);
     for (const listener of this.viewportListeners) {
       listener({ ...this.viewport });
+    }
+  }
+
+  /** Skip paint/hit-test for objects outside the editor viewport. */
+  private cullViewport(requestRender: boolean) {
+    if (this.disposed) return;
+    const changed = cullOffscreenObjects(this.canvas);
+    if (changed > 0 && requestRender) {
+      this.canvas.requestRenderAll();
     }
   }
 
@@ -1272,6 +1295,8 @@ export class InfinityManager {
       if (target instanceof ActiveSelection && target.getObjects().includes(obj)) {
         continue;
       }
+      // Don't pay for offscreen geometry during drag.
+      if (!isObjectInViewportForMath(obj)) continue;
       const bound = obj.getBoundingRect();
       others.push({
         left: bound.left,
