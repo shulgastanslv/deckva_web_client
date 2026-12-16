@@ -21,10 +21,9 @@ export function translateFrameChildren(
   for (const obj of objects) {
     if (isInfinityFrame(obj)) continue;
     if ((obj as FrameChild).infinityFrameId !== frameId) continue;
-    obj.set({
-      left: (obj.left ?? 0) + dx,
-      top: (obj.top ?? 0) + dy,
-    });
+    // Direct assign — avoid Fabric set() dirty/cache thrash every drag tick.
+    obj.left = (obj.left ?? 0) + dx;
+    obj.top = (obj.top ?? 0) + dy;
     obj.setCoords();
   }
 }

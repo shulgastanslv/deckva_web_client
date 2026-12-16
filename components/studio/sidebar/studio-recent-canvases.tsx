@@ -99,7 +99,7 @@ function RecentCanvasRow({
   );
 }
 
-export function StudioRecentCanvases() {
+export function StudioRecentCanvases({ query = "" }: { query?: string }) {
   const t = useTranslations("studio");
   const tc = useTranslations("common");
   const { status } = useSession();
@@ -110,23 +110,32 @@ export function StudioRecentCanvases() {
   const canvasesQuery = useUserCanvases(signedIn, RECENT_LIMIT);
   useInvalidateCanvasesOnEvent();
 
-  const canvases = canvasesQuery.data ?? [];
+  const q = query.trim().toLowerCase();
+  const canvases = (canvasesQuery.data ?? []).filter((canvas) => {
+    if (!q) return true;
+    const title = canvas.title.trim() || tc("untitledCarousel");
+    return title.toLowerCase().includes(q);
+  });
 
   return (
-    <div className="px-2.5">
-      <div className="mb-1.5 px-1.5">
+    <div className="mt-3 px-2.5 pt-1">
+      <div className="mb-2 px-2.5">
         <p className="text-[12px] font-medium text-muted-foreground">
           {t("recentCanvases")}
         </p>
       </div>
 
       {!signedIn ? (
-        <p className="px-1.5 text-[12px] leading-relaxed text-muted-foreground">
+        <p className="px-2.5 text-[12px] leading-relaxed text-muted-foreground">
           {t("recentCanvasesSignIn")}
         </p>
-      ) : canvases.length === 0 ? (
-        <p className="px-1.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
+      ) : canvasesQuery.data?.length === 0 ? (
+        <p className="px-2.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
           {canvasesQuery.isLoading ? tc("loading") : t("recentCanvasesEmpty")}
+        </p>
+      ) : canvases.length === 0 ? (
+        <p className="px-2.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
+          {t("recentCanvasesNoMatch")}
         </p>
       ) : (
         <div className="flex flex-col gap-0.5">

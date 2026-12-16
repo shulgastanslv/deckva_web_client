@@ -440,7 +440,7 @@ export function VoiceInput({
 
         <div
           aria-hidden={!alert || undefined}
-          className="grid min-w-0 flex-1"
+          className={cn("grid min-w-0", alert && "flex-1")}
           style={{
             gridTemplateRows: alert ? "1fr" : "0fr",
             ...appear(alert, reduced),

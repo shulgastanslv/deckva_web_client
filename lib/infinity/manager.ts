@@ -11,6 +11,7 @@ import {
   Rect,
   Textbox,
   Triangle,
+  config as fabricConfig,
   type TPointerEventInfo,
 } from "fabric";
 
@@ -157,6 +158,10 @@ export class InfinityManager {
   private lastPan: { x: number; y: number } | null = null;
   private panListenersBound = false;
   private viewportEmitRaf: number | null = null;
+  private wheelZoomRaf: number | null = null;
+  private wheelZoomAccum = 1;
+  private wheelZoomPoint: { x: number; y: number } | null = null;
+  private commitTimer: ReturnType<typeof setTimeout> | null = null;
   private changeListeners = new Set<ChangeListener>();
   private viewportListeners = new Set<ViewportListener>();
   private toolListeners = new Set<ToolListener>();
@@ -166,6 +171,13 @@ export class InfinityManager {
 
   constructor(element: HTMLCanvasElement) {
     applySelectionChrome();
+    // Cap DPR — multi-slide 1080×1350 boards choke at 2×/3× retina.
+    fabricConfig.configure({
+      devicePixelRatio: Math.min(
+        typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+        1.5,
+      ),
+    });
 
     this.canvas = new Canvas(element, {
       width: element.clientWidth || 800,
@@ -202,6 +214,14 @@ export class InfinityManager {
     if (this.viewportEmitRaf != null && typeof cancelAnimationFrame !== "undefined") {
       cancelAnimationFrame(this.viewportEmitRaf);
       this.viewportEmitRaf = null;
+    }
+    if (this.wheelZoomRaf != null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(this.wheelZoomRaf);
+      this.wheelZoomRaf = null;
+    }
+    if (this.commitTimer != null) {
+      clearTimeout(this.commitTimer);
+      this.commitTimer = null;
     }
     this.endPan();
     const el = this.canvas.upperCanvasEl;
@@ -314,10 +334,12 @@ export class InfinityManager {
 
   resize(width: number, height: number) {
     if (this.disposed) return;
-    this.canvas.setDimensions({
-      width: Math.max(1, Math.round(width)),
-      height: Math.max(1, Math.round(height)),
-    });
+    const nextW = Math.max(1, Math.round(width));
+    const nextH = Math.max(1, Math.round(height));
+    if (this.canvas.getWidth() === nextW && this.canvas.getHeight() === nextH) {
+      return;
+    }
+    this.canvas.setDimensions({ width: nextW, height: nextH });
     this.canvas.requestRenderAll();
   }
 
@@ -353,9 +375,23 @@ export class InfinityManager {
 
   commit() {
     if (this.silent || this.disposed) return;
+    if (this.commitTimer != null) {
+      clearTimeout(this.commitTimer);
+      this.commitTimer = null;
+    }
     const doc = this.snapshot();
     this.history.push(doc);
     for (const listener of this.changeListeners) listener(doc);
+  }
+
+  /** Debounce full toJSON while dragging color / font sliders. */
+  private scheduleCommit(delayMs = 120) {
+    if (this.silent || this.disposed) return;
+    if (this.commitTimer != null) clearTimeout(this.commitTimer);
+    this.commitTimer = setTimeout(() => {
+      this.commitTimer = null;
+      this.commit();
+    }, delayMs);
   }
 
   async runSilent(fn: () => void | Promise<void>) {
@@ -603,7 +639,7 @@ export class InfinityManager {
     obj.set(partial);
     remeasureTextObjects([obj]);
     this.canvas.requestRenderAll();
-    this.commit();
+    this.scheduleCommit();
   }
 
   updateActiveFrameSize(width: number, height: number) {
@@ -627,7 +663,7 @@ export class InfinityManager {
     if (!isInfinityFrame(obj)) return;
     obj.set(partial);
     this.canvas.requestRenderAll();
-    this.commit();
+    this.scheduleCommit();
   }
 
   updateActiveObjectSize(width: number, height: number) {
@@ -660,7 +696,7 @@ export class InfinityManager {
     obj.set(partial);
     obj.setCoords();
     this.canvas.requestRenderAll();
-    this.commit();
+    this.scheduleCommit();
   }
 
   exportActiveObject(filename = "object.png") {
@@ -906,11 +942,11 @@ export class InfinityManager {
     this.canvas.on("selection:updated", () => this.emitSelection());
     this.canvas.on("selection:cleared", () => this.emitSelection());
 
-    // Keep move smooth: cache bitmap while dragging, refresh after.
+    // Keep move smooth: enable cache without dirtying via set() every tick.
     this.canvas.on("object:moving", (opt) => {
       const target = opt.target;
       if (!target) return;
-      target.set("objectCaching", true);
+      if (!target.objectCaching) target.objectCaching = true;
       this.moveFrameChildrenWithFrame(target);
       this.applyAlignGuides(target);
     });
@@ -935,9 +971,26 @@ export class InfinityManager {
         this.panBy(-dx, -dy);
         return;
       }
-      const delta = event.deltaY;
-      const zoom = clampZoom(this.viewport.zoom * (delta > 0 ? 0.92 : 1.08));
-      this.setZoom(zoom, { x: event.offsetX, y: event.offsetY });
+      this.wheelZoomAccum *= event.deltaY > 0 ? 0.92 : 1.08;
+      this.wheelZoomPoint = { x: event.offsetX, y: event.offsetY };
+      if (this.wheelZoomRaf != null) return;
+      if (typeof requestAnimationFrame === "undefined") {
+        const point = this.wheelZoomPoint;
+        const factor = this.wheelZoomAccum;
+        this.wheelZoomAccum = 1;
+        this.wheelZoomPoint = null;
+        if (point) this.setZoom(this.viewport.zoom * factor, point);
+        return;
+      }
+      this.wheelZoomRaf = requestAnimationFrame(() => {
+        this.wheelZoomRaf = null;
+        const point = this.wheelZoomPoint;
+        const factor = this.wheelZoomAccum;
+        this.wheelZoomAccum = 1;
+        this.wheelZoomPoint = null;
+        if (!point) return;
+        this.setZoom(this.viewport.zoom * factor, point);
+      });
     });
 
     this.canvas.on("mouse:down", (opt) => this.onPointerDown(opt));

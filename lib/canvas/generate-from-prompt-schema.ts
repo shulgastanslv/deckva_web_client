@@ -1,34 +1,71 @@
 import { z } from "zod";
 
-const questionsField = z
+/** Clarifying answers / rules mixed into `/generate` (max 12 × 240). */
+export const clarifyingAnswersField = z
   .array(z.string().trim().min(1).max(240))
   .max(12)
+  .optional()
   .default([]);
 
+const topicField = z.string().trim().min(2).max(2000);
+const languageField = z.enum(["ru", "en", "be"]).default("ru");
+const slidesCountField = z.number().int().min(1).max(20).default(6);
+const styleNameField = z.string().trim().min(1).max(80).optional().nullable();
+const brandField = z.string().trim().max(80).optional().nullable();
+
 export const generateFromPromptSchema = z.object({
-  topic: z.string().trim().min(2).max(2000),
+  topic: topicField,
   title: z.string().trim().min(1).max(120),
   language: z.string().trim().min(2).max(8).default("ru"),
-  slidesCount: z.number().int().min(1).max(20).default(6),
-  styleName: z.string().trim().min(1).max(80).optional().nullable(),
-  brand: z.string().trim().max(80).optional().nullable(),
+  slidesCount: slidesCountField,
+  styleName: styleNameField,
+  brand: brandField,
   isPublic: z.boolean().default(false),
-  questions: questionsField,
+  questions: clarifyingAnswersField,
 });
 
-export type GenerateFromPromptInput = z.infer<typeof generateFromPromptSchema>;
+/** Caller-facing input (defaults applied in safeParse). */
+export type GenerateFromPromptInput = z.input<typeof generateFromPromptSchema>;
 
 export const finishGenerateCanvasSchema = z.object({
   canvasId: z.string().trim().min(1),
-  topic: z.string().trim().min(2).max(2000),
+  topic: topicField,
   title: z.string().trim().min(1).max(120).optional(),
   language: z.string().trim().min(2).max(8).default("ru"),
-  slidesCount: z.number().int().min(1).max(20).default(6),
-  styleName: z.string().trim().min(1).max(80).optional().nullable(),
-  brand: z.string().trim().max(80).optional().nullable(),
-  questions: questionsField,
+  slidesCount: slidesCountField,
+  styleName: styleNameField,
+  brand: brandField,
+  questions: clarifyingAnswersField,
 });
 
-export type FinishGenerateCanvasInput = z.infer<
+export type FinishGenerateCanvasInput = z.input<
   typeof finishGenerateCanvasSchema
+>;
+
+/** Editor chat: analyze topic + chip answers. */
+export const analyzeChatTopicSchema = z.object({
+  canvasId: z.string().trim().min(1),
+  sessionId: z.string().trim().min(1),
+  topic: topicField,
+  language: languageField,
+  answers: clarifyingAnswersField,
+});
+
+export type AnalyzeChatTopicInput = z.input<typeof analyzeChatTopicSchema>;
+
+/** Editor chat: generate carousel from topic + chip answers. */
+export const generateChatCarouselSchema = z.object({
+  canvasId: z.string().trim().min(1),
+  sessionId: z.string().trim().min(1),
+  topic: topicField,
+  language: languageField,
+  styleName: styleNameField,
+  brand: brandField,
+  slidesCount: slidesCountField,
+  /** User chip answers only — never model question text. */
+  questions: clarifyingAnswersField,
+});
+
+export type GenerateChatCarouselInput = z.input<
+  typeof generateChatCarouselSchema
 >;

@@ -96,19 +96,28 @@ function EditorShell() {
         <InfinityContextToolbar />
         <InfinityBottomToolbar />
         <InfinityZoomChrome />
-      </div>
 
-      <div
-        className={cn(
-          "hidden h-full shrink-0 overflow-hidden transition-[width,opacity] duration-300 ease-out md:block",
-          chatOpen ? "w-[min(100%,24rem)] opacity-100 delay-0" : "w-0 opacity-0 delay-75",
-        )}
-        aria-hidden={!chatOpen}
-      >
-        <InfinityGenerationPanel
-          className="flex h-full w-[min(100%,24rem)]"
-          onClose={() => setChatOpen(false)}
-        />
+        {/* Overlay — keep Fabric buffer size stable (no flex-width resize flash). */}
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-[min(100%,24rem)] md:block",
+            "transition-transform duration-300 ease-out",
+            chatOpen ? "translate-x-0" : "translate-x-full",
+          )}
+          aria-hidden={!chatOpen}
+        >
+          <div
+            className={cn(
+              "pointer-events-auto h-full shadow-sm transition-opacity duration-300 ease-out",
+              chatOpen ? "opacity-100 delay-0" : "opacity-0 delay-75",
+            )}
+          >
+            <InfinityGenerationPanel
+              className="flex h-full w-full"
+              onClose={() => setChatOpen(false)}
+            />
+          </div>
+        </div>
       </div>
 
       {isPhone && chatOpen ? (

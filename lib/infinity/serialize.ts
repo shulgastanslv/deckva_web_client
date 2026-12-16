@@ -84,6 +84,11 @@ export async function loadDocumentOntoCanvas(
     background: "transparent",
   };
 
+  // One paint after fit/remeasure/clips/backgrounds — avoids flicker while
+  // objects appear at natural size then jump into place.
+  const prevRenderOnAddRemove = canvas.renderOnAddRemove;
+  canvas.renderOnAddRemove = false;
+
   try {
     // Fonts must be ready before Fabric measures wrap / height.
     await preloadDocumentFonts(doc);
@@ -100,6 +105,8 @@ export async function loadDocumentOntoCanvas(
     // Fabric can throw when the 2D context was disposed mid-load (clearRect).
     if (!canRender(canvas)) return;
     throw error;
+  } finally {
+    canvas.renderOnAddRemove = prevRenderOnAddRemove;
   }
 }
 

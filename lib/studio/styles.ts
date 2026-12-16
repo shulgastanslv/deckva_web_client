@@ -100,7 +100,7 @@ export const CAROUSEL_STYLES = [
   "Offer",
   "FAQ",
   "Quiz",
-  "Viral"
+  "Viral",
 ] as const;
 
 export type CarouselStyleName = (typeof CAROUSEL_STYLES)[number];
@@ -131,6 +131,7 @@ export type StyleThemeCategory = {
   themes: StyleTheme[];
 };
 
+/** Prompt ideas tuned for Threads carousels in 2026 — concrete, swipe-friendly briefs. */
 export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
   {
     id: "education",
@@ -143,183 +144,75 @@ export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
       {
         id: "education_01",
         text: {
-          en: "Step-by-step tutorials and instructions.",
-          ru: "Пошаговые туториалы и инструкции.",
-          be: "Пакрокавыя туторыялы і інструкцыі.",
+          en: "Break a skill into a 6-slide playbook: what to do first, what to skip, and one checklist people can screenshot.",
+          ru: "Разложи навык на 6 слайдов: с чего начать, что пропустить и чек-лист, который удобно сохранить скрином.",
+          be: "Раскладзі навык на 6 слайдаў: з чаго пачаць, што прапусціць і чэк-ліст, які зручна захаваць скрынам.",
         },
         style: "Minimal",
       },
       {
         id: "education_02",
         text: {
-          en: "Self-check or project checklists.",
-          ru: "Чек-листы для проверки себя или проекта.",
-          be: "Чэк-лісты для праверкі сябе ці праекта.",
+          en: "Myth vs reality for creators in 2026 — three viral beliefs, the real trade-offs, and a safer default workflow.",
+          ru: "Миф vs реальность для креаторов в 2026: три вирусных убеждения, реальные компромиссы и более безопасный дефолтный процесс.",
+          be: "Міф vs рэальнасць для крэатараў у 2026: тры вірусныя перакананні, рэальныя кампрамісы і больш бяспечны дэфолтны працэс.",
         },
         style: "Bold",
       },
       {
         id: "education_03",
         text: {
-          en: "Complex terms explained in plain language.",
-          ru: "Разборы сложных терминов простым языком.",
-          be: "Разборы складаных тэрмінаў простай мовай.",
+          en: "Explain an AI tool like a friend: when it helps, when it fails, and a 3-step prompt recipe for Threads posts.",
+          ru: "Объясни AI-инструмент как другу: когда помогает, когда ломается и 3-шаговый рецепт промпта под посты в Threads.",
+          be: "Растлумач AI-інструмент як сябру: калі дапамагае, калі ламаецца і 3-крокавы рэцэпт промпта пад пасты ў Threads.",
         },
         style: "Soft",
       },
       {
         id: "education_04",
         text: {
-          en: "Curated books, films, or podcasts.",
-          ru: "Подборки полезных книг, фильмов или подкастов.",
-          be: "Падборкі карысных кніг, фільмаў ці падкастаў.",
+          en: "A swipe FAQ for beginners: pricing fears, time blocks, and “do I need a brand kit?” answered in plain language.",
+          ru: "FAQ свайпами для новичков: страх цены, тайм-блоки и «нужен ли бренд-кит?» — простым языком.",
+          be: "FAQ свайпамі для пачаткоўцаў: страх цаны, тайм-блокі і «ці патрэбен бренд-кіт?» — простай мовай.",
         },
-        style: "Neon",
+        style: "Editorial",
       },
       {
         id: "education_05",
         text: {
-          en: "Reviews of tools, AI models, and apps.",
-          ru: "Обзоры сервисов, нейросетей и приложений.",
-          be: "Агляды сэрвісаў, нейрасетак і праграм.",
+          en: "Compare two growth tactics side by side — reach, effort, risk — then pick one for the next 14 days.",
+          ru: "Сравни две тактики роста рядом: охват, усилия, риск — и выбери одну на ближайшие 14 дней.",
+          be: "Параўнай дзве тактыкі росту побач: ахоп, намаганні, рызыка — і абяры адну на бліжэйшыя 14 дзён.",
         },
-        style: "Noir",
+        style: "Swiss",
       },
       {
         id: "education_06",
         text: {
-          en: "Common beginner mistakes lists.",
-          ru: "Списки частых ошибок новичков.",
-          be: "Спісы частых памылак пачаткоўцаў.",
+          en: "Mini-course energy: five mistakes that kill carousel saves, each with a before/after rewrite tip.",
+          ru: "Энергия мини-курса: пять ошибок, которые убивают сохранения карусели, у каждой — совет «до/после».",
+          be: "Энергія міні-курса: пяць памылак, якія забіваюць захаванні каруселі, у кожнай — парада «да/пасля».",
         },
         style: "Pastel",
       },
       {
         id: "education_07",
         text: {
-          en: "Answers to popular questions (FAQ).",
-          ru: "Ответы на популярные вопросы (FAQ).",
-          be: "Адказы на папулярныя пытанні (FAQ).",
+          en: "Trend briefing: what Threads algorithms reward in 2026, what died, and three formats still worth posting weekly.",
+          ru: "Брифинг по трендам: что алгоритмы Threads ценят в 2026, что умерло и три формата, которые ещё стоит постить еженедельно.",
+          be: "Брыфінг па трэндах: што алгарытмы Threads цэняць у 2026, што памерла і тры фарматы, якія яшчэ варта посціць штотыдзень.",
         },
         style: "Brutal",
       },
       {
         id: "education_08",
         text: {
-          en: "Debunking popular myths in the niche.",
-          ru: "Развенчание популярных мифов в нише.",
-          be: "Развянчанне папулярных міфаў у нішы.",
-        },
-        style: "Glass",
-      },
-      {
-        id: "education_09",
-        text: {
-          en: "Cheat sheets and ready-to-use templates.",
-          ru: "Шпаргалки и готовые шаблоны для работы.",
-          be: "Шпаргалкі і гатовыя шаблоны для працы.",
+          en: "Cheat sheet carousel: hooks, slide order, CTA lines — a printable mental model for shipping faster.",
+          ru: "Карусель-шпаргалка: хуки, порядок слайдов, CTA — ментальная модель, чтобы выпускать быстрее.",
+          be: "Карусель-шпаргалка: хукі, парадак слайдаў, CTA — ментальная мадэль, каб выпускаць хутчэй.",
         },
         style: "Grain",
       },
-      {
-        id: "education_10",
-        text: {
-          en: "Glossary of professional slang.",
-          ru: "Глоссарий или словарь профессионального сленга.",
-          be: "Глосарый або слоўнік прафесійнага сленгу.",
-        },
-        style: "Editorial",
-      },
-      {
-        id: "education_11",
-        text: {
-          en: "Infographics and stats visualization.",
-          ru: "Инфографика и визуализация статистики.",
-          be: "Інфаграфіка і візуалізацыя статыстыкі.",
-        },
-        style: "Swiss",
-      },
-      {
-        id: "education_12",
-        text: {
-          en: "Comparing two approaches, tools, or methods.",
-          ru: "Сравнение двух подходов, инструментов или методов.",
-          be: "Параўнанне двух падыходаў, інструментаў ці метадаў.",
-        },
-        style: "Poster",
-      },
-      {
-        id: "education_13",
-        text: {
-          en: "Do this / don’t do that with examples.",
-          ru: "«Делай так / не делай так» (сравнение на примерах).",
-          be: "«Рабі так / не рабі так» (параўнанне на прыкладах).",
-        },
-        style: "Magazine",
-      },
-      {
-        id: "education_14",
-        text: {
-          en: "Life hacks to save time or money.",
-          ru: "Лайфхаки для экономии времени или денег.",
-          be: "Лайфхакі для эканоміі часу ці грошай.",
-        },
-        style: "Stencil",
-      },
-      {
-        id: "education_15",
-        text: {
-          en: "Short summary of a long article, talk, or book.",
-          ru: "Краткий конспект большой статьи, лекции или книги.",
-          be: "Кароткі канспект вялікага артыкула, лекцыі ці кнігі.",
-        },
-        style: "Outline",
-      },
-      {
-        id: "education_16",
-        text: {
-          en: "Step-by-step plan to hit a specific goal.",
-          ru: "Пошаговый план достижения конкретной цели.",
-          be: "Пакрокавы план дасягнення канкрэтнай мэты.",
-        },
-        style: "Gradient",
-      },
-      {
-        id: "education_17",
-        text: {
-          en: "Industry secrets people rarely share.",
-          ru: "Секреты индустрии, о которых редко говорят.",
-          be: "Сакрэты індустрыі, пра якія рэдка кажуць.",
-        },
-        style: "Mono",
-      },
-      {
-        id: "education_18",
-        text: {
-          en: "Diagnosing problems by symptoms or signs.",
-          ru: "Диагностика проблем по симптомам или признакам.",
-          be: "Дыягностыка праблем па сімптомах ці прыкметах.",
-        },
-        style: "Duotone",
-      },
-      {
-        id: "education_19",
-        text: {
-          en: "Trend breakdown and forecasts for the year.",
-          ru: "Разбор трендов и прогнозов на ближайший год.",
-          be: "Разбор трэндаў і прагнозаў на бліжэйшы год.",
-        },
-        style: "Vivid",
-      },
-      {
-        id: "education_20",
-        text: {
-          en: "Mini-lessons to grow one concrete skill.",
-          ru: "Мини-уроки по развитию конкретного навыка.",
-          be: "Міні-урокі па развіцці канкрэтнага навыку.",
-        },
-        style: "Muted",
-      }
     ],
   },
   {
@@ -333,183 +226,75 @@ export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
       {
         id: "sales_01",
         text: {
-          en: "Client cases as problem — solution — result.",
-          ru: "Кейсы клиентов в формате «проблема — решение — результат».",
-          be: "Кейсы кліентаў у фармаце «праблема — рашэнне — вынік».",
+          en: "Case study carousel: problem → offer → result in numbers, ending with a soft “DM keyword” CTA.",
+          ru: "Карусель-кейс: проблема → оффер → результат в цифрах, в конце мягкий CTA «напиши ключевое слово в директ».",
+          be: "Карусель-кейс: праблема → офер → вынік у лічбах, у канцы мяккі CTA «напішы ключавое слова ў дырэкт».",
         },
         style: "Ivory",
       },
       {
         id: "sales_02",
         text: {
-          en: "Before-and-after transformation visuals.",
-          ru: "Визуализация трансформации «до и после».",
-          be: "Візуалізацыя трансфармацыі «да і пасля».",
+          en: "Before/after transformation for a service: three proof slides, one objection slide, one booking slide.",
+          ru: "До/после для услуги: три слайда доказательств, один — возражение, один — запись.",
+          be: "Да/пасля для паслугі: тры слайды доказаў, адзін — пярэчанне, адзін — запіс.",
         },
         style: "Ink",
       },
       {
         id: "sales_03",
         text: {
-          en: "Deep product or service walkthrough.",
-          ru: "Подробный обзор продукта или услуги изнутри.",
-          be: "Падрабязны агляд прадукту ці паслугі знутры.",
+          en: "Who it’s for / who it’s not — filter tire-kickers while sounding generous, not gatekeepy.",
+          ru: "Кому подходит / кому нет — отсекай «просто посмотреть», но без высокомерия.",
+          be: "Каму падыходзіць / каму не — адсякай «проста паглядзець», але без пыхі.",
         },
         style: "Coral",
       },
       {
         id: "sales_04",
         text: {
-          en: "Screenshots of reviews and happy chats.",
-          ru: "Скриншоты отзывов и переписок с довольными клиентами.",
-          be: "Скрыншоты водгукаў і перапісак з задаволенымі кліентамі.",
+          en: "Price breakdown carousel: what’s inside the fee, what’s optional, and why rushing costs more later.",
+          ru: "Карусель про цену: что внутри стоимости, что опционально и почему спешка потом дороже.",
+          be: "Карусель пра цану: што ўнутры кошту, што апцыянальна і чаму спяшка потым даражэй.",
         },
         style: "Mint",
       },
       {
         id: "sales_05",
         text: {
-          en: "Handling the main buyer objection.",
-          ru: "Отработка главного возражения покупателей.",
-          be: "Апрацоўка галоўнага пярэчання пакупнікоў.",
+          en: "Objection killer for 2026 buyers: “I’ll DIY with AI” — empathize, then show where humans still win.",
+          ru: "Разбор возражения 2026: «сделаю сам через AI» — сначала эмпатия, потом где человек всё ещё выигрывает.",
+          be: "Разбор пярэчання 2026: «зраблю сам праз AI» — спачатку эмпатыя, потым дзе чалавек усё яшчэ выйграе.",
         },
         style: "Sky",
       },
       {
         id: "sales_06",
         text: {
-          en: "Your product vs common alternatives.",
-          ru: "Сравнение вашего продукта с обычными аналогами.",
-          be: "Параўнанне вашага прадукту са звычайнымі аналагамі.",
+          en: "Launch carousel: teaser, waitlist perk, timeline, and a clear next step without spam energy.",
+          ru: "Карусель запуска: тизер, бонус за waitlist, таймлайн и понятный следующий шаг без спама.",
+          be: "Карусель запуску: цізер, бонус за waitlist, таймлайн і зразумелы наступны крок без спаму.",
         },
-        style: "Sand",
+        style: "Glass",
       },
       {
         id: "sales_07",
         text: {
-          en: "Who the product is for — and who it isn’t.",
-          ru: "Кому точно подойдет продукт, а кому нет.",
-          be: "Каму дакладна падыдзе прадукт, а каму не.",
+          en: "Bundle comparison: starter vs pro in a clean table vibe — features, time saved, best fit.",
+          ru: "Сравнение пакетов starter vs pro в духе чистой таблицы: фичи, экономия времени, кому какой.",
+          be: "Параўнанне пакетаў starter vs pro у духу чыстай табліцы: фічы, эканомія часу, каму які.",
         },
         style: "Slate",
       },
       {
         id: "sales_08",
         text: {
-          en: "ROI or value-from-purchase breakdown.",
-          ru: "Расчет окупаемости или выгоды от покупки.",
-          be: "Разлік акупаемасці ці выгады ад пакупкі.",
+          en: "Social proof stack: quote, screenshot vibe, metric, and a short “how we worked together” story.",
+          ru: "Стек соцдоказательств: цитата, вайб скрина, метрика и короткий рассказ «как мы работали».",
+          be: "Стэк сацдоказаў: цытата, вайб скрына, метрыка і кароткі аповед «як мы працавалі».",
         },
         style: "Rose",
       },
-      {
-        id: "sales_09",
-        text: {
-          en: "Client path from request to result.",
-          ru: "Пошаговый путь клиента от заявки до результата.",
-          be: "Пакрокавы шлях кліента ад заяўкі да выніку.",
-        },
-        style: "Lemon",
-      },
-      {
-        id: "sales_10",
-        text: {
-          en: "Answers about delivery, payment, or warranty.",
-          ru: "Ответы на вопросы о доставке, оплате или гарантиях.",
-          be: "Адказы на пытанні пра дастаўку, аплату ці гарантыі.",
-        },
-        style: "Plum",
-      },
-      {
-        id: "sales_11",
-        text: {
-          en: "New collection, plan, or launch presentation.",
-          ru: "Презентация новой коллекции, тарифа или запуска.",
-          be: "Прэзентацыя новай калекцыі, тарифу ці запуску.",
-        },
-        style: "Linen",
-      },
-      {
-        id: "sales_12",
-        text: {
-          en: "Picks for a specific budget or task.",
-          ru: "Подборка товаров под конкретный бюджет или задачу.",
-          be: "Падборка тавараў пад канкрэтны бюджэт ці задачу.",
-        },
-        style: "Paper",
-      },
-      {
-        id: "sales_13",
-        text: {
-          en: "Private sale or special offer announcement.",
-          ru: "Анонс закрытой распродажи или спецпредложения.",
-          be: "Анонс закрытай распродажы ці спецпрапановы.",
-        },
-        style: "Film",
-      },
-      {
-        id: "sales_14",
-        text: {
-          en: "Origin story of the product from scratch.",
-          ru: "История создания продукта с нуля.",
-          be: "Гісторыя стварэння прадукту з нуля.",
-        },
-        style: "Polaroid",
-      },
-      {
-        id: "sales_15",
-        text: {
-          en: "What makes up the price of a service or product.",
-          ru: "Из чего складывается цена на услугу или товар.",
-          be: "З чаго складаецца цана на паслугу ці тавар.",
-        },
-        style: "Retro",
-      },
-      {
-        id: "sales_16",
-        text: {
-          en: "Hidden features or unexpected ways to use it.",
-          ru: "Скрытые функции или неочевидные способы применения товара.",
-          be: "Схаваныя функцыі ці невідавочныя спосабы прымянення.",
-        },
-        style: "Vintage",
-      },
-      {
-        id: "sales_17",
-        text: {
-          en: "Safety and quality guarantees.",
-          ru: "Гарантии безопасности и качества.",
-          be: "Гарантыі бяспекі і якасці.",
-        },
-        style: "Y2K",
-      },
-      {
-        id: "sales_18",
-        text: {
-          en: "Plan or bundle comparison in a clear table.",
-          ru: "Сравнение тарифов или комплектаций в удобной таблице.",
-          be: "Параўнанне тарифаў ці камплектацый у зручнай табліцы.",
-        },
-        style: "Cyber",
-      },
-      {
-        id: "sales_19",
-        text: {
-          en: "Monthly or yearly results in numbers.",
-          ru: "Итоги работы за месяц или год в цифрах.",
-          be: "Вынікі працы за месяц ці год у лічбах.",
-        },
-        style: "Techno",
-      },
-      {
-        id: "sales_20",
-        text: {
-          en: "Invite to a free audit, webinar, or consult.",
-          ru: "Приглашение на бесплатный разбор, вебинар или консультацию.",
-          be: "Запрашэнне на бясплатны разбор, вебінар ці кансультацыю.",
-        },
-        style: "Organic",
-      }
     ],
   },
   {
@@ -523,183 +308,75 @@ export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
       {
         id: "brand_01",
         text: {
-          en: "A personal failure story and the lessons.",
-          ru: "История личного провала и выводы из него.",
-          be: "Гісторыя асабістага правалу і высновы з яго.",
+          en: "Personal essay carousel: a failure that changed your offer — honest beat, lesson, what you do differently now.",
+          ru: "Карусель-эссе: провал, который изменил оффер — честный момент, вывод и что делаешь иначе сейчас.",
+          be: "Карусель-эсе: праваль, які змяніў офер — шчыры момант, выснова і што робіш інакш зараз.",
         },
         style: "Handmade",
       },
       {
         id: "brand_02",
         text: {
-          en: "My point A and point B over several years.",
-          ru: "Моя точка А и точка Б за несколько лет.",
-          be: "Мая кропка А і кропка Б за некалькі гадоў.",
-        },
-        style: "Sketch",
-      },
-      {
-        id: "brand_03",
-        text: {
-          en: "An unpopular opinion many will argue with.",
-          ru: "Непопулярное мнение, с которым многие спорят.",
-          be: "Непапулярнае меркаванне, з якім многія спрачаюцца.",
+          en: "Unpopular take for your niche in 2026 — say it clearly, show receipts, invite disagreement in replies.",
+          ru: "Непопулярное мнение для ниши в 2026 — скажи прямо, покажи доказательства, позови поспорить в комментарии.",
+          be: "Непапулярнае меркаванне для нішы ў 2026 — скажы прама, пакажы доказы, пакліч паспрачацца ў каментарыі.",
         },
         style: "Marker",
       },
       {
-        id: "brand_04",
+        id: "brand_03",
         text: {
-          en: "My usual workday hour by hour.",
-          ru: "Мой обычный рабочий день по часам.",
-          be: "Мой звычайны працоўны дзень па гадзінах.",
+          en: "A day-in-the-life for founders: real hours, not aesthetic lies — tools, deep work, and recovery.",
+          ru: "День из жизни фаундера: реальные часы, не эстетика ради ленты — инструменты, глубокая работа и восстановление.",
+          be: "Дзень з жыцця фаўндэра: рэальныя гадзіны, не эстэтыка дзеля стужкі — інструменты, глыбокая праца і аднаўленне.",
         },
         style: "Collage",
       },
       {
-        id: "brand_05",
+        id: "brand_04",
         text: {
-          en: "Principles and values I don’t bend.",
-          ru: "Принципы и ценности, которым я не изменяю.",
-          be: "Прынцыпы і каштоўнасці, якім я не здраджваю.",
+          en: "Values carousel: three non-negotiables you hire, ship, and fire by — with one story each.",
+          ru: "Карусель ценностей: три принципа, по которым нанимаешь, шипишь и расстаёшься — по одной истории на каждый.",
+          be: "Карусель каштоўнасцей: тры прынцыпы, па якіх наймаеш, шыпіш і развітваешся — па адной гісторыі на кожны.",
         },
         style: "Cutout",
       },
       {
+        id: "brand_05",
+        text: {
+          en: "Behind the scenes of making a Threads carousel: drafts, rejects, and the slide that finally clicked.",
+          ru: "Закулисье сборки карусели для Threads: черновики, отказы и слайд, который наконец «щёлкнул».",
+          be: "Закуліссе зборкі каруселі для Threads: чарнавікі, адмовы і слайд, які нарэшце «пстрыкнуў».",
+        },
+        style: "Film",
+      },
+      {
         id: "brand_06",
         text: {
-          en: "My biggest recent insights.",
-          ru: "Мои главные инсайты за последнее время.",
-          be: "Мае галоўныя інсайты за апошні час.",
+          en: "Letter to your past self starting out on Threads — what to ignore, what to practice, what compounds.",
+          ru: "Письмо себе в прошлое на старте в Threads — что игнорировать, что тренировать, что накапливается.",
+          be: "Ліст сабе ў мінулае на старце ў Threads — што ігнараваць, што трэніраваць, што накопліваецца.",
         },
-        style: "Sticker",
+        style: "Paper",
       },
       {
         id: "brand_07",
         text: {
-          en: "Behind the scenes of work, shoots, or production.",
-          ru: "Закулисье работы, съемок или производства.",
-          be: "Закуліссе працы, здымак ці вытворчасці.",
+          en: "Habits that keep you posting without burnout: cadence, batching, and a weekly “kill list” of ideas.",
+          ru: "Привычки постить без выгорания: ритм, батчинг и еженедельный «kill list» идей.",
+          be: "Звычкі посціць без выгарання: рытм, батчынг і штотыднёвы «kill list» ідэй.",
         },
-        style: "Badge",
+        style: "Soft",
       },
       {
         id: "brand_08",
         text: {
-          en: "Meet the team or partners.",
-          ru: "Знакомство с командой или партнерами.",
-          be: "Знаёмства з камандай ці партнёрамі.",
+          en: "Point A → point B over two years: screenshots of growth, messy middle, and the decision that mattered.",
+          ru: "Точка А → точка Б за два года: скрины роста, грязная середина и решение, которое всё изменило.",
+          be: "Кропка А → кропка Б за два гады: скрыны росту, брудная сярэдзіна і рашэнне, якое ўсё змяніла.",
         },
-        style: "Stamp",
+        style: "Story",
       },
-      {
-        id: "brand_09",
-        text: {
-          en: "Stories that changed how I see the world.",
-          ru: "Истории, которые изменили мое мировоззрение.",
-          be: "Гісторыі, якія змянілі маё светаўспрыманне.",
-        },
-        style: "Pixel",
-      },
-      {
-        id: "brand_10",
-        text: {
-          en: "What inspires and fuels me in hard stretches.",
-          ru: "Что вдохновляет и дает энергию в сложные периоды.",
-          be: "Што натхняе і дае энергію ў складаныя перыяды.",
-        },
-        style: "Vector",
-      },
-      {
-        id: "brand_11",
-        text: {
-          en: "My personal habits and morning rituals.",
-          ru: "Мои личные привычки и утренние ритуалы.",
-          be: "Мае асабістыя звычкі і ранішнія рытуалы.",
-        },
-        style: "Flat",
-      },
-      {
-        id: "brand_12",
-        text: {
-          en: "Top things I gave up on purpose.",
-          ru: "Топ вещей, от которых я отказался.",
-          be: "Топ рэчаў, ад якіх я адмовіўся.",
-        },
-        style: "Depth",
-      },
-      {
-        id: "brand_13",
-        text: {
-          en: "How I handle stress and burnout.",
-          ru: "Как я справляюсь со стрессом и выгоранием.",
-          be: "Як я спраўляюся са стрэсам і выгараннем.",
-        },
-        style: "Shadow",
-      },
-      {
-        id: "brand_14",
-        text: {
-          en: "Facts about me few people know.",
-          ru: "Факты обо мне, которые мало кто знает.",
-          be: "Факты пра мяне, якія мала хто ведае.",
-        },
-        style: "Glow",
-      },
-      {
-        id: "brand_15",
-        text: {
-          en: "A letter to my past self.",
-          ru: "Письмо самому себе в прошлое.",
-          be: "Ліст самому сабе ў мінулае.",
-        },
-        style: "Blur",
-      },
-      {
-        id: "brand_16",
-        text: {
-          en: "Tour of my wardrobe, desk, or bag.",
-          ru: "Разбор личного гардероба, рабочего места или сумки.",
-          be: "Разбор асабістага гардэроба, працоўнага месца ці сумкі.",
-        },
-        style: "Sharp",
-      },
-      {
-        id: "brand_17",
-        text: {
-          en: "My goals and plans for the next season.",
-          ru: "Мои цели и планы на ближайший сезон.",
-          be: "Мае мэты і планы на бліжэйшы сезон.",
-        },
-        style: "Wide",
-      },
-      {
-        id: "brand_18",
-        text: {
-          en: "Thanks to people or moments that helped me grow.",
-          ru: "Благодарность людям или событиям, которые помогли вырасти.",
-          be: "Падзяка людзям ці падзеям, якія дапамаглі вырасці.",
-        },
-        style: "Tight",
-      },
-      {
-        id: "brand_19",
-        text: {
-          en: "Early-career mistakes or youthful missteps.",
-          ru: "Ошибки молодости или старта карьеры.",
-          be: "Памылкі маладосці ці старту кар’еры.",
-        },
-        style: "Airy",
-      },
-      {
-        id: "brand_20",
-        text: {
-          en: "Travel notes from new places.",
-          ru: "Путешествия и заметки из новых мест.",
-          be: "Падарожжы і нататкі з новых месцаў.",
-        },
-        style: "Dense",
-      }
     ],
   },
   {
@@ -713,183 +390,75 @@ export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
       {
         id: "engage_01",
         text: {
-          en: "Quizzes with answers on the last slide.",
-          ru: "Тесты и викторины с ответами на последнем слайде.",
-          be: "Тэсты і віктарыны з адказамі на апошнім слайдзе.",
-        },
-        style: "Quiet",
-      },
-      {
-        id: "engage_02",
-        text: {
-          en: "Spot the difference or find the odd one out.",
-          ru: "Игра «Найди отличия» или «Найди лишний предмет».",
-          be: "Гульня «Знайдзі адрозненні» ці «Знайдзі лішні прадмет».",
-        },
-        style: "Loud",
-      },
-      {
-        id: "engage_03",
-        text: {
-          en: "Vote for the best design, look, or idea.",
-          ru: "Голосование за лучший вариант дизайна, образа или идеи.",
-          be: "Галасаванне за лепшы варыянт дызайну, вобразу ці ідэі.",
+          en: "This-or-that carousel for creators: stack choices that spark replies, then reveal your pick on the last slide.",
+          ru: "Карусель this-or-that для креаторов: выборы, которые провоцируют ответы, в конце — твой выбор.",
+          be: "Карусель this-or-that для крэатараў: выбары, якія правакуюць адказы, у канцы — твой выбар.",
         },
         style: "Warm",
       },
       {
+        id: "engage_02",
+        text: {
+          en: "Quiz with answers on the last slide — niche-specific, slightly spicy, easy to screenshot and share.",
+          ru: "Квиз с ответами на последнем слайде — по нише, чуть остро, удобно скринить и шарить.",
+          be: "Квіз з адказамі на апошнім слайдзе — па нішы, крыху востра, зручна скрыніць і шэрыць.",
+        },
+        style: "Quiz",
+      },
+      {
+        id: "engage_03",
+        text: {
+          en: "“Rate this setup 1–10” — show a workflow, invite hot takes, promise a follow-up carousel from replies.",
+          ru: "«Оцени сетап от 1 до 10» — покажи процесс, позови горячие мнения, пообещай разбор ответов следующей каруселью.",
+          be: "«Ацані сетап ад 1 да 10» — пакажы працэс, пакліч гарачыя меркаванні, абяцай разбор адказаў наступнай каруссллю.",
+        },
+        style: "Clean",
+      },
+      {
         id: "engage_04",
         text: {
-          en: "Pick-a-number prediction or tip of the day.",
-          ru: "Предсказание или совет дня по выбранному числу.",
-          be: "Прадказанне ці парада дня па абранай лічбе.",
+          en: "Finish-the-sentence slides that feel personal to freelancers and indie founders — leave blanks for comments.",
+          ru: "Слайды «продолжи фразу» для фрилансеров и инди-фаундеров — оставляй пропуски под комментарии.",
+          be: "Слайды «працягні фразу» для фрылансераў і індзі-фаўндэраў — пакідай прабелы пад каментарыі.",
         },
-        style: "Cool",
+        style: "Studio",
       },
       {
         id: "engage_05",
         text: {
-          en: "Bingo for audience pains or quirks.",
-          ru: "Бинго по боли или особенностям вашей аудитории.",
-          be: "Бінго па болях ці асаблівасцях вашай аўдыторыі.",
+          en: "Bingo board of audience pains — “tag yourself” energy without cringe, plus a tip under each square.",
+          ru: "Бинго болей аудитории — вайб «отметь себя» без кринжа, под каждым квадратом короткий совет.",
+          be: "Бінго боляў аўдыторыі — вайб «адзнач сябе» без крынджу, пад кожным квадратам кароткая парада.",
         },
         style: "Fresh",
       },
       {
         id: "engage_06",
         text: {
-          en: "Riddles or logic puzzles on niche topics.",
-          ru: "Загадки, ребусы или логические задачи по теме блога.",
-          be: "Загадкі, рэбусы ці лагічныя задачы па тэме блога.",
+          en: "Hot take poll: three options for “what should brands do on Threads in 2026?” — ask people to vote in replies.",
+          ru: "Опрос с острым тезисом: три варианта «что брендам делать в Threads в 2026?» — голос в комментариях.",
+          be: "Апытанне з вострым тэзісам: тры варыянты «што брэндам рабіць у Threads у 2026?» — голас у каментарыях.",
         },
-        style: "Moody",
+        style: "Loud",
       },
       {
         id: "engage_07",
         text: {
-          en: "Poll: what would you do in this situation?",
-          ru: "Опрос «А как бы поступили вы в этой ситуации?».",
-          be: "Апытанне «А як бы вы паступілі ў гэтай сітуацыі?».",
+          en: "“Is this you?” scenes from creator life — relatable panels that make people reply with their version.",
+          ru: "Сцены «это про тебя?» из жизни креатора — узнаваемые кадры, на которые хочется ответить своей версией.",
+          be: "Сцэны «гэта пра цябе?» з жыцця крэатара — пазнавальныя кадры, на якія хочацца адказаць сваёй версіяй.",
         },
-        style: "Clean",
+        style: "Grid",
       },
       {
         id: "engage_08",
         text: {
-          en: "Build your ideal kit from the options.",
-          ru: "Собери свой идеальный набор из предложенных вариантов.",
-          be: "Збяры свой ідэальны набор з прапанаваных варыянтаў.",
-        },
-        style: "Raw",
-      },
-      {
-        id: "engage_09",
-        text: {
-          en: "Guess the fact about me or the niche (T/F).",
-          ru: "Угадай факт обо мне или о нише (правда или ложь).",
-          be: "Угадай факт пра мяне ці пра нішу (праўда ці хлусня).",
-        },
-        style: "Luxury",
-      },
-      {
-        id: "engage_10",
-        text: {
-          en: "Associative cards with a short decode.",
-          ru: "Психологические ассоциативные карты с расшифровкой.",
-          be: "Псіхалагічныя асацыятыўныя карты з расшыфроўкай.",
-        },
-        style: "Street",
-      },
-      {
-        id: "engage_11",
-        text: {
-          en: "Finish the sentence in the comments.",
-          ru: "Продолжи фразу в комментариях.",
-          be: "Працягні фразу ў каментарыях.",
-        },
-        style: "Studio",
-      },
-      {
-        id: "engage_12",
-        text: {
-          en: "Rate the result from 1 to 10.",
-          ru: "Оцени результат по шкале от 1 до 10.",
-          be: "Ацані вынік па шкале ад 1 да 10.",
-        },
-        style: "Stage",
-      },
-      {
-        id: "engage_13",
-        text: {
-          en: "Mini-quest with a choice on every slide.",
-          ru: "Мини-квест с выбором действий на каждом слайде.",
-          be: "Міні-квест з выбарам дзеянняў на кожным слайдзе.",
+          en: "Mini-quest: each slide a choice (A/B) that leads to a different tip — playful, still useful.",
+          ru: "Мини-квест: на каждом слайде выбор A/B с разным советом — игриво, но полезно.",
+          be: "Міні-квест: на кожным слайдзе выбар A/B з рознай парадай — гулліва, але карысна.",
         },
         style: "Gallery",
       },
-      {
-        id: "engage_14",
-        text: {
-          en: "Find the hidden word or Easter egg.",
-          ru: "Найди спрятанное слово или пасхалку на картинках.",
-          be: "Знайдзі схаванае слова ці пасхалку на малюнках.",
-        },
-        style: "Board",
-      },
-      {
-        id: "engage_15",
-        text: {
-          en: "Comment networking / chat roulette.",
-          ru: "Чат-рулетка или нетворкинг в комментариях.",
-          be: "Чат-рулетка ці нетворкінг у каментарыях.",
-        },
-        style: "Card",
-      },
-      {
-        id: "engage_16",
-        text: {
-          en: "Screenshot to reveal the prediction.",
-          ru: "Скриншот-предсказание (сделай скрин, чтобы узнать результат).",
-          be: "Скрыншот-прадказанне (зрабі скрын, каб даведацца вынік).",
-        },
-        style: "Tile",
-      },
-      {
-        id: "engage_17",
-        text: {
-          en: "Subscriber situations broken down on slides.",
-          ru: "Разбор ситуаций подписчиков в прямом эфире на слайдах.",
-          be: "Разбор сітуацый падпісчыкаў у прамым эфіры на слайдах.",
-        },
-        style: "Strip",
-      },
-      {
-        id: "engage_18",
-        text: {
-          en: "Opinion battle on a hot topic.",
-          ru: "Битва мнений на актуальную тему.",
-          be: "Бітва меркаванняў на актуальную тэму.",
-        },
-        style: "Stack",
-      },
-      {
-        id: "engage_19",
-        text: {
-          en: "Crossword or word search on niche keywords.",
-          ru: "Кроссворд или филворд по ключевым словам ниши.",
-          be: "Кросворд ці філворд па ключавых словах нішы.",
-        },
-        style: "Frame",
-      },
-      {
-        id: "engage_20",
-        text: {
-          en: "“Is this you?” — relatable life scenes.",
-          ru: "«Узнали себя?» — серия жизненных ситуаций.",
-          be: "«Пазналі сябе?» — серыя жыццёвых сітуацый.",
-        },
-        style: "Grid",
-      }
     ],
   },
   {
@@ -903,185 +472,77 @@ export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
       {
         id: "viral_01",
         text: {
-          en: "A set of niche memes and jokes.",
-          ru: "Подборка тематических мемов и шуток.",
-          be: "Падборка тэматычных мемаў і жартаў.",
-        },
-        style: "Ribbon",
-      },
-      {
-        id: "viral_02",
-        text: {
-          en: "Comics or drawn stories from real life.",
-          ru: "Комиксы или рисованные истории из жизни.",
-          be: "Коміксы ці намаляваныя гісторыі з жыцця.",
-        },
-        style: "Wave",
-      },
-      {
-        id: "viral_03",
-        text: {
-          en: "Expectation vs reality at work or home.",
-          ru: "Ожидание против реальности в профессии или быту.",
-          be: "Чаканне супраць рэальнасці ў прафесіі ці побыце.",
+          en: "Expectation vs reality of posting daily in 2026 — funny, then one earnest tip that actually helps.",
+          ru: "Ожидание vs реальность ежедневного постинга в 2026 — смешно, а в конце один серьёзный рабочий совет.",
+          be: "Чаканне vs рэальнасць штодзённага постынгу ў 2026 — смешна, а ў канцы адна сур’ёзная працоўная парада.",
         },
         style: "Arc",
       },
       {
-        id: "viral_04",
+        id: "viral_02",
         text: {
-          en: "Types of clients, coworkers, or buyers.",
-          ru: "Типы клиентов, коллег или покупателей.",
-          be: "Тыпы кліентаў, калег ці пакупнікоў.",
+          en: "Types of people in your niche DM — caricatures that feel kind, ending with which type you are.",
+          ru: "Типы людей в директах ниши — добрые шаржи, в конце «какой ты тип».",
+          be: "Тыпы людзей у дырэктах нішы — добрыя шаржы, у канцы «які ты тып».",
         },
         style: "Dot",
       },
       {
-        id: "viral_05",
+        id: "viral_03",
         text: {
-          en: "How niche trends evolved over 10 years.",
-          ru: "Эволюция трендов в нише за последние 10 лет.",
-          be: "Эвалюцыя трэндаў у нішы за апошнія 10 гадоў.",
-        },
-        style: "Line",
-      },
-      {
-        id: "viral_06",
-        text: {
-          en: "Parodies of popular advice or clichés.",
-          ru: "Пародии на популярные советы или клише.",
-          be: "Пародыі на папулярныя парады ці клішэ.",
-        },
-        style: "Block",
-      },
-      {
-        id: "viral_07",
-        text: {
-          en: "Bad advice on how not to do things.",
-          ru: "Вредные советы, как точно не стоит делать.",
-          be: "Шкодныя парады, як дакладна не варта рабіць.",
+          en: "Bad advice carousel on purpose — reverse tips that roast cliché growth hacks, then the real move.",
+          ru: "Карусель вредных советов специально: тролль клише про рост, потом нормальный ход.",
+          be: "Карусель шкодных парад наўмысна: троль клішэ пра рост, потым нармальны ход.",
         },
         style: "Slab",
       },
       {
-        id: "viral_08",
+        id: "viral_04",
         text: {
-          en: "Quotes from great people or characters.",
-          ru: "Цитаты великих людей или персонажей с визуалом.",
-          be: "Цытаты вялікіх людзей ці персанажаў з візуалам.",
+          en: "Then vs now of social design — 2019 grids vs 2026 Threads carousels, with a nostalgic but sharp punchline.",
+          ru: "Тогда vs сейчас в соцдизайне: сетки 2019 vs карусели Threads 2026 — ностальгия с острым панчлайном.",
+          be: "Тады vs зараз у сацдызайне: сеткі 2019 vs каруселі Threads 2026 — настальгія з вострым панчлайнам.",
         },
-        style: "Thin",
+        style: "Retro",
       },
       {
-        id: "viral_09",
+        id: "viral_05",
         text: {
-          en: "Aesthetic photo sets and moodboards.",
-          ru: "Эстетичные фотоподборки и мудборды для вдохновения.",
-          be: "Эстэтычныя фотападборкі і мудборды для натхнення.",
-        },
-        style: "Heavy",
-      },
-      {
-        id: "viral_10",
-        text: {
-          en: "Then vs now nostalgic comparisons.",
-          ru: "«Тогда и сейчас» — ностальгические сравнения.",
-          be: "«Тады і зараз» — настальгічныя параўнанні.",
-        },
-        style: "Tall",
-      },
-      {
-        id: "viral_11",
-        text: {
-          en: "Absurd questions with funny answers.",
-          ru: "Абсурдные вопросы и смешные ответы на них.",
-          be: "Абсурдныя пытанні і смешныя адказы на іх.",
-        },
-        style: "Compact",
-      },
-      {
-        id: "viral_12",
-        text: {
-          en: "Chats that could only happen in your field.",
-          ru: "Переписки, которые могли случиться только в вашей сфере.",
-          be: "Перапіскі, якія маглі здарыцца толькі ў вашай сферы.",
+          en: "Fake chat screenshots that could only happen in your industry — punchy, shareable, lightly absurd.",
+          ru: "Фейковые скрины чатов, возможные только в вашей сфере — остро, шарибельно, слегка абсурдно.",
+          be: "Фэйкавыя скрыны чатаў, магчымыя толькі ў вашай сферы — востра, шэрыбельна, крыху абсурдна.",
         },
         style: "Focus",
       },
       {
-        id: "viral_13",
+        id: "viral_06",
         text: {
-          en: "Playful horoscope for different person types.",
-          ru: "Гороскоп или шутливый прогноз для разных типов людей.",
-          be: "Гараскоп ці жартоўны прагноз для розных тыпаў людзей.",
-        },
-        style: "Hero",
-      },
-      {
-        id: "viral_14",
-        text: {
-          en: "Weirdest or funniest cases from practice.",
-          ru: "Подборка самых странных или смешных случаев из практики.",
-          be: "Падборка самых дзіўных ці смешных выпадкаў з практыкі.",
-        },
-        style: "Hook",
-      },
-      {
-        id: "viral_15",
-        text: {
-          en: "Optical illusions and visual tricks.",
-          ru: "Визуальные иллюзии и обман зрения.",
-          be: "Візуальныя ілюзіі і падман зроку.",
-        },
-        style: "Story",
-      },
-      {
-        id: "viral_16",
-        text: {
-          en: "Most overrated and underrated things.",
-          ru: "Рейтинг самых переоцененных и недооцененных вещей.",
-          be: "Рэйтынг самых пераацэненых і недаацэненых рэчаў.",
+          en: "Overrated vs underrated creator habits — roast the sacred cows, crown the boring practices that work.",
+          ru: "Переоценённое vs недооценённое в привычках креатора — тролль «святыни», возвысь скучные практики, которые работают.",
+          be: "Пераацэненае vs недаацэненае ў звычках крэатара — троль «святыні», узнясі нудныя практыкі, якія працуюць.",
         },
         style: "Proof",
       },
       {
-        id: "viral_17",
+        id: "viral_07",
         text: {
-          en: "Reaction to loud news or world events.",
-          ru: "Реакция на громкие новости или события в мире.",
-          be: "Рэакцыя на гучныя навіны ці падзеі ў свеце.",
-        },
-        style: "Offer",
-      },
-      {
-        id: "viral_18",
-        text: {
-          en: "Hidden meanings in films, logos, or art.",
-          ru: "Скрытые смыслы в известных фильмах, логотипах или картинах.",
-          be: "Схаваныя сэнсы ў вядомых фільмах, лагатыпах ці карцінах.",
-        },
-        style: "FAQ",
-      },
-      {
-        id: "viral_19",
-        text: {
-          en: "Atmospheric phone wallpapers on the last slide.",
-          ru: "Атмосферные обои для телефона на последнем слайде.",
-          be: "Атмасферныя шпалеры для тэлефона на апошнім слайдзе.",
-        },
-        style: "Quiz",
-      },
-      {
-        id: "viral_20",
-        text: {
-          en: "Aesthetic chat or note screenshot sets.",
-          ru: "Подборка эстетичных скриншотов переписок или заметок.",
-          be: "Падборка эстэтычных скрыншотаў перапісак ці нататак.",
+          en: "Meme-adjacent carousel: niche jokes first, then a surprisingly useful framework on the last two slides.",
+          ru: "Карусель рядом с мемом: сначала шутки по нише, на двух последних слайдах — неожиданно полезная рамка.",
+          be: "Карусель побач з мемам: спачатку жарты па нішы, на двух апошніх слайдах — нечакана карысная рамка.",
         },
         style: "Viral",
-      }
+      },
+      {
+        id: "viral_08",
+        text: {
+          en: "Reaction deck to a loud industry take — agree / disagree / nuance, then your sharper counter-argument.",
+          ru: "Реакция на громкий тезис индустрии: согласен / нет / нюанс — и твой более острый контраргумент.",
+          be: "Рэакцыя на гучны тэзіс індустрыі: згодны / не / нюанс — і твой больш востры контраргумент.",
+        },
+        style: "Neon",
+      },
     ],
-  }
+  },
 ];
 
 export function localizeStyleText(

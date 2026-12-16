@@ -23,15 +23,23 @@ export function InfinityCanvasView({ className }: { className?: string }) {
     const host = hostRef.current;
     if (!host || !manager) return;
 
+    let raf = 0;
     const resize = () => {
-      const rect = host.getBoundingClientRect();
-      manager.resize(rect.width, rect.height);
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const rect = host.getBoundingClientRect();
+        manager.resize(rect.width, rect.height);
+      });
     };
 
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(host);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, [manager]);
 
   return (
@@ -40,7 +48,8 @@ export function InfinityCanvasView({ className }: { className?: string }) {
       className={cn("relative h-full w-full overflow-hidden", className)}
       style={{ backgroundColor: canvasBackground }}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
+      {/* Size comes from Fabric setDimensions — CSS stretch causes a flash. */}
+      <canvas ref={canvasRef} className="absolute left-0 top-0 block" />
     </div>
   );
 }

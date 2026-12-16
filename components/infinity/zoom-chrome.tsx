@@ -71,25 +71,12 @@ export function InfinityZoomChrome() {
 
   const [bgOpen, setBgOpen] = useState(false);
   const [minimapOpen, setMinimapOpen] = useState(false);
-  const [zoomPulse, setZoomPulse] = useState(false);
-
-  useEffect(() => {
-    setZoomPulse(true);
-    const id = window.setTimeout(() => setZoomPulse(false), 380);
-    return () => window.clearTimeout(id);
-  }, [zoom]);
 
   return (
     <div className="pointer-events-none absolute bottom-5 left-3 z-20 flex flex-col items-start gap-2">
       {minimapOpen ? <InfinityMinimap /> : null}
 
-      <div
-        className={cn(
-          shell,
-          "transition-opacity duration-300 ease-out",
-          zoomPulse ? "opacity-70 delay-0" : "opacity-100 delay-100",
-        )}
-      >
+      <div className={shell}>
         <Popover open={bgOpen} onOpenChange={setBgOpen}>
           <PopoverTrigger asChild>
             <Button

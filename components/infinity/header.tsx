@@ -355,7 +355,6 @@ export function Header({
           className={cn(
             chromeCluster,
             "gap-2",
-            chromeDimmed ? "opacity-45 delay-0" : "opacity-100",
           )}
         >
           {onToggleChat ? (

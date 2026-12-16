@@ -16,13 +16,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  normalizeStyleKey,
+  titleCaseStyleLabel,
+} from "@/lib/studio/ai-style-label";
 import { cn } from "@/lib/utils";
 
 export const STYLE_AUTO = "__auto__";
-
-function styleLabel(name: string) {
-  return name.replace(/^s_/, "");
-}
 
 export function StudioStylePicker({
   value,
@@ -38,8 +38,17 @@ export function StudioStylePicker({
   onChange: (value: string) => void;
 }) {
   const t = useTranslations("studio.prompt");
+  const tStyles = useTranslations("infinity.generate");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+
+  const styleLabel = (name: string) => {
+    const key = normalizeStyleKey(name);
+    if (tStyles.has(`styleLabels.${key}`)) {
+      return tStyles(`styleLabels.${key}`);
+    }
+    return titleCaseStyleLabel(name);
+  };
 
   const selected =
     value === STYLE_AUTO
@@ -55,7 +64,7 @@ export function StudioStylePicker({
       const description = (item.description ?? "").toLowerCase();
       return name.includes(q) || label.includes(q) || description.includes(q);
     });
-  }, [query, styles]);
+  }, [query, styles, tStyles]);
 
   const triggerLabel = loading
     ? t("loadingStyles")

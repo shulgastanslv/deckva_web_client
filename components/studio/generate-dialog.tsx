@@ -13,7 +13,6 @@ import {
   sidebarSegmentedItem,
   sidebarSegmentedItemActive,
   sidebarSegmentedItemIdle,
-  sidebarSelectTrigger,
 } from "@/components/studio/ui/sidebar-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,16 +25,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { SlideCountPicker } from "./slides-count-picker";
 
-const SLIDE_OPTIONS = [4, 5, 6, 7, 8, 9, 10] as const;
 
 export type GenerateDialogValues = {
   title: string;
@@ -143,27 +135,11 @@ export function GenerateDialog({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>{t("slidesCount")}</Label>
-            <Select
-              value={String(slidesCount)}
-              disabled={busy}
-              onValueChange={(value) => setSlidesCount(Number(value))}
-            >
-              <SelectTrigger className={sidebarSelectTrigger}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-2xl p-1.5">
-                {SLIDE_OPTIONS.map((n) => (
-                  <SelectItem
-                    key={n}
-                    value={String(n)}
-                    className="rounded-md py-2.5 pl-3.5 pr-10 text-[13px] font-normal focus:bg-muted/50"
-                  >
-                    {t("slidesOption", { n })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label className="flex items-center justify-between gap-2">
+              <span>{t("slidesCount")}</span>
+              <span className="tabular-nums text-muted-foreground">{slidesCount}</span>
+            </Label>
+            <SlideCountPicker value={slidesCount} onChange={setSlidesCount} disabled={busy} ariaLabel={t("slidesCount")} />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -214,7 +190,7 @@ export function GenerateDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="rounded-none border-0 bg-transparent px-0 py-0">
           <Button
             type="button"
             variant="secondary"

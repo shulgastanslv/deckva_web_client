@@ -44,12 +44,20 @@ export function InfinityCanvasProvider({ children }: { children: ReactNode }) {
 
       const store = useInfinityStore.getState();
       next.setGenerationHistory(store.generationHistory);
-      void next.loadDocument(store.document).then(() => {
-        useInfinityStore.getState().setHistoryFlags({
-          canUndo: next.canUndo(),
-          canRedo: next.canRedo(),
+
+      // Skip empty flash while CanvasBootstrap is fetching — loadCanvas owns
+      // the first paint. If the store already has a board, hydrate once.
+      const shouldHydrate =
+        !store.isLoading &&
+        (Boolean(store.canvasId) || store.document.objects.length > 0);
+      if (shouldHydrate) {
+        void next.loadDocument(store.document).then(() => {
+          useInfinityStore.getState().setHistoryFlags({
+            canUndo: next.canUndo(),
+            canRedo: next.canRedo(),
+          });
         });
-      });
+      }
 
       unsubsRef.current = [
         next.onChange(() => {

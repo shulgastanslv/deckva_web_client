@@ -4,7 +4,10 @@ export type GenerateCarouselInput = {
   slidesCount?: number;
   language?: string;
   brand?: string | null;
-  /** Clarifying answers / rules mixed into the AI prompt. */
+  /**
+   * Clarifying rules for the AI prompt.
+   * Must be user-selected answers/chips — not the model's question text.
+   */
   questions?: string[];
 };
 

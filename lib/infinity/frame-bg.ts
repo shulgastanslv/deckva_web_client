@@ -65,7 +65,10 @@ export async function applyFrameBackgrounds(canvas: Canvas): Promise<void> {
     }),
   );
 
-  canvas.requestRenderAll();
+  // Caller paints once after load; skip mid-hydrate flash when silenced.
+  if (canvas.renderOnAddRemove) {
+    canvas.requestRenderAll();
+  }
 }
 
 /** Before save: Pattern fills don't round-trip cleanly — restore solid + keep src. */

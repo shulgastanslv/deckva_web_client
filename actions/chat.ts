@@ -5,7 +5,6 @@ import { z } from "zod";
 import { requireUserId } from "@/lib/auth/session";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/lib/generated/prisma/client";
 
 type ActionResult<T extends object = object> =
   | ({ success: true } & T)
@@ -167,78 +166,5 @@ export async function listChatMessages(
   } catch (err) {
     console.error("listChatMessages error:", err);
     return { success: false, error: messages.errors.loadCanvas };
-  }
-}
-
-const appendMessageSchema = z.object({
-  sessionId: z.string().trim().min(1),
-  role: z.enum(["user", "assistant", "generation"]),
-  content: z.string().trim().min(1).max(20_000),
-  meta: z.unknown().optional(),
-  title: z.string().trim().min(1).max(120).optional(),
-});
-
-export async function appendChatMessage(
-  input: z.infer<typeof appendMessageSchema>,
-): Promise<ActionResult<{ message: ChatMessageDto }>> {
-  const messages = await getMessages();
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = appendMessageSchema.safeParse(input);
-    if (!parsed.success) {
-      return { success: false, error: messages.errors.saveCanvas };
-    }
-
-    const session = await prisma.canvasChatSession.findFirst({
-      where: { id: parsed.data.sessionId, canvas: { userId } },
-      select: { id: true },
-    });
-    if (!session) {
-      return { success: false, error: messages.errors.canvasNotFound };
-    }
-
-    const row = await prisma.$transaction(async (tx) => {
-      const created = await tx.canvasChatMessage.create({
-        data: {
-          sessionId: session.id,
-          role: parsed.data.role,
-          content: parsed.data.content,
-          meta:
-            parsed.data.meta === undefined
-              ? undefined
-              : (parsed.data.meta as Prisma.InputJsonValue),
-        },
-        select: {
-          id: true,
-          role: true,
-          content: true,
-          meta: true,
-          createdAt: true,
-        },
-      });
-      await tx.canvasChatSession.update({
-        where: { id: session.id },
-        data: {
-          updatedAt: new Date(),
-          ...(parsed.data.title ? { title: parsed.data.title } : {}),
-        },
-      });
-      return created;
-    });
-
-    return {
-      success: true,
-      message: {
-        id: row.id,
-        role: row.role,
-        content: row.content,
-        meta: row.meta,
-        createdAt: row.createdAt.toISOString(),
-      },
-    };
-  } catch (err) {
-    console.error("appendChatMessage error:", err);
-    return { success: false, error: messages.errors.saveCanvas };
   }
 }

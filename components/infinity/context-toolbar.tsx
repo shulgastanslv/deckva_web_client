@@ -26,7 +26,9 @@ import { AlignCenterIcon as AlignCenter } from "@/components/icons/align-center"
 import { AlignJustifyIcon as AlignJustify } from "@/components/icons/align-justify";
 import { AlignLeftIcon as AlignLeft } from "@/components/icons/align-left";
 import { AlignRightIcon as AlignRight } from "@/components/icons/align-right";
+import { BoldIcon as Bold } from "@/components/icons/bold";
 import { CaseLowerIcon as CaseLower } from "@/components/icons/case-lower";
+import { CaseSensitiveIcon as CaseSensitive } from "@/components/icons/case-sensitive";
 import { CaseUpperIcon as CaseUpper } from "@/components/icons/case-upper";
 import { CircleIcon as Circle } from "@/components/icons/circle";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
@@ -36,7 +38,6 @@ import { EqualIcon as Equal } from "@/components/icons/equal";
 import { LinkIcon as Link } from "@/components/icons/link";
 import { ListIcon as List } from "@/components/icons/list";
 import { ListOrderedIcon as ListOrdered } from "@/components/icons/list-ordered";
-import { MinusIcon as Minus } from "@/components/icons/minus";
 import { SlidersIcon as Sliders } from "@/components/icons/sliders";
 import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { StrikethroughIcon as Strikethrough } from "@/components/icons/strikethrough";
@@ -158,7 +159,6 @@ function sceneBoundsToScreen(
 function useSelectionAnchor(enabled: boolean): SelectionAnchor | null {
   const manager = useInfinityManager();
   const selectionKind = useInfinityStore((s) => s.selectionKind);
-  const viewport = useInfinityStore((s) => s.viewport);
   const [anchor, setAnchor] = useState<SelectionAnchor | null>(null);
 
   useEffect(() => {
@@ -167,21 +167,26 @@ function useSelectionAnchor(enabled: boolean): SelectionAnchor | null {
       return;
     }
 
+    let raf = 0;
     const update = () => {
-      const obj = manager.getActiveObject();
-      if (!obj) {
-        setAnchor(null);
-        return;
-      }
-      // Fabric getBoundingRect is scene-space; overlay needs viewport pixels.
-      const bound = sceneBoundsToScreen(
-        obj.getBoundingRect(),
-        manager.canvas.viewportTransform ?? [1, 0, 0, 1, 0, 0],
-      );
-      setAnchor({
-        x: bound.left + bound.width / 2,
-        top: bound.top,
-        bottom: bound.top + bound.height,
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const obj = manager.getActiveObject();
+        if (!obj) {
+          setAnchor(null);
+          return;
+        }
+        // Fabric getBoundingRect is scene-space; overlay needs viewport pixels.
+        const bound = sceneBoundsToScreen(
+          obj.getBoundingRect(),
+          manager.canvas.viewportTransform ?? [1, 0, 0, 1, 0, 0],
+        );
+        setAnchor({
+          x: bound.left + bound.width / 2,
+          top: bound.top,
+          bottom: bound.top + bound.height,
+        });
       });
     };
 
@@ -195,8 +200,13 @@ function useSelectionAnchor(enabled: boolean): SelectionAnchor | null {
     canvas.on("selection:created", update);
     canvas.on("selection:updated", update);
     canvas.on("selection:cleared", update);
+    // Viewport changes (wheel zoom / pan) — no React store subscription.
+    const onViewport = () => update();
+    const unsubViewport = manager.onViewport(onViewport);
 
     return () => {
+      if (raf) cancelAnimationFrame(raf);
+      unsubViewport();
       canvas.off("object:moving", update);
       canvas.off("object:scaling", update);
       canvas.off("object:rotating", update);
@@ -206,7 +216,7 @@ function useSelectionAnchor(enabled: boolean): SelectionAnchor | null {
       canvas.off("selection:updated", update);
       canvas.off("selection:cleared", update);
     };
-  }, [enabled, manager, selectionKind, viewport]);
+  }, [enabled, manager, selectionKind]);
 
   return anchor;
 }
@@ -619,13 +629,59 @@ function TextBar() {
     TEXT_WEIGHTS.find((w) => w.value === fontWeight)?.labelKey ??
     "weightRegular";
 
-  const transformCase = (mode: "upper" | "lower") => {
+  const isBold = Number(fontWeight) >= 600;
+
+  const toggleBold = () => {
+    const next = isBold ? "400" : "700";
+    setFontWeight(next);
+    applyText({ fontWeight: next });
+  };
+
+  const transformCase = (mode: "upper" | "lower" | "title") => {
     const obj = manager?.getActiveObject() as FabricObject & {
       text?: string;
     } | null;
     if (!obj || typeof obj.text !== "string") return;
     const next =
-      mode === "upper" ? obj.text.toUpperCase() : obj.text.toLowerCase();
+      mode === "upper"
+        ? obj.text.toUpperCase()
+        : mode === "lower"
+          ? obj.text.toLowerCase()
+          : obj.text.replace(/\S+/g, (word) => {
+              const lower = word.toLocaleLowerCase();
+              return lower.charAt(0).toLocaleUpperCase() + lower.slice(1);
+            });
+    obj.set({ text: next });
+    manager?.canvas.requestRenderAll();
+    manager?.commit();
+  };
+
+  const BULLET_RE = /^\s*[•\-–—]\s+/;
+  const ORDERED_RE = /^\s*\d+[.)]\s+/;
+
+  const applyList = (mode: "bullet" | "ordered") => {
+    const obj = manager?.getActiveObject() as FabricObject & {
+      text?: string;
+    } | null;
+    if (!obj || typeof obj.text !== "string") return;
+    const lines = obj.text.split("\n");
+    const marker = mode === "bullet" ? BULLET_RE : ORDERED_RE;
+    const allMarked =
+      lines.length > 0 &&
+      lines.every((line) => !line.trim() || marker.test(line));
+
+    let order = 0;
+    const next = lines
+      .map((line) => {
+        const stripped = line.replace(BULLET_RE, "").replace(ORDERED_RE, "");
+        if (!stripped.trim()) return stripped;
+        if (allMarked) return stripped;
+        if (mode === "bullet") return `• ${stripped}`;
+        order += 1;
+        return `${order}. ${stripped}`;
+      })
+      .join("\n");
+
     obj.set({ text: next });
     manager?.canvas.requestRenderAll();
     manager?.commit();
@@ -852,8 +908,16 @@ function TextBar() {
               </div>
 
               <div className="flex gap-2">
-                <div className={cn(chip, "flex-1 justify-center gap-1 px-1")}>
-                  <Minus className="size-3.5 stroke-[1.5] text-muted-foreground" />
+                <div className={cn(chip, "flex-1 justify-center gap-0.5 px-1")}>
+                  <button
+                    type="button"
+                    className={cn(chipIcon, "size-8", isBold && chipIconActive)}
+                    aria-pressed={isBold}
+                    aria-label={t("bold")}
+                    onClick={toggleBold}
+                  >
+                    <Bold className="size-4 stroke-[1.5]" />
+                  </button>
                   <button
                     type="button"
                     className={cn(
@@ -889,19 +953,35 @@ function TextBar() {
                     <Strikethrough className="size-4 stroke-[1.5]" />
                   </button>
                 </div>
-                <div className={cn(chip, "flex-1 justify-center gap-1 px-1")}>
-                  <Minus className="size-3.5 stroke-[1.5] text-muted-foreground" />
-                  <button type="button" className={cn(chipIcon, "size-8")} disabled title={t("soon")}>
+                <div className={cn(chip, "flex-1 justify-center gap-0.5 px-1")}>
+                  <button
+                    type="button"
+                    className={cn(chipIcon, "size-8")}
+                    aria-label={t("listOrdered")}
+                    onClick={() => applyList("ordered")}
+                  >
                     <ListOrdered className="size-4 stroke-[1.5]" />
                   </button>
-                  <button type="button" className={cn(chipIcon, "size-8")} disabled title={t("soon")}>
+                  <button
+                    type="button"
+                    className={cn(chipIcon, "size-8")}
+                    aria-label={t("list")}
+                    onClick={() => applyList("bullet")}
+                  >
                     <List className="size-4 stroke-[1.5]" />
                   </button>
                 </div>
               </div>
 
-              <div className={cn(chip, "justify-center gap-1 px-1")}>
-                <Minus className="size-3.5 stroke-[1.5] text-muted-foreground" />
+              <div className={cn(chip, "justify-center gap-0.5 px-1")}>
+                <button
+                  type="button"
+                  className={cn(chipIcon, "size-8")}
+                  aria-label={t("caseTitle")}
+                  onClick={() => transformCase("title")}
+                >
+                  <CaseSensitive className="size-4 stroke-[1.5]" />
+                </button>
                 <button
                   type="button"
                   className={cn(chipIcon, "size-8")}

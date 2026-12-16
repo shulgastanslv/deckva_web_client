@@ -6,6 +6,10 @@ import { analyzeTopicUpstream } from "@/lib/ai/analyze";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { requireUserId } from "@/lib/auth/session";
+import {
+  analyzeChatTopicSchema,
+  generateChatCarouselSchema,
+} from "@/lib/canvas/generate-from-prompt-schema";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
   FRAME_W,
@@ -16,28 +20,38 @@ import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
+import type { ChatMessageDto } from "@/actions/chat";
+
 type ActionResult<T extends object = object> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
 const SLIDE_GAP = 80;
 
-const analyzeSchema = z.object({
-  canvasId: z.string().trim().min(1),
-  sessionId: z.string().trim().min(1),
-  topic: z.string().trim().min(2).max(2000),
-  language: z.enum(["ru", "en", "be"]).default("ru"),
-  answers: z.array(z.string().trim().min(1).max(240)).max(12).default([]),
-});
+function toMessageDto(row: {
+  id: string;
+  role: string;
+  content: string;
+  meta: unknown;
+  createdAt: Date;
+}): ChatMessageDto {
+  return {
+    id: row.id,
+    role: row.role,
+    content: row.content,
+    meta: row.meta,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
 
 export async function analyzeChatTopic(
-  input: z.infer<typeof analyzeSchema>,
+  input: z.infer<typeof analyzeChatTopicSchema>,
 ): Promise<
   ActionResult<{
     message: string;
     suggestions: string[];
-    questions: string[];
     readyToGenerate: boolean;
+    messages: ChatMessageDto[];
   }>
 > {
   const messages = await getMessages();
@@ -45,7 +59,7 @@ export async function analyzeChatTopic(
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const parsed = analyzeSchema.safeParse(input);
+    const parsed = analyzeChatTopicSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: messages.errors.topicRequired };
     }
@@ -62,7 +76,7 @@ export async function analyzeChatTopic(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
-    await prisma.canvasChatMessage.create({
+    const userRow = await prisma.canvasChatMessage.create({
       data: {
         sessionId: session.id,
         role: "user",
@@ -76,14 +90,13 @@ export async function analyzeChatTopic(
       answers: parsed.data.answers,
     });
 
-    await prisma.canvasChatMessage.create({
+    const assistantRow = await prisma.canvasChatMessage.create({
       data: {
         sessionId: session.id,
         role: "assistant",
         content: result.message,
         meta: {
           suggestions: result.suggestions,
-          questions: result.questions,
           readyToGenerate: result.readyToGenerate,
         } as Prisma.InputJsonValue,
       },
@@ -97,7 +110,13 @@ export async function analyzeChatTopic(
       },
     });
 
-    return { success: true, ...result };
+    return {
+      success: true,
+      message: result.message,
+      suggestions: result.suggestions,
+      readyToGenerate: result.readyToGenerate,
+      messages: [toMessageDto(userRow), toMessageDto(assistantRow)],
+    };
   } catch (err) {
     console.error("analyzeChatTopic error:", err);
     return {
@@ -109,17 +128,6 @@ export async function analyzeChatTopic(
     };
   }
 }
-
-const generateSchema = z.object({
-  canvasId: z.string().trim().min(1),
-  sessionId: z.string().trim().min(1),
-  topic: z.string().trim().min(2).max(2000),
-  language: z.enum(["ru", "en", "be"]).default("ru"),
-  styleName: z.string().trim().min(1).max(80).nullable().optional(),
-  brand: z.string().trim().max(80).nullable().optional(),
-  slidesCount: z.number().int().min(1).max(20).default(6),
-  questions: z.array(z.string().trim().min(1).max(240)).max(12).default([]),
-});
 
 function maxFrameRight(objects: Record<string, unknown>[]): number {
   let max = 0;
@@ -158,7 +166,7 @@ function mergeGeneratedFrames(
 }
 
 export async function generateChatCarousel(
-  input: z.infer<typeof generateSchema>,
+  input: z.infer<typeof generateChatCarouselSchema>,
 ): Promise<
   ActionResult<{
     title: string;
@@ -171,7 +179,7 @@ export async function generateChatCarousel(
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const parsed = generateSchema.safeParse(input);
+    const parsed = generateChatCarouselSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: messages.errors.topicRequired };
     }

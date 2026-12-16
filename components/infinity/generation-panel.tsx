@@ -52,6 +52,11 @@ import { WandIcon as Wand } from "@/components/icons/wand";
 import { XIcon as X } from "@/components/icons/x";
 import type { IconProps } from "@/components/icons/icon-base";
 import { useInfinityManager } from "@/context/infinity-canvas";
+import { rulesFromAnswers } from "@/lib/ai/chat-rules";
+import {
+  normalizeStyleKey,
+  titleCaseStyleLabel,
+} from "@/lib/studio/ai-style-label";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import type { ComponentType } from "react";
@@ -97,37 +102,8 @@ type LocalMessage = {
   role: "user" | "assistant" | "generation";
   content: string;
   suggestions?: string[];
-  questions?: string[];
   previewUrls?: string[];
-  readyToGenerate?: boolean;
 };
-
-const KNOWN_STYLE_KEYS = [
-  "aesthetic",
-  "base",
-  "cheatsheet",
-  "collection",
-  "faq",
-  "mistakes",
-  "vibe",
-] as const;
-
-type KnownStyleKey = (typeof KNOWN_STYLE_KEYS)[number];
-
-function styleKey(name: string): string {
-  return name.replace(/^s_/, "").replace(/_/g, " ").trim().toLowerCase().split(/\s+/)[0] ?? "";
-}
-
-function asKnownStyleKey(name: string): KnownStyleKey | null {
-  const key = styleKey(name);
-  return (KNOWN_STYLE_KEYS as readonly string[]).includes(key)
-    ? (key as KnownStyleKey)
-    : null;
-}
-
-function fallbackStyleLabel(name: string) {
-  return name.replace(/^s_/, "").replace(/_/g, " ");
-}
 
 function dtoToLocal(row: ChatMessageDto): LocalMessage {
   const meta =
@@ -148,9 +124,6 @@ function dtoToLocal(row: ChatMessageDto): LocalMessage {
     suggestions: Array.isArray(meta.suggestions)
       ? meta.suggestions.filter((s): s is string => typeof s === "string")
       : undefined,
-    questions: Array.isArray(meta.questions)
-      ? meta.questions.filter((q): q is string => typeof q === "string")
-      : undefined,
     previewUrls: Array.isArray(historyItem?.previewUrls)
       ? historyItem.previewUrls.filter(
           (u): u is string => typeof u === "string",
@@ -158,8 +131,15 @@ function dtoToLocal(row: ChatMessageDto): LocalMessage {
       : Array.isArray(meta.previewUrls)
         ? meta.previewUrls.filter((u): u is string => typeof u === "string")
         : undefined,
-    readyToGenerate: Boolean(meta.readyToGenerate),
   };
+}
+
+function topicSeed(topic: string, messages: LocalMessage[], fallback: string) {
+  return (
+    topic.trim() ||
+    messages.find((m) => m.role === "user")?.content ||
+    fallback
+  );
 }
 
 export function InfinityGenerationPanel({
@@ -208,13 +188,15 @@ export function InfinityGenerationPanel({
   }, [sessions, historyQuery]);
 
   const localizeStyle = (name: string) => {
-    const key = asKnownStyleKey(name);
-    return key ? t(`styleLabels.${key}`) : fallbackStyleLabel(name);
+    const key = normalizeStyleKey(name);
+    if (t.has(`styleLabels.${key}`)) return t(`styleLabels.${key}`);
+    return titleCaseStyleLabel(name);
   };
 
   const localizeStyleHint = (name: string, fallback: string | null) => {
-    const key = asKnownStyleKey(name);
-    return key ? t(`styleHints.${key}`) : fallback;
+    const key = normalizeStyleKey(name);
+    if (t.has(`styleHints.${key}`)) return t(`styleHints.${key}`);
+    return fallback;
   };
 
   const filteredStyles = useMemo(() => {
@@ -253,6 +235,15 @@ export function InfinityGenerationPanel({
     return created.session.id;
   };
 
+  const applyMessages = (rows: ChatMessageDto[]) => {
+    const local = rows.map(dtoToLocal);
+    setChatMessages(local);
+    const lastAssistant = [...local]
+      .reverse()
+      .find((m) => m.role === "assistant");
+    setSuggestions(lastAssistant?.suggestions ?? []);
+  };
+
   useEffect(() => {
     let cancelled = false;
     setStylesLoading(true);
@@ -281,22 +272,15 @@ export function InfinityGenerationPanel({
         setSessions([created.session]);
         setActiveSessionId(created.session.id);
         setChatMessages([]);
+        setSuggestions([]);
+        setAnswers([]);
         return;
       }
       setSessions(listed.sessions);
       const first = listed.sessions[0]!;
       setActiveSessionId(first.id);
       const msgs = await listChatMessages({ sessionId: first.id });
-      if (!cancelled && msgs.success) {
-        setChatMessages(msgs.messages.map(dtoToLocal));
-        const lastAssistant = [...msgs.messages]
-          .reverse()
-          .find((m) => m.role === "assistant");
-        if (lastAssistant) {
-          const local = dtoToLocal(lastAssistant);
-          setSuggestions(local.suggestions ?? []);
-        }
-      }
+      if (!cancelled && msgs.success) applyMessages(msgs.messages);
     })();
     return () => {
       cancelled = true;
@@ -305,22 +289,34 @@ export function InfinityGenerationPanel({
 
   const loadSession = async (sessionId: string) => {
     setActiveSessionId(sessionId);
-    useInfinityStore.getState().selectChat(sessionId);
     const msgs = await listChatMessages({ sessionId });
     if (msgs.success === false) {
       toast.error(msgs.error);
       return;
     }
-    const local = msgs.messages.map(dtoToLocal);
-    setChatMessages(local);
-    const lastAssistant = [...local].reverse().find((m) => m.role === "assistant");
-    setSuggestions(lastAssistant?.suggestions ?? []);
+    applyMessages(msgs.messages);
     setAnswers([]);
   };
 
+  const reloadBoard = async () => {
+    if (!canvasId || !manager) return;
+    const { getCanvas } = await import("@/actions/canvas");
+    const canvas = await getCanvas(canvasId);
+    if (!canvas.success) return;
+    const { isInfinityDocument, emptyInfinityDocument } =
+      await import("@/lib/infinity/types");
+    const doc = isInfinityDocument(canvas.canvasJSON)
+      ? canvas.canvasJSON
+      : emptyInfinityDocument();
+    useInfinityStore.getState().setDocument(doc, false);
+    useInfinityStore.getState().markClean();
+    await manager.loadDocument(doc);
+  };
+
+  /** Generate with user chip answers only (never model question text). */
   const runGenerate = async (
     text: string,
-    rules: string[],
+    nextAnswers: string[],
     sessionId: string,
   ) => {
     if (!canvasId) return;
@@ -332,7 +328,7 @@ export function InfinityGenerationPanel({
         sessionId,
         topic: text,
         language,
-        questions: rules,
+        questions: rulesFromAnswers(nextAnswers),
         slidesCount: 6,
         styleName,
       });
@@ -359,20 +355,7 @@ export function InfinityGenerationPanel({
       const loaded = await listChatSessions({ canvasId });
       if (loaded.success) setSessions(loaded.sessions);
 
-      if (manager) {
-        const { getCanvas } = await import("@/actions/canvas");
-        const canvas = await getCanvas(canvasId);
-        if (canvas.success) {
-          const { isInfinityDocument, emptyInfinityDocument } =
-            await import("@/lib/infinity/types");
-          const doc = isInfinityDocument(canvas.canvasJSON)
-            ? canvas.canvasJSON
-            : emptyInfinityDocument();
-          useInfinityStore.getState().setDocument(doc, false);
-          useInfinityStore.getState().markClean();
-          await manager.loadDocument(doc);
-        }
-      }
+      await reloadBoard();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("failed"));
     } finally {
@@ -394,38 +377,19 @@ export function InfinityGenerationPanel({
         sessionId,
         topic: text.trim(),
         language,
-        answers: nextAnswers,
+        answers: rulesFromAnswers(nextAnswers),
       });
       if (result.success === false) {
         toast.error(result.error);
         return;
       }
 
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: `local-user-${Date.now()}`,
-          role: "user",
-          content: text.trim(),
-        },
-        {
-          id: `local-assistant-${Date.now()}`,
-          role: "assistant",
-          content: result.message,
-          suggestions: result.suggestions,
-          questions: result.questions,
-          readyToGenerate: result.readyToGenerate,
-        },
-      ]);
+      setChatMessages((prev) => [...prev, ...result.messages.map(dtoToLocal)]);
       setSuggestions(result.suggestions);
       setTopic("");
 
       if (result.readyToGenerate) {
-        await runGenerate(
-          text.trim(),
-          [...nextAnswers, ...result.questions],
-          sessionId,
-        );
+        await runGenerate(text.trim(), nextAnswers, sessionId);
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("failed"));
@@ -444,14 +408,6 @@ export function InfinityGenerationPanel({
     }
     const sessionId = await ensureSession();
     if (!sessionId) return;
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `local-user-${Date.now()}`,
-        role: "user",
-        content: text,
-      },
-    ]);
     setTopic("");
     await runGenerate(text, answers, sessionId);
   };
@@ -459,10 +415,7 @@ export function InfinityGenerationPanel({
   const pickSuggestion = (chip: string) => {
     const next = answers.includes(chip) ? answers : [...answers, chip];
     setAnswers(next);
-    const seed =
-      topic.trim() ||
-      chatMessages.find((m) => m.role === "user")?.content ||
-      chip;
+    const seed = topicSeed(topic, chatMessages, chip);
     if (thinking) {
       void runAnalyze(seed, next);
       return;
@@ -631,7 +584,10 @@ export function InfinityGenerationPanel({
                   {t("stylesEmpty")}
                 </p>
               ) : (
-                <div className="flex w-full max-w-[22rem] flex-col items-center gap-1.5">
+                <div className="flex w-full max-w-[22rem] flex-col items-center gap-2.5">
+                  <p className="text-center text-[13px] font-normal text-muted-foreground">
+                    {t("tryStyles")}
+                  </p>
                   {chunkStyleCloud(
                     styles.slice(0, 7).map((style, index) => ({ style, index })),
                   ).map((row, rowIndex) => (
@@ -938,10 +894,7 @@ export function InfinityGenerationPanel({
                   className="rounded-md px-2.5 text-[12px]"
                   disabled={working || !activeSession}
                   onClick={() => {
-                    const seed =
-                      topic.trim() ||
-                      chatMessages.find((m) => m.role === "user")?.content ||
-                      "";
+                    const seed = topicSeed(topic, chatMessages, "");
                     if (!activeSession || seed.length < 2) return;
                     void runGenerate(seed, answers, activeSession.id);
                   }}

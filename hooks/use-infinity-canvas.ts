@@ -45,44 +45,45 @@ function documentFromCanvasPayload(payload: {
 export function useInfinityCanvas() {
   const { status } = useSession();
   const manager = useInfinityManager();
+  const managerRef = useRef(manager);
+  managerRef.current = manager;
   const savingRef = useRef(false);
 
-  const loadCanvas = useCallback(
-    async (canvasId: string) => {
-      if (!canvasId) return { missing: false as const };
-      useInfinityStore.getState().setLoading(true);
-      try {
-        const result = await getCanvas(canvasId);
-        if (!result.success) {
-          useInfinityStore.getState().reset();
-          return { missing: true as const };
-        }
-
-        const doc = documentFromCanvasPayload(result);
-        // Prefer setState so Turbopack HMR can't leave a stale store
-        // without the renamed setCanvasMeta action.
-        useInfinityStore.setState({
-          canvasId: result.id,
-          canvasTitle: result.title,
-          isPublic: result.isPublic,
-        });
-        useInfinityStore.getState().setDocument(doc, false);
-        useInfinityStore.getState().markClean();
-        if (manager) {
-          await manager.loadDocument(doc);
-        }
-        setCanvasInUrl(result.id);
-        return { missing: false as const };
-      } catch (err) {
-        reportError(err, messages.errors.loadCanvas);
+  // Stable identity — do not restart CanvasBootstrap when Fabric attaches.
+  const loadCanvas = useCallback(async (canvasId: string) => {
+    if (!canvasId) return { missing: false as const };
+    useInfinityStore.getState().setLoading(true);
+    try {
+      const result = await getCanvas(canvasId);
+      if (!result.success) {
         useInfinityStore.getState().reset();
         return { missing: true as const };
-      } finally {
-        useInfinityStore.getState().setLoading(false);
       }
-    },
-    [manager],
-  );
+
+      const doc = documentFromCanvasPayload(result);
+      // Prefer setState so Turbopack HMR can't leave a stale store
+      // without the renamed setCanvasMeta action.
+      useInfinityStore.setState({
+        canvasId: result.id,
+        canvasTitle: result.title,
+        isPublic: result.isPublic,
+      });
+      useInfinityStore.getState().setDocument(doc, false);
+      useInfinityStore.getState().markClean();
+      const live = managerRef.current;
+      if (live) {
+        await live.loadDocument(doc);
+      }
+      setCanvasInUrl(result.id);
+      return { missing: false as const };
+    } catch (err) {
+      reportError(err, messages.errors.loadCanvas);
+      useInfinityStore.getState().reset();
+      return { missing: true as const };
+    } finally {
+      useInfinityStore.getState().setLoading(false);
+    }
+  }, []);
 
   const persist = useCallback(async () => {
     if (status !== "authenticated") {

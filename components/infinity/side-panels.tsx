@@ -39,15 +39,21 @@ export function InfinitySidePanels() {
   return (
     <div
       className={cn(
-        "hidden h-full shrink-0 overflow-hidden transition-[width,opacity] duration-300 ease-out md:block",
-        open
-          ? "w-[min(100%,20rem)] opacity-100 delay-0"
-          : "w-0 opacity-0 delay-75",
+        "pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-[min(100%,20rem)] md:block",
+        "transition-transform duration-300 ease-out",
+        open ? "translate-x-0" : "-translate-x-full",
       )}
       aria-hidden={!open}
     >
-      {sidePanel === "layers" ? <LayersPanel /> : null}
-      {sidePanel === "files" ? <GeneratedFilesPanel /> : null}
+      <div
+        className={cn(
+          "pointer-events-auto h-full shadow-sm transition-opacity duration-300 ease-out",
+          open ? "opacity-100 delay-0" : "opacity-0 delay-75",
+        )}
+      >
+        {sidePanel === "layers" ? <LayersPanel /> : null}
+        {sidePanel === "files" ? <GeneratedFilesPanel /> : null}
+      </div>
     </div>
   );
 }
