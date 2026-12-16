@@ -16,6 +16,20 @@ import {
 
 import { HistoryStack } from "@/lib/infinity/history";
 import {
+  applyFrameChrome,
+  hydrateFrameChrome,
+  isInfinityFrame,
+} from "@/lib/infinity/frame-chrome";
+import {
+  applyLineControls,
+  hydrateLineControls,
+} from "@/lib/infinity/line-controls";
+import {
+  applyObjectLock,
+  hydrateObjectLocks,
+  isObjectLocked,
+} from "@/lib/infinity/object-lock";
+import {
   documentFromCanvas,
   loadDocumentOntoCanvas,
 } from "@/lib/infinity/serialize";
@@ -40,7 +54,7 @@ type SelectionListener = (kind: InfinitySelectionKind) => void;
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
-const SELECTION_GRAY = "#a3a3a3";
+const SELECTION_BLUE = "#0D99FF";
 
 type InfinityMeta = FabricObject & {
   infinityKind?: string;
@@ -52,11 +66,18 @@ function clampZoom(zoom: number) {
 }
 
 function applySelectionChrome() {
+  FabricObject.customProperties = [
+    ...new Set([
+      ...FabricObject.customProperties,
+      "infinityKind",
+      "infinityLocked",
+    ]),
+  ];
   FabricObject.ownDefaults = {
     ...FabricObject.ownDefaults,
-    borderColor: SELECTION_GRAY,
+    borderColor: SELECTION_BLUE,
     cornerColor: "#ffffff",
-    cornerStrokeColor: SELECTION_GRAY,
+    cornerStrokeColor: SELECTION_BLUE,
     cornerStyle: "rect",
     transparentCorners: false,
     borderOpacityWhenMoving: 0.55,
@@ -105,8 +126,10 @@ export class InfinityManager {
   private silent = false;
   private disposed = false;
   private spacePan = false;
+  private shiftPan = false;
   private panning = false;
   private lastPan: { x: number; y: number } | null = null;
+  private panListenersBound = false;
   private viewportEmitRaf: number | null = null;
   private changeListeners = new Set<ChangeListener>();
   private viewportListeners = new Set<ViewportListener>();
@@ -121,8 +144,8 @@ export class InfinityManager {
       height: element.clientHeight || 600,
       backgroundColor: "transparent",
       selection: true,
-      selectionColor: "rgba(163,163,163,0.12)",
-      selectionBorderColor: SELECTION_GRAY,
+      selectionColor: "rgba(13,153,255,0.12)",
+      selectionBorderColor: SELECTION_BLUE,
       selectionLineWidth: 1,
       preserveObjectStacking: true,
       fireRightClick: true,
@@ -151,9 +174,14 @@ export class InfinityManager {
       cancelAnimationFrame(this.viewportEmitRaf);
       this.viewportEmitRaf = null;
     }
+    this.endPan();
+    const el = this.canvas.upperCanvasEl;
+    el.removeEventListener("auxclick", this.preventAuxClick);
+    el.removeEventListener("contextmenu", this.preventContextMenu);
     if (typeof window !== "undefined") {
       window.removeEventListener("keydown", this.onKeyDown);
       window.removeEventListener("keyup", this.onKeyUp);
+      window.removeEventListener("blur", this.onWindowBlur);
     }
     this.changeListeners.clear();
     this.viewportListeners.clear();
@@ -221,7 +249,7 @@ export class InfinityManager {
     if (active.length === 0) return "none";
     if (active.length > 1) return "multi";
     const obj = active[0] as InfinityMeta;
-    if (obj.infinityKind === "frame" || obj.name === "frame") return "frame";
+    if (isInfinityFrame(obj)) return "frame";
     if (obj.type === "textbox" || obj.type === "i-text" || obj.type === "text") {
       return "text";
     }
@@ -232,6 +260,19 @@ export class InfinityManager {
 
   getActiveObject() {
     return this.canvas.getActiveObject() ?? null;
+  }
+
+  selectObject(obj: FabricObject) {
+    if (this.disposed) return;
+    this.canvas.setActiveObject(obj);
+    this.canvas.requestRenderAll();
+    this.emitSelection();
+  }
+
+  selectObjectAt(index: number) {
+    const obj = this.canvas.getObjects()[index];
+    if (!obj) return;
+    this.selectObject(obj);
   }
 
   setGenerationHistory(items: GenerationHistoryItem[]) {
@@ -260,6 +301,9 @@ export class InfinityManager {
         this.applyViewport();
       }
       await loadDocumentOntoCanvas(this.canvas, doc);
+      hydrateLineControls(this.canvas.getObjects());
+      hydrateFrameChrome(this.canvas.getObjects());
+      hydrateObjectLocks(this.canvas.getObjects());
       this.history.reset(this.snapshot());
       this.emitSelection();
     } finally {
@@ -416,7 +460,7 @@ export class InfinityManager {
     this.commit();
   }
 
-  addFrame(left = 0, top = 0, label = "Frame") {
+  addFrame(left = 0, top = 0) {
     this.silent = true;
     try {
       const frame = new Rect({
@@ -426,26 +470,15 @@ export class InfinityManager {
         height: FRAME_H,
         fill: "#ffffff",
         stroke: "#e5e5e5",
-        strokeWidth: 2,
+        strokeWidth: 1,
         rx: 0,
         ry: 0,
         selectable: true,
         name: "frame",
       });
       (frame as InfinityMeta).infinityKind = "frame";
+      applyFrameChrome(frame);
       this.canvas.add(frame);
-
-      const title = new Textbox(label, {
-        left: left + 24,
-        top: top - 48,
-        width: 320,
-        fontSize: 28,
-        fill: "#737373",
-        fontFamily: "Inter, sans-serif",
-        selectable: true,
-        editable: true,
-      });
-      this.canvas.add(title);
       this.canvas.setActiveObject(frame);
       this.emitSelection();
     } finally {
@@ -520,10 +553,16 @@ export class InfinityManager {
 
   updateActiveText(partial: {
     fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
     fontFamily?: string;
     fontWeight?: string | number;
     fontSize?: number;
     textAlign?: string;
+    charSpacing?: number;
+    lineHeight?: number;
+    underline?: boolean;
+    linethrough?: boolean;
   }) {
     const obj = this.canvas.getActiveObject();
     if (!obj || (obj.type !== "textbox" && obj.type !== "i-text" && obj.type !== "text")) {
@@ -536,13 +575,112 @@ export class InfinityManager {
 
   updateActiveFrameSize(width: number, height: number) {
     const obj = this.canvas.getActiveObject() as InfinityMeta | undefined;
-    if (!obj || (obj.infinityKind !== "frame" && obj.name !== "frame")) return;
+    if (!isInfinityFrame(obj)) return;
     const w = Math.max(1, Math.round(width));
     const h = Math.max(1, Math.round(height));
     obj.set({ width: w, height: h, scaleX: 1, scaleY: 1 });
     obj.setCoords();
     this.canvas.requestRenderAll();
     this.commit();
+  }
+
+  updateActiveFrameStyle(partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+  }) {
+    const obj = this.canvas.getActiveObject() as InfinityMeta | undefined;
+    if (!isInfinityFrame(obj)) return;
+    obj.set(partial);
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  updateActiveObjectSize(width: number, height: number) {
+    const obj = this.canvas.getActiveObject();
+    if (!obj || isInfinityFrame(obj)) return;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    if (obj.type === "ellipse") {
+      obj.set({ rx: w / 2, ry: h / 2, scaleX: 1, scaleY: 1 });
+    } else if (obj.type === "line") {
+      return;
+    } else {
+      obj.set({ width: w, height: h, scaleX: 1, scaleY: 1 });
+    }
+    obj.setCoords();
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  updateActiveShapeStyle(partial: {
+    fill?: string | null;
+    stroke?: string | null;
+    strokeWidth?: number;
+    rx?: number;
+    ry?: number;
+  }) {
+    const obj = this.canvas.getActiveObject();
+    if (!obj) return;
+    if (this.getSelectionKind() !== "shape") return;
+    obj.set(partial);
+    obj.setCoords();
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  exportActiveObject(filename = "object.png") {
+    const obj = this.canvas.getActiveObject();
+    if (!obj || typeof document === "undefined") return;
+    this.downloadDataUrl(
+      obj.toDataURL({
+        format: "png",
+        multiplier: 2,
+        enableRetinaScaling: true,
+      }),
+      filename,
+    );
+  }
+
+  exportCanvas(filename = "canvas.png") {
+    if (typeof document === "undefined") return;
+    const active = this.canvas.getActiveObject();
+    if (active) {
+      this.exportActiveObject(filename);
+      return;
+    }
+    this.downloadDataUrl(
+      this.canvas.toDataURL({
+        format: "png",
+        multiplier: 2,
+        enableRetinaScaling: true,
+      }),
+      filename,
+    );
+  }
+
+  private downloadDataUrl(dataUrl: string, filename: string) {
+    if (typeof document === "undefined") return;
+    const anchor = document.createElement("a");
+    anchor.href = dataUrl;
+    anchor.download = filename;
+    anchor.click();
+  }
+
+  isActiveObjectLocked() {
+    return isObjectLocked(this.canvas.getActiveObject());
+  }
+
+  /** Pin/unpin selection — locks move, scale and rotate. */
+  toggleActiveObjectLock(): boolean | null {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return null;
+    const next = !active.every((obj) => isObjectLocked(obj));
+    for (const obj of active) applyObjectLock(obj, next);
+    this.canvas.requestRenderAll();
+    this.commit();
+    this.emitSelection();
+    return next;
   }
 
   deleteSelection() {
@@ -570,6 +708,10 @@ export class InfinityManager {
           width: 240,
           height: 240,
           fill,
+          stroke: "transparent",
+          strokeWidth: 0,
+          rx: 0,
+          ry: 0,
           selectable: true,
         });
       case "ellipse":
@@ -582,20 +724,23 @@ export class InfinityManager {
           selectable: true,
         });
       case "line":
-        return new Line([left, top, left + 240, top + 240], {
-          stroke,
-          strokeWidth: 3,
-          selectable: true,
-        });
-      case "arrow": {
-        const line = new Line([left, top + 120, left + 220, top + 120], {
-          stroke,
-          strokeWidth: 3,
-          selectable: true,
-        });
-        (line as InfinityMeta).infinityKind = "arrow";
-        return line;
-      }
+        return applyLineControls(
+          new Line([left, top, left + 240, top + 240], {
+            stroke,
+            strokeWidth: 2,
+            selectable: true,
+          }),
+          "line",
+        );
+      case "arrow":
+        return applyLineControls(
+          new Line([left, top, left + 240, top + 240], {
+            stroke,
+            strokeWidth: 2,
+            selectable: true,
+          }),
+          "arrow",
+        );
       case "polygon":
         return new Triangle({
           left,
@@ -624,6 +769,9 @@ export class InfinityManager {
         this.applyViewport();
       }
       await loadDocumentOntoCanvas(this.canvas, doc);
+      hydrateLineControls(this.canvas.getObjects());
+      hydrateFrameChrome(this.canvas.getObjects());
+      hydrateObjectLocks(this.canvas.getObjects());
       this.emitSelection();
       for (const listener of this.changeListeners) listener(doc);
     } finally {
@@ -676,7 +824,7 @@ export class InfinityManager {
   }
 
   private isHandMode() {
-    return this.tool === "hand" || this.spacePan;
+    return this.tool === "hand" || this.spacePan || this.shiftPan;
   }
 
   private syncInteraction() {
@@ -727,6 +875,13 @@ export class InfinityManager {
       const event = opt.e as WheelEvent;
       event.preventDefault();
       event.stopPropagation();
+      // Shift + wheel pans the canvas; plain wheel zooms.
+      if (event.shiftKey) {
+        const dx = event.deltaX || event.deltaY;
+        const dy = event.deltaX ? event.deltaY : 0;
+        this.panBy(-dx, -dy);
+        return;
+      }
       const delta = event.deltaY;
       const zoom = clampZoom(this.viewport.zoom * (delta > 0 ? 0.92 : 1.08));
       this.setZoom(zoom, { x: event.offsetX, y: event.offsetY });
@@ -734,13 +889,33 @@ export class InfinityManager {
 
     this.canvas.on("mouse:down", (opt) => this.onPointerDown(opt));
     this.canvas.on("mouse:move", (opt) => this.onPointerMove(opt));
-    this.canvas.on("mouse:up", () => this.onPointerUp());
+    this.canvas.on("mouse:up", (opt) => this.onPointerUp(opt));
+
+    const el = this.canvas.upperCanvasEl;
+    el.addEventListener("auxclick", this.preventAuxClick);
+    el.addEventListener("contextmenu", this.preventContextMenu);
 
     if (typeof window !== "undefined") {
       window.addEventListener("keydown", this.onKeyDown);
       window.addEventListener("keyup", this.onKeyUp);
+      window.addEventListener("blur", this.onWindowBlur);
     }
   }
+
+  private preventAuxClick = (event: MouseEvent) => {
+    if (event.button === 1) event.preventDefault();
+  };
+
+  private preventContextMenu = (event: Event) => {
+    event.preventDefault();
+  };
+
+  private onWindowBlur = () => {
+    this.spacePan = false;
+    this.shiftPan = false;
+    this.endPan();
+    this.syncInteraction();
+  };
 
   private onKeyDown = (event: KeyboardEvent) => {
     if (isTypingTarget(event.target)) return;
@@ -752,7 +927,16 @@ export class InfinityManager {
       return;
     }
 
-    if ((event.key === "Delete" || event.key === "Backspace")) {
+    if (
+      (event.code === "ShiftLeft" || event.code === "ShiftRight") &&
+      !event.repeat
+    ) {
+      this.shiftPan = true;
+      this.syncInteraction();
+      return;
+    }
+
+    if (event.key === "Delete" || event.key === "Backspace") {
       this.deleteSelection();
       return;
     }
@@ -770,7 +954,10 @@ export class InfinityManager {
       return;
     }
 
-    if ((event.metaKey || event.ctrlKey) && (event.key === "=" || event.key === "+")) {
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      (event.key === "=" || event.key === "+")
+    ) {
       event.preventDefault();
       this.zoomBy(1.1);
       return;
@@ -782,7 +969,7 @@ export class InfinityManager {
       return;
     }
 
-    if (event.shiftKey && event.key === "1") {
+    if (event.shiftKey && event.code === "Digit1") {
       event.preventDefault();
       this.zoomToFit();
       return;
@@ -796,8 +983,7 @@ export class InfinityManager {
     else if (key === "f") this.setTool("frame");
     else if (key === "r") this.setTool("rect");
     else if (key === "o") this.setTool("ellipse");
-    else if (key === "l" && event.shiftKey) this.setTool("arrow");
-    else if (key === "l") this.setTool("line");
+    else if (key === "l") this.setTool(event.shiftKey ? "arrow" : "line");
     else if (key === "t") this.setTool("text");
     else if (key === "p") this.setTool("pen");
   };
@@ -806,24 +992,22 @@ export class InfinityManager {
     if (event.code === "Space") {
       this.spacePan = false;
       this.syncInteraction();
+      return;
+    }
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+      this.shiftPan = false;
+      this.syncInteraction();
     }
   };
 
   private onPointerDown(opt: TPointerEventInfo) {
     const event = opt.e as MouseEvent;
-    const hand =
-      this.isHandMode() || event.button === 1 || event.button === 2;
+    const middleOrRight = event.button === 1 || event.button === 2;
+    const hand = this.isHandMode() || middleOrRight;
     if (hand) {
       event.preventDefault();
-      this.panning = true;
-      this.lastPan = { x: event.clientX, y: event.clientY };
-      this.canvas.defaultCursor = "grabbing";
-      this.canvas.selection = false;
-      this.canvas.skipTargetFind = true;
-      if (this.canvas.getActiveObject()) {
-        this.canvas.discardActiveObject();
-        this.canvas.requestRenderAll();
-      }
+      event.stopPropagation();
+      this.beginPan(event.clientX, event.clientY);
       return;
     }
 
@@ -857,19 +1041,68 @@ export class InfinityManager {
     if (!this.panning || !this.lastPan) return;
     const event = opt.e as MouseEvent;
     event.preventDefault();
-    const dx = event.clientX - this.lastPan.x;
-    const dy = event.clientY - this.lastPan.y;
-    this.lastPan = { x: event.clientX, y: event.clientY };
+    this.movePan(event.clientX, event.clientY);
+  }
+
+  private onPointerUp(_opt?: TPointerEventInfo) {
+    this.endPan();
+  }
+
+  private beginPan(clientX: number, clientY: number) {
+    this.panning = true;
+    this.lastPan = { x: clientX, y: clientY };
+    this.canvas.defaultCursor = "grabbing";
+    this.canvas.selection = false;
+    this.canvas.skipTargetFind = true;
+    if (this.canvas.getActiveObject()) {
+      this.canvas.discardActiveObject();
+      this.canvas.requestRenderAll();
+    }
+    this.bindWindowPanListeners();
+  }
+
+  private movePan(clientX: number, clientY: number) {
+    if (!this.lastPan) return;
+    const dx = clientX - this.lastPan.x;
+    const dy = clientY - this.lastPan.y;
+    this.lastPan = { x: clientX, y: clientY };
     if (dx === 0 && dy === 0) return;
     this.panBy(dx, dy);
   }
 
-  private onPointerUp() {
+  private endPan() {
     if (!this.panning) return;
     this.panning = false;
     this.lastPan = null;
+    this.unbindWindowPanListeners();
     this.syncInteraction();
     this.emitViewportNow();
+  }
+
+  private onWindowPointerMove = (event: MouseEvent) => {
+    if (!this.panning) return;
+    event.preventDefault();
+    this.movePan(event.clientX, event.clientY);
+  };
+
+  private onWindowPointerUp = () => {
+    this.endPan();
+  };
+
+  private bindWindowPanListeners() {
+    if (this.panListenersBound || typeof window === "undefined") return;
+    this.panListenersBound = true;
+    window.addEventListener("pointermove", this.onWindowPointerMove);
+    window.addEventListener("pointerup", this.onWindowPointerUp);
+    window.addEventListener("pointercancel", this.onWindowPointerUp);
+  }
+
+  private unbindWindowPanListeners() {
+    if (!this.panListenersBound || typeof window === "undefined") return;
+    this.panListenersBound = false;
+    window.removeEventListener("pointermove", this.onWindowPointerMove);
+    window.removeEventListener("pointerup", this.onWindowPointerUp);
+    window.removeEventListener("pointercancel", this.onWindowPointerUp);
   }
 }
 

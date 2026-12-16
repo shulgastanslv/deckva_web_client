@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 
 import { LOGO_PATH_BACK, LOGO_PATH_FRONT } from "@/components/logo/logo-paths";
-import { Snowfall } from "@/components/snowfall";
+import { Snowfall } from "@/components/effects/snowfall";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {

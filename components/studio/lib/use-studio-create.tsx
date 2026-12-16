@@ -21,10 +21,6 @@ import {
   BlankProjectDialog,
   type BlankProjectInput,
 } from "@/components/studio/create/blank-project-dialog";
-import {
-  StudioFigmaImportDialog,
-  type StudioFigmaImportResult,
-} from "@/components/studio/create/studio-figma-import-dialog";
 import { CommunityLibraryDialog } from "@/components/studio/dialogs/community-library-dialog";
 import { JsonImportDialog } from "@/components/studio/json-import-dialog";
 import {
@@ -52,7 +48,6 @@ function draftTitle(topic: string): string {
 
 type StudioCreateValue = {
   openBlank: () => void;
-  openFigmaImport: () => void;
   openJsonImport: () => void;
   openCommunity: () => void;
   generating: boolean;
@@ -92,7 +87,6 @@ export function StudioCreateProvider({
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [blankOpen, setBlankOpen] = useState(false);
-  const [figmaOpen, setFigmaOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [blankBusy, setBlankBusy] = useState(false);
   const [jsonDraft, setJsonDraft] = useState<{
@@ -126,11 +120,6 @@ export function StudioCreateProvider({
   const openBlank = useCallback(() => {
     if (!requireAuth()) return;
     setBlankOpen(true);
-  }, [requireAuth]);
-
-  const openFigmaImport = useCallback(() => {
-    if (!requireAuth()) return;
-    setFigmaOpen(true);
   }, [requireAuth]);
 
   const openJsonImport = useCallback(() => {
@@ -229,31 +218,6 @@ export function StudioCreateProvider({
       } finally {
         setBlankBusy(false);
       }
-    },
-    [router],
-  );
-
-  const createFromFigma = useCallback(
-    async (result: StudioFigmaImportResult) => {
-      setGenerateError(null);
-      const dims = CANVAS_RATIOS[result.aspectRatio];
-      const saved = await saveAsNewProject({
-        title: result.title,
-        aspectRatio: result.aspectRatio,
-        width: dims.width,
-        height: dims.height,
-        slides: result.slides.map((canvasJSON) => ({
-          canvasJSON,
-          thumbnail: null,
-        })),
-      });
-      if (!saved.success || !("projectId" in saved)) {
-        const message =
-          "error" in saved ? saved.error : messages.errors.createProject;
-        notify.error(message);
-        throw new Error(message);
-      }
-      router.push(`/studio/editor?project=${saved.projectId}`);
     },
     [router],
   );
@@ -477,7 +441,6 @@ export function StudioCreateProvider({
   const value = useMemo<StudioCreateValue>(
     () => ({
       openBlank,
-      openFigmaImport,
       openJsonImport,
       openCommunity,
       generating,
@@ -489,7 +452,6 @@ export function StudioCreateProvider({
     }),
     [
       openBlank,
-      openFigmaImport,
       openJsonImport,
       openCommunity,
       generating,
@@ -522,12 +484,6 @@ export function StudioCreateProvider({
         onOpenChange={setBlankOpen}
         busy={blankBusy}
         onSubmit={createBlankProject}
-      />
-      <StudioFigmaImportDialog
-        open={figmaOpen}
-        onOpenChange={setFigmaOpen}
-        onNeedAuth={onNeedAuth}
-        onImport={createFromFigma}
       />
       <JsonImportDialog
         open={jsonDraft !== null}

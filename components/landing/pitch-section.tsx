@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
-const PITCH_IDS = ["generate", "figma", "community"] as const;
+const PITCH_IDS = ["generate", "community"] as const;
 
 type PitchId = (typeof PITCH_IDS)[number];
 
@@ -40,12 +40,6 @@ const PITCH_META: Record<PitchId, PitchMeta> = {
     width: 1600,
     height: 1314,
     large: true,
-  },
-  figma: {
-    src: "/landing/figma_dialog.webp",
-    width: 1440,
-    height: 1080,
-    reverse: true,
   },
   community: {
     src: "/landing/commun.webp",

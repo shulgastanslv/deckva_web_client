@@ -11,7 +11,7 @@ import {
   sidebarSegmentedItemActive,
   sidebarSegmentedItemIdle,
 } from "@/components/studio/ui/sidebar-ui";
-import { TrendChart } from "@/components/trend-chart";
+import { TrendChart } from "@/components/ui/trend-chart";
 import type {
   GenerationDayPoint,
   GenerationUsageStats,

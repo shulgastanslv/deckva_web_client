@@ -18,14 +18,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { signOut, useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { AuthModal } from "@/components/auth";
-import { FeedbackDialog } from "@/components/feedback-dialog";
+import { AuthModal } from "@/components/auth/auth-modal";
+import { FeedbackDialog } from "@/components/help/feedback-dialog";
 import {
   InstagramIcon,
   TelegramIcon,
   ThreadsIcon,
 } from "@/components/landing/brand-icons";
-import { ProfileSettingsDialog } from "@/components/profile-settings-dialog";
+import { ProfileSettingsDialog } from "@/components/studio/profile-settings-dialog";
 import { AdminVerifiedBadge } from "@/components/studio/ui/admin-verified-badge";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 import { Button } from "@/components/ui/button";
@@ -101,10 +101,13 @@ function NavLinkItem({
 export function StudioUserNav({
   onCommunity,
   showFeedback = true,
+  showName = false,
 }: {
   /** Optional editor-only mobile community publish entry. */
   onCommunity?: () => void;
   showFeedback?: boolean;
+  /** Show display name next to the avatar (editor header). */
+  showName?: boolean;
 }) {
   const t = useTranslations("studio.userNav");
   const tHelp = useTranslations("studio.helpFab");
@@ -155,7 +158,7 @@ export function StudioUserNav({
         <Button
           type="button"
           variant="secondary"
- className="rounded-md border-none bg-muted/40 px-3.5 text-[13px] font-medium shadow-none hover:bg-muted/60"
+          className="rounded-md border-none bg-muted/30 px-3.5 text-[13px] font-medium shadow-none hover:bg-muted/50 dark:bg-white/10 dark:text-foreground dark:backdrop-blur-md dark:hover:bg-white/16"
           onClick={() => setAuthOpen(true)}
         >
           {t("signIn")}
@@ -169,14 +172,31 @@ export function StudioUserNav({
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <StudioAvatar
-            letter={userLetter}
-            name={userName}
-            src={avatarSrc}
-            interactive
-            className="size-9 text-[13px]"
+          <button
+            type="button"
             aria-label={t("accountMenu")}
-          />
+            className={cn(
+              "inline-flex items-center outline-none transition-[background-color,opacity] duration-200 delay-75",
+              "focus-visible:ring-2 focus-visible:ring-ring/20",
+              "bg-muted/30 hover:bg-muted/50 data-[state=open]:bg-muted/50",
+              "dark:bg-white/10 dark:backdrop-blur-md dark:hover:bg-white/16 dark:data-[state=open]:bg-white/16",
+              showName ? "gap-2 rounded-md px-1.5 py-1" : "rounded-md p-0.5",
+            )}
+          >
+            <StudioAvatar
+              letter={userLetter}
+              name={userName}
+              src={avatarSrc}
+              className={
+                showName ? "size-8 text-[12px]" : "size-8 text-[12px]"
+              }
+            />
+            {showName ? (
+              <span className="hidden max-w-[8rem] truncate text-[13px] font-normal text-foreground sm:inline">
+                {userName}
+              </span>
+            ) : null}
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="bottom"

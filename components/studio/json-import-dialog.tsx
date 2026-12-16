@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
-import { JsonInspector } from "@/components/json-inspector";
+import { JsonInspector } from "@/components/ui/json-inspector";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -2,24 +2,22 @@
 
 import { Suspense, useLayoutEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
 
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
 import { InfinityCanvasView } from "@/components/infinity/canvas-view";
 import { InfinityContextToolbar } from "@/components/infinity/context-toolbar";
 import { InfinityGenerationPanel } from "@/components/infinity/generation-panel";
+import { InfinitySidePanels } from "@/components/infinity/side-panels";
 import { InfinityZoomChrome } from "@/components/infinity/zoom-chrome";
-import { Header } from "@/components/header";
+import { Header } from "@/components/infinity/header";
 import { InfinityIntentBootstrap } from "@/components/studio/infinity-intent-bootstrap";
 import { MissingPage } from "@/components/status/missing-page";
-import { Button } from "@/components/ui/button";
-import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
-import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
 import { useInfinityProject } from "@/hooks/use-infinity-project";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { messages } from "@/lib/messages";
 import { useIsPhone } from "@/hooks/use-is-phone";
+import { cn } from "@/lib/utils";
 
 function ProjectBootstrap({
   onMissingChange,
@@ -52,7 +50,6 @@ function EditorShell() {
   const [missing, setMissing] = useState(false);
   const isPhone = useIsPhone();
   const [chatOpen, setChatOpen] = useState(true);
-  const tHeader = useTranslations("infinity.header");
 
   if (missing) {
     return (
@@ -66,49 +63,48 @@ function EditorShell() {
   }
 
   return (
-    <div className="relative flex h-dvh w-full bg-background">
+    <div className="relative flex h-dvh w-full overflow-hidden bg-background">
       <Suspense fallback={null}>
         <ProjectBootstrap onMissingChange={setMissing} />
         <InfinityIntentBootstrap />
       </Suspense>
 
+      <InfinitySidePanels />
+
       <div className="relative min-w-0 flex-1">
-        <Header />
+        <Header
+          chatOpen={chatOpen}
+          onToggleChat={() => setChatOpen((open) => !open)}
+        />
         <InfinityCanvasView />
         <InfinityContextToolbar />
         <InfinityBottomToolbar />
         <InfinityZoomChrome />
-        {!chatOpen ? (
-          <Button
-            type="button"
-            size="icon"
-            variant="secondary"
-            className="absolute top-3 right-3 z-20 rounded-md bg-muted/60"
-            aria-label={tHeader("toggleChat")}
-            onClick={() => setChatOpen(true)}
-          >
-            <PanelRight className={menuIconClass} />
-          </Button>
-        ) : null}
       </div>
 
-      {chatOpen ? (
+      <div
+        className={cn(
+          "hidden h-full shrink-0 overflow-hidden transition-[width,opacity] duration-300 ease-out md:block",
+          chatOpen ? "w-[min(100%,24rem)] opacity-100 delay-0" : "w-0 opacity-0 delay-75",
+        )}
+        aria-hidden={!chatOpen}
+      >
         <InfinityGenerationPanel
-          className="hidden md:flex"
+          className="flex h-full w-[min(100%,24rem)]"
           onClose={() => setChatOpen(false)}
         />
-      ) : null}
+      </div>
 
       {isPhone && chatOpen ? (
-        <div className="absolute inset-0 z-30 flex md:hidden">
+        <div className="absolute inset-0 z-30 flex animate-in fade-in duration-200 md:hidden">
           <button
             type="button"
-            className="min-w-0 flex-1 bg-foreground/20"
+            className="min-w-0 flex-1 bg-foreground/20 transition-opacity duration-200"
             aria-label="Close"
             onClick={() => setChatOpen(false)}
           />
           <InfinityGenerationPanel
-            className="flex w-[min(100%,24rem)]"
+            className="flex w-[min(100%,24rem)] shadow-sm"
             onClose={() => setChatOpen(false)}
           />
         </div>

@@ -25,7 +25,7 @@ import {
   ThreadsIcon,
 } from "@/components/landing/brand-icons";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
-import { ThemeSwitcher } from "@/components/theme-switcher";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { trackEvent } from "@/lib/analytics";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { DAILY_GENERATION_LIMIT } from "@/lib/studio/plans";

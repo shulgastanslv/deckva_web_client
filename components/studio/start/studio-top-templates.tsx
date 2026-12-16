@@ -91,7 +91,6 @@ export function StudioTopTemplates({
     <span data-tour="create">
       <StudioCreateMenu
         onBlank={create.openBlank}
-        onFigmaImport={create.openFigmaImport}
         onJsonImport={create.openJsonImport}
         onTemplates={create.openCommunity}
         onBrandKit={onBrandKit}

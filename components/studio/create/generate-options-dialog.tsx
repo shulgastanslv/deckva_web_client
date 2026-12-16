@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { ThinkingIndicator } from "@/components/thinking-indicator";
+import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 
 import {
   sidebarSelectTrigger,

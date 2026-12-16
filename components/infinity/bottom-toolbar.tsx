@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,44 +11,68 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Kbd } from "@/components/ui/kbd";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { ArrowUpRightIcon as ArrowUpRight } from "@/components/icons/arrow-up-right";
+import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
 import { CircleIcon as Circle } from "@/components/icons/circle";
+import { HandIcon as Hand } from "@/components/icons/hand";
 import { HashIcon as Hash } from "@/components/icons/hash";
-import { ImageIcon as Image } from "@/components/icons/image";
-import { MapPinIcon as MapPin } from "@/components/icons/map-pin";
+import { ImageUpIcon as ImageUp } from "@/components/icons/image-up";
+import { LockIcon as Lock } from "@/components/icons/lock";
 import { MinusIcon as Minus } from "@/components/icons/minus";
 import { MousePointerIcon as MousePointer } from "@/components/icons/mouse-pointer";
-import { HandIcon as Hand } from "@/components/icons/hand";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { SquareIcon as Square } from "@/components/icons/square";
 import { StarIcon as Star } from "@/components/icons/star";
 import { TriangleIcon as Triangle } from "@/components/icons/triangle";
 import { TypeIcon as Type } from "@/components/icons/type";
-import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
+import { UnlockIcon as Unlock } from "@/components/icons/unlock";
+import { VideoIcon as Video } from "@/components/icons/video";
+import {
+  infinityChromeIcon,
+  infinityChromeShellPad,
+  infinityChromeSize,
+} from "@/components/infinity/chrome-ui";
 import { isShapeTool, type InfinityTool } from "@/lib/infinity/types";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
-const shell =
-  "pointer-events-auto flex items-center gap-0.5 rounded-md bg-background px-1.5 py-1.5 text-foreground shadow-sm dark:bg-muted/80";
+const menuIconClass = infinityChromeIcon;
 
-const toolBtn =
-  "rounded-md text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/50";
+const shell = cn(
+  "pointer-events-auto flex items-center gap-0.5 rounded-md bg-background text-foreground shadow-sm dark:bg-muted/80",
+  infinityChromeShellPad,
+);
 
-const divider = "mx-0.5 h-6 w-px shrink-0 bg-border/60";
+const toolBtn = cn(
+  "rounded-md text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/50 [&[aria-pressed=true]]:hover:bg-foreground [&[aria-pressed=true]]:data-[state=open]:bg-foreground [&[aria-pressed=true]]:data-[state=open]:text-background",
+  infinityChromeSize,
+);
 
 function activeClass(active: boolean) {
   return active
-    ? "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground"
+    ? "bg-foreground text-background hover:bg-foreground hover:text-background"
     : undefined;
 }
 
 export function InfinityBottomToolbar() {
   const t = useTranslations("infinity.toolbar");
   const tool = useInfinityStore((s) => s.tool);
+  const selectionKind = useInfinityStore((s) => s.selectionKind);
   const manager = useInfinityManager();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLInputElement>(null);
+  const [pinned, setPinned] = useState(false);
+
+  useEffect(() => {
+    setPinned(Boolean(manager?.isActiveObjectLocked()));
+  }, [manager, selectionKind]);
 
   const setTool = (next: InfinityTool) => {
     if (next === "pen") {
@@ -57,7 +82,7 @@ export function InfinityBottomToolbar() {
     useInfinityStore.getState().setTool(next);
   };
 
-  const onFiles = async (files: FileList | null) => {
+  const placeImage = async (files: FileList | null) => {
     if (!files?.length || !manager) return;
     const file = files[0];
     if (!file) return;
@@ -70,177 +95,271 @@ export function InfinityBottomToolbar() {
       setTool("select");
     } finally {
       URL.revokeObjectURL(url);
-      if (fileRef.current) fileRef.current.value = "";
+      if (imageRef.current) imageRef.current.value = "";
     }
   };
 
+  const togglePin = () => {
+    if (!manager) return;
+    const next = manager.toggleActiveObjectLock();
+    if (next == null) {
+      toast.message(t("pinNeedSelection"));
+      return;
+    }
+    setPinned(next);
+  };
+
+  const soon = () => toast.message(t("soon"));
+  const selectActive = tool === "select" || tool === "hand";
   const shapeActive = isShapeTool(tool);
+  const SelectIcon = tool === "hand" ? Hand : MousePointer;
+  const PinIcon = pinned ? Lock : Unlock;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
-      <div className={shell}>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => void onFiles(e.target.files)}
-        />
+    <TooltipProvider>
+      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-4">
+        <div className={shell}>
+          <input
+            ref={imageRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void placeImage(e.target.files)}
+          />
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={`${t("select")} V`}
-          aria-label={t("select")}
-          aria-pressed={tool === "select"}
-          onClick={() => setTool("select")}
-          className={cn(toolBtn, activeClass(tool === "select"))}
-        >
-          <MousePointer className={menuIconClass} />
-        </Button>
-
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={`${t("hand")} H`}
-          aria-label={t("hand")}
-          aria-pressed={tool === "hand"}
-          onClick={() => setTool("hand")}
-          className={cn(toolBtn, activeClass(tool === "hand"))}
-        >
-          <Hand className={menuIconClass} />
-        </Button>
-
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={`${t("frame")} F`}
-          aria-label={t("frame")}
-          aria-pressed={tool === "frame"}
-          onClick={() => setTool("frame")}
-          className={cn(toolBtn, activeClass(tool === "frame"))}
-        >
-          <MapPin className={menuIconClass} />
-        </Button>
-
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={t("uploadImage")}
-          aria-label={t("uploadImage")}
-          onClick={() => fileRef.current?.click()}
-          className={toolBtn}
-        >
-          <Image className={menuIconClass} />
-        </Button>
-
-        <span className={divider} aria-hidden />
-
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={t("section")}
-          aria-label={t("section")}
-          aria-pressed={tool === "section"}
-          onClick={() => setTool("section")}
-          className={cn(toolBtn, activeClass(tool === "section"))}
-        >
-          <Hash className={menuIconClass} />
-        </Button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              title={t("rect")}
-              aria-label={t("rect")}
-              aria-pressed={shapeActive}
-              className={cn(toolBtn, activeClass(shapeActive))}
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t("select")}
+                    aria-pressed={selectActive}
+                    className={cn(toolBtn, activeClass(selectActive))}
+                  >
+                    <SelectIcon className={menuIconClass} />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={8} className="gap-2">
+                <span>{t("select")}</span>
+                <Kbd>V</Kbd>
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent
+              side="top"
+              align="start"
+              sideOffset={10}
+              className="min-w-48 rounded-2xl p-1.5"
             >
-              <Square className={menuIconClass} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="top"
-            align="center"
-            sideOffset={10}
-            className="min-w-48 rounded-2xl p-1.5"
+              <MenuItem
+                label={t("select")}
+                shortcut="V"
+                onSelect={() => setTool("select")}
+              >
+                <MousePointer className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("move")}
+                shortcut="H"
+                onSelect={() => setTool("hand")}
+              >
+                <Hand className={menuIconClass} />
+              </MenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <ToolButton
+            label={pinned ? t("unpin") : t("pin")}
+            pressed={pinned}
+            onClick={togglePin}
+            className={cn(toolBtn, activeClass(pinned))}
           >
-            <ShapeItem
-              label={t("rectangle")}
-              shortcut="R"
-              onSelect={() => setTool("rect")}
-            >
-              <Square className={menuIconClass} />
-            </ShapeItem>
-            <ShapeItem
-              label={t("line")}
-              shortcut="L"
-              onSelect={() => setTool("line")}
-            >
-              <Minus className={menuIconClass} />
-            </ShapeItem>
-            <ShapeItem
-              label={t("arrow")}
-              shortcut="⇧L"
-              onSelect={() => setTool("arrow")}
-            >
-              <ArrowUpRight className={menuIconClass} />
-            </ShapeItem>
-            <ShapeItem
-              label={t("ellipse")}
-              shortcut="O"
-              onSelect={() => setTool("ellipse")}
-            >
-              <Circle className={menuIconClass} />
-            </ShapeItem>
-            <ShapeItem label={t("polygon")} onSelect={() => setTool("polygon")}>
-              <Triangle className={menuIconClass} />
-            </ShapeItem>
-            <ShapeItem label={t("star")} onSelect={() => setTool("star")}>
-              <Star className={menuIconClass} />
-            </ShapeItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            <PinIcon className={menuIconClass} />
+          </ToolButton>
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={`${t("pen")} P`}
-          aria-label={t("pen")}
-          aria-pressed={tool === "pen"}
-          onClick={() => setTool("pen")}
-          className={cn(toolBtn, activeClass(tool === "pen"))}
-        >
-          <Pencil className={menuIconClass} />
-        </Button>
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t("uploadImage")}
+                    className={toolBtn}
+                  >
+                    <ImageUp className={menuIconClass} />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={8}>
+                {t("uploadImage")}
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent
+              side="top"
+              align="center"
+              sideOffset={10}
+              className="min-w-48 rounded-2xl p-1.5"
+            >
+              <MenuItem
+                label={t("uploadImage")}
+                onSelect={() => imageRef.current?.click()}
+              >
+                <ImageUp className={menuIconClass} />
+              </MenuItem>
+              <MenuItem label={t("uploadVideo")} onSelect={soon}>
+                <Video className={menuIconClass} />
+              </MenuItem>
+              <MenuItem label={t("uploadAudio")} onSelect={soon}>
+                <AudioLines className={menuIconClass} />
+              </MenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={`${t("text")} T`}
-          aria-label={t("text")}
-          aria-pressed={tool === "text"}
-          onClick={() => setTool("text")}
-          className={cn(toolBtn, activeClass(tool === "text"))}
-        >
-          <Type className={menuIconClass} />
-        </Button>
+          <ToolButton
+            label={t("frame")}
+            shortcut="F"
+            pressed={tool === "frame"}
+            onClick={() => setTool("frame")}
+            className={cn(toolBtn, activeClass(tool === "frame"))}
+          >
+            <Hash className={menuIconClass} />
+          </ToolButton>
+
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t("rect")}
+                    aria-pressed={shapeActive}
+                    className={cn(toolBtn, activeClass(shapeActive))}
+                  >
+                    <Square className={menuIconClass} />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={8}>
+                {t("rect")}
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent
+              side="top"
+              align="center"
+              sideOffset={10}
+              className="min-w-48 rounded-2xl p-1.5"
+            >
+              <MenuItem
+                label={t("rectangle")}
+                shortcut="R"
+                onSelect={() => setTool("rect")}
+              >
+                <Square className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("line")}
+                shortcut="L"
+                onSelect={() => setTool("line")}
+              >
+                <Minus className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("arrow")}
+                shortcut="⇧L"
+                onSelect={() => setTool("arrow")}
+              >
+                <ArrowUpRight className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("ellipse")}
+                shortcut="O"
+                onSelect={() => setTool("ellipse")}
+              >
+                <Circle className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("polygon")}
+                onSelect={() => setTool("polygon")}
+              >
+                <Triangle className={menuIconClass} />
+              </MenuItem>
+              <MenuItem label={t("star")} onSelect={() => setTool("star")}>
+                <Star className={menuIconClass} />
+              </MenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <ToolButton
+            label={t("pen")}
+            shortcut="P"
+            pressed={tool === "pen"}
+            onClick={() => setTool("pen")}
+            className={cn(toolBtn, activeClass(tool === "pen"))}
+          >
+            <Pencil className={menuIconClass} />
+          </ToolButton>
+
+          <ToolButton
+            label={t("text")}
+            shortcut="T"
+            pressed={tool === "text"}
+            onClick={() => setTool("text")}
+            className={cn(toolBtn, activeClass(tool === "text"))}
+          >
+            <Type className={menuIconClass} />
+          </ToolButton>
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }
 
-function ShapeItem({
+function ToolButton({
+  label,
+  shortcut,
+  pressed,
+  onClick,
+  className,
+  children,
+}: {
+  label: string;
+  shortcut?: string;
+  pressed?: boolean;
+  onClick: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={label}
+          aria-pressed={pressed}
+          onClick={onClick}
+          className={className}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={8} className="gap-2">
+        <span>{label}</span>
+        {shortcut ? <Kbd>{shortcut}</Kbd> : null}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function MenuItem({
   children,
   label,
   shortcut,

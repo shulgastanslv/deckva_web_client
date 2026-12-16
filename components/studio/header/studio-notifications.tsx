@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { MarkdownBody } from "@/components/markdown-body";
+import { MarkdownBody } from "@/components/chat/markdown-body";
 
 import type { NotificationItem } from "@/actions/admin";
 import {
   NotificationInbox,
   type InboxItem,
-} from "@/components/notification-inbox";
+} from "@/components/studio/notification-inbox";
 import { ProjectPreviewDialog } from "@/components/studio/dialogs/project-preview-dialog";
 import {
   Dialog,

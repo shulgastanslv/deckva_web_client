@@ -25,7 +25,7 @@ import { AdminCommunity } from "@/components/admin/admin-community";
 import { AdminReports } from "@/components/admin/admin-reports";
 import { AdminUsers } from "@/components/admin/admin-users";
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
-import { MarkdownBody } from "@/components/markdown-body";
+import { MarkdownBody } from "@/components/chat/markdown-body";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { compressImageFile } from "@/lib/image/file-to-data-url";

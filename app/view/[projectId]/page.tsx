@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { getPublicCarousel } from "@/actions/projects";
-import { CarouselView } from "@/components/carousel-view";
+import { CarouselView } from "@/components/studio/carousel-view";
 import { MissingPage } from "@/components/status/missing-page";
 
 export const metadata: Metadata = {

@@ -3,6 +3,13 @@
 import { create } from "zustand";
 
 import {
+  emptyChatSession,
+  flattenChatSessions,
+  seedChatSessions,
+  truncateChatTitle,
+  type InfinityChatSession,
+} from "@/lib/infinity/chat-sessions";
+import {
   DEFAULT_BRUSH,
   emptyInfinityDocument,
   type GenerationHistoryItem,
@@ -12,6 +19,10 @@ import {
   type InfinityTool,
   type InfinityViewport,
 } from "@/lib/infinity/types";
+
+export type InfinitySidePanel = "none" | "layers" | "files";
+
+const NEW_CHAT_TITLE = "New chat";
 
 type InfinityStore = {
   projectId: string | null;
@@ -27,8 +38,11 @@ type InfinityStore = {
   viewport: InfinityViewport;
   document: InfinityDocument;
   generationHistory: GenerationHistoryItem[];
+  chatSessions: InfinityChatSession[];
+  activeChatId: string | null;
   canUndo: boolean;
   canRedo: boolean;
+  sidePanel: InfinitySidePanel;
 
   setProjectMeta: (meta: {
     projectId: string | null;
@@ -47,7 +61,11 @@ type InfinityStore = {
   setDocument: (doc: InfinityDocument, markDirty?: boolean) => void;
   setGenerationHistory: (items: GenerationHistoryItem[]) => void;
   prependGeneration: (item: GenerationHistoryItem) => void;
+  createChat: () => void;
+  selectChat: (chatId: string) => void;
   setHistoryFlags: (flags: { canUndo: boolean; canRedo: boolean }) => void;
+  setSidePanel: (panel: InfinitySidePanel) => void;
+  toggleSidePanel: (panel: Exclude<InfinitySidePanel, "none">) => void;
   markDirty: () => void;
   markClean: () => void;
   reset: () => void;
@@ -58,6 +76,28 @@ const initialViewport: InfinityViewport = {
   panX: 0,
   panY: 0,
 };
+
+function withHistory(
+  document: InfinityDocument,
+  generationHistory: GenerationHistoryItem[],
+): InfinityDocument {
+  return { ...document, generationHistory };
+}
+
+function ensureSessions(
+  sessions: InfinityChatSession[],
+  activeChatId: string | null,
+  history: GenerationHistoryItem[],
+): { sessions: InfinityChatSession[]; activeChatId: string } {
+  if (sessions.length > 0) {
+    const active =
+      activeChatId && sessions.some((s) => s.id === activeChatId)
+        ? activeChatId
+        : (sessions[0]?.id ?? seedChatSessions(history, NEW_CHAT_TITLE).activeChatId);
+    return { sessions, activeChatId: active };
+  }
+  return seedChatSessions(history, NEW_CHAT_TITLE);
+}
 
 export const useInfinityStore = create<InfinityStore>((set) => ({
   projectId: null,
@@ -73,8 +113,11 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   viewport: initialViewport,
   document: emptyInfinityDocument(),
   generationHistory: [],
+  chatSessions: [],
+  activeChatId: null,
   canUndo: false,
   canRedo: false,
+  sidePanel: "none",
 
   setProjectMeta: ({ projectId, title, isPublic }) =>
     set((state) => ({
@@ -95,31 +138,130 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setViewport: (viewport) => set({ viewport }),
 
   setDocument: (document, markDirty = false) =>
-    set({
-      document,
-      generationHistory: document.generationHistory ?? [],
-      viewport: document.viewport ?? initialViewport,
-      isDirty: markDirty,
-    }),
-
-  setGenerationHistory: (generationHistory) =>
-    set((state) => ({
-      generationHistory,
-      document: { ...state.document, generationHistory },
-      isDirty: true,
-    })),
-
-  prependGeneration: (item) =>
     set((state) => {
-      const generationHistory = [item, ...state.generationHistory];
+      const docHistory = document.generationHistory ?? [];
+      // Fresh load — rebuild chats from the document history.
+      if (!markDirty) {
+        const seeded = seedChatSessions(docHistory, NEW_CHAT_TITLE);
+        return {
+          document: withHistory(document, docHistory),
+          generationHistory: docHistory,
+          chatSessions: seeded.sessions,
+          activeChatId: seeded.activeChatId,
+          viewport: document.viewport ?? state.viewport,
+          isDirty: false,
+        };
+      }
+      const ensured = ensureSessions(
+        state.chatSessions,
+        state.activeChatId,
+        docHistory,
+      );
+      const generationHistory = flattenChatSessions(ensured.sessions);
       return {
+        document: withHistory(document, generationHistory),
         generationHistory,
-        document: { ...state.document, generationHistory },
+        chatSessions: ensured.sessions,
+        activeChatId: ensured.activeChatId,
+        viewport: document.viewport ?? state.viewport,
         isDirty: true,
       };
     }),
 
+  setGenerationHistory: (items) =>
+    set((state) => {
+      const ensured = ensureSessions(state.chatSessions, state.activeChatId, items);
+      const sessions =
+        ensured.sessions.length === 1 && ensured.sessions[0]
+          ? [
+              {
+                ...ensured.sessions[0],
+                items: [...items],
+                title:
+                  truncateChatTitle(items[0]?.topic ?? "") ||
+                  ensured.sessions[0].title,
+                updatedAt: items[0]?.createdAt ?? ensured.sessions[0].updatedAt,
+              },
+            ]
+          : ensured.sessions;
+      const generationHistory = flattenChatSessions(sessions);
+      return {
+        chatSessions: sessions,
+        activeChatId: ensured.activeChatId,
+        generationHistory,
+        document: withHistory(state.document, generationHistory),
+        isDirty: true,
+      };
+    }),
+
+  prependGeneration: (item) =>
+    set((state) => {
+      const ensured = ensureSessions(
+        state.chatSessions,
+        state.activeChatId,
+        state.generationHistory,
+      );
+      const sessions = ensured.sessions.map((session) => {
+        if (session.id !== ensured.activeChatId) return session;
+        const title =
+          session.items.length === 0 || session.title === NEW_CHAT_TITLE
+            ? truncateChatTitle(item.topic) || session.title
+            : session.title;
+        return {
+          ...session,
+          title,
+          updatedAt: item.createdAt,
+          items: [item, ...session.items],
+        };
+      });
+      const generationHistory = flattenChatSessions(sessions);
+      return {
+        chatSessions: sessions,
+        activeChatId: ensured.activeChatId,
+        generationHistory,
+        document: withHistory(state.document, generationHistory),
+        isDirty: true,
+      };
+    }),
+
+  createChat: () =>
+    set((state) => {
+      const ensured = ensureSessions(
+        state.chatSessions,
+        state.activeChatId,
+        state.generationHistory,
+      );
+      const active = ensured.sessions.find((s) => s.id === ensured.activeChatId);
+      if (active && active.items.length === 0) {
+        return {
+          chatSessions: ensured.sessions,
+          activeChatId: ensured.activeChatId,
+        };
+      }
+      const next = emptyChatSession(NEW_CHAT_TITLE);
+      const sessions = [next, ...ensured.sessions];
+      const generationHistory = flattenChatSessions(sessions);
+      return {
+        chatSessions: sessions,
+        activeChatId: next.id,
+        generationHistory,
+        document: withHistory(state.document, generationHistory),
+        isDirty: true,
+      };
+    }),
+
+  selectChat: (chatId) =>
+    set((state) => {
+      if (!state.chatSessions.some((s) => s.id === chatId)) return state;
+      return { activeChatId: chatId };
+    }),
+
   setHistoryFlags: ({ canUndo, canRedo }) => set({ canUndo, canRedo }),
+  setSidePanel: (sidePanel) => set({ sidePanel }),
+  toggleSidePanel: (panel) =>
+    set((state) => ({
+      sidePanel: state.sidePanel === panel ? "none" : panel,
+    })),
   markDirty: () => set({ isDirty: true }),
   markClean: () => set({ isDirty: false }),
 
@@ -138,7 +280,10 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       viewport: initialViewport,
       document: emptyInfinityDocument(),
       generationHistory: [],
+      chatSessions: [],
+      activeChatId: null,
       canUndo: false,
       canRedo: false,
+      sidePanel: "none",
     }),
 }));

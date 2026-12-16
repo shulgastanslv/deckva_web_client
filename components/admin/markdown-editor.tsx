@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { MarkdownBody } from "@/components/markdown-body";
+import { MarkdownBody } from "@/components/chat/markdown-body";
 import { cn } from "@/lib/utils";
 
 type Mode = "write" | "preview";

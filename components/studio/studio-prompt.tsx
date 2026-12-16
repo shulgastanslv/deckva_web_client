@@ -17,8 +17,8 @@ import { PlugIcon as PlugsIcon } from "@/components/icons/plug";
 import { XIcon as X } from "@/components/icons/x";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-import { VoiceInput } from "@/components/voice-input";
-import { useLocalDictate } from "@/components/use-local-dictate";
+import { VoiceInput } from "@/components/chat/voice-input";
+import { useLocalDictate } from "@/hooks/use-local-dictate";
 import { FilesIcon } from "../icons/files";
 import { listMediaAssets, type MediaAssetDTO } from "@/actions/assets";
 import { disconnectConnectorAction } from "@/actions/connectors";
@@ -101,22 +101,10 @@ import { StudioPromptSuggestions } from "@/components/studio/start/studio-prompt
 import {
   AttachmentChip,
   type AttachmentStatus,
-} from "@/components/attachment-chip";
-import { ThinkingIndicator } from "@/components/thinking-indicator";
+} from "@/components/chat/attachment-chip";
+import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 
 const PROMPT_LANGUAGES = ["ru", "en"] as const;
-
-function FigmaMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 36" className={className} aria-hidden>
-      <path fill="#F24E1E" d="M0 6a6 6 0 0 1 6-6h6v12H6A6 6 0 0 1 0 6Z" />
-      <path fill="#FF7262" d="M12 0h6a6 6 0 0 1 0 12h-6V0Z" />
-      <path fill="#A259FF" d="M0 18a6 6 0 0 1 6-6h6v12H6a6 6 0 0 1-6-6Z" />
-      <path fill="#1ABCFE" d="M18 12a6 6 0 1 0 0 12 6 6 0 1 0 0-12Z" />
-      <path fill="#0ACF83" d="M6 36a6 6 0 0 0 6-6v-6H6a6 6 0 0 0 0 12Z" />
-    </svg>
-  );
-}
 
 const MODEL_KEY = "studio_ai_model";
 const HISTORY_KEY = "studio_prompt_recents";
@@ -1448,23 +1436,6 @@ export function StudioPrompt({
                           className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
                           onSelect={() => {
                             closePlusMenu();
-                            create.openFigmaImport();
-                          }}
-                        >
-                          <FigmaMark className="h-5 w-[14px] shrink-0" />
-                          <span className="min-w-0 flex-1 text-left">
-                            <span className="block text-foreground">
-                              {t("prompt.importFigma")}
-                            </span>
-                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                              {t("prompt.importFigmaHint")}
-                            </span>
-                          </span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
-                          onSelect={() => {
-                            closePlusMenu();
                             create.openJsonImport();
                           }}
                         >
@@ -1798,23 +1769,6 @@ export function StudioPrompt({
                             </span>
                             <span className="mt-0.5 block text-[11px] text-muted-foreground">
                               {t("prompt.seamlessSplitHint")}
-                            </span>
-                          </span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
-                          onSelect={() => {
-                            closePlusMenu();
-                            create.openFigmaImport();
-                          }}
-                        >
-                          <FigmaMark className="h-5 w-[14px] shrink-0" />
-                          <span className="min-w-0 flex-1 text-left">
-                            <span className="block text-foreground">
-                              {t("prompt.importFigma")}
-                            </span>
-                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                              {t("prompt.importFigmaHint")}
                             </span>
                           </span>
                         </DropdownMenuItem>

@@ -3,9 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HexColorPicker } from "react-colorful";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -13,15 +19,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { CircleIcon as Circle } from "@/components/icons/circle";
-import { FileSearchIcon as FileSearch } from "@/components/icons/file-search";
+import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { SquareDashedIcon as SquareDashed } from "@/components/icons/square-dashed";
 import { XIcon as X } from "@/components/icons/x";
-import { menuIconClass } from "@/components/studio/ui/sidebar-ui";
+import {
+  infinityChromeH,
+  infinityChromeIcon,
+  infinityChromeShellPad,
+  infinityChromeSize,
+  infinityChromeText,
+} from "@/components/infinity/chrome-ui";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { normalizeHex, toPickerHex } from "@/lib/color/hex";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
+
+const menuIconClass = infinityChromeIcon;
 
 const BG_PRESETS = [
   "#ffffff",
@@ -32,25 +46,50 @@ const BG_PRESETS = [
   "#2a2a2a",
 ] as const;
 
-const iconBtn =
-  "rounded-md text-background hover:bg-background/15 hover:text-background dark:text-foreground dark:hover:bg-muted/60";
+const ZOOM_PRESETS = [0.25, 0.5, 1, 2] as const;
+
+/** Always-dark chrome bar (matches zoom menu reference). */
+const shell = cn(
+  "pointer-events-auto flex items-center gap-0.5 rounded-md bg-foreground text-background shadow-sm",
+  infinityChromeShellPad,
+);
+
+const iconBtn = cn(
+  "rounded-md text-background/80 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12 data-[state=open]:text-background",
+  infinityChromeSize,
+);
+
+const divider = "mx-0.5 h-4 w-px shrink-0 bg-background/20";
 
 export function InfinityZoomChrome() {
   const t = useTranslations("infinity.zoom");
   const zoom = useInfinityStore((s) => s.viewport.zoom);
   const canvasBackground = useInfinityStore((s) => s.canvasBackground);
+  const sidePanel = useInfinityStore((s) => s.sidePanel);
   const manager = useInfinityManager();
   const pct = Math.round(zoom * 100);
 
   const [bgOpen, setBgOpen] = useState(false);
-  const [layersOpen, setLayersOpen] = useState(false);
   const [minimapOpen, setMinimapOpen] = useState(false);
+  const [zoomPulse, setZoomPulse] = useState(false);
+
+  useEffect(() => {
+    setZoomPulse(true);
+    const id = window.setTimeout(() => setZoomPulse(false), 380);
+    return () => window.clearTimeout(id);
+  }, [zoom]);
 
   return (
-    <div className="pointer-events-none absolute bottom-6 left-4 z-20 flex flex-col items-start gap-2">
+    <div className="pointer-events-none absolute bottom-5 left-3 z-20 flex flex-col items-start gap-2">
       {minimapOpen ? <InfinityMinimap /> : null}
 
-      <div className="pointer-events-auto flex items-center gap-0.5 rounded-md bg-foreground/90 px-1 py-1 text-background dark:bg-muted/80 dark:text-foreground">
+      <div
+        className={cn(
+          shell,
+          "transition-opacity duration-300 ease-out",
+          zoomPulse ? "opacity-70 delay-0" : "opacity-100 delay-100",
+        )}
+      >
         <Popover open={bgOpen} onOpenChange={setBgOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -59,7 +98,7 @@ export function InfinityZoomChrome() {
               variant="ghost"
               aria-label={t("canvasBackground")}
               aria-pressed={bgOpen}
-              className={cn(iconBtn, bgOpen && "bg-background/20")}
+              className={cn(iconBtn, bgOpen && "bg-background/12 text-background")}
             >
               <Circle className={menuIconClass} />
             </Button>
@@ -68,7 +107,7 @@ export function InfinityZoomChrome() {
             side="top"
             align="start"
             sideOffset={10}
-            className="w-[240px] rounded-2xl p-0"
+            className="w-[240px] rounded-md p-0"
             onOpenAutoFocus={(e) => e.preventDefault()}
           >
             <CanvasBackgroundPopover
@@ -81,38 +120,34 @@ export function InfinityZoomChrome() {
           </PopoverContent>
         </Popover>
 
-        <Popover open={layersOpen} onOpenChange={setLayersOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              aria-label={t("layers")}
-              aria-pressed={layersOpen}
-              className={cn(iconBtn, layersOpen && "bg-background/20")}
-            >
-              <Layers className={menuIconClass} />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            side="top"
-            align="start"
-            sideOffset={10}
-            className="w-56 rounded-2xl p-2"
-          >
-            <LayersPopover />
-          </PopoverContent>
-        </Popover>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={t("layers")}
+          aria-pressed={sidePanel === "layers"}
+          className={cn(
+            iconBtn,
+            sidePanel === "layers" && "bg-background/12 text-background",
+          )}
+          onClick={() => useInfinityStore.getState().toggleSidePanel("layers")}
+        >
+          <Layers className={menuIconClass} />
+        </Button>
 
         <Button
           type="button"
           size="icon"
           variant="ghost"
-          aria-label={t("find")}
-          className={iconBtn}
-          onClick={() => toast.message(t("findSoon"))}
+          aria-label={t("generatedFiles")}
+          aria-pressed={sidePanel === "files"}
+          className={cn(
+            iconBtn,
+            sidePanel === "files" && "bg-background/12 text-background",
+          )}
+          onClick={() => useInfinityStore.getState().toggleSidePanel("files")}
         >
-          <FileSearch className={menuIconClass} />
+          <Images className={menuIconClass} />
         </Button>
 
         <Button
@@ -121,26 +156,61 @@ export function InfinityZoomChrome() {
           variant="ghost"
           aria-label={t("minimap")}
           aria-pressed={minimapOpen}
-          className={cn(iconBtn, minimapOpen && "bg-background/20")}
+          className={cn(
+            iconBtn,
+            minimapOpen && "bg-background/12 text-background",
+          )}
           onClick={() => setMinimapOpen((v) => !v)}
         >
           <SquareDashed className={menuIconClass} />
         </Button>
 
-        <span
-          className="mx-0.5 h-5 w-px shrink-0 bg-background/25 dark:bg-foreground/20"
-          aria-hidden
-        />
+        <span className={divider} aria-hidden />
 
-        <Button
-          type="button"
-          variant="ghost"
-          className="min-w-12 rounded-md px-2 font-normal tabular-nums text-background hover:bg-background/15 hover:text-background dark:text-foreground dark:hover:bg-muted/60"
-          onClick={() => manager?.setZoom(0.25)}
-          title={t("reset")}
-        >
-          {pct}%
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={t("reset")}
+              className={cn(
+                infinityChromeH,
+                infinityChromeText,
+                "min-w-10 rounded-md px-2 font-normal tabular-nums text-background/90 transition-[opacity,background-color] duration-200 delay-75 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12",
+              )}
+            >
+              <span
+                key={pct}
+                className="inline-block animate-in fade-in duration-200"
+              >
+                {pct}%
+              </span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="end"
+            sideOffset={10}
+            className="min-w-36 rounded-2xl p-1.5"
+          >
+            <DropdownMenuItem
+              className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal"
+              onSelect={() => manager?.zoomToFit()}
+            >
+              {t("zoomFit")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {ZOOM_PRESETS.map((value) => (
+              <DropdownMenuItem
+                key={value}
+                className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal tabular-nums"
+                onSelect={() => manager?.setZoom(value)}
+              >
+                {Math.round(value * 100)}%
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );
@@ -232,67 +302,6 @@ function CanvasBackgroundPopover({
           />
         </div>
       </div>
-    </div>
-  );
-}
-
-function LayersPopover() {
-  const t = useTranslations("infinity.zoom");
-  const manager = useInfinityManager();
-  const document = useInfinityStore((s) => s.document);
-
-  const items = useMemo(() => {
-    void document;
-    const canvas = manager?.canvas;
-    if (!canvas) return [];
-    return canvas
-      .getObjects()
-      .map((obj, index) => {
-        const meta = obj as {
-          infinityKind?: string;
-          name?: string;
-          text?: string;
-          type?: string;
-        };
-        const kind = meta.infinityKind || meta.type || "object";
-        const label =
-          (typeof meta.name === "string" && meta.name) ||
-          (meta.type === "textbox" || meta.type === "i-text"
-            ? String(meta.text ?? t("layerText")).slice(0, 24)
-            : `${kind} ${index + 1}`);
-        return { id: index, label, kind: String(kind) };
-      })
-      .reverse();
-  }, [document, manager, t]);
-
-  if (items.length === 0) {
-    return (
-      <p className="px-2 py-3 text-[13px] text-muted-foreground">
-        {t("layersEmpty")}
-      </p>
-    );
-  }
-
-  return (
-    <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
-      <p className="px-2 py-1.5 text-[12px] text-muted-foreground">
-        {t("layers")}
-      </p>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className="rounded-md px-2.5 py-2 text-left text-[13px] font-normal hover:bg-muted/50"
-          onClick={() => {
-            const obj = manager?.canvas.getObjects()[item.id];
-            if (!obj || !manager) return;
-            manager.canvas.setActiveObject(obj);
-            manager.canvas.requestRenderAll();
-          }}
-        >
-          {item.label}
-        </button>
-      ))}
     </div>
   );
 }

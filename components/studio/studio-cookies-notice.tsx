@@ -9,7 +9,7 @@ import {
   getCookieConsent,
   type CookieCategory,
   type CookieConsent,
-} from "@/components/cookie-banner";
+} from "@/components/legal/cookie-banner";
 import {
   hasAcceptedCookies,
   markCookiesAccepted,

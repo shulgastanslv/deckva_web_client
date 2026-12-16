@@ -11,7 +11,7 @@ import { MessageSquareTextIcon as MessageSquare } from "@/components/icons/messa
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SendIcon as Send } from "@/components/icons/send";
 
-import { FeedbackDialog } from "@/components/feedback-dialog";
+import { FeedbackDialog } from "@/components/help/feedback-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
