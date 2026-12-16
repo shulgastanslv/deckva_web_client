@@ -905,6 +905,12 @@
     "userNav": {
       "accountMenu": "Account menu",
       "profile": "Profile",
+      "manageAccount": "Manage account",
+      "contactUs": "Contact us",
+      "blog": "Blog",
+      "moreInformation": "More information",
+      "support": "Support",
+      "helpCenter": "Help center",
       "feedback": "Feedback",
       "language": "Language",
       "adminConsole": "Admin Console",
@@ -914,7 +920,7 @@
       "account": "Account",
       "verifiedAdmin": "Admin",
       "more": "More",
-      "social": "Social",
+      "social": "Socials",
       "threads": "Threads",
       "telegram": "Telegram",
       "instagram": "Instagram"
@@ -1353,7 +1359,35 @@
     "chrome": {
       "menu": "Menu",
       "openMenu": "Menu",
-      "closeMenu": "Close menu"
+      "closeMenu": "Close menu",
+      "home": "Home",
+      "blog": "Blog"
+    },
+    "workspace": {
+      "aria": "Studio workspace preview",
+      "title": "Brief in. Board out.",
+      "project": "Home Fragrance Launch",
+      "brief": "Design e-commerce visuals for an aromatherapy candle collection, including hero shots, lifestyle scenes, and product close-ups that highlight scent, texture, and warm ambient mood.",
+      "reply": "I’ve generated a visual asset set for an aromatherapy candle product page, focused on warmth and sensory appeal. The set includes evocative hero images, ingredient-driven close-ups, and intimate lifestyle scenes, all unified by soft lighting and earthy tones to support PDP flow.",
+      "placeholder": "What shall we design together?",
+      "steps": {
+        "intent": "Analyzed user intent",
+        "trends": "Explored visual trends",
+        "refs": "Collected references"
+      },
+      "tabs": {
+        "ecommerce": "E-commerce",
+        "branding": "Branding",
+        "social": "Social media"
+      }
+    },
+    "promptBlock": {
+      "aria": "Prompt composer preview",
+      "title": "One prompt in",
+      "fileLogo": "brand-logo.png",
+      "fileGuide": "brand-guide.pdf",
+      "prompt": "Create a launch campaign for Norven Running.",
+      "sendAria": "Open studio"
     },
     "ctaStudio": "Open studio",
     "ctaSignIn": "Sign in",
@@ -1777,6 +1811,34 @@
       "helpFab": {
         "title": "Help menu",
         "body": "The ? button opens Help center, What's new, support email, feedback, and language."
+      }
+    }
+  },
+  "contact": {
+    "title": "Contact us",
+    "lead": "Questions about the studio, billing, or account access — write us in Telegram.",
+    "telegramCta": "Open Telegram"
+  },
+  "blog": {
+    "title": "Blog",
+    "lead": "Product updates and notes from the Deckva studio.",
+    "changelog": "Changelog",
+    "allPosts": "All posts",
+    "posts": {
+      "new-image-models": {
+        "title": "New image models are in the studio.",
+        "hero": "New models",
+        "body": "Deckva now ships fresher image models for carousel frames — sharper product shots, softer lifestyle crops, and cleaner typography plates.\n\nPick a model in the prompt bar, keep your brand kit on, and generate. Existing projects stay on the model they were built with until you regenerate."
+      },
+      "brand-kit": {
+        "title": "Brand kit: colors, type, and logos in one place.",
+        "hero": "Brand kit",
+        "body": "Save a palette, fonts, and logos once — then reuse them across carousels.\n\nOpen Brand kit from the studio sidebar, add a brand, and apply it when you start a new deck. Edits stay on the kit until you reset."
+      },
+      "export-formats": {
+        "title": "Export what you need — PNG, PDF, GIF, video.",
+        "hero": "Export",
+        "body": "Download slides as stills, a PDF pack, an animated GIF, or a short video — without watermarks.\n\nExport lives next to the canvas. Choose the format, then post or hand the file to a client."
       }
     }
   },

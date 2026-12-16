@@ -7,7 +7,7 @@
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
-    /* Studio / editor: Inter via --font-studio-sans (root layout). Landing overrides with Manrope. */
+    /* Inter via --font-studio-sans (root layout). Landing uses the same stack. */
     --font-sans: var(--font-studio-sans), ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     --color-sidebar-ring: var(--sidebar-ring);

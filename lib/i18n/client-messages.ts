@@ -12,7 +12,13 @@ export function clientMessagesForPath(
   if (!pathname) return messages;
   const path = pathname.split("?")[0] || "/";
   const marketing =
-    path === "/" || path === "/terms" || path === "/privacy";
+    path === "/" ||
+    path === "/terms" ||
+    path === "/privacy" ||
+    path === "/blog" ||
+    path.startsWith("/blog/") ||
+    path === "/help" ||
+    path === "/contact";
   if (!marketing) return messages;
 
   const dialogs = messages.dialogs;
@@ -26,6 +32,9 @@ export function clientMessagesForPath(
   return {
     common: messages.common ?? {},
     landing: messages.landing ?? {},
+    blog: messages.blog ?? {},
+    help: messages.help ?? {},
+    contact: messages.contact ?? {},
     ...((isRecord(auth) || isRecord(legal))
       ? {
           dialogs: {

@@ -1,19 +1,10 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { isAppLocale, ogLocale, type AppLocale } from "@/lib/i18n/config";
 import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
-
-const manrope = Manrope({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  adjustFontFallback: true,
-  variable: "--font-landing",
-  preload: true,
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
@@ -60,11 +51,14 @@ export default function MarketingLayout({
 }) {
   return (
     <div
-      className={`${manrope.variable} ${manrope.className} min-h-full bg-land-mist text-land-ink`}
+      className="min-h-full bg-land-mist text-land-ink"
       style={
         {
+          /* Same Inter as studio (`--font-studio-sans` from root layout). */
           "--font-sans":
-            "var(--font-landing), ui-sans-serif, system-ui, sans-serif",
+            "var(--font-studio-sans), ui-sans-serif, system-ui, sans-serif",
+          "--font-landing": "var(--font-studio-sans)",
+          "--font-landing-serif": "var(--font-studio-sans)",
         } as CSSProperties
       }
     >

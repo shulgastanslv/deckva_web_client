@@ -24,6 +24,7 @@
   "registries": {
     "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
     "@hairline": "https://hairlineui.com/r/{name}.json",
-    "@shadcn-space": "https://shadcnspace.com/r/{name}.json"
+    "@shadcn-space": "https://shadcnspace.com/r/{name}.json",
+    "@atelier": "https://www.atelier-ui.com/r/{name}.json"
   }
 }

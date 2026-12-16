@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { LogOutIcon as LogOut } from "@/components/icons/log-out";
 import { ContrastIcon as Contrast } from "@/components/icons/contrast";
 import { LanguagesIcon as Languages } from "@/components/icons/languages";
+import { LifeBuoyIcon as LifeBuoy } from "@/components/icons/life-buoy";
+import { MailIcon as Mail } from "@/components/icons/mail";
+import { NewspaperIcon as Newspaper } from "@/components/icons/newspaper";
+import { ShieldIcon as Shield } from "@/components/icons/shield";
+import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
+import { HelpIcon as Help } from "@/components/icons/help";
+import { UserRoundCogIcon as UserRoundCog } from "@/components/icons/user-round-cog";
 import { signOut, useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
@@ -17,6 +25,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -25,12 +34,20 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SettingsIcon as Settings } from "@/components/icons/settings";
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import { locales, type AppLocale } from "@/lib/i18n/config";
+import { SOCIAL_LINKS } from "@/lib/social";
 import { cn } from "@/lib/utils";
+import {
+  InstagramIcon,
+  TelegramIcon,
+  ThreadsIcon,
+} from "@/components/landing/brand-icons";
 
 type ThemeValue = "light" | "dark" | "system";
+
+const itemClass =
+  "cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50";
 
 export function StudioUserNav({
   variant = "header",
@@ -38,7 +55,6 @@ export function StudioUserNav({
   variant?: "header" | "sidebar";
 }) {
   const t = useTranslations("studio.userNav");
-  const ts = useTranslations("dialogs.settings");
   const tc = useTranslations("common");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
@@ -134,7 +150,7 @@ export function StudioUserNav({
         side={sidebar ? "top" : "bottom"}
         align={sidebar ? "start" : "end"}
         sideOffset={10}
-        className="w-[220px] rounded-2xl p-1.5"
+        className="w-[240px] rounded-2xl p-1.5"
       >
         <div className="px-2.5 py-2">
           <p className="truncate text-[13px] font-normal text-foreground">
@@ -148,12 +164,103 @@ export function StudioUserNav({
         </div>
 
         <DropdownMenuItem
-          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+          className={itemClass}
           onSelect={() => setSettingsOpen(true)}
         >
-          <Settings className="size-5 stroke-[1.5] text-muted-foreground" />
-          {ts("title")}
+          <UserRoundCog className="size-5 stroke-[1.5] text-muted-foreground" />
+          {t("manageAccount")}
         </DropdownMenuItem>
+
+        <DropdownMenuItem className={itemClass} asChild>
+          <Link href="/contact">
+            <Mail className="size-5 stroke-[1.5] text-muted-foreground" />
+            {t("contactUs")}
+          </Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem className={itemClass} asChild>
+          <Link href="/blog">
+            <Newspaper className="size-5 stroke-[1.5] text-muted-foreground" />
+            {t("blog")}
+          </Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal data-[state=open]:bg-muted/50">
+            <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
+            <span className="flex-1 text-left">{t("moreInformation")}</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent
+            align={sidebar ? "start" : "end"}
+            className="min-w-[180px] rounded-2xl p-1.5"
+          >
+            <DropdownMenuItem className={itemClass} asChild>
+              <a
+                href={SOCIAL_LINKS.telegram}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <LifeBuoy className="size-5 stroke-[1.5] text-muted-foreground" />
+                {t("support")}
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} asChild>
+              <Link href="/help">
+                <Help className="size-5 stroke-[1.5] text-muted-foreground" />
+                {t("helpCenter")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} asChild>
+              <Link href="/privacy">
+                <Shield className="size-5 stroke-[1.5] text-muted-foreground" />
+                {tc("privacy")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} asChild>
+              <Link href="/terms">
+                <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
+                {tc("terms")}
+              </Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-normal text-muted-foreground">
+              {t("social")}
+            </DropdownMenuLabel>
+            <DropdownMenuItem className={itemClass} asChild>
+              <a
+                href={SOCIAL_LINKS.threads}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ThreadsIcon className="size-5 text-muted-foreground" />
+                {t("threads")}
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} asChild>
+              <a
+                href={SOCIAL_LINKS.telegram}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <TelegramIcon className="size-5 text-muted-foreground" />
+                {t("telegram")}
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} asChild>
+              <a
+                href={SOCIAL_LINKS.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <InstagramIcon className="size-5 text-muted-foreground" />
+                {t("instagram")}
+              </a>
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
 
         <DropdownMenuSeparator />
 
@@ -224,7 +331,7 @@ export function StudioUserNav({
         </DropdownMenuSub>
 
         <DropdownMenuItem
-          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+          className={itemClass}
           onSelect={() => signOut({ callbackUrl: "/" })}
         >
           <LogOut className="size-5 stroke-[1.5] text-muted-foreground" />

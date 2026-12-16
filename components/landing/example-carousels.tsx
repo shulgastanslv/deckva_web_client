@@ -1,22 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import Image from "next/image";
 import {
   AnimatePresence,
   motion,
-  useMotionValueEvent,
   useReducedMotion,
-  useScroll,
 } from "motion/react";
 import { useTranslations } from "next-intl";
 
 import { XIcon } from "@/components/icons/x";
-import { landSectionPad } from "@/components/landing/landing-shell";
+import { InfiniteGallery } from "@/components/infinite-gallery/infinite-gallery";
+import { landSerif } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
-
-const EXAMPLE_IDS = [
- "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
-] as const;
 
 const EXAMPLE_IMAGES = [
   "/landing/examples/1.webp",
@@ -30,108 +31,14 @@ const EXAMPLE_IMAGES = [
   "/landing/examples/9.webp",
   "/landing/examples/10.webp",
 ] as const;
- 
+
 type ExampleItem = {
-  id: (typeof EXAMPLE_IDS)[number];
+  id: string;
   title: string;
   src: string;
 };
 
 const ease = [0.22, 1, 0.36, 1] as const;
-
-function framePosition(index: number) {
-  if (index % 3 === 1) return "object-[center_20%]";
-  if (index % 3 === 2) return "object-bottom";
-  return "object-top";
-}
-
-function ExampleBlock({
-  item,
-  index,
-  onOpen,
-  imgRef,
-  onLoad,
-}: {
-  item: ExampleItem;
-  index: number;
-  onOpen: (item: ExampleItem) => void;
-  imgRef?: (node: HTMLImageElement | null) => void;
-  onLoad?: () => void;
-}) {
-  return (
-    <article className="absolute inset-0 overflow-hidden">
-      <button
-        type="button"
-        className="absolute inset-0 cursor-zoom-in"
-        aria-label={item.title}
-        onClick={() => onOpen(item)}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          ref={imgRef}
-          src={item.src}
-          alt=""
-          className={cn("absolute inset-0 h-full w-full object-cover", framePosition(index))}
-          decoding="async"
-          draggable={false}
-          onLoad={onLoad}
-        />
-      </button>
-    </article>
-  );
-}
-
-function ExampleFrame({
-  item,
-  index,
-  appear,
-  interactive,
-  onOpen,
-  onSettled,
-}: {
-  item: ExampleItem;
-  index: number;
-  appear: boolean;
-  interactive: boolean;
-  onOpen: (item: ExampleItem) => void;
-  onSettled?: (index: number) => void;
-}) {
-  const [decoded, setDecoded] = useState(!appear);
-
-  const markReady = useCallback((node: HTMLImageElement | null) => {
-    if (node?.complete && node.naturalWidth > 0) setDecoded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!appear || decoded) return;
-    const timer = window.setTimeout(() => setDecoded(true), 1600);
-    return () => window.clearTimeout(timer);
-  }, [appear, decoded]);
-
-  useEffect(() => {
-    if (!appear || !decoded) return;
-    const timer = window.setTimeout(() => onSettled?.(index), 420);
-    return () => window.clearTimeout(timer);
-  }, [appear, decoded, index, onSettled]);
-
-  return (
-    <motion.div
-      className={cn("absolute inset-0", interactive ? "z-[1]" : "pointer-events-none z-0")}
-      aria-hidden={!interactive}
-      initial={appear ? { opacity: 0 } : false}
-      animate={{ opacity: !appear || decoded ? 1 : 0 }}
-      transition={{ duration: appear && decoded ? 0.4 : 0, ease }}
-    >
-      <ExampleBlock
-        item={item}
-        index={index}
-        onOpen={onOpen}
-        imgRef={markReady}
-        onLoad={() => setDecoded(true)}
-      />
-    </motion.div>
-  );
-}
 
 function ExampleLightbox({
   item,
@@ -194,174 +101,108 @@ function ExampleLightbox({
   );
 }
 
-function StaticExamples({
+function ExamplesGallery({
   items,
   onOpen,
+  reduce,
 }: {
   items: ExampleItem[];
   onOpen: (item: ExampleItem) => void;
+  reduce: boolean | null;
 }) {
-  return (
-    <section id="examples" className={cn("scroll-mt-28", landSectionPad)}>
-      <div className="mx-auto flex w-full max-w-[min(100%,calc(min(85dvh,52rem)*3/4))] flex-col gap-3">
-        {items.map((item, index) => (
+  if (reduce) {
+    return (
+      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {items.map((item) => (
           <button
             key={item.id}
             type="button"
             aria-label={item.title}
             onClick={() => onOpen(item)}
-            className="relative aspect-[3/4] max-h-[min(85dvh,52rem)] w-full cursor-zoom-in overflow-hidden rounded-4xl bg-muted/50"
+            className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-white/5"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={item.src}
               alt=""
-              className={cn("absolute inset-0 h-full w-full object-cover", framePosition(index))}
-              loading="lazy"
+              fill
+              className="object-cover"
+              sizes="(min-width: 1024px) 20vw, 40vw"
             />
           </button>
         ))}
       </div>
-    </section>
+    );
+  }
+
+  return (
+    <div className="relative w-full">
+      <InfiniteGallery
+        perView={4.5}
+        gap={16}
+        speed={5}
+        inertia={0.72}
+        dragMultiplier={2.4}
+        className="flex h-[min(72vh,640px)] w-full cursor-grab items-center active:cursor-grabbing"
+      >
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-label={item.title}
+            onClick={() => onOpen(item)}
+            className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-white/5"
+          >
+            <Image
+              src={item.src}
+              alt=""
+              fill
+              quality={85}
+              draggable={false}
+              className="pointer-events-none object-cover"
+              sizes="(min-width: 1024px) 18vw, 40vw"
+            />
+          </button>
+        ))}
+      </InfiniteGallery>
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-[#0a0a0a] to-transparent sm:w-20 dark:from-black" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#0a0a0a] to-transparent sm:w-20 dark:from-black" />
+    </div>
   );
 }
 
 export function ExampleCarousels() {
   const t = useTranslations("landing.examples");
   const reduce = useReducedMotion();
-  const containerRef = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
   const [open, setOpen] = useState<ExampleItem | null>(null);
   const close = useCallback(() => setOpen(null), []);
 
   const items = useMemo<ExampleItem[]>(
     () =>
-      EXAMPLE_IDS.map((id, index) => ({
-        id,
-        title: id as string,
-        src: EXAMPLE_IMAGES[index],
+      EXAMPLE_IMAGES.map((src, index) => ({
+        id: `ex-${index + 1}`,
+        title: t("title"),
+        src,
       })),
     [t],
   );
-
-  const count = items.length;
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-
-  const syncScroll = useCallback(
-    (value: number) => {
-      const pos = value * (count - 1);
-      setActive((prev) => {
-        let next = prev;
-        while (next < count - 1 && pos > next + 0.62) next += 1;
-        while (next > 0 && pos < next - 0.62) next -= 1;
-        return next;
-      });
-    },
-    [count],
-  );
-
-  useMotionValueEvent(scrollYProgress, "change", syncScroll);
-
-  useEffect(() => {
-    syncScroll(scrollYProgress.get());
-  }, [scrollYProgress, syncScroll]);
-
-  const shownRef = useRef(active);
-  const activeRef = useRef(active);
-  activeRef.current = active;
-  const [stack, setStack] = useState<number[]>([0]);
-
-  const commit = useCallback((index: number) => {
-    if (activeRef.current !== index) return;
-    shownRef.current = index;
-    setStack((prev) => (prev.length === 1 && prev[0] === index ? prev : [index]));
-  }, []);
-
-  useEffect(() => {
-    if (reduce) return;
-    if (active === shownRef.current) {
-      setStack((prev) => (prev.length === 1 && prev[0] === active ? prev : [active]));
-      return;
-    }
-    const base = shownRef.current;
-    setStack((prev) =>
-      prev.length === 2 && prev[0] === base && prev[1] === active ? prev : [base, active],
-    );
-  }, [active, reduce]);
-
-  useEffect(() => {
-    const ahead = [active - 1, active, active + 1, active + 2];
-    for (const index of ahead) {
-      const src = items[index]?.src;
-      if (!src) continue;
-      const img = new Image();
-      img.decoding = "async";
-      img.src = src;
-    }
-  }, [active, items]);
-
-  if (reduce) {
-    return (
-      <>
-        <StaticExamples items={items} onOpen={setOpen} />
-        <ExampleLightbox item={open} onClose={close} />
-      </>
-    );
-  }
 
   return (
     <>
       <section
         id="examples"
-        ref={containerRef}
-        className="relative scroll-mt-28"
-        style={{ height: `${count * 100}vh` }}
+        className="scroll-mt-28 overflow-hidden bg-[#0a0a0a] py-10 text-white sm:py-16 dark:bg-black"
         aria-label={t("aria")}
       >
-        <motion.div
-          className="sticky top-0 flex h-dvh items-center justify-center overflow-hidden px-3 pt-[max(5.25rem,calc(env(safe-area-inset-top)+4.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-[5.5rem] sm:pb-4"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.35 }}
-          transition={{ duration: 0.55, ease }}
+        <p
+          className={cn(
+            landSerif,
+            "mx-auto mb-8 max-w-[16ch] px-3 text-center text-[2.25rem] leading-[1.1] text-white sm:mb-12 sm:px-5 sm:text-[3rem]",
+          )}
         >
-          <div className="relative aspect-[3/4] h-[min(calc(100dvh-7.25rem),calc((100vw-1.5rem)*4/3),52rem)] w-auto max-w-full overflow-hidden rounded-4xl bg-muted/50 sm:h-[min(calc(100dvh-7rem),calc((100vw-2.5rem)*4/3),52rem)]">
-            {stack.map((index, layer) => {
-              const item = items[index];
-              if (!item) return null;
-              const isTop = layer === stack.length - 1;
-              const appear = isTop && stack.length > 1;
-              return (
-                <ExampleFrame
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  appear={appear}
-                  interactive={isTop}
-                  onOpen={setOpen}
-                  onSettled={appear ? commit : undefined}
-                />
-              );
-            })}
+          {t("lead")}
+        </p>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2">
-              {items.map((item, index) => (
-                <span
-                  key={item.id}
-                  aria-hidden
-                  className={cn(
-                    "size-2 rounded-full transition-colors duration-300",
-                    active === index ? "bg-white" : "bg-white/35",
-                  )}
-                />
-              ))}
-            </div>
-          </div>
-        </motion.div>
+        <ExamplesGallery items={items} onOpen={setOpen} reduce={reduce} />
       </section>
       <ExampleLightbox item={open} onClose={close} />
     </>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -303,16 +302,6 @@ export function StudioBrandKitPage() {
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : !hasBrand ? (
           <div className="flex max-w-md flex-col items-center gap-4 py-10 text-center">
-            <div className="relative h-44 w-72 shrink-0 overflow-hidden rounded-2xl bg-muted/40 sm:h-48 sm:w-80">
-              <Image
-                src="/brand_kit.jpg"
-                alt=""
-                fill
-                className="object-cover"
-                sizes="320px"
-                priority
-              />
-            </div>
             <div className="space-y-1.5">
               <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
                 {t("emptyTitle")}

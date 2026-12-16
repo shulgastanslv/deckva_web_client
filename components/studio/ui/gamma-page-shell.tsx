@@ -15,11 +15,11 @@ export function GammaPageShell({
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-background md:flex-row",
+        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-background dark:bg-muted/20 md:flex-row",
         className,
       )}
     >
-      <aside className="max-h-[40vh] w-full shrink-0 overflow-y-auto border-b border-border/40 px-3 py-3 md:max-h-none md:h-full md:w-[15.5rem] md:border-b-0 md:border-r md:py-4">
+      <aside className="max-h-[40vh] w-full shrink-0 overflow-y-auto border-b border-border/40 px-3 py-3 md:max-h-none md:h-full md:w-[15.5rem] md:border-b-0 md:py-4">
         {sidebar}
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">

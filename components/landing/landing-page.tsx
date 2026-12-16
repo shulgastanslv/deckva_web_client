@@ -16,7 +16,9 @@ import {
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
 import { PitchSection, ScrollFillCopy } from "@/components/landing/pitch-section";
+import { PromptShowcase } from "@/components/landing/prompt-showcase";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
+import { WorkspaceShowcase } from "@/components/landing/workspace-showcase";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import {
@@ -31,7 +33,6 @@ import { cn } from "@/lib/utils";
 
 type ExtraModules = {
   examples: typeof import("./example-carousels");
-  models: typeof import("./models-section");
   editor: typeof import("./editor-showcase");
 };
 
@@ -82,7 +83,6 @@ export function LandingPage() {
       { name: t("nav.how"), link: "#features" },
       { name: t("nav.tools"), link: "#tools" },
       { name: t("nav.examples"), link: "#examples" },
-      { name: t("nav.models"), link: "#models" },
       { name: t("nav.seeIt"), link: "#studio" },
       { name: t("nav.price"), link: "#pricing" },
       { name: t("nav.questions"), link: "#faq" },
@@ -98,10 +98,10 @@ export function LandingPage() {
         title: t("menu.product"),
         links: [
           { name: t("ctaStudio"), href: "/studio" },
+          { name: t("chrome.blog"), href: "/blog" },
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.tools"), href: "#tools" },
           { name: t("nav.examples"), href: "#examples" },
-          { name: t("nav.models"), href: "#models" },
           { name: t("nav.seeIt"), href: "#studio" },
           { name: t("nav.price"), href: "#pricing" },
         ],
@@ -112,7 +112,7 @@ export function LandingPage() {
           { name: t("menu.startingLines"), href: "#features" },
           { name: t("nav.tools"), href: "#tools" },
           { name: t("nav.examples"), href: "#examples" },
-          { name: t("menu.aiGeneration"), href: "#models" },
+          { name: t("menu.aiGeneration"), href: "#studio" },
           { name: t("nav.price"), href: "#pricing" },
         ],
       },
@@ -130,7 +130,7 @@ export function LandingPage() {
           { name: t("telegramSupport"), href: SOCIAL_LINKS.telegram },
           { name: t("nav.questions"), href: "#faq" },
           { name: tc("help"), href: "/help" },
-          { name: tc("whatsNew"), href: "/whats-new" },
+          { name: t("chrome.blog"), href: "/blog" },
           { name: tc("terms"), href: "/terms" },
           { name: tc("privacy"), href: "/privacy" },
         ],
@@ -168,10 +168,9 @@ export function LandingPage() {
       timer = window.setTimeout(() => {
         void Promise.all([
           import("./example-carousels"),
-          import("./models-section"),
           import("./editor-showcase"),
-        ]).then(([examples, models, editor]) => {
-          if (!cancelled) setExtras({ examples, models, editor });
+        ]).then(([examples, editor]) => {
+          if (!cancelled) setExtras({ examples, editor });
         });
       }, 200);
     };
@@ -306,14 +305,8 @@ export function LandingPage() {
 
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
-          <ScrollFillCopy
-            text={t("pitch.reveal")}
-            className={cn(
-              "land-serif",
-              "mx-auto max-w-[18ch] font-bold text-center text-[3.15rem] leading-[1.2] sm:max-w-[20ch] sm:text-[3.75rem] lg:max-w-[22ch] lg:text-[3.35rem]",
-            )}
-          />
-
+          <PromptShowcase />
+          <WorkspaceShowcase />
           <PitchSection />
           <FeatureBlocks />
           <ToolBlocks />
@@ -324,14 +317,10 @@ export function LandingPage() {
         </div>
 
         <div className="land-wash" style={landWash(3, 4)}>
-          {extras ? <extras.models.ModelsSection /> : null}
-        </div>
-
-        <div className="land-wash" style={landWash(4, 5)}>
           {extras ? <extras.editor.EditorShowcase /> : null}
         </div>
 
-        <div className="land-wash" style={landWash(5, 6)}>
+        <div className="land-wash" style={landWash(4, 5)}>
           <div
             className={cn(
               "mx-auto flex w-full max-w-[1200px] flex-col gap-2 sm:gap-3",
@@ -351,7 +340,7 @@ export function LandingPage() {
 
       <section
         className="land-wash relative lg:h-[140vh]"
-        style={landWash(6, 6)}
+        style={landWash(5, 5)}
       >
         <div
           className={cn(
