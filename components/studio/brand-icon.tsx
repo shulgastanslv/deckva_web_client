@@ -13,6 +13,7 @@ import {
   SiMistralai,
   SiOllama,
   SiPerplexity,
+  SiPinterest,
   SiQwen,
   SiX,
 } from "react-icons/si";
@@ -34,6 +35,7 @@ export type BrandKey =
   | "xai"
   | "threads"
   | "googledrive"
+  | "pinterest"
   | "unknown";
 
 type BrandMeta = {
@@ -135,6 +137,12 @@ const BRANDS: Record<BrandKey, BrandMeta> = {
     label: "Google Drive",
     color: "#4285F4",
     Icon: SiGoogledrive,
+  },
+  pinterest: {
+    key: "pinterest",
+    label: "Pinterest",
+    color: "#E60023",
+    Icon: SiPinterest,
   },
   unknown: {
     key: "unknown",

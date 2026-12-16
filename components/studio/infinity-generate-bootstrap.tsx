@@ -113,6 +113,13 @@ export function InfinityGenerateBootstrap() {
         useInfinityStore.getState().markClean();
         await preloadDocumentFonts(doc);
         await manager.loadDocument(doc);
+        try {
+          const { placePendingAssetsOnCanvas } =
+            await import("@/lib/studio/place-pending-assets");
+          await placePendingAssetsOnCanvas(manager, result.id, doc);
+        } catch {
+          /* stash miss / IDB — non-fatal */
+        }
       } catch (error) {
         toast.error(
           error instanceof Error

@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
-
 import { StudioRecentCanvases } from "@/components/studio/sidebar/studio-recent-canvases";
-import { StudioSidebarNew } from "@/components/studio/sidebar/studio-sidebar-new";
+import { StudioSidebarChrome } from "@/components/studio/sidebar/studio-sidebar-chrome";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { cn } from "@/lib/utils";
 
-export function StudioSidebar({ className }: { className?: string }) {
-  const [query, setQuery] = useState("");
-
+export function StudioSidebar({
+  className,
+  onCollapse,
+}: {
+  className?: string;
+  onCollapse?: () => void;
+}) {
   return (
     <aside
       data-tour="sidebar"
@@ -19,11 +21,11 @@ export function StudioSidebar({ className }: { className?: string }) {
       )}
     >
       <div className="relative z-20 flex min-h-0 flex-1 flex-col pt-3">
-        <StudioSidebarNew query={query} onQueryChange={setQuery} />
+        <StudioSidebarChrome onCollapse={onCollapse} />
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <StudioRecentCanvases query={query} />
+          <StudioRecentCanvases />
         </div>
-        <div className="shrink-0 px-2.5 pb-3 pt-2">
+        <div className="shrink-0 px-2.5 pb-2 pt-2">
           <StudioUserNav variant="sidebar" />
         </div>
       </div>

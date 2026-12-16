@@ -17,11 +17,13 @@ import {
 } from "@/actions/canvas";
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { HomeIcon as Home } from "@/components/icons/home";
+import { ImagesIcon as Images } from "@/components/icons/images";
 import { LibraryIcon as Library } from "@/components/icons/library";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
 import { PinOffIcon as PinOff } from "@/components/icons/pin-off";
+import { PlugIcon as Plug } from "@/components/icons/plug";
 import { ShareIcon as Share } from "@/components/icons/share";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import {
@@ -42,8 +44,6 @@ import {
   useUserCanvases,
 } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
-import { FoldersIcon } from "@/components/icons/folders";
-import { LibraryIcon } from "@/components/icons/library";
 
 const RECENT_LIMIT = 8;
 const PREVIEW_SLOTS = 4;
@@ -341,7 +341,7 @@ function sortByTitle(a: CanvasListItem, b: CanvasListItem, untitled: string) {
   );
 }
 
-export function StudioRecentCanvases({ query = "" }: { query?: string }) {
+export function StudioRecentCanvases() {
   const t = useTranslations("studio");
   const tn = useTranslations("studio.nav");
   const tc = useTranslations("common");
@@ -357,6 +357,11 @@ export function StudioRecentCanvases({ query = "" }: { query?: string }) {
     pathname.startsWith("/studio/library/") ||
     pathname === "/studio/browse" ||
     pathname.startsWith("/studio/browse/");
+  const assetsActive =
+    pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
+  const connectionsActive =
+    pathname === "/studio/connections" ||
+    pathname.startsWith("/studio/connections/");
   const trashActive =
     pathname === "/studio/trash" || pathname.startsWith("/studio/trash/");
   const signedIn = status === "authenticated";
@@ -364,22 +369,17 @@ export function StudioRecentCanvases({ query = "" }: { query?: string }) {
   useInvalidateCanvasesOnEvent();
 
   const untitled = tc("untitledCarousel");
-  const q = query.trim().toLowerCase();
 
   const { pinned, recent } = useMemo(() => {
-    const filtered = (canvasesQuery.data ?? []).filter((canvas) => {
-      if (!q) return true;
-      const title = canvas.title.trim() || untitled;
-      return title.toLowerCase().includes(q);
-    });
-    const pinnedRows = filtered
+    const rows = canvasesQuery.data ?? [];
+    const pinnedRows = rows
       .filter((c) => c.pinned)
       .sort((a, b) => sortByTitle(a, b, untitled));
-    const recentRows = filtered
+    const recentRows = rows
       .filter((c) => !c.pinned)
       .sort((a, b) => sortByTitle(a, b, untitled));
     return { pinned: pinnedRows, recent: recentRows };
-  }, [canvasesQuery.data, q, untitled]);
+  }, [canvasesQuery.data, untitled]);
 
   const patchCache = (
     updater: (
@@ -429,7 +429,7 @@ export function StudioRecentCanvases({ query = "" }: { query?: string }) {
     );
 
   return (
-    <div className="mt-3 px-2.5 pt-1">
+    <div className="mt-1 px-2.5 pt-1">
       <nav className="mb-3 flex flex-col gap-0.5 px-0.5">
         <Link href="/studio" className={navLinkClass(homeActive)}>
           <Home className="size-5 shrink-0 stroke-[1.5]" />
@@ -438,6 +438,17 @@ export function StudioRecentCanvases({ query = "" }: { query?: string }) {
         <Link href="/studio/library" className={navLinkClass(libraryActive)}>
           <Library className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("library")}</span>
+        </Link>
+        <Link href="/studio/assets" className={navLinkClass(assetsActive)}>
+          <Images className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("assets")}</span>
+        </Link>
+        <Link
+          href="/studio/connections"
+          className={navLinkClass(connectionsActive)}
+        >
+          <Plug className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("connectors")}</span>
         </Link>
         <Link href="/studio/trash" className={navLinkClass(trashActive)}>
           <Trash className="size-5 shrink-0 stroke-[1.5]" />

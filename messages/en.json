@@ -289,7 +289,7 @@
       "assets": "Assets",
       "connectors": "Connectors",
       "studio": "Studio",
-      "newCanvas": "New canvas",
+      "newCanvas": "New carousel",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
       "studioHome": "Studio home",
@@ -545,6 +545,10 @@
       "deleteFailed": "Couldn't delete asset",
       "loadFailed": "Couldn't load assets",
       "delete": "Delete",
+      "converting": "Converting…",
+      "ready": "Ready",
+      "colStatus": "Status",
+      "emptyTable": "Upload images — they appear here after conversion.",
       "tabs": {
         "brandKit": "Brand Kit",
         "uploaded": "Uploaded",
@@ -613,10 +617,15 @@
         "import": "Import",
         "sync": "Sync"
       },
+      "comingSoon": "Coming soon",
       "items": {
         "google-drive": {
           "label": "Google Drive",
           "description": "Import images and brand assets from Drive into the studio."
+        },
+        "pinterest": {
+          "label": "Pinterest",
+          "description": "Connect Pinterest boards to pull reference images into the studio."
         }
       },
       "events": {
@@ -645,6 +654,8 @@
       "create": "Create",
       "newChat": "New chat",
       "searchChats": "Search chats",
+      "searchPlaceholder": "Search...",
+      "recentChats": "Recent chats",
       "blankCanvas": "Blank canvas",
       "blankCarousel": "Blank carousel",
       "fromTemplate": "From template",

@@ -444,10 +444,10 @@ export function InfinityGenerationPanel({
   };
 
   const reloadBoard = async () => {
-    if (!canvasId) return;
+    if (!canvasId) return null;
     const { getCanvas } = await import("@/actions/canvas");
     const canvas = await getCanvas(canvasId);
-    if (!canvas.success) return;
+    if (!canvas.success) return null;
     const { isInfinityDocument, emptyInfinityDocument } =
       await import("@/lib/infinity/types");
     const doc = isInfinityDocument(canvas.canvasJSON)
@@ -456,6 +456,7 @@ export function InfinityGenerationPanel({
     useInfinityStore.getState().setDocument(doc, false);
     useInfinityStore.getState().markClean();
     if (manager) await manager.loadDocument(doc);
+    return doc;
   };
 
   /** Generate with user chip answers only (never model question text). */
@@ -517,8 +518,19 @@ export function InfinityGenerationPanel({
       const loaded = await listChatSessions({ canvasId });
       if (!isStale(token) && loaded.success) setSessions(loaded.sessions);
 
-      await reloadBoard();
+      const doc = await reloadBoard();
       if (isStale(token)) return;
+
+      if (manager && canvasId && doc) {
+        try {
+          const { placePendingAssetsOnCanvas } =
+            await import("@/lib/studio/place-pending-assets");
+          await placePendingAssetsOnCanvas(manager, canvasId, doc);
+        } catch {
+          /* stash miss / IDB — non-fatal */
+        }
+      }
+
       endTrace("done");
       playSound("success", 0.55);
 

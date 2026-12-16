@@ -110,7 +110,7 @@ export function StudioUserNav({
             "inline-flex cursor-pointer items-center outline-none",
             "focus-visible:ring-2 focus-visible:ring-ring/20",
             sidebar
-              ? "h-10 w-full gap-2.5 rounded-md px-3 text-left hover:bg-muted/40 data-[state=open]:bg-muted/40"
+              ? "h-12 w-full gap-2.5 rounded-md px-3 text-left hover:bg-muted/40 data-[state=open]:bg-muted/40"
               : cn(
                   "rounded-md bg-transparent p-0.5",
                   "hover:bg-muted/50 data-[state=open]:bg-muted/50",

@@ -289,7 +289,7 @@
       "assets": "Асэты",
       "connectors": "Канэктары",
       "studio": "Студыя",
-      "newCanvas": "Новы канвас",
+      "newCanvas": "Новая карусель",
       "openMenu": "Адкрыць меню",
       "closeMenu": "Закрыць меню",
       "studioHome": "Галоўная студыі",
@@ -545,6 +545,10 @@
       "deleteFailed": "Не ўдалося выдаліць асэт",
       "loadFailed": "Не ўдалося загрузіць асэты",
       "delete": "Выдаліць",
+      "converting": "Канвертацыя…",
+      "ready": "Гатова",
+      "colStatus": "Статус",
+      "emptyTable": "Загрузіце выявы — яны з'явяцца тут пасля канвертацыі.",
       "tabs": {
         "brandKit": "Брэнд-кіт",
         "uploaded": "Загружаныя",
@@ -613,10 +617,15 @@
         "import": "Імпарт",
         "sync": "Сінк"
       },
+      "comingSoon": "Хутка",
       "items": {
         "google-drive": {
           "label": "Google Drive",
           "description": "Імпарт выяў і брэнд-асетаў з Drive у студыю."
+        },
+        "pinterest": {
+          "label": "Pinterest",
+          "description": "Падключыце дошкі Pinterest, каб цягнуць рэферэнсы ў студыю."
         }
       },
       "events": {
@@ -645,6 +654,8 @@
       "create": "Стварыць",
       "newChat": "Новы чат",
       "searchChats": "Пошук чатаў",
+      "searchPlaceholder": "Пошук…",
+      "recentChats": "Нядаўнія чаты",
       "blankCanvas": "Пусты канвас",
       "blankCarousel": "Пустая карусель",
       "fromTemplate": "З шаблона",

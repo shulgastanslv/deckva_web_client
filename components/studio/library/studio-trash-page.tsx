@@ -14,6 +14,16 @@ import {
 import { ArchiveRestoreIcon as ArchiveRestore } from "@/components/icons/archive-restore";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { TrashIcon as Trash } from "@/components/icons/trash";
+import {
+  StudioPageFrame,
+  studioListBody,
+  studioListColsTrash,
+  studioListHead,
+  studioListRow,
+  studioPageHeader,
+  studioPageSubtitle,
+  studioPageTitle,
+} from "@/components/studio/ui/page-ui";
 import { Button } from "@/components/ui/button";
 import { controlH } from "@/components/ui/control";
 import { formatLibraryDate } from "@/lib/studio/library-format";
@@ -95,109 +105,104 @@ export function StudioTrashPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 overflow-y-auto px-5 py-6 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-[28px] font-semibold tracking-tight text-foreground">
-              {tn("trash")}
-            </h1>
-            <p className="text-[13px] text-muted-foreground">{t("trashSub")}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label
-              className={cn(
-                controlH,
-                "flex w-[min(100%,14rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
-              )}
-            >
-              <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("searchLibrary")}
-                aria-label={t("searchLibrary")}
-                className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
-              />
-            </label>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!signedIn || emptying || (canvasesQuery.data?.length ?? 0) === 0}
-              onClick={() => void clearAll()}
-            >
-              {t("emptyTrash")}
-            </Button>
-          </div>
+    <StudioPageFrame>
+      <div className={studioPageHeader}>
+        <div className="min-w-0 space-y-1">
+          <h1 className={studioPageTitle}>{tn("trash")}</h1>
+          <p className={studioPageSubtitle}>{t("trashSub")}</p>
         </div>
 
-        {!signedIn ? (
-          <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
-        ) : canvasesQuery.isLoading ? (
-          <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-            <p className="text-[15px] font-normal text-foreground">
-              {query.trim() ? t("nothingMatches") : t("noTrash")}
-            </p>
-            <p className="max-w-sm text-[13px] text-muted-foreground">
-              {query.trim() ? t("tryAnotherSearch") : t("trashHint")}
-            </p>
-          </div>
-        ) : (
-          <div className="w-full">
-            <div className="grid grid-cols-[minmax(0,1fr)_8rem_auto] gap-3 border-b border-border/40 px-1 pb-2 text-[12px] font-normal text-muted-foreground">
-              <span>{t("colName")}</span>
-              <span>{t("colDeleted")}</span>
-              <span className="w-[5.5rem]" />
-            </div>
-            <ul className="divide-y divide-border/40">
-              {filtered.map((row) => (
-                <li
-                  key={row.id}
-                  className="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-center gap-3 px-1 py-2.5"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="min-w-0 truncate text-[13px] text-foreground">
-                      {titleOf(row)}
-                    </span>
-                  </div>
-                  <span className="text-[13px] text-muted-foreground">
-                    {formatLibraryDate(
-                      row.trashedAt ?? row.updatedAt,
-                      locale,
-                    )}
-                  </span>
-                  <div className="flex w-[5.5rem] items-center justify-end gap-0.5">
-                    <button
-                      type="button"
-                      disabled={busyId === row.id}
-                      aria-label={tMenu("restore")}
-                      title={tMenu("restore")}
-                      onClick={() => void restore(row.id)}
-                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-                    >
-                      <ArchiveRestore className="size-4 stroke-[1.5]" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === row.id}
-                      aria-label={tMenu("deleteForever")}
-                      title={tMenu("deleteForever")}
-                      onClick={() => void removeForever(row.id)}
-                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-destructive"
-                    >
-                      <Trash className="size-4 stroke-[1.5]" />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <label
+            className={cn(
+              controlH,
+              "flex w-[min(100%,14rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
+            )}
+          >
+            <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("searchLibrary")}
+              aria-label={t("searchLibrary")}
+              className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={
+              !signedIn || emptying || (canvasesQuery.data?.length ?? 0) === 0
+            }
+            onClick={() => void clearAll()}
+          >
+            {t("emptyTrash")}
+          </Button>
+        </div>
       </div>
-    </div>
+
+      {!signedIn ? (
+        <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
+      ) : canvasesQuery.isLoading ? (
+        <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
+          <p className="text-[15px] font-normal text-foreground">
+            {query.trim() ? t("nothingMatches") : t("noTrash")}
+          </p>
+          <p className="max-w-sm text-[13px] text-muted-foreground">
+            {query.trim() ? t("tryAnotherSearch") : t("trashHint")}
+          </p>
+        </div>
+      ) : (
+        <div className="w-full min-w-0">
+          <div className={cn(studioListColsTrash, studioListHead)}>
+            <span>{t("colName")}</span>
+            <span className="text-right">{t("colDeleted")}</span>
+            <span aria-hidden className="w-[5.5rem]" />
+          </div>
+          <ul className={studioListBody}>
+            {filtered.map((row) => (
+              <li
+                key={row.id}
+                className={cn(studioListColsTrash, studioListRow)}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="min-w-0 truncate text-[13px] text-foreground">
+                    {titleOf(row)}
+                  </span>
+                </div>
+                <span className="truncate text-right text-[13px] text-muted-foreground">
+                  {formatLibraryDate(row.trashedAt ?? row.updatedAt, locale)}
+                </span>
+                <div className="flex w-[5.5rem] items-center justify-end gap-0.5">
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    aria-label={tMenu("restore")}
+                    title={tMenu("restore")}
+                    onClick={() => void restore(row.id)}
+                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                  >
+                    <ArchiveRestore className="size-4 stroke-[1.5]" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    aria-label={tMenu("deleteForever")}
+                    title={tMenu("deleteForever")}
+                    onClick={() => void removeForever(row.id)}
+                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-destructive"
+                  >
+                    <Trash className="size-4 stroke-[1.5]" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </StudioPageFrame>
   );
 }

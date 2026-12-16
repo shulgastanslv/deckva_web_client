@@ -72,7 +72,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           aria-hidden={sidebarCollapsed || undefined}
           inert={sidebarCollapsed || undefined}
         >
-          <StudioSidebar />
+          <StudioSidebar onCollapse={toggleSidebar} />
         </div>
 
         {navOpen ? (

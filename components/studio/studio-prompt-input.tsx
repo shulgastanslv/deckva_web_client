@@ -6,7 +6,12 @@ import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { createMediaAsset } from "@/actions/assets";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
+import {
+  AttachmentChip,
+  type AttachmentStatus,
+} from "@/components/attachment-chip";
 import { AuthModal } from "@/components/auth/auth-modal";
 import {
   GenerateDialog,
@@ -18,10 +23,10 @@ import {
   type PromptCategoryId,
 } from "@/components/studio/studio-prompt-styles-panel";
 import { VoiceInput } from "@/components/voice-input";
+import { BrandIcon } from "@/components/studio/brand-icon";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
-import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
@@ -43,6 +48,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useDictate } from "@/hooks/use-dictate";
+import {
+  fileToDataUrl,
+  filterImageFiles,
+  MAX_ASSETS,
+  stashPendingAssetIds,
+} from "@/lib/studio/pending-assets";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import {
   allStyleThemes,
@@ -66,12 +77,28 @@ const PLACEHOLDER_KEYS = [
   "27",
 ] as const;
 
+type AttachedAsset = {
+  localId: string;
+  name: string;
+  size: number;
+  type: string;
+  file: File;
+  previewUrl: string;
+  status: AttachmentStatus;
+  progress: number;
+  error?: string;
+  assetId?: string;
+};
+
+const ACCEPT_IMAGES = "image/png,image/jpeg,image/jpg,image/webp,image/gif";
+
 export function StudioPromptInput() {
   const router = useRouter();
   const locale = useLocale();
   const { data: session, status } = useSession();
   const t = useTranslations("studio");
   const tPrompt = useTranslations("studio.prompt");
+  const tConnectors = useTranslations("studio.connectors");
   const tAi = useTranslations("editor.ai");
 
   const firstName =
@@ -97,7 +124,65 @@ export function StudioPromptInput() {
   const [styleChips, setStyleChips] = useState<StyleTheme[]>([]);
   const [featuredSkillId, setFeaturedSkillId] = useState<string | null>(null);
   const [seedThemeId, setSeedThemeId] = useState<string | null>(null);
+  const [attached, setAttached] = useState<AttachedAsset[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const assetsInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      for (const asset of attached) URL.revokeObjectURL(asset.previewUrl);
+    };
+    // Revoke only on unmount for the current snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const patchAttached = (
+    localId: string,
+    patch: Partial<AttachedAsset>,
+  ) => {
+    setAttached((prev) =>
+      prev.map((row) => (row.localId === localId ? { ...row, ...patch } : row)),
+    );
+  };
+
+  const uploadAttached = async (row: AttachedAsset) => {
+    patchAttached(row.localId, {
+      status: "uploading",
+      progress: 0.15,
+      error: undefined,
+    });
+    try {
+      const dataUrl = await fileToDataUrl(row.file);
+      patchAttached(row.localId, { status: "processing", progress: 1 });
+      const result = await createMediaAsset({
+        name: row.name,
+        dataUrl,
+        mimeType: row.type.startsWith("image/") ? row.type : undefined,
+        bytes: row.size,
+      });
+      if (result.success === false) {
+        patchAttached(row.localId, {
+          status: "error",
+          error: result.error,
+          progress: 0,
+        });
+        return;
+      }
+      patchAttached(row.localId, {
+        status: "ready",
+        progress: 1,
+        assetId: result.asset.id,
+        error: undefined,
+      });
+    } catch (error) {
+      patchAttached(row.localId, {
+        status: "error",
+        error:
+          error instanceof Error ? error.message : messages.errors.generic,
+        progress: 0,
+      });
+    }
+  };
 
   useEffect(() => {
     const chips = pickRandomStyles(allStyleThemes(), 8, 8);
@@ -143,6 +228,58 @@ export function StudioPromptInput() {
 
   const soon = () => toast.message(tPrompt("comingSoon"));
 
+  const addAssetFiles = (files: FileList | File[]) => {
+    if (status !== "authenticated") {
+      setAuthOpen(true);
+      return;
+    }
+    const nextFiles = filterImageFiles(files);
+    if (nextFiles.length === 0) {
+      toast.error(messages.errors.assetTooLarge);
+      return;
+    }
+    const prev = attached;
+    const room = Math.max(0, MAX_ASSETS - prev.length);
+    if (room === 0) {
+      toast.message(tPrompt("assetAlreadyAdded"));
+      return;
+    }
+    const batch: AttachedAsset[] = [];
+    for (const file of nextFiles.slice(0, room)) {
+      const dup = prev.some(
+        (row) =>
+          row.name === file.name &&
+          row.file.size === file.size &&
+          row.file.lastModified === file.lastModified,
+      );
+      if (dup) {
+        toast.message(tPrompt("assetAlreadyAdded"));
+        continue;
+      }
+      batch.push({
+        localId: `${file.name}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+        name: file.name,
+        size: file.size,
+        type: file.type || "image/png",
+        file,
+        previewUrl: URL.createObjectURL(file),
+        status: "uploading",
+        progress: 0.05,
+      });
+    }
+    if (batch.length === 0) return;
+    setAttached((rows) => [...rows, ...batch]);
+    for (const row of batch) void uploadAttached(row);
+  };
+
+  const removeAttached = (localId: string) => {
+    setAttached((prev) => {
+      const row = prev.find((a) => a.localId === localId);
+      if (row) URL.revokeObjectURL(row.previewUrl);
+      return prev.filter((a) => a.localId !== localId);
+    });
+  };
+
   const openCategory = (
     id: PromptCategoryId,
     seedId: string | null = null,
@@ -170,8 +307,12 @@ export function StudioPromptInput() {
     openCategory(categoryIdForTheme(theme.id), theme.id);
   };
 
+  const uploadsBusy = attached.some(
+    (row) => row.status === "uploading" || row.status === "processing",
+  );
+
   const openDialog = () => {
-    if (topic.length < 2 || busy) return;
+    if (topic.length < 2 || busy || uploadsBusy) return;
     if (status !== "authenticated") {
       setAuthOpen(true);
       return;
@@ -180,7 +321,11 @@ export function StudioPromptInput() {
   };
 
   const confirmGenerate = async (values: GenerateDialogValues) => {
-    if (topic.length < 2 || busy) return;
+    if (topic.length < 2 || busy || uploadsBusy) return;
+
+    const readyIds = attached
+      .filter((row) => row.status === "ready" && row.assetId)
+      .map((row) => row.assetId!);
 
     setBusy(true);
     try {
@@ -195,6 +340,10 @@ export function StudioPromptInput() {
       if (!result.success) {
         toast.error(messages.errors.generateCarousel);
         return;
+      }
+
+      if (readyIds.length > 0) {
+        stashPendingAssetIds(result.id, readyIds);
       }
 
       stashStudioIntent({
@@ -216,6 +365,8 @@ export function StudioPromptInput() {
       setValue("");
       setPreferredStyle(null);
       setStylesOpen(false);
+      for (const asset of attached) URL.revokeObjectURL(asset.previewUrl);
+      setAttached([]);
       router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
     } catch (error) {
       toast.error(
@@ -247,6 +398,32 @@ export function StudioPromptInput() {
             "focus-within:bg-muted/50 dark:bg-muted/30 dark:focus-within:bg-muted/40",
           )}
         >
+          {attached.length > 0 && !voiceBusy ? (
+            <ul className="flex w-full flex-col gap-1.5 px-1.5 pt-1">
+              {attached.map((asset) => (
+                <li key={asset.localId}>
+                  <AttachmentChip
+                    name={asset.name}
+                    size={asset.size}
+                    type={asset.type}
+                    previewUrl={asset.previewUrl}
+                    status={asset.status}
+                    progress={asset.progress}
+                    error={asset.error}
+                    onRemove={
+                      busy ? undefined : () => removeAttached(asset.localId)
+                    }
+                    onRetry={
+                      asset.status === "error"
+                        ? () => void uploadAttached(asset)
+                        : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
           <div
             className={cn(
               "relative w-full min-w-0 px-1",
@@ -294,6 +471,18 @@ export function StudioPromptInput() {
             ) : null}
           </div>
 
+          <input
+            ref={assetsInputRef}
+            type="file"
+            accept={ACCEPT_IMAGES}
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files) addAssetFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+
           <div className="flex w-full items-center gap-1">
             <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
               <DropdownMenuTrigger asChild>
@@ -314,30 +503,52 @@ export function StudioPromptInput() {
                 sideOffset={8}
                 className="w-56 rounded-2xl p-1.5"
               >
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                  onSelect={soon}
-                >
-                  <Paperclip className="size-5 stroke-[1.5] text-muted-foreground" />
-                  {tPrompt("addFiles")}
-                </DropdownMenuItem>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
                     <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
                     {tPrompt("connectors")}
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="rounded-2xl p-1.5">
+                  <DropdownMenuSubContent className="min-w-52 rounded-2xl p-1.5">
                     <DropdownMenuItem
-                      className="cursor-pointer rounded-md px-2.5 py-2.5"
-                      onSelect={soon}
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                      onSelect={() => soon()}
                     >
-                      {tPrompt("comingSoon")}
+                      <BrandIcon brand="googledrive" className="size-5" />
+                      <span className="flex-1 truncate">
+                        {tConnectors("items.google-drive.label")}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {tPrompt("soon")}
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                      onSelect={() => soon()}
+                    >
+                      <BrandIcon brand="pinterest" className="size-5" />
+                      <span className="flex-1 truncate">
+                        {tConnectors("items.pinterest.label")}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {tPrompt("soon")}
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                      onSelect={() => {
+                        router.push("/studio/connections");
+                      }}
+                    >
+                      <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
+                      {tPrompt("manageConnectors")}
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuItem
                   className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                  onSelect={soon}
+                  onSelect={() => {
+                    window.setTimeout(() => assetsInputRef.current?.click(), 0);
+                  }}
                 >
                   <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
                   {tPrompt("addAssets")}
@@ -414,7 +625,7 @@ export function StudioPromptInput() {
                 controlSize,
                 "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
               )}
-              disabled={busy || voiceBusy || topic.length < 2}
+              disabled={busy || voiceBusy || uploadsBusy || topic.length < 2}
               aria-label={
                 busy ? tPrompt("generating") : tPrompt("generateConfirm")
               }
