@@ -18,7 +18,7 @@ import {
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { HomeIcon as Home } from "@/components/icons/home";
 import { ImagesIcon as Images } from "@/components/icons/images";
-import { LibraryIcon as Library } from "@/components/icons/library";
+import { FoldersIcon as Folders } from "@/components/icons/folders";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
@@ -353,11 +353,11 @@ export function StudioRecentCanvases() {
   const activeId =
     searchParams.get("canvas") ?? searchParams.get("project") ?? "";
   const homeActive = pathname === "/studio" || pathname === "/studio/";
-  const libraryActive =
-    pathname === "/studio/library" ||
-    pathname.startsWith("/studio/library/") ||
+  const browseActive =
     pathname === "/studio/browse" ||
-    pathname.startsWith("/studio/browse/");
+    pathname.startsWith("/studio/browse/") ||
+    pathname === "/studio/library" ||
+    pathname.startsWith("/studio/library/");
   const brandKitActive =
     pathname === "/studio/brand-kit" ||
     pathname.startsWith("/studio/brand-kit/");
@@ -439,9 +439,9 @@ export function StudioRecentCanvases() {
           <Home className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("home")}</span>
         </Link>
-        <Link href="/studio/library" className={navLinkClass(libraryActive)}>
-          <Library className="size-5 shrink-0 stroke-[1.5]" />
-          <span className="truncate">{tn("library")}</span>
+        <Link href="/studio/browse" className={navLinkClass(browseActive)}>
+          <Folders className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("browse")}</span>
         </Link>
         <Link href="/studio/brand-kit" className={navLinkClass(brandKitActive)}>
           <SwatchBook className="size-5 shrink-0 stroke-[1.5]" />

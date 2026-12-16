@@ -7,10 +7,10 @@ import type { AiStyleInfo } from "@/actions/generate-canvas";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { ChevronsUpDownIcon as ChevronsUpDown } from "@/components/icons/chevrons-up-down";
 import { SearchIcon as Search } from "@/components/icons/search";
+import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { sidebarSelectTrigger } from "@/components/studio/ui/sidebar-ui";
 import { Button } from "@/components/ui/button";
-import { controlField } from "@/components/ui/control";
-import { Input } from "@/components/ui/input";
+import { controlField, controlH } from "@/components/ui/control";
 import {
   Popover,
   PopoverContent,
@@ -53,7 +53,7 @@ export function StudioStylePicker({
   const selected =
     value === STYLE_AUTO
       ? null
-      : styles.find((item) => item.name === value) ?? null;
+      : (styles.find((item) => item.name === value) ?? null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,6 +65,10 @@ export function StudioStylePicker({
       return name.includes(q) || label.includes(q) || description.includes(q);
     });
   }, [query, styles, tStyles]);
+
+  const showAuto =
+    !query.trim() ||
+    t("styleAuto").toLowerCase().includes(query.trim().toLowerCase());
 
   const triggerLabel = loading
     ? t("loadingStyles")
@@ -106,75 +110,96 @@ export function StudioStylePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[var(--radix-popover-trigger-width)] rounded-2xl p-2"
+        sideOffset={6}
+        className="w-[var(--radix-popover-trigger-width)] min-w-[22rem] rounded-2xl p-2.5 sm:w-[28rem]"
       >
-        <div className="relative mb-2">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        <label
+          className={cn(
+            controlH,
+            "mb-2 flex items-center gap-2 rounded-md bg-muted/40 px-3",
+          )}
+        >
+          <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
+          <input
+            type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchStyles")}
-            className="rounded-md border-none bg-muted/40 pl-9 text-[13px] shadow-none"
+            aria-label={t("searchStyles")}
+            className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
             autoFocus
           />
-        </div>
+        </label>
 
-        <div className="max-h-64 overflow-y-auto">
-          {!query.trim() ? (
-            <button
-              type="button"
-              onClick={() => pick(STYLE_AUTO)}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] font-normal transition-colors",
-                "hover:bg-muted/50",
-                value === STYLE_AUTO && "bg-muted/40",
-              )}
-            >
-              <span className="min-w-0 flex-1 truncate">{t("styleAuto")}</span>
-              {value === STYLE_AUTO ? (
-                <Check className="size-4 shrink-0 stroke-[1.5]" />
-              ) : (
-                <span className="size-4 shrink-0" />
-              )}
-            </button>
-          ) : null}
-
-          {filtered.length === 0 ? (
-            <p className="px-2.5 py-3 text-[13px] text-muted-foreground">
+        <div className="max-h-80 overflow-y-auto">
+          {!showAuto && filtered.length === 0 ? (
+            <p className="px-2.5 py-6 text-center text-[13px] text-muted-foreground">
               {t("noStylesMatch")}
             </p>
           ) : (
-            filtered.map((style) => {
-              const active = value === style.name;
-              return (
-                <button
-                  key={style.name}
-                  type="button"
-                  onClick={() => pick(style.name)}
-                  className={cn(
-                    "flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left transition-colors",
-                    "hover:bg-muted/50",
-                    active && "bg-muted/40",
-                  )}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-normal text-foreground">
-                      {styleLabel(style.name)}
+            <ul className="flex flex-col gap-0.5">
+              {showAuto ? (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => pick(STYLE_AUTO)}
+                    className={cn(
+                      "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2.5 text-left transition-colors hover:bg-muted/50",
+                      value === STYLE_AUTO && "bg-muted/40",
+                    )}
+                  >
+                    <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground">
+                      <Sparkles className="size-3.5 stroke-[1.5]" />
                     </span>
-                    {style.description ? (
-                      <span className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
-                        {style.description}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-normal text-foreground">
+                        {t("styleAuto")}
                       </span>
-                    ) : null}
-                  </span>
-                  {active ? (
-                    <Check className="mt-0.5 size-4 shrink-0 stroke-[1.5]" />
-                  ) : (
-                    <span className="mt-0.5 size-4 shrink-0" />
-                  )}
-                </button>
-              );
-            })
+                      <span className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground">
+                        {tStyles("styleAutoHint")}
+                      </span>
+                    </span>
+                    {value === STYLE_AUTO ? (
+                      <Check className="mt-1 size-4 shrink-0 stroke-[1.5]" />
+                    ) : (
+                      <span className="mt-1 size-4 shrink-0" />
+                    )}
+                  </button>
+                </li>
+              ) : null}
+
+              {filtered.map((style) => {
+                const active = value === style.name;
+                return (
+                  <li key={style.name}>
+                    <button
+                      type="button"
+                      onClick={() => pick(style.name)}
+                      className={cn(
+                        "flex w-full items-start gap-2 rounded-md px-2.5 py-2.5 text-left transition-colors hover:bg-muted/50",
+                        active && "bg-muted/40",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-normal text-foreground">
+                          {styleLabel(style.name)}
+                        </span>
+                        {style.description ? (
+                          <span className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground">
+                            {style.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      {active ? (
+                        <Check className="mt-1 size-4 shrink-0 stroke-[1.5]" />
+                      ) : (
+                        <span className="mt-1 size-4 shrink-0" />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </PopoverContent>

@@ -1,16 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { trashCanvas, type CanvasListItem } from "@/actions/canvas";
+import {
+  setCanvasPinned,
+  trashCanvas,
+  type CanvasListItem,
+} from "@/actions/canvas";
 import { ClockIcon as Clock } from "@/components/icons/clock";
-import { Grid2x2Icon as Grid2x2 } from "@/components/icons/grid-2x2";
-import { LayoutListIcon as LayoutList } from "@/components/icons/layout-list";
-import { LibraryIcon as Library } from "@/components/icons/library";
+import { FoldersIcon as Folders } from "@/components/icons/folders";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { SearchIcon as Search } from "@/components/icons/search";
@@ -30,6 +32,11 @@ import {
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import {
+  StudioListToolbar,
+  type StudioSortKey,
+  type StudioViewMode,
+} from "@/components/studio/ui/studio-list-toolbar";
 import { Button } from "@/components/ui/button";
 import { controlH, controlSize } from "@/components/ui/control";
 import {
@@ -43,51 +50,115 @@ import {
   useInvalidateCanvasesOnEvent,
   useUserCanvases,
 } from "@/lib/studio/queries";
+import { recentRankMap } from "@/lib/studio/recently-viewed";
 import { cn } from "@/lib/utils";
 
-type ViewMode = "grid" | "list";
 type LibraryNav = "all" | "recent" | "mine" | "starred";
 
 function canvasEditorPath(id: string) {
   return `/studio/editor?canvas=${encodeURIComponent(id)}`;
 }
 
+function compareCanvases(
+  a: CanvasListItem,
+  b: CanvasListItem,
+  sort: StudioSortKey,
+  asc: boolean,
+  recent: Map<string, number>,
+) {
+  let cmp = 0;
+  if (sort === "alphabetical") {
+    cmp = a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+  } else if (sort === "lastCreated") {
+    cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  } else if (sort === "lastOpened") {
+    // Lower rank = opened more recently; treat like a timestamp descending by default.
+    const ra = recent.has(a.id) ? -recent.get(a.id)! : Number.NEGATIVE_INFINITY;
+    const rb = recent.has(b.id) ? -recent.get(b.id)! : Number.NEGATIVE_INFINITY;
+    cmp = ra - rb;
+    if (cmp === 0) {
+      cmp = new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+    }
+  } else {
+    cmp = new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+  }
+  return asc ? cmp : -cmp;
+}
+
 export function StudioLibraryPage() {
   const t = useTranslations("studio.browse");
   const tn = useTranslations("studio.nav");
+  const tMenu = useTranslations("studio.canvasMenu");
   const tc = useTranslations("common");
   const locale = useLocale();
   const { status } = useSession();
   const signedIn = status === "authenticated";
 
-  const [view, setView] = useState<ViewMode>("grid");
+  const [view, setView] = useState<StudioViewMode>("grid");
   const [nav, setNav] = useState<LibraryNav>("all");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [sort, setSort] = useState<StudioSortKey>("lastEdited");
+  const [sortAsc, setSortAsc] = useState(false);
+  const [recentTick, setRecentTick] = useState(0);
 
   useInvalidateCanvasesOnEvent();
   const canvasesQuery = useUserCanvases(signedIn, 100, "active");
+
+  useEffect(() => {
+    const onFocus = () => setRecentTick((n) => n + 1);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
+  const recent = useMemo(() => {
+    void recentTick;
+    return recentRankMap();
+  }, [recentTick]);
 
   const filtered = useMemo(() => {
     let rows = canvasesQuery.data ?? [];
     if (nav === "starred") rows = rows.filter((row) => row.pinned);
     if (nav === "recent") {
-      rows = [...rows].sort(
-        (a, b) =>
-          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      );
+      rows = rows.filter((row) => recent.has(row.id));
     }
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) =>
-      (row.title.trim() || tc("untitledCarousel")).toLowerCase().includes(q),
+    if (q) {
+      rows = rows.filter((row) =>
+        (row.title.trim() || tc("untitledCarousel")).toLowerCase().includes(q),
+      );
+    }
+    const sorted = [...rows].sort((a, b) =>
+      compareCanvases(a, b, sort, sortAsc, recent),
     );
-  }, [canvasesQuery.data, nav, query, tc]);
+    if (nav === "recent") {
+      return sorted.sort((a, b) => {
+        const ra = recent.get(a.id) ?? Number.POSITIVE_INFINITY;
+        const rb = recent.get(b.id) ?? Number.POSITIVE_INFINITY;
+        return ra - rb;
+      });
+    }
+    return sorted;
+  }, [canvasesQuery.data, nav, query, recent, sort, sortAsc, tc]);
 
   const moveToTrash = async (id: string) => {
     setBusyId(id);
     try {
       const result = await trashCanvas(id);
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const toggleStar = async (row: CanvasListItem) => {
+    setBusyId(row.id);
+    try {
+      const result = await setCanvasPinned({ id: row.id, pinned: !row.pinned });
       if (result.success === false) {
         toast.error(result.error);
         return;
@@ -104,11 +175,22 @@ export function StudioLibraryPage() {
   const badgeOf = (row: CanvasListItem) =>
     row.pinned ? t("starred") : formatLibraryDate(row.updatedAt, locale);
 
-  const navItems: { id: LibraryNav; label: string; icon: typeof Library }[] = [
-    { id: "all", label: t("navAll"), icon: Library },
+  const navItems: {
+    id: LibraryNav;
+    label: string;
+    icon: typeof Folders;
+  }[] = [
+    { id: "all", label: t("navAll"), icon: Folders },
     { id: "recent", label: t("navRecent"), icon: Clock },
     { id: "mine", label: t("navMine"), icon: User },
     { id: "starred", label: t("starred"), icon: Star },
+  ];
+
+  const sortOptions = [
+    { id: "lastEdited" as const, label: t("sortLastEdited") },
+    { id: "lastOpened" as const, label: t("sortLastOpened") },
+    { id: "lastCreated" as const, label: t("sortLastCreated") },
+    { id: "alphabetical" as const, label: t("sortAlphabetical") },
   ];
 
   const cardMenu = (row: CanvasListItem) => (
@@ -116,7 +198,7 @@ export function StudioLibraryPage() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={t("moveToTrash")}
+          aria-label={tMenu("more")}
           className={cn(
             controlSize,
             "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100",
@@ -129,6 +211,14 @@ export function StudioLibraryPage() {
         align="end"
         className="min-w-40 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
       >
+        <DropdownMenuItem
+          className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+          disabled={busyId === row.id}
+          onSelect={() => void toggleStar(row)}
+        >
+          <Star className="size-5 stroke-[1.5]" />
+          {row.pinned ? tMenu("unstar") : tMenu("star")}
+        </DropdownMenuItem>
         <DropdownMenuItem
           className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
           disabled={busyId === row.id}
@@ -145,7 +235,7 @@ export function StudioLibraryPage() {
     <GammaPageShell
       sidebar={
         <>
-          <h1 className={gammaSideTitle}>{tn("library")}</h1>
+          <h1 className={gammaSideTitle}>{tn("browse")}</h1>
           <nav className={gammaSideNav}>
             {navItems.map(({ id, label, icon: Icon }) => (
               <button
@@ -166,12 +256,18 @@ export function StudioLibraryPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
-              <Library className="size-5 stroke-[1.5] text-muted-foreground" />
+              <Folders className="size-5 stroke-[1.5] text-muted-foreground" />
               <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
-                {tn("library")}
+                {tn("browse")}
               </h2>
             </div>
-            <p className="text-[13px] text-muted-foreground">{t("projectsSub")}</p>
+            <p className="text-[13px] text-muted-foreground">
+              {nav === "starred"
+                ? t("starredSub")
+                : nav === "recent"
+                  ? t("navRecent")
+                  : t("projectsSub")}
+            </p>
           </div>
           <Button type="button" asChild className="gap-1.5">
             <Link href="/studio">
@@ -199,38 +295,18 @@ export function StudioLibraryPage() {
             />
           </label>
 
-          <div className="flex items-center gap-0.5 rounded-md bg-muted/40 p-0.5">
-            <button
-              type="button"
-              aria-label={t("gridView")}
-              aria-pressed={view === "grid"}
-              onClick={() => setView("grid")}
-              className={cn(
-                controlSize,
-                "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors",
-                view === "grid"
-                  ? "bg-background text-foreground"
-                  : "hover:text-foreground",
-              )}
-            >
-              <Grid2x2 className="size-5 stroke-[1.5]" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("listView")}
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-              className={cn(
-                controlSize,
-                "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors",
-                view === "list"
-                  ? "bg-background text-foreground"
-                  : "hover:text-foreground",
-              )}
-            >
-              <LayoutList className="size-5 stroke-[1.5]" />
-            </button>
-          </div>
+          <StudioListToolbar
+            sort={sort}
+            sortOptions={sortOptions}
+            onSortChange={setSort}
+            sortAsc={sortAsc}
+            onSortAscChange={setSortAsc}
+            view={view}
+            onViewChange={setView}
+            gridLabel={t("grid")}
+            listLabel={t("list")}
+            sortDirectionLabel={t("sortDirection")}
+          />
         </div>
 
         {!signedIn ? (
@@ -244,12 +320,18 @@ export function StudioLibraryPage() {
                 ? t("nothingMatches")
                 : nav === "starred"
                   ? t("noStarred")
-                  : t("noCanvases")}
+                  : nav === "recent"
+                    ? t("noRecent")
+                    : t("noCanvases")}
             </p>
             <p className="max-w-sm text-[13px] text-muted-foreground">
-              {query.trim() ? t("tryAnotherSearch") : t("generateHint")}
+              {query.trim()
+                ? t("tryAnotherSearch")
+                : nav === "recent"
+                  ? t("recentHint")
+                  : t("generateHint")}
             </p>
-            {!query.trim() && nav !== "starred" ? (
+            {!query.trim() && nav !== "starred" && nav !== "recent" ? (
               <Button type="button" asChild className="mt-2 gap-1.5">
                 <Link href="/studio">
                   <Plus className="size-5 stroke-[1.5]" />
@@ -298,6 +380,21 @@ export function StudioLibraryPage() {
                     </p>
                   </div>
                 </Link>
+                <button
+                  type="button"
+                  disabled={busyId === row.id}
+                  aria-label={row.pinned ? tMenu("unstar") : tMenu("star")}
+                  onClick={() => void toggleStar(row)}
+                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-foreground group-hover:opacity-100"
+                >
+                  <Star
+                    className={cn(
+                      "size-4 stroke-[1.5]",
+                      row.pinned && "text-foreground",
+                    )}
+                    active={row.pinned}
+                  />
+                </button>
                 <button
                   type="button"
                   disabled={busyId === row.id}

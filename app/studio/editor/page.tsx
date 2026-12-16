@@ -3,6 +3,8 @@
 import { Suspense, useLayoutEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { markCanvasViewed } from "@/lib/studio/recently-viewed";
+
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
 import { InfinityCanvasView } from "@/components/infinity/canvas-view";
 import { InfinityChatHeader } from "@/components/infinity/chat-header";
@@ -40,6 +42,7 @@ function CanvasBootstrap({
       useInfinityStore.getState().reset();
       return;
     }
+    markCanvasViewed(canvasId);
     const store = useInfinityStore.getState();
     if (store.canvasId === canvasId && !store.isLoading) return;
 

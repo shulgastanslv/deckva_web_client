@@ -8,6 +8,7 @@ import {
   STYLE_AUTO,
   StudioStylePicker,
 } from "@/components/studio/studio-style-picker";
+import { SlideCountPicker } from "@/components/studio/slides-count-picker";
 import {
   sidebarSegmented,
   sidebarSegmentedItem,
@@ -26,8 +27,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { SlideCountPicker } from "./slides-count-picker";
-
 
 export type GenerateDialogValues = {
   title: string;
@@ -86,8 +85,9 @@ export function GenerateDialog({
           ) {
             setStyleName(preferred);
           }
+        } else {
+          setStyles([]);
         }
-        else setStyles([]);
       })
       .finally(() => {
         if (!cancelled) setStylesLoading(false);
@@ -97,7 +97,18 @@ export function GenerateDialog({
     };
   }, [open, initialStyleName]);
 
-  const canConfirm = title.trim().length > 0 && topic.trim().length >= 2 && !busy;
+  const canConfirm =
+    title.trim().length > 0 && topic.trim().length >= 2 && !busy;
+
+  const confirm = () => {
+    if (!canConfirm) return;
+    void onConfirm({
+      title: title.trim(),
+      slidesCount,
+      styleName: styleName === STYLE_AUTO ? null : styleName,
+      isPublic,
+    });
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -120,12 +131,7 @@ export function GenerateDialog({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && canConfirm) {
                   e.preventDefault();
-                  void onConfirm({
-                    title: title.trim(),
-                    slidesCount,
-                    styleName: styleName === STYLE_AUTO ? null : styleName,
-                    isPublic,
-                  });
+                  confirm();
                 }
               }}
             />
@@ -137,9 +143,16 @@ export function GenerateDialog({
           <div className="flex flex-col gap-2">
             <Label className="flex items-center justify-between gap-2">
               <span>{t("slidesCount")}</span>
-              <span className="tabular-nums text-muted-foreground">{slidesCount}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {slidesCount}
+              </span>
             </Label>
-            <SlideCountPicker value={slidesCount} onChange={setSlidesCount} disabled={busy} ariaLabel={t("slidesCount")} />
+            <SlideCountPicker
+              value={slidesCount}
+              onChange={setSlidesCount}
+              disabled={busy}
+              ariaLabel={t("slidesCount")}
+            />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -199,18 +212,7 @@ export function GenerateDialog({
           >
             {tCreate("cancel")}
           </Button>
-          <Button
-            type="button"
-            disabled={!canConfirm}
-            onClick={() =>
-              void onConfirm({
-                title: title.trim(),
-                slidesCount,
-                styleName: styleName === STYLE_AUTO ? null : styleName,
-                isPublic,
-              })
-            }
-          >
+          <Button type="button" disabled={!canConfirm} onClick={confirm}>
             {busy ? t("generating") : t("generateConfirm")}
           </Button>
         </DialogFooter>

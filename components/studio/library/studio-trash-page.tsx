@@ -17,6 +17,7 @@ import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import {
+  StudioCanvasPreview,
   StudioMasonryCard,
   studioMasonryItem,
   studioMasonryList,
@@ -28,6 +29,11 @@ import {
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import {
+  StudioListToolbar,
+  type StudioSortKey,
+  type StudioViewMode,
+} from "@/components/studio/ui/studio-list-toolbar";
 import { Button } from "@/components/ui/button";
 import { controlH, controlSize } from "@/components/ui/control";
 import {
@@ -59,25 +65,40 @@ export function StudioTrashPage() {
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [emptying, setEmptying] = useState(false);
+  const [view, setView] = useState<StudioViewMode>("grid");
+  const [sort, setSort] = useState<StudioSortKey>("lastEdited");
+  const [sortAsc, setSortAsc] = useState(false);
 
   useInvalidateCanvasesOnEvent();
   const canvasesQuery = useUserCanvases(signedIn, 100, "trashed");
 
   const filtered = useMemo(() => {
     let rows = canvasesQuery.data ?? [];
-    if (nav === "recent") {
-      rows = [...rows].sort((a, b) => {
+    const q = query.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((row) =>
+        (row.title.trim() || tc("untitledCarousel")).toLowerCase().includes(q),
+      );
+    }
+    const sorted = [...rows].sort((a, b) => {
+      let cmp = 0;
+      if (sort === "alphabetical") {
+        cmp = a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+      } else if (sort === "lastCreated") {
+        cmp =
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      } else {
         const aTs = new Date(a.trashedAt ?? a.updatedAt).getTime();
         const bTs = new Date(b.trashedAt ?? b.updatedAt).getTime();
-        return bTs - aTs;
-      });
+        cmp = aTs - bTs;
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+    if (nav === "recent") {
+      return sorted.slice(0, 12);
     }
-    const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) =>
-      (row.title.trim() || tc("untitledCarousel")).toLowerCase().includes(q),
-    );
-  }, [canvasesQuery.data, nav, query, tc]);
+    return sorted;
+  }, [canvasesQuery.data, nav, query, sort, sortAsc, tc]);
 
   const titleOf = (row: CanvasListItem) =>
     row.title.trim() || tc("untitledCarousel");
@@ -174,22 +195,40 @@ export function StudioTrashPage() {
           </Button>
         </div>
 
-        <label
-          className={cn(
-            controlH,
-            "flex w-[min(100%,16rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
-          )}
-        >
-          <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("searchLibrary")}
-            aria-label={t("searchLibrary")}
-            className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label
+            className={cn(
+              controlH,
+              "flex w-[min(100%,16rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
+            )}
+          >
+            <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("searchLibrary")}
+              aria-label={t("searchLibrary")}
+              className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+          <StudioListToolbar
+            sort={sort}
+            sortOptions={[
+              { id: "lastEdited", label: t("sortLastEdited") },
+              { id: "lastCreated", label: t("sortLastCreated") },
+              { id: "alphabetical", label: t("sortAlphabetical") },
+            ]}
+            onSortChange={setSort}
+            sortAsc={sortAsc}
+            onSortAscChange={setSortAsc}
+            view={view}
+            onViewChange={setView}
+            gridLabel={t("grid")}
+            listLabel={t("list")}
+            sortDirectionLabel={t("sortDirection")}
           />
-        </label>
+        </div>
 
         {!signedIn ? (
           <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
@@ -204,7 +243,7 @@ export function StudioTrashPage() {
               {query.trim() ? t("tryAnotherSearch") : t("trashHint")}
             </p>
           </div>
-        ) : (
+        ) : view === "grid" ? (
           <ul className={studioMasonryList}>
             {filtered.map((row) => (
               <li key={row.id} className={studioMasonryItem}>
@@ -253,6 +292,47 @@ export function StudioTrashPage() {
                     </DropdownMenu>
                   }
                 />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className="divide-y divide-border/40">
+            {filtered.map((row) => (
+              <li
+                key={row.id}
+                className="group flex items-center gap-3 rounded-md px-1 py-2.5 hover:bg-muted/40"
+              >
+                <StudioCanvasPreview
+                  canvasId={row.id}
+                  className="size-12 shrink-0"
+                  aspectClassName="aspect-square"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] text-foreground">
+                    {titleOf(row)}
+                  </p>
+                  <p className="truncate text-[12px] text-muted-foreground">
+                    {formatLibraryDate(row.trashedAt ?? row.updatedAt, locale)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busyId === row.id}
+                  aria-label={tMenu("restore")}
+                  onClick={() => void restore(row.id)}
+                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-foreground group-hover:opacity-100"
+                >
+                  <ArchiveRestore className="size-4 stroke-[1.5]" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === row.id}
+                  aria-label={tMenu("deleteForever")}
+                  onClick={() => void removeForever(row.id)}
+                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-destructive group-hover:opacity-100"
+                >
+                  <Trash className="size-4 stroke-[1.5]" />
+                </button>
               </li>
             ))}
           </ul>

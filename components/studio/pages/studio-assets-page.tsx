@@ -11,12 +11,12 @@ import {
   listMediaAssets,
   type MediaAssetListItem,
 } from "@/actions/assets";
-import { CircleCheckIcon as CircleCheck } from "@/components/icons/circle-check";
 import { FolderIcon as Folder } from "@/components/icons/folder";
 import { ImageIcon as ImageIcon } from "@/components/icons/image";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PlusIcon as Plus } from "@/components/icons/plus";
+import { SearchIcon as Search } from "@/components/icons/search";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
 import { StarIcon as Star } from "@/components/icons/star";
 import { TrashIcon as Trash } from "@/components/icons/trash";
@@ -30,23 +30,25 @@ import {
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import {
+  StudioListToolbar,
+  type StudioSortKey,
+  type StudioViewMode,
+} from "@/components/studio/ui/studio-list-toolbar";
 import { Button } from "@/components/ui/button";
-import { controlSize } from "@/components/ui/control";
+import { controlH, controlSize } from "@/components/ui/control";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
 import { messages } from "@/lib/messages";
+import {
+  listFavoriteAssetIds,
+  toggleFavoriteAsset,
+} from "@/lib/studio/asset-favorites";
 import { fileToDataUrl } from "@/lib/studio/pending-assets";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +58,7 @@ type AssetRow = {
   id: string;
   name: string;
   url: string;
+  mimeType: string;
   size: number | null;
   status: RowStatus;
   persisted: boolean;
@@ -64,18 +67,25 @@ type AssetRow = {
 
 type MediaNav = "mine" | "all" | "graphics" | "favorites";
 
-const ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif";
+const ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif,image/svg+xml";
 
 function fromListItem(row: MediaAssetListItem): AssetRow {
   return {
     id: row.id,
     name: row.name,
     url: row.dataUrl,
+    mimeType: row.mimeType,
     size: row.bytes,
     status: "ready",
     persisted: true,
     createdAt: Date.parse(row.createdAt) || Date.now(),
   };
+}
+
+function isGraphic(row: AssetRow) {
+  return (
+    row.mimeType.includes("svg") || row.name.toLowerCase().endsWith(".svg")
+  );
 }
 
 function monthKey(ts: number, locale: string) {
@@ -87,6 +97,7 @@ function monthKey(ts: number, locale: string) {
 
 export function StudioAssetsPage() {
   const t = useTranslations("studio.assets");
+  const tb = useTranslations("studio.browse");
   const tc = useTranslations("common");
   const locale = useLocale();
   const { status } = useSession();
@@ -95,7 +106,15 @@ export function StudioAssetsPage() {
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [nav, setNav] = useState<MediaNav>("all");
-  const [selectMode, setSelectMode] = useState(false);
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<StudioViewMode>("grid");
+  const [sort, setSort] = useState<StudioSortKey>("lastEdited");
+  const [sortAsc, setSortAsc] = useState(false);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setFavorites(listFavoriteAssetIds());
+  }, []);
 
   useEffect(() => {
     if (!signedIn) {
@@ -121,9 +140,26 @@ export function StudioAssetsPage() {
   }, [signedIn, t]);
 
   const visible = useMemo(() => {
-    if (nav === "graphics" || nav === "favorites") return [];
-    return assets;
-  }, [assets, nav]);
+    let rows = assets;
+    if (nav === "graphics") rows = rows.filter(isGraphic);
+    if (nav === "favorites") {
+      rows = rows.filter((row) => favorites.has(row.id));
+    }
+    const q = query.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((row) => row.name.toLowerCase().includes(q));
+    }
+    const sorted = [...rows].sort((a, b) => {
+      let cmp = 0;
+      if (sort === "alphabetical") {
+        cmp = a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      } else {
+        cmp = a.createdAt - b.createdAt;
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+    return sorted;
+  }, [assets, favorites, nav, query, sort, sortAsc]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, AssetRow[]>();
@@ -140,7 +176,8 @@ export function StudioAssetsPage() {
     if (!signedIn) return;
     const batch = Array.from(files).filter(
       (file) =>
-        file.type.startsWith("image/") && file.size <= MEDIA_ASSET_MAX_BYTES,
+        (file.type.startsWith("image/") || file.type === "image/svg+xml") &&
+        file.size <= MEDIA_ASSET_MAX_BYTES,
     );
     if (batch.length === 0) {
       toast.error(t("uploadFailed"));
@@ -155,6 +192,7 @@ export function StudioAssetsPage() {
           id: localId,
           name: file.name,
           url: previewUrl,
+          mimeType: file.type || "image/png",
           size: file.size,
           status: "uploading",
           persisted: false,
@@ -209,12 +247,55 @@ export function StudioAssetsPage() {
     setAssets((prev) => prev.filter((asset) => asset.id !== id));
   };
 
+  const toggleFavorite = (id: string) => {
+    const on = toggleFavoriteAsset(id);
+    setFavorites(listFavoriteAssetIds());
+    toast.message(on ? t("favorite") : t("unfavorite"));
+  };
+
   const navItems: { id: MediaNav; label: string; icon: typeof User }[] = [
     { id: "mine", label: t("nav.mine"), icon: User },
     { id: "all", label: t("nav.all"), icon: Layers },
     { id: "graphics", label: t("nav.graphics"), icon: Shapes },
     { id: "favorites", label: t("nav.favorites"), icon: Star },
   ];
+
+  const assetMenu = (asset: AssetRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("delete")}
+          disabled={asset.status === "uploading"}
+          className={cn(
+            controlSize,
+            "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100 disabled:opacity-40",
+          )}
+        >
+          <MoreHorizontal className="size-5 stroke-[1.5]" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="min-w-40 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
+      >
+        <DropdownMenuItem
+          className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+          onSelect={() => toggleFavorite(asset.id)}
+        >
+          <Star className="size-5 stroke-[1.5]" />
+          {favorites.has(asset.id) ? t("unfavorite") : t("favorite")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
+          onSelect={() => void removeAsset(asset.id)}
+        >
+          <Trash className="size-5 stroke-[1.5]" />
+          {t("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   return (
     <GammaPageShell
@@ -314,45 +395,37 @@ export function StudioAssetsPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Select defaultValue="all-sources">
-                  <SelectTrigger className="w-auto min-w-[8.5rem] gap-1.5 bg-transparent px-2.5 hover:bg-muted/40">
-                    <SelectValue placeholder={t("filterSources")} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
-                    <SelectItem value="all-sources">{t("filterSources")}</SelectItem>
-                    <SelectItem value="uploaded">{t("tabs.uploaded")}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select defaultValue="all-types">
-                  <SelectTrigger className="w-auto min-w-[8.5rem] gap-1.5 bg-transparent px-2.5 hover:bg-muted/40">
-                    <SelectValue placeholder={t("filterTypes")} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
-                    <SelectItem value="all-types">{t("filterTypes")}</SelectItem>
-                    <SelectItem value="image">{t("typeImage")}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select defaultValue="all-gen">
-                  <SelectTrigger className="w-auto min-w-[9rem] gap-1.5 bg-transparent px-2.5 hover:bg-muted/40">
-                    <SelectValue placeholder={t("filterGeneration")} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
-                    <SelectItem value="all-gen">{t("filterGeneration")}</SelectItem>
-                    <SelectItem value="upload">{t("genUpload")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                className="gap-1.5"
-                aria-pressed={selectMode}
-                onClick={() => setSelectMode((v) => !v)}
+              <label
+                className={cn(
+                  controlH,
+                  "flex w-[min(100%,16rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
+                )}
               >
-                <CircleCheck className="size-5 stroke-[1.5]" />
-                {t("selectMedia")}
-              </Button>
+                <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("searchUploaded")}
+                  aria-label={t("searchUploaded")}
+                  className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
+                />
+              </label>
+              <StudioListToolbar
+                sort={sort}
+                sortOptions={[
+                  { id: "lastEdited", label: tb("sortLastEdited") },
+                  { id: "alphabetical", label: tb("sortAlphabetical") },
+                ]}
+                onSortChange={setSort}
+                sortAsc={sortAsc}
+                onSortAscChange={setSortAsc}
+                view={view}
+                onViewChange={setView}
+                gridLabel={tb("grid")}
+                listLabel={tb("list")}
+                sortDirectionLabel={tb("sortDirection")}
+              />
             </div>
 
             {loading ? (
@@ -360,9 +433,11 @@ export function StudioAssetsPage() {
             ) : visible.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 py-20 text-center">
                 <p className="text-[15px] text-foreground">
-                  {nav === "graphics" || nav === "favorites"
+                  {nav === "favorites" || nav === "graphics"
                     ? t("sectionEmpty")
-                    : t("emptyTable")}
+                    : query.trim()
+                      ? tb("nothingMatches")
+                      : t("emptyTable")}
                 </p>
                 {nav === "all" || nav === "mine" ? (
                   <Button
@@ -376,7 +451,7 @@ export function StudioAssetsPage() {
                   </Button>
                 ) : null}
               </div>
-            ) : (
+            ) : view === "grid" ? (
               <div className="space-y-6">
                 {grouped.map(([label, rows]) => (
                   <section key={label} className="space-y-3">
@@ -398,43 +473,66 @@ export function StudioAssetsPage() {
                           <span className="absolute bottom-2 right-2 inline-flex size-7 items-center justify-center rounded-md bg-black/55 text-white">
                             <ImageIcon className="size-3.5 stroke-[1.5]" />
                           </span>
-                          {selectMode ? (
-                            <span className="absolute left-2 top-2 size-5 rounded-md bg-background/90 ring-1 ring-border/50" />
-                          ) : (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <button
-                                  type="button"
-                                  aria-label={t("delete")}
-                                  disabled={asset.status === "uploading"}
-                                  className={cn(
-                                    controlSize,
-                                    "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100 disabled:opacity-40",
-                                  )}
-                                >
-                                  <MoreHorizontal className="size-5 stroke-[1.5]" />
-                                </button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent
-                                align="end"
-                                className="min-w-36 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
-                              >
-                                <DropdownMenuItem
-                                  className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
-                                  onSelect={() => void removeAsset(asset.id)}
-                                >
-                                  <Trash className="size-5 stroke-[1.5]" />
-                                  {t("delete")}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
+                          {favorites.has(asset.id) ? (
+                            <span className="absolute left-2 top-2 inline-flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground">
+                              <Star className="size-3.5 stroke-[1.5]" active />
+                            </span>
+                          ) : null}
+                          {assetMenu(asset)}
                         </li>
                       ))}
                     </ul>
                   </section>
                 ))}
               </div>
+            ) : (
+              <ul className="divide-y divide-border/40">
+                {visible.map((asset) => (
+                  <li
+                    key={asset.id}
+                    className="group flex items-center gap-3 rounded-md px-1 py-2.5 hover:bg-muted/40"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={asset.url}
+                      alt=""
+                      className="size-12 shrink-0 rounded-md object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] text-foreground">
+                        {asset.name}
+                      </p>
+                      <p className="truncate text-[12px] text-muted-foreground">
+                        {monthKey(asset.createdAt, locale)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={
+                        favorites.has(asset.id)
+                          ? t("unfavorite")
+                          : t("favorite")
+                      }
+                      onClick={() => toggleFavorite(asset.id)}
+                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-foreground group-hover:opacity-100"
+                    >
+                      <Star
+                        className="size-4 stroke-[1.5]"
+                        active={favorites.has(asset.id)}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("delete")}
+                      disabled={asset.status === "uploading"}
+                      onClick={() => void removeAsset(asset.id)}
+                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-destructive group-hover:opacity-100 disabled:opacity-40"
+                    >
+                      <Trash className="size-4 stroke-[1.5]" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </>
         )}
