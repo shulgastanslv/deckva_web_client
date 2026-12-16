@@ -88,12 +88,12 @@ export function useInfinityCanvas() {
     if (status !== "authenticated") {
       return { success: false as const, error: messages.errors.signIn };
     }
-    if (savingRef.current) {
-      return { success: true as const };
-    }
     const store = useInfinityStore.getState();
     if (!store.canvasId) {
       return { success: false as const, error: messages.errors.canvasIdRequired };
+    }
+    if (savingRef.current) {
+      return { success: false as const, error: messages.errors.saveCanvas };
     }
 
     savingRef.current = true;
@@ -110,7 +110,11 @@ export function useInfinityCanvas() {
         toast.error(result.error);
         return { success: false as const, error: result.error };
       }
-      useInfinityStore.getState().markClean();
+      // Keep store document aligned with what we persisted (without reseeding chats).
+      useInfinityStore.setState({
+        document: canvasJSON,
+        isDirty: false,
+      });
       notifyCanvasesChanged();
       return { success: true as const };
     } catch (err) {

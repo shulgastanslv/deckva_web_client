@@ -87,12 +87,12 @@ function PanelHeader({
 function LayersPanel() {
   const t = useTranslations("infinity.zoom");
   const manager = useInfinityManager();
-  const document = useInfinityStore((s) => s.document);
+  const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const [rows, setRows] = useState<LayerRow[]>([]);
 
   useEffect(() => {
-    void document;
+    void documentEpoch;
     void selectionKind;
     const canvas = manager?.canvas;
     if (!canvas) {
@@ -123,7 +123,7 @@ function LayersPanel() {
       };
     });
     setRows([...next].reverse());
-  }, [document, manager, selectionKind, t]);
+  }, [documentEpoch, manager, selectionKind, t]);
 
   return (
     <aside className={panelShell}>

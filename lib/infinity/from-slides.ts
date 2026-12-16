@@ -1,0 +1,143 @@
+import { stampImageFitTarget } from "@/lib/infinity/fit-image";
+import {
+  emptyInfinityDocument,
+  FRAME_H,
+  FRAME_W,
+  isInfinityDocument,
+  type InfinityDocument,
+} from "@/lib/infinity/types";
+
+export const SLIDE_GAP = 80;
+
+type SlideLike = {
+  canvasJSON: unknown;
+};
+
+function extractObjects(canvasJSON: unknown): Record<string, unknown>[] {
+  if (!canvasJSON || typeof canvasJSON !== "object") return [];
+  const objects = (canvasJSON as { objects?: unknown }).objects;
+  if (!Array.isArray(objects)) return [];
+  return objects.filter(
+    (item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === "object" && !Array.isArray(item),
+  );
+}
+
+export function offsetObject(
+  obj: Record<string, unknown>,
+  dx: number,
+  dy: number,
+): Record<string, unknown> {
+  const next = { ...obj };
+  if (typeof next.left === "number") next.left = next.left + dx;
+  if (typeof next.top === "number") next.top = next.top + dy;
+  return next;
+}
+
+function prepareSlideObject(
+  obj: Record<string, unknown>,
+  offsetX: number,
+  frameId: string,
+): Record<string, unknown> {
+  const stamped = stampImageFitTarget(obj, {
+    width: FRAME_W,
+    height: FRAME_H,
+    mode: "cover",
+  });
+  const moved = offsetObject(stamped, offsetX, 0);
+  moved.infinityFrameId = frameId;
+  return moved;
+}
+
+function isFullBleedBackground(obj: Record<string, unknown>): boolean {
+  const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
+  if (type !== "rect") return false;
+  const width = typeof obj.width === "number" ? obj.width : 0;
+  const height = typeof obj.height === "number" ? obj.height : 0;
+  const left = typeof obj.left === "number" ? obj.left : 0;
+  const top = typeof obj.top === "number" ? obj.top : 0;
+  return (
+    left === 0 &&
+    top === 0 &&
+    Math.abs(width - FRAME_W) < 1 &&
+    Math.abs(height - FRAME_H) < 1 &&
+    obj.selectable === false
+  );
+}
+
+/**
+ * Merge per-slide Fabric canvases (e.g. deckva_ai `fabric.json`) into one
+ * infinity document. Each slide becomes a frame + its editable objects.
+ */
+export function infinityDocumentFromSlides(
+  slides: SlideLike[],
+  existing?: unknown,
+): InfinityDocument {
+  if (isInfinityDocument(existing) && existing.objects.length > 0) {
+    return existing;
+  }
+  if (slides.length === 0) {
+    return isInfinityDocument(existing) ? existing : emptyInfinityDocument();
+  }
+
+  const objects: Record<string, unknown>[] = [];
+  for (let i = 0; i < slides.length; i += 1) {
+    const offsetX = i * (FRAME_W + SLIDE_GAP);
+    const raw = slides[i]!.canvasJSON;
+    if (isInfinityDocument(raw)) {
+      for (const obj of raw.objects) {
+        objects.push(offsetObject(obj, offsetX, 0));
+      }
+      continue;
+    }
+
+    const frameId = `gen_frame_${i + 1}`;
+    const slideObjects = extractObjects(raw);
+    const bg = slideObjects.find(isFullBleedBackground);
+    const fill =
+      bg && typeof bg.fill === "string" && bg.fill.trim()
+        ? bg.fill
+        : "#ffffff";
+
+    objects.push({
+      type: "rect",
+      version: "6.0.0",
+      left: offsetX,
+      top: 0,
+      width: FRAME_W,
+      height: FRAME_H,
+      fill,
+      stroke: "#e5e5e5",
+      strokeWidth: 1,
+      selectable: true,
+      name: "frame",
+      infinityKind: "frame",
+      infinityObjectId: frameId,
+    });
+
+    for (const obj of slideObjects) {
+      if (isFullBleedBackground(obj)) continue;
+      objects.push(prepareSlideObject(obj, offsetX, frameId));
+    }
+  }
+
+  return {
+    format: "infinity",
+    version: 1,
+    objects,
+    viewport: emptyInfinityDocument().viewport,
+    generationHistory: [],
+  };
+}
+
+/** Parse deckva_ai `fabric.json` (`{ slides: FabricCanvas[] }`). */
+export function infinityDocumentFromFabricExport(
+  fabricDoc: unknown,
+): InfinityDocument | null {
+  if (!fabricDoc || typeof fabricDoc !== "object") return null;
+  const slides = (fabricDoc as { slides?: unknown }).slides;
+  if (!Array.isArray(slides) || slides.length === 0) return null;
+  return infinityDocumentFromSlides(
+    slides.map((canvasJSON) => ({ canvasJSON })),
+  );
+}

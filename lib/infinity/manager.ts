@@ -24,6 +24,8 @@ import {
   hydrateFrameChrome,
   isInfinityFrame,
 } from "@/lib/infinity/frame-chrome";
+import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
+import { translateFrameChildren } from "@/lib/infinity/frame-move";
 import {
   applyLineControls,
   hydrateLineControls,
@@ -33,6 +35,7 @@ import {
   hydrateObjectLocks,
   isObjectLocked,
 } from "@/lib/infinity/object-lock";
+import { remeasureTextObjects } from "@/lib/infinity/remeasure-text";
 import {
   documentFromCanvas,
   loadDocumentOntoCanvas,
@@ -63,6 +66,14 @@ const SELECTION_BLUE = "#0D99FF";
 type InfinityMeta = FabricObject & {
   infinityKind?: string;
   name?: string;
+  infinityObjectId?: string;
+  infinityFrameId?: string;
+};
+
+type FrameDragState = {
+  frameId: string;
+  lastLeft: number;
+  lastTop: number;
 };
 
 function clampZoom(zoom: number) {
@@ -75,6 +86,12 @@ function applySelectionChrome() {
       ...FabricObject.customProperties,
       "infinityKind",
       "infinityLocked",
+      "infinityObjectId",
+      "infinityFrameId",
+      "infinityTargetWidth",
+      "infinityTargetHeight",
+      "infinityFitMode",
+      "infinitySkeleton",
     ]),
   ];
   FabricObject.ownDefaults = {
@@ -118,7 +135,7 @@ function starPoints(
 
 export class InfinityManager {
   readonly canvas: Canvas;
-  private readonly history = new HistoryStack<InfinityDocument>();
+  private readonly history = new HistoryStack<InfinityDocument>(20);
   private tool: InfinityTool = "select";
   private brush: InfinityBrush = { ...DEFAULT_BRUSH };
   private viewport: InfinityViewport = {
@@ -129,6 +146,8 @@ export class InfinityManager {
   private generationHistory: GenerationHistoryItem[] = [];
   private silent = false;
   private disposed = false;
+  /** Bumps on each loadDocument / dispose so in-flight image loads don't render into a dead canvas. */
+  private loadEpoch = 0;
   private spacePan = false;
   private shiftPan = false;
   private panning = false;
@@ -140,6 +159,7 @@ export class InfinityManager {
   private toolListeners = new Set<ToolListener>();
   private selectionListeners = new Set<SelectionListener>();
   private alignGuides: AlignGuide[] = [];
+  private frameDrag: FrameDragState | null = null;
 
   constructor(element: HTMLCanvasElement) {
     applySelectionChrome();
@@ -175,6 +195,7 @@ export class InfinityManager {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.loadEpoch += 1;
     if (this.viewportEmitRaf != null && typeof cancelAnimationFrame !== "undefined") {
       cancelAnimationFrame(this.viewportEmitRaf);
       this.viewportEmitRaf = null;
@@ -298,6 +319,8 @@ export class InfinityManager {
   }
 
   async loadDocument(doc: InfinityDocument) {
+    if (this.disposed) return;
+    const epoch = ++this.loadEpoch;
     this.silent = true;
     try {
       this.generationHistory = [...(doc.generationHistory ?? [])];
@@ -306,13 +329,14 @@ export class InfinityManager {
         this.applyViewport();
       }
       await loadDocumentOntoCanvas(this.canvas, doc);
+      if (this.disposed || epoch !== this.loadEpoch) return;
       hydrateLineControls(this.canvas.getObjects());
       hydrateFrameChrome(this.canvas.getObjects());
       hydrateObjectLocks(this.canvas.getObjects());
       this.history.reset(this.snapshot());
       this.emitSelection();
     } finally {
-      this.silent = false;
+      if (epoch === this.loadEpoch) this.silent = false;
     }
   }
 
@@ -574,6 +598,7 @@ export class InfinityManager {
       return;
     }
     obj.set(partial);
+    remeasureTextObjects([obj]);
     this.canvas.requestRenderAll();
     this.commit();
   }
@@ -585,6 +610,7 @@ export class InfinityManager {
     const h = Math.max(1, Math.round(height));
     obj.set({ width: w, height: h, scaleX: 1, scaleY: 1 });
     obj.setCoords();
+    hydrateFrameClipsOnCanvas(this.canvas);
     this.canvas.requestRenderAll();
     this.commit();
   }
@@ -863,8 +889,13 @@ export class InfinityManager {
   }
 
   private bindEvents() {
-    this.canvas.on("object:modified", () => {
+    this.canvas.on("object:modified", (opt) => {
       this.clearAlignGuides();
+      const target = opt.target as InfinityMeta | undefined;
+      if (isInfinityFrame(target)) {
+        hydrateFrameClipsOnCanvas(this.canvas);
+      }
+      this.frameDrag = null;
       this.commit();
     });
     this.canvas.on("path:created", () => this.commit());
@@ -877,11 +908,13 @@ export class InfinityManager {
       const target = opt.target;
       if (!target) return;
       target.set("objectCaching", true);
+      this.moveFrameChildrenWithFrame(target);
       this.applyAlignGuides(target);
     });
 
     this.canvas.on("mouse:up", () => {
       this.clearAlignGuides();
+      this.frameDrag = null;
     });
 
     this.canvas.on("after:render", (opt) => {
@@ -1017,6 +1050,57 @@ export class InfinityManager {
     }
   };
 
+  private moveFrameChildrenWithFrame(target: FabricObject) {
+    // ActiveSelection already moves every selected child — don't double-apply.
+    if (target instanceof ActiveSelection) {
+      this.frameDrag = null;
+      return;
+    }
+    if (!isInfinityFrame(target)) {
+      this.frameDrag = null;
+      return;
+    }
+
+    const meta = target as InfinityMeta;
+    const frameId = meta.infinityObjectId;
+    if (typeof frameId !== "string" || !frameId) return;
+
+    const left = target.left ?? 0;
+    const top = target.top ?? 0;
+    // Seed from pointer-down when possible; otherwise accept first moving tick
+    // as the origin so we don't invent a false delta.
+    if (!this.frameDrag || this.frameDrag.frameId !== frameId) {
+      this.frameDrag = { frameId, lastLeft: left, lastTop: top };
+      return;
+    }
+
+    const dx = left - this.frameDrag.lastLeft;
+    const dy = top - this.frameDrag.lastTop;
+    this.frameDrag.lastLeft = left;
+    this.frameDrag.lastTop = top;
+    if (dx === 0 && dy === 0) return;
+
+    translateFrameChildren(this.canvas.getObjects(), frameId, dx, dy);
+    hydrateFrameClipsOnCanvas(this.canvas);
+  }
+
+  private beginFrameDragFromPointer(target: FabricObject | undefined) {
+    if (!target || target instanceof ActiveSelection || !isInfinityFrame(target)) {
+      this.frameDrag = null;
+      return;
+    }
+    const frameId = (target as InfinityMeta).infinityObjectId;
+    if (typeof frameId !== "string" || !frameId) {
+      this.frameDrag = null;
+      return;
+    }
+    this.frameDrag = {
+      frameId,
+      lastLeft: target.left ?? 0,
+      lastTop: target.top ?? 0,
+    };
+  }
+
   private onPointerDown(opt: TPointerEventInfo) {
     const event = opt.e as MouseEvent;
     const middleOrRight = event.button === 1 || event.button === 2;
@@ -1029,6 +1113,7 @@ export class InfinityManager {
     }
 
     if (this.tool === "pen" || this.tool === "select" || this.tool === "image") {
+      this.beginFrameDragFromPointer(opt.target ?? undefined);
       return;
     }
 

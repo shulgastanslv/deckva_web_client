@@ -38,6 +38,8 @@ type InfinityStore = {
   canvasBackground: string;
   viewport: InfinityViewport;
   document: InfinityDocument;
+  /** Bumped on canvas edits without cloning full JSON into React state. */
+  documentEpoch: number;
   generationHistory: GenerationHistoryItem[];
   chatSessions: InfinityChatSession[];
   activeChatId: string | null;
@@ -60,6 +62,8 @@ type InfinityStore = {
   setCanvasBackground: (color: string) => void;
   setViewport: (viewport: InfinityViewport) => void;
   setDocument: (doc: InfinityDocument, markDirty?: boolean) => void;
+  /** Mark dirty + refresh layers/minimap without serializing the whole board into Zustand. */
+  notifyCanvasMutation: () => void;
   setGenerationHistory: (items: GenerationHistoryItem[]) => void;
   prependGeneration: (item: GenerationHistoryItem) => void;
   createChat: () => void;
@@ -115,6 +119,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   canvasBackground: "#f5f5f5",
   viewport: initialViewport,
   document: emptyInfinityDocument(),
+  documentEpoch: 0,
   generationHistory: [],
   chatSessions: [],
   activeChatId: null,
@@ -148,6 +153,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
         const seeded = seedChatSessions(docHistory, NEW_CHAT_TITLE);
         return {
           document: withHistory(document, docHistory),
+          documentEpoch: state.documentEpoch + 1,
           generationHistory: docHistory,
           chatSessions: seeded.sessions,
           activeChatId: seeded.activeChatId,
@@ -163,6 +169,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       const generationHistory = flattenChatSessions(ensured.sessions);
       return {
         document: withHistory(document, generationHistory),
+        documentEpoch: state.documentEpoch + 1,
         generationHistory,
         chatSessions: ensured.sessions,
         activeChatId: ensured.activeChatId,
@@ -170,6 +177,12 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
         isDirty: true,
       };
     }),
+
+  notifyCanvasMutation: () =>
+    set((state) => ({
+      documentEpoch: state.documentEpoch + 1,
+      isDirty: true,
+    })),
 
   setGenerationHistory: (items) =>
     set((state) => {
@@ -206,6 +219,9 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       );
       const sessions = ensured.sessions.map((session) => {
         if (session.id !== ensured.activeChatId) return session;
+        if (session.items.some((existing) => existing.id === item.id)) {
+          return session;
+        }
         const title =
           session.items.length === 0 || session.title === NEW_CHAT_TITLE
             ? truncateChatTitle(item.topic) || session.title
@@ -282,6 +298,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       canvasBackground: "#f5f5f5",
       viewport: initialViewport,
       document: emptyInfinityDocument(),
+      documentEpoch: 0,
       generationHistory: [],
       chatSessions: [],
       activeChatId: null,

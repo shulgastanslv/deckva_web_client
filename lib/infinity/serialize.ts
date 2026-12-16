@@ -1,5 +1,9 @@
 import type { Canvas } from "fabric";
 
+import { preloadDocumentFonts } from "@/lib/fonts/preload-document-fonts";
+import { fitImportedImages } from "@/lib/infinity/fit-image";
+import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
+import { remeasureCanvasText } from "@/lib/infinity/remeasure-text";
 import {
   emptyInfinityDocument,
   isInfinityDocument,
@@ -20,10 +24,17 @@ export function documentFromCanvas(
   generationHistory: GenerationHistoryItem[] = [],
 ): InfinityDocument {
   const json = canvas.toJSON() as FabricJson;
+  const objects = Array.isArray(json.objects) ? json.objects : [];
+  // clipPath is rehydrated from infinityFrameId on load — keep saves lean.
+  for (const obj of objects) {
+    if (obj && typeof obj === "object") {
+      delete (obj as Record<string, unknown>).clipPath;
+    }
+  }
   return {
     format: "infinity",
     version: 1,
-    objects: Array.isArray(json.objects) ? json.objects : [],
+    objects,
     viewport: { ...viewport },
     generationHistory: [...generationHistory],
   };
@@ -42,17 +53,47 @@ export function parseInfinityDocument(value: unknown): InfinityDocument {
   return emptyInfinityDocument();
 }
 
+function canRender(canvas: Canvas): boolean {
+  try {
+    const el = canvas.getElement?.();
+    const ctx = (
+      canvas as Canvas & {
+        contextContainer?: CanvasRenderingContext2D | null;
+      }
+    ).contextContainer;
+    return Boolean(el && ctx);
+  } catch {
+    return false;
+  }
+}
+
 export async function loadDocumentOntoCanvas(
   canvas: Canvas,
   doc: InfinityDocument,
 ): Promise<void> {
+  if (!canRender(canvas)) return;
+
   const payload = {
     version: "6.0.0",
     objects: doc.objects,
     background: "transparent",
   };
-  await canvas.loadFromJSON(payload);
-  canvas.requestRenderAll();
+
+  try {
+    // Fonts must be ready before Fabric measures wrap / height.
+    await preloadDocumentFonts(doc);
+    if (!canRender(canvas)) return;
+    await canvas.loadFromJSON(payload);
+    if (!canRender(canvas)) return;
+    fitImportedImages(canvas);
+    remeasureCanvasText(canvas);
+    hydrateFrameClipsOnCanvas(canvas);
+    canvas.requestRenderAll();
+  } catch (error) {
+    // Fabric can throw when the 2D context was disposed mid-load (clearRect).
+    if (!canRender(canvas)) return;
+    throw error;
+  }
 }
 
 export function canvasPayloadFromDocument(doc: InfinityDocument): FabricJson {

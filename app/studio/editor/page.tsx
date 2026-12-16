@@ -10,6 +10,7 @@ import { InfinityGenerationPanel } from "@/components/infinity/generation-panel"
 import { InfinitySidePanels } from "@/components/infinity/side-panels";
 import { InfinityZoomChrome } from "@/components/infinity/zoom-chrome";
 import { Header } from "@/components/infinity/header";
+import { InfinityGenerateBootstrap } from "@/components/studio/infinity-generate-bootstrap";
 import { MissingPage } from "@/components/status/missing-page";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
@@ -17,6 +18,8 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 import { messages } from "@/lib/messages";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
+import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 function CanvasBootstrap({
   onMissingChange,
@@ -46,6 +49,18 @@ function CanvasBootstrap({
   return null;
 }
 
+function GeneratingBanner() {
+  const t = useTranslations("studio.prompt");
+  const isGenerating = useInfinityStore((s) => s.isGenerating);
+  if (!isGenerating) return null;
+  return (
+    <div className="pointer-events-none absolute top-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-md bg-background/90 px-3.5 py-2 text-[13px] text-foreground shadow-sm dark:border dark:border-border/50">
+      <Loader2 className="size-4 animate-spin stroke-[1.5] text-muted-foreground" />
+      {t("generating")}
+    </div>
+  );
+}
+
 function EditorShell() {
   const [missing, setMissing] = useState(false);
   const isPhone = useIsPhone();
@@ -66,6 +81,7 @@ function EditorShell() {
     <div className="relative flex h-dvh w-full overflow-hidden bg-background">
       <Suspense fallback={null}>
         <CanvasBootstrap onMissingChange={setMissing} />
+        <InfinityGenerateBootstrap />
       </Suspense>
 
       <InfinitySidePanels />
@@ -75,6 +91,7 @@ function EditorShell() {
           chatOpen={chatOpen}
           onToggleChat={() => setChatOpen((open) => !open)}
         />
+        <GeneratingBanner />
         <InfinityCanvasView />
         <InfinityContextToolbar />
         <InfinityBottomToolbar />

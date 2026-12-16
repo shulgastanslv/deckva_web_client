@@ -1,0 +1,38 @@
+import { fetchAiJson } from "@/lib/ai/client";
+import { parseGenerateResponse } from "@/lib/ai/parse-generate";
+import type {
+  GenerateCarouselInput,
+  GenerateCarouselResult,
+} from "@/lib/ai/types";
+
+const TIMEOUT_MS = 420_000;
+
+/** Call deckva_ai `POST /generate`. */
+export async function generateCarouselUpstream(
+  input: GenerateCarouselInput,
+): Promise<GenerateCarouselResult> {
+  const topic = input.topic.trim();
+  if (topic.length < 2) {
+    throw new Error("Describe what the carousel should be about");
+  }
+
+  const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 6));
+  const language = input.language?.trim() || "ru";
+  const brand = input.brand?.trim() || null;
+
+  const payload = await fetchAiJson(
+    "/generate",
+    {
+      topic,
+      language,
+      slides_count: slidesCount,
+      ...(input.styleName?.trim()
+        ? { style_name: input.styleName.trim() }
+        : {}),
+      ...(brand ? { brand } : {}),
+    },
+    { timeoutMs: TIMEOUT_MS, label: "Carousel generation" },
+  );
+
+  return parseGenerateResponse(payload, topic);
+}

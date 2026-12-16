@@ -52,8 +52,10 @@ export function InfinityCanvasProvider({ children }: { children: ReactNode }) {
       });
 
       unsubsRef.current = [
-        next.onChange((doc) => {
-          useInfinityStore.getState().setDocument(doc, true);
+        next.onChange(() => {
+          // Don't clone full canvas JSON into React on every edit — that freezes
+          // multi-slide boards. Persist reads a fresh snapshot from the manager.
+          useInfinityStore.getState().notifyCanvasMutation();
           useInfinityStore.getState().setHistoryFlags({
             canUndo: next.canUndo(),
             canRedo: next.canRedo(),

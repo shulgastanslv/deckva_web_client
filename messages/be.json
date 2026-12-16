@@ -138,7 +138,8 @@
   "studio": {
     "makeCarousel": "Зрабіце карусель",
     "makeCarouselSub": "Апішыце тэму. Па жаданні спачатку накідайце тэкст ці колеры — потым сабярыце слайды.",
-    "homeHeadline": "ну што, сёння задаём трэнд",
+    "homeHeadline": "Эй. Гатовы пачаць?",
+    "homeHeadlineNamed": "Эй, {name}. Гатовы пачаць?",
     "activationHint": "Enter → карусель · потым экспарт PNG/ZIP/PDF",
     "tour": {
       "next": "Далей",
@@ -626,6 +627,7 @@
     },
     "create": {
       "create": "Стварыць",
+      "newChat": "Новы чат",
       "blankCanvas": "Пусты канвас",
       "blankCarousel": "Пустая карусель",
       "fromTemplate": "З шаблона",
@@ -915,6 +917,7 @@
         "editorial": "Эстэтыка"
       },
       "comingSoon": "Хутка",
+      "closeStyles": "Закрыць стылі",
       "connectors": "Канэктары",
       "connect": "Падключыць",
       "disconnect": "Адключыць",
@@ -971,9 +974,14 @@
         "unknown": "Іншы голас, тая ж структура"
       },
       "generateDialogTitle": "Згенераваць карусель",
-      "generateDialogSubtitle": "Пацвердзіце мадэль, тэму, мову, фармат, нік і колькасць слайдаў.",
+      "generateDialogSubtitle": "Укажыце назву, колькасць слайдаў і пажаданы стыль.",
       "generateConfirm": "Згенераваць",
       "generating": "Генерацыя…",
+      "preferredStyle": "Пажаданы стыль",
+      "styleAuto": "Аўта",
+      "loadingStyles": "Загрузка стыляў…",
+      "searchStyles": "Пошук стылю…",
+      "noStylesMatch": "Нічога не знойдзена",
       "topic": "Тэма",
       "topicPlaceholder": "Пра што павінна быць карусель?",
       "language": "Мова",

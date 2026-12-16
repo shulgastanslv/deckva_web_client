@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { StudioHome } from "@/components/studio/studio-home";
+import { StudioShell } from "@/components/studio/studio-shell";
 
 function StudioHomeRedirects() {
   const router = useRouter();
@@ -17,13 +18,16 @@ function StudioHomeRedirects() {
     }
   }, [router, searchParams]);
 
-  return <StudioHome />;
+  return null;
 }
 
 export default function StudioHomePage() {
   return (
-    <Suspense fallback={null}>
-      <StudioHomeRedirects />
-    </Suspense>
+    <StudioShell>
+      <Suspense fallback={null}>
+        <StudioHomeRedirects />
+        <StudioHome />
+      </Suspense>
+    </StudioShell>
   );
 }

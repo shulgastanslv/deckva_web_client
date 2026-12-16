@@ -1,0 +1,82 @@
+import { stampImageFitTarget } from "@/lib/infinity/fit-image";
+import { SLIDE_GAP } from "@/lib/infinity/from-slides";
+import {
+  emptyInfinityDocument,
+  FRAME_H,
+  FRAME_W,
+  type GenerationHistoryItem,
+  type InfinityDocument,
+} from "@/lib/infinity/types";
+
+export type GenerationSlideImage = {
+  /** data URL or absolute http(s) URL */
+  src: string;
+};
+
+/** Lay out generated slide images as clipped frames on an infinity document. */
+export function buildGenerationDocument(input: {
+  images: GenerationSlideImage[];
+  historyItem?: GenerationHistoryItem;
+  viewport?: InfinityDocument["viewport"];
+}): InfinityDocument {
+  const objects: Record<string, unknown>[] = [];
+
+  for (let i = 0; i < input.images.length; i += 1) {
+    const image = input.images[i]!;
+    const left = i * (FRAME_W + SLIDE_GAP);
+    const frameId = `gen_frame_${i + 1}`;
+
+    objects.push({
+      type: "rect",
+      version: "6.0.0",
+      originX: "left",
+      originY: "top",
+      left,
+      top: 0,
+      width: FRAME_W,
+      height: FRAME_H,
+      fill: "#ffffff",
+      stroke: "#e5e5e5",
+      strokeWidth: 1,
+      selectable: true,
+      name: "frame",
+      infinityKind: "frame",
+      infinityObjectId: frameId,
+    });
+
+    objects.push(
+      stampImageFitTarget(
+        {
+          type: "image",
+          version: "6.0.0",
+          originX: "left",
+          originY: "top",
+          left,
+          top: 0,
+          width: FRAME_W,
+          height: FRAME_H,
+          src: image.src,
+          crossOrigin: "anonymous",
+          selectable: true,
+          name: `slide-${i + 1}`,
+          infinityFrameId: frameId,
+        },
+        { width: FRAME_W, height: FRAME_H, mode: "cover" },
+      ),
+    );
+  }
+
+  const doc = emptyInfinityDocument(input.viewport);
+  return {
+    ...doc,
+    objects,
+    generationHistory: input.historyItem ? [input.historyItem] : [],
+  };
+}
+
+export function draftCanvasTitle(topic: string, fallback: string): string {
+  const trimmed = topic.trim().replace(/\s+/g, " ");
+  if (!trimmed) return fallback;
+  if (trimmed.length <= 64) return trimmed;
+  return `${trimmed.slice(0, 61).trimEnd()}…`;
+}

@@ -52,11 +52,9 @@ const chromeCluster =
   "pointer-events-auto flex items-center gap-1 rounded-md bg-white px-1 py-0.5 transition-opacity duration-300 ease-out delay-100 dark:bg-white/10 dark:backdrop-blur-md";
 
 /** Light: muted wash; dark: frosted glass over the canvas. */
-const chromeSurface =
-  "bg-muted/30 text-foreground hover:bg-muted/50 dark:bg-white/10 dark:text-foreground dark:backdrop-blur-md dark:hover:bg-white/16 dark:[&_svg]:text-foreground";
+const chromeSurface = ""
 
-const chromeSurfaceOpen =
-  "data-[state=open]:bg-muted/50 dark:data-[state=open]:bg-white/16";
+const chromeSurfaceOpen = ""
 
 export function Header({
   className,

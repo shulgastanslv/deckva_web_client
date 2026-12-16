@@ -138,7 +138,8 @@
   "studio": {
     "makeCarousel": "Make a carousel",
     "makeCarouselSub": "Describe the topic. Optionally draft caption or colors first — then generate the slides.",
-    "homeHeadline": "so today, we're setting the trend",
+    "homeHeadline": "Hey. Ready to dive in?",
+    "homeHeadlineNamed": "Hey, {name}. Ready to dive in?",
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
       "next": "Next",
@@ -626,6 +627,7 @@
     },
     "create": {
       "create": "Create",
+      "newChat": "New chat",
       "blankCanvas": "Blank canvas",
       "blankCarousel": "Blank carousel",
       "fromTemplate": "From template",
@@ -915,6 +917,7 @@
         "editorial": "Aesthetic"
       },
       "comingSoon": "Coming soon",
+      "closeStyles": "Close styles",
       "connectors": "Connectors",
       "connect": "Connect",
       "disconnect": "Disconnect",
@@ -971,9 +974,14 @@
         "unknown": "Another voice, same structure"
       },
       "generateDialogTitle": "Generate carousel",
-      "generateDialogSubtitle": "Confirm the model, topic, language, ratio, handle, and slides.",
+      "generateDialogSubtitle": "Name the board, pick slide count and a preferred style.",
       "generateConfirm": "Generate",
       "generating": "Generating…",
+      "preferredStyle": "Preferred style",
+      "styleAuto": "Auto",
+      "loadingStyles": "Loading styles…",
+      "searchStyles": "Search styles…",
+      "noStylesMatch": "No styles match",
       "topic": "Topic",
       "topicPlaceholder": "What should the carousel be about?",
       "language": "Language",

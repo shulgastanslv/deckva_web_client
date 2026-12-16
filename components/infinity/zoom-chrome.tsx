@@ -307,12 +307,12 @@ function CanvasBackgroundPopover({
 function InfinityMinimap() {
   const manager = useInfinityManager();
   const viewport = useInfinityStore((s) => s.viewport);
-  const document = useInfinityStore((s) => s.document);
+  const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const mapW = 220;
   const mapH = 140;
 
   const scene = useMemo(() => {
-    void document;
+    void documentEpoch;
     const canvas = manager?.canvas;
     if (!canvas) {
       return {
@@ -348,7 +348,7 @@ function InfinityMinimap() {
     }
 
     return { objects, bounds: { minX, minY, maxX, maxY } };
-  }, [document, manager]);
+  }, [documentEpoch, manager]);
 
   const worldW = Math.max(1, scene.bounds.maxX - scene.bounds.minX);
   const worldH = Math.max(1, scene.bounds.maxY - scene.bounds.minY);

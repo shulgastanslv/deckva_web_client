@@ -138,7 +138,8 @@
   "studio": {
     "makeCarousel": "Создать карусель",
     "makeCarouselSub": "Опишите тему. При желании сначала набросайте текст или цвета — затем соберите слайды.",
-    "homeHeadline": "ну что, сегодня задаём тренд",
+    "homeHeadline": "Эй. Готов начать?",
+    "homeHeadlineNamed": "Эй, {name}. Готов начать?",
     "activationHint": "Enter → карусель · затем экспорт PNG/ZIP/PDF",
     "tour": {
       "next": "Далее",
@@ -626,6 +627,7 @@
     },
     "create": {
       "create": "Создать",
+      "newChat": "Новый чат",
       "blankCanvas": "Пустой канвас",
       "blankCarousel": "Пустая карусель",
       "fromTemplate": "Из шаблона",
@@ -915,6 +917,7 @@
         "editorial": "Эстетика"
       },
       "comingSoon": "Скоро",
+      "closeStyles": "Закрыть стили",
       "connectors": "Коннекторы",
       "connect": "Подключить",
       "disconnect": "Отключить",
@@ -971,9 +974,14 @@
         "unknown": "Другой голос, та же структура"
       },
       "generateDialogTitle": "Сгенерировать карусель",
-      "generateDialogSubtitle": "Подтвердите модель, тему, язык, формат, ник и число слайдов.",
+      "generateDialogSubtitle": "Укажите название, число слайдов и предпочитаемый стиль.",
       "generateConfirm": "Сгенерировать",
       "generating": "Генерация…",
+      "preferredStyle": "Предпочитаемый стиль",
+      "styleAuto": "Авто",
+      "loadingStyles": "Загрузка стилей…",
+      "searchStyles": "Поиск стиля…",
+      "noStylesMatch": "Ничего не найдено",
       "topic": "Тема",
       "topicPlaceholder": "О чём должна быть карусель?",
       "language": "Язык",

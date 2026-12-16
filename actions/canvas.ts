@@ -18,6 +18,57 @@ type ActionResult<T extends object = object> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
+export type CanvasListItem = {
+  id: string;
+  title: string;
+  isPublic: boolean;
+  createdAt: string;
+};
+
+const listCanvasesSchema = z.object({
+  take: z.number().int().min(1).max(50).default(12),
+});
+
+export async function listCanvases(
+  input: z.infer<typeof listCanvasesSchema> = { take: 12 },
+): Promise<ActionResult<{ canvases: CanvasListItem[] }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = listCanvasesSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.loadCanvases };
+    }
+
+    const rows = await prisma.canvas.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: parsed.data.take,
+      select: {
+        id: true,
+        title: true,
+        isPublic: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      success: true,
+      canvases: rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        isPublic: row.isPublic,
+        createdAt: row.createdAt.toISOString(),
+      })),
+    };
+  } catch (err) {
+    console.error("listCanvases error:", err);
+    return { success: false, error: messages.errors.loadCanvases };
+  }
+}
+
 export async function createEmptyCanvas(
   input: CreateEmptyCanvasInput,
 ): Promise<ActionResult<{ id: string; title: string; isPublic: boolean }>> {
