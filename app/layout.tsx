@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
 import { authOptions } from "@/app/api/auth/[...nextauth]/auth-options";
 import { htmlLang, isAppLocale, ogLocale, type AppLocale } from "@/lib/i18n/config";
-import { clientMessagesForPath } from "@/lib/i18n/client-messages";
 import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
 import "./globals.css";
@@ -96,8 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = await getServerSession(authOptions);
   const localeRaw = await getLocale();
   const locale: AppLocale = isAppLocale(localeRaw) ? localeRaw : "ru";
-  const pathname = (await headers()).get("x-deckva-pathname");
-  const messages = clientMessagesForPath(pathname, await getMessages());
+  const messages = await getMessages();
 
   return (
     <html

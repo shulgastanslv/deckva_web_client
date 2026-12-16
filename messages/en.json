@@ -275,6 +275,11 @@
       "contactSupport": "Contact support",
       "shareFeedback": "Share feedback"
     },
+    "homeChrome": {
+      "addBlank": "Add blank",
+      "sendFeedback": "Send feedback",
+      "creatingBlank": "Creating…"
+    },
     "nav": {
       "home": "Home",
       "library": "Library",
@@ -1821,23 +1826,20 @@
   },
   "blog": {
     "title": "Blog",
-    "lead": "Product updates and notes from the Deckva studio.",
+    "lead": "Product updates and notes from the studio.",
     "changelog": "Changelog",
     "allPosts": "All posts",
     "posts": {
       "new-image-models": {
         "title": "New image models are in the studio.",
-        "hero": "New models",
         "body": "Deckva now ships fresher image models for carousel frames — sharper product shots, softer lifestyle crops, and cleaner typography plates.\n\nPick a model in the prompt bar, keep your brand kit on, and generate. Existing projects stay on the model they were built with until you regenerate."
       },
       "brand-kit": {
         "title": "Brand kit: colors, type, and logos in one place.",
-        "hero": "Brand kit",
         "body": "Save a palette, fonts, and logos once — then reuse them across carousels.\n\nOpen Brand kit from the studio sidebar, add a brand, and apply it when you start a new deck. Edits stay on the kit until you reset."
       },
       "export-formats": {
         "title": "Export what you need — PNG, PDF, GIF, video.",
-        "hero": "Export",
         "body": "Download slides as stills, a PDF pack, an animated GIF, or a short video — without watermarks.\n\nExport lives next to the canvas. Choose the format, then post or hand the file to a client."
       }
     }
@@ -3249,8 +3251,8 @@
       "saveCreateLink": "Save and create link"
     },
     "feedback": {
-      "title": "Feedback",
-      "subtitle": "A bug, an idea, or something missing.",
+      "title": "Help us improve Deckva",
+      "subtitle": "What should we fix or add next?",
       "sentimentHint": "How does it feel?",
       "like": "Like",
       "dislike": "Dislike",
@@ -3258,11 +3260,22 @@
       "thanksBody": "Your note is on the list. We read every one.",
       "close": "Close",
       "addImages": "Add images",
-      "placeholder": "Tell us what happened or what you want…",
+      "placeholder": "Anything else you'd like to share?",
       "removeImage": "Remove image",
       "closeAria": "Close",
       "send": "Send",
-      "sent": "Sent"
+      "sent": "Sent",
+      "skip": "Skip",
+      "submit": "Submit feedback",
+      "sending": "Sending…",
+      "reasons": {
+        "slow": "Deckva feels too slow",
+        "missing": "Missing a setting, template, or control I need",
+        "hard": "I'm still getting used to the studio",
+        "broken": "Something didn't work",
+        "quality": "Results weren't as good as I hoped",
+        "other": "Other (tell us more)"
+      }
     },
     "help": {
       "title": "Help",

@@ -28,6 +28,20 @@ model User {
   canvases         Canvas[]
   mediaAssets      MediaAsset[]
   brandKits        BrandKit[]
+  feedbacks        Feedback[]
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  reason    String?
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 model BrandKit {

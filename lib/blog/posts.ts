@@ -10,7 +10,8 @@ export type BlogPostMeta = {
   slug: BlogPostSlug;
   date: string;
   dateLabel: string;
-  heroTone: string;
+  coverImage: string;
+  coverAlt: string;
 };
 
 /** Static post meta (copy lives in messages under `blog.posts.<slug>`). */
@@ -19,19 +20,22 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     slug: "new-image-models",
     date: "2026-05-06",
     dateLabel: "MAY 6, 2026",
-    heroTone: "bg-[#e8e9ec] dark:bg-muted/60",
+    coverImage: "https://images.unsplash.com/photo-1704813118761-f47d521b7e10?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+    coverAlt: "Editorial fashion shoot on concrete stairs",
   },
   {
     slug: "brand-kit",
     date: "2026-04-18",
     dateLabel: "APR 18, 2026",
-    heroTone: "bg-[#dfe8f5] dark:bg-muted/60",
+    coverImage: "/blog/cover-2.jpg",
+    coverAlt: "Low-angle portrait in red against blue sky",
   },
   {
     slug: "export-formats",
     date: "2026-03-22",
     dateLabel: "MAR 22, 2026",
-    heroTone: "bg-[#e6e3dc] dark:bg-muted/60",
+    coverImage: "/blog/cover-3.jpg",
+    coverAlt: "Streetwear duo looking down against blue sky",
   },
 ];
 

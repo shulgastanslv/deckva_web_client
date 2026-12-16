@@ -43,6 +43,8 @@ import {
   TelegramIcon,
   ThreadsIcon,
 } from "@/components/landing/brand-icons";
+import { UserRoundCheckIcon } from "../icons/user-round-check";
+import { UserIcon } from "../icons/user";
 
 type ThemeValue = "light" | "dark" | "system";
 
@@ -167,7 +169,7 @@ export function StudioUserNav({
           className={itemClass}
           onSelect={() => setSettingsOpen(true)}
         >
-          <UserRoundCog className="size-5 stroke-[1.5] text-muted-foreground" />
+          <UserIcon className="size-5 stroke-[1.5] text-muted-foreground" />
           {t("manageAccount")}
         </DropdownMenuItem>
 
