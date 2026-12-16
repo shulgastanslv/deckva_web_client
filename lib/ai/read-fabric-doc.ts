@@ -3,10 +3,17 @@ import path from "node:path";
 
 import type { GenerateCarouselResult } from "@/lib/ai/types";
 
-/** Read `fabric.json` written next to rendered slides in the AI out directory. */
+/**
+ * Prefer inline `fabric` from the AI JSON response.
+ * Fall back to reading `fabric.json` from out_dir only when co-located with the AI server.
+ */
 export async function readFabricExport(
   result: GenerateCarouselResult,
 ): Promise<unknown | null> {
+  if (result.fabricDoc && typeof result.fabricDoc === "object") {
+    return result.fabricDoc;
+  }
+
   const candidates: string[] = [];
   if (result.runId) {
     candidates.push(path.join(result.runId, "fabric.json"));

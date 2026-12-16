@@ -42,6 +42,8 @@ export type GenerateCarouselResult = {
   brand: string | null;
   content: GenerateCarouselContent;
   slidesContent: GenerateSlideContent[];
+  /** Inline fabric.json from the AI response (preferred for remote AI). */
+  fabricDoc: unknown | null;
   /** Local FS paths from the AI server (readable when co-located). */
   slidePaths: string[];
 };

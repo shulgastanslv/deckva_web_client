@@ -221,10 +221,6 @@ export function Header({
               <DropdownMenuItem className={menuItem} onSelect={goHome}>
                 {t("home")}
               </DropdownMenuItem>
-              <DropdownMenuItem className={menuItem} onSelect={focusCanvas}>
-                {t("canvas")}
-              </DropdownMenuItem>
-
               <DropdownMenuSeparator />
 
               <DropdownMenuItem

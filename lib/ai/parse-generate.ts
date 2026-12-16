@@ -65,6 +65,12 @@ export function parseGenerateResponse(
     ? root.slides.filter((s): s is string => typeof s === "string")
     : [];
   const outDir = typeof root.out_dir === "string" ? root.out_dir : "";
+  // Prefer inline fabric object; legacy servers returned a filesystem path string.
+  const fabricRaw = root.fabric;
+  const fabricDoc =
+    fabricRaw && typeof fabricRaw === "object" && !Array.isArray(fabricRaw)
+      ? fabricRaw
+      : null;
 
   return {
     runId: outDir || `gen_${Date.now()}`,
@@ -75,6 +81,7 @@ export function parseGenerateResponse(
     brand,
     content: { ...content, slides: slidesContent },
     slidesContent,
+    fabricDoc,
     slidePaths,
   };
 }

@@ -6,6 +6,10 @@ import {
 } from "@/lib/infinity/types";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
 
+function isSkeletonObject(obj: Record<string, unknown>): boolean {
+  return obj.infinitySkeleton === true;
+}
+
 /** Placeholder frames shown while carousel generation runs. */
 export function buildSkeletonDocument(
   slideCount: number,
@@ -44,4 +48,18 @@ export function buildSkeletonDocument(
     ...emptyInfinityDocument(viewport),
     objects,
   };
+}
+
+/** Drop dashed placeholder frames left after a failed / empty generation. */
+export function stripSkeletonFrames(doc: InfinityDocument): InfinityDocument {
+  return {
+    ...doc,
+    objects: doc.objects.filter((obj) => !isSkeletonObject(obj)),
+  };
+}
+
+export function documentHasOnlySkeletons(doc: InfinityDocument): boolean {
+  return (
+    doc.objects.length > 0 && doc.objects.every((obj) => isSkeletonObject(obj))
+  );
 }

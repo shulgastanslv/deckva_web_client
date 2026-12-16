@@ -451,6 +451,8 @@ export function InfinityGenerationPanel({
       if (result.success === false) {
         endTrace("error");
         toast.error(result.error);
+        // Failed / empty generate: drop dashed placeholder frames from the board.
+        await reloadBoard();
         return;
       }
 
@@ -495,6 +497,7 @@ export function InfinityGenerationPanel({
       if (isStale(token)) return;
       endTrace("error");
       toast.error(error instanceof Error ? error.message : t("failed"));
+      await reloadBoard();
     } finally {
       if (!isStale(token)) {
         setBusy(false);
@@ -1239,6 +1242,30 @@ export function InfinityGenerationPanel({
                   />
                 </li>
               ) : null}
+
+              {answers.length > 0 && !working && activeSession ? (
+                <li className="pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="w-full rounded-md gap-2"
+                    onClick={() => {
+                      const seed = topicSeed(topic, chatMessages, "");
+                      if (!activeSession || seed.length < 2) return;
+                      const token = ++workTokenRef.current;
+                      void runGenerate(
+                        seed,
+                        answers,
+                        activeSession.id,
+                        token,
+                      );
+                    }}
+                  >
+                    <Sparkles className="size-4 stroke-[1.5]" />
+                    {t("generate")}
+                  </Button>
+                </li>
+              ) : null}
             </ul>
           )}
         </div>
@@ -1422,24 +1449,6 @@ export function InfinityGenerationPanel({
               </Tooltip>
 
               <div className="flex-1" />
-
-              {answers.length > 0 && !working ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="rounded-md px-2.5 text-[12px]"
-                  disabled={!activeSession}
-                  onClick={() => {
-                    const seed = topicSeed(topic, chatMessages, "");
-                    if (!activeSession || seed.length < 2) return;
-                    const token = ++workTokenRef.current;
-                    void runGenerate(seed, answers, activeSession.id, token);
-                  }}
-                >
-                  {t("generate")}
-                </Button>
-              ) : null}
 
               {working ? (
                 <Button

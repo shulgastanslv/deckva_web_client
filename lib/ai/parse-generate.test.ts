@@ -35,4 +35,35 @@ describe("parseGenerateResponse", () => {
     );
     assert.equal(result.title, "My topic");
   });
+
+  it("keeps inline fabric document from remote AI", () => {
+    const fabric = {
+      meta: { title: "x" },
+      slides: [{ objects: [] }, { objects: [] }],
+    };
+    const result = parseGenerateResponse(
+      {
+        style: "s_base",
+        language: "ru",
+        out_dir: "/remote/out",
+        fabric,
+        content: { slides: [] },
+      },
+      "topic",
+    );
+    assert.deepEqual(result.fabricDoc, fabric);
+  });
+
+  it("ignores legacy fabric path strings", () => {
+    const result = parseGenerateResponse(
+      {
+        style: "s_base",
+        language: "ru",
+        fabric: "/tmp/out/fabric.json",
+        content: { slides: [] },
+      },
+      "topic",
+    );
+    assert.equal(result.fabricDoc, null);
+  });
 });

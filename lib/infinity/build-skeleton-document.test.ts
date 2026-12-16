@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildSkeletonDocument } from "./build-skeleton-document";
+import {
+  buildSkeletonDocument,
+  documentHasOnlySkeletons,
+  stripSkeletonFrames,
+} from "./build-skeleton-document";
 import { SLIDE_GAP } from "./from-slides";
-import { FRAME_W } from "./types";
+import { emptyInfinityDocument, FRAME_W } from "./types";
 
 describe("buildSkeletonDocument", () => {
   it("builds dashed placeholder frames", () => {
@@ -17,5 +21,25 @@ describe("buildSkeletonDocument", () => {
   it("clamps slide count", () => {
     assert.equal(buildSkeletonDocument(0).objects.length, 1);
     assert.equal(buildSkeletonDocument(99).objects.length, 20);
+  });
+
+  it("strips skeleton frames", () => {
+    const mixed = {
+      ...buildSkeletonDocument(2),
+      objects: [
+        ...buildSkeletonDocument(2).objects,
+        {
+          type: "rect",
+          infinityKind: "frame",
+          infinityObjectId: "real",
+          left: 0,
+        },
+      ],
+    };
+    const cleaned = stripSkeletonFrames(mixed);
+    assert.equal(cleaned.objects.length, 1);
+    assert.equal(cleaned.objects[0]?.infinityObjectId, "real");
+    assert.equal(documentHasOnlySkeletons(buildSkeletonDocument(2)), true);
+    assert.equal(documentHasOnlySkeletons(emptyInfinityDocument()), false);
   });
 });

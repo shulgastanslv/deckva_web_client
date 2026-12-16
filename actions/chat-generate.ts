@@ -5,13 +5,17 @@ import { z } from "zod";
 import { analyzeTopicUpstream } from "@/lib/ai/analyze";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
+import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import { requireUserId } from "@/lib/auth/session";
 import {
   analyzeChatTopicSchema,
   generateChatCarouselSchema,
 } from "@/lib/canvas/generate-from-prompt-schema";
+import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
+import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
+  emptyInfinityDocument,
   FRAME_W,
   type GenerationHistoryItem,
   type InfinityDocument,
@@ -151,7 +155,8 @@ function mergeGeneratedFrames(
   existing: InfinityDocument,
   generated: InfinityDocument,
 ): InfinityDocument {
-  const base = existing.objects.length > 0 ? existing.objects : [];
+  // Drop dashed placeholders; append after real frames only.
+  const base = stripSkeletonFrames(existing).objects;
   const offsetX =
     base.length === 0 ? 0 : maxFrameRight(base) + SLIDE_GAP;
 
@@ -169,6 +174,22 @@ function mergeGeneratedFrames(
       ...(existing.generationHistory ?? []),
     ],
   };
+}
+
+async function clearSkeletonCanvas(params: {
+  canvasId: string;
+  userId: string;
+  existing: InfinityDocument;
+}): Promise<void> {
+  const cleaned = stripSkeletonFrames(params.existing);
+  const next =
+    cleaned.objects.length === 0 ? emptyInfinityDocument() : cleaned;
+  await prisma.canvas.updateMany({
+    where: { id: params.canvasId, userId: params.userId },
+    data: {
+      canvasJSON: next as unknown as Prisma.InputJsonValue,
+    },
+  });
 }
 
 export async function generateChatCarousel(
@@ -209,25 +230,64 @@ export async function generateChatCarousel(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
-    const result = await generateCarouselUpstream({
-      topic: parsed.data.topic,
-      language: parsed.data.language,
-      slidesCount: parsed.data.slidesCount,
-      styleName: parsed.data.styleName ?? null,
-      brand: parsed.data.brand ?? null,
-      questions: parsed.data.questions,
-    });
+    const existing =
+      canvas.canvasJSON &&
+      typeof canvas.canvasJSON === "object" &&
+      !Array.isArray(canvas.canvasJSON) &&
+      (canvas.canvasJSON as { format?: string }).format === "infinity"
+        ? (canvas.canvasJSON as unknown as InfinityDocument)
+        : emptyInfinityDocument();
+
+    let result;
+    try {
+      result = await generateCarouselUpstream({
+        topic: parsed.data.topic,
+        language: parsed.data.language,
+        slidesCount: parsed.data.slidesCount,
+        styleName: parsed.data.styleName ?? null,
+        brand: parsed.data.brand ?? null,
+        questions: parsed.data.questions,
+      });
+    } catch (err) {
+      await clearSkeletonCanvas({
+        canvasId: canvas.id,
+        userId,
+        existing,
+      });
+      throw err;
+    }
 
     const fabric = await readFabricExport(result);
-    const generated = fabric ? infinityDocumentFromFabricExport(fabric) : null;
-    if (!generated) {
-      return { success: false, error: messages.errors.emptyCarousel };
-    }
+    let generated = fabric ? infinityDocumentFromFabricExport(fabric) : null;
 
     const previewUrls = result.slidesContent
       .map((s) => s.imageUrl?.trim() ?? "")
       .filter((url) => /^https?:\/\//i.test(url))
       .slice(0, 8);
+
+    if (!generated) {
+      if (previewUrls.length > 0) {
+        generated = buildGenerationDocument({
+          images: previewUrls.map((src) => ({ src })),
+        });
+      } else {
+        const dataUrls = await readSlideImagesAsDataUrls(result);
+        if (dataUrls.length > 0) {
+          generated = buildGenerationDocument({
+            images: dataUrls.map((src) => ({ src })),
+          });
+        }
+      }
+    }
+
+    if (!generated) {
+      await clearSkeletonCanvas({
+        canvasId: canvas.id,
+        userId,
+        existing,
+      });
+      return { success: false, error: messages.errors.emptyCarousel };
+    }
 
     const historyItem: GenerationHistoryItem = {
       id: crypto.randomUUID(),
@@ -242,19 +302,6 @@ export async function generateChatCarousel(
       ),
       previewUrls,
     };
-
-    const existing =
-      canvas.canvasJSON &&
-      typeof canvas.canvasJSON === "object" &&
-      !Array.isArray(canvas.canvasJSON) &&
-      (canvas.canvasJSON as { format?: string }).format === "infinity"
-        ? (canvas.canvasJSON as unknown as InfinityDocument)
-        : ({
-            format: "infinity",
-            version: 1,
-            objects: [],
-            generationHistory: [],
-          } satisfies InfinityDocument);
 
     const merged = mergeGeneratedFrames(existing, {
       ...generated,

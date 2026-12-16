@@ -17,7 +17,11 @@ import {
 } from "@/lib/infinity/build-generation-document";
 import { buildSkeletonDocument } from "@/lib/infinity/build-skeleton-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
-import type { GenerationHistoryItem, InfinityDocument } from "@/lib/infinity/types";
+import {
+  emptyInfinityDocument,
+  type GenerationHistoryItem,
+  type InfinityDocument,
+} from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -230,6 +234,13 @@ export async function finishGenerateCanvas(
         error,
         messages.errors.generateCarousel,
       );
+      // Drop dashed placeholders so a failed run doesn't leave empty frames.
+      await prisma.canvas.updateMany({
+        where: { id: canvasId, userId },
+        data: {
+          canvasJSON: emptyInfinityDocument() as unknown as Prisma.InputJsonValue,
+        },
+      });
       if (message === "empty carousel") {
         return { success: false, error: messages.errors.emptyCarousel };
       }

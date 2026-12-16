@@ -88,6 +88,14 @@ export function InfinityGenerateBootstrap() {
 
         if (!result.success) {
           toast.error(messages.errors.generateCarousel);
+          // finishGenerateCanvas clears skeletons in DB — refresh empty board.
+          const cleared = await getCanvas(intent.canvasId);
+          if (cleared.success) {
+            const emptyDoc = asInfinityDocument(cleared.canvasJSON);
+            useInfinityStore.getState().setDocument(emptyDoc, false);
+            useInfinityStore.getState().markClean();
+            await manager.loadDocument(emptyDoc);
+          }
           return;
         }
 
@@ -110,6 +118,13 @@ export function InfinityGenerateBootstrap() {
             ? error.message
             : messages.errors.generateCarousel,
         );
+        const cleared = await getCanvas(intent.canvasId);
+        if (cleared.success) {
+          const emptyDoc = asInfinityDocument(cleared.canvasJSON);
+          useInfinityStore.getState().setDocument(emptyDoc, false);
+          useInfinityStore.getState().markClean();
+          await manager.loadDocument(emptyDoc);
+        }
       } finally {
         useInfinityStore.getState().setGenerating(false);
       }
