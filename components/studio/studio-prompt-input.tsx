@@ -14,10 +14,6 @@ import {
 } from "@/components/attachment-chip";
 import { AuthModal } from "@/components/auth/auth-modal";
 import {
-  GenerateDialog,
-  type GenerateDialogValues,
-} from "@/components/studio/generate-dialog";
-import {
   StudioPromptStylesPanel,
   styleIcon,
   type PromptCategoryId,
@@ -108,7 +104,6 @@ export function StudioPromptInput() {
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -304,31 +299,30 @@ export function StudioPromptInput() {
     (row) => row.status === "uploading" || row.status === "processing",
   );
 
-  const openDialog = () => {
+  const startGenerate = async () => {
     if (topic.length < 2 || busy || uploadsBusy) return;
     if (status !== "authenticated") {
       setAuthOpen(true);
       return;
     }
-    setDialogOpen(true);
-  };
-
-  const confirmGenerate = async (values: GenerateDialogValues) => {
-    if (topic.length < 2 || busy || uploadsBusy) return;
 
     const readyIds = attached
       .filter((row) => row.status === "ready" && row.assetId)
       .map((row) => row.assetId!);
 
+    const title = topic.slice(0, 120);
+    const slidesCount = 6;
+    const styleName = preferredStyle;
+
     setBusy(true);
     try {
       const result = await startGenerateCanvas({
         topic,
-        title: values.title,
+        title,
         language,
-        slidesCount: values.slidesCount,
-        styleName: values.styleName,
-        isPublic: values.isPublic,
+        slidesCount,
+        styleName,
+        isPublic: false,
       });
       if (!result.success) {
         toast.error(messages.errors.generateCarousel);
@@ -344,8 +338,8 @@ export function StudioPromptInput() {
         canvasId: result.id,
         topic,
         title: result.title,
-        slidesCount: values.slidesCount,
-        styleName: values.styleName,
+        slidesCount,
+        styleName,
         language,
         brand: null,
         flow: "chat",
@@ -354,7 +348,6 @@ export function StudioPromptInput() {
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
 
-      setDialogOpen(false);
       setValue("");
       setPreferredStyle(null);
       setStylesOpen(false);
@@ -545,11 +538,11 @@ export function StudioPromptInput() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
-                      openDialog();
+                      void startGenerate();
                     }
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                       e.preventDefault();
-                      openDialog();
+                      void startGenerate();
                     }
                     if (
                       e.key === "Tab" &&
@@ -620,7 +613,7 @@ export function StudioPromptInput() {
                     aria-label={
                       busy ? tPrompt("generating") : tPrompt("generateConfirm")
                     }
-                    onClick={openDialog}
+                    onClick={() => void startGenerate()}
                   >
                     {busy ? (
                       <Loader2 className="size-5 animate-spin stroke-[1.5]" />
@@ -730,15 +723,6 @@ export function StudioPromptInput() {
         </div>
         </div>
       </div>
-
-      <GenerateDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        topic={topic}
-        initialStyleName={preferredStyle}
-        busy={busy}
-        onConfirm={confirmGenerate}
-      />
 
       <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
     </>

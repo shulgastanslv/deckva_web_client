@@ -40,7 +40,7 @@ export function StudioHome() {
   };
 
   return (
-    <div className="relative flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto bg-muted/20">
+    <div className="relative flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto bg-muted/40 dark:bg-muted/20">
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 hidden justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:flex md:px-6 md:pt-4">
         <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-end gap-2">
           <FeedbackMenu
