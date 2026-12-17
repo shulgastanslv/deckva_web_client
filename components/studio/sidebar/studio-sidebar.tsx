@@ -16,7 +16,7 @@ export function StudioSidebar({
     <aside
       data-tour="sidebar"
       className={cn(
-        "flex h-full w-full shrink-0 flex-col bg-background md:overflow-hidden md:rounded-2xl md:bg-studio-panel",
+        "flex h-full w-full shrink-0 flex-col md:overflow-hidden md:rounded-2xl md:bg-studio-panel",
         className,
       )}
     >
