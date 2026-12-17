@@ -110,7 +110,6 @@ export function StudioPromptInput() {
   const [stylesOpen, setStylesOpen] = useState(false);
   const [activeCategory, setActiveCategory] =
     useState<PromptCategoryId>("education");
-  const [preferredStyle, setPreferredStyle] = useState<string | null>(null);
   const [styleChips, setStyleChips] = useState<StyleTheme[]>([]);
   const [featuredSkillId, setFeaturedSkillId] = useState<string | null>(null);
   const [seedThemeId, setSeedThemeId] = useState<string | null>(null);
@@ -284,7 +283,6 @@ export function StudioPromptInput() {
 
   const pickSuggestion = (theme: StyleTheme) => {
     setValue(localizeStyleText(theme.text, locale));
-    setPreferredStyle(theme.style);
     setActiveCategory(categoryIdForTheme(theme.id));
     setSeedThemeId(null);
     setStylesOpen(false);
@@ -312,7 +310,6 @@ export function StudioPromptInput() {
 
     const title = topic.slice(0, 120);
     const slidesCount = 6;
-    const styleName = preferredStyle;
 
     setBusy(true);
     try {
@@ -321,7 +318,7 @@ export function StudioPromptInput() {
         title,
         language,
         slidesCount,
-        styleName,
+        styleName: null,
         isPublic: false,
       });
       if (!result.success) {
@@ -339,7 +336,7 @@ export function StudioPromptInput() {
         topic,
         title: result.title,
         slidesCount,
-        styleName,
+        styleName: null,
         language,
         brand: null,
         flow: "chat",
@@ -349,7 +346,6 @@ export function StudioPromptInput() {
       useInfinityStore.getState().setGenerating(false);
 
       setValue("");
-      setPreferredStyle(null);
       setStylesOpen(false);
       for (const asset of attached) URL.revokeObjectURL(asset.previewUrl);
       setAttached([]);
