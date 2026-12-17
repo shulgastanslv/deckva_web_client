@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 
 export const STUDIO_EMPTY_ILLUSTRATIONS = {
   /** General “nothing here” — chats, library, assets, trash… */
-  spark: "/brand-kit/empty-spark.jpg",
+  spark: "/brand-kit/empty-spark.png",
   /** No brand kit yet. */
-  deck: "/brand-kit/empty-deck.jpg",
+  deck: "/brand-kit/empty-deck.png",
 } as const;
 
 export type StudioEmptyIllustration = keyof typeof STUDIO_EMPTY_ILLUSTRATIONS;
@@ -40,12 +40,12 @@ export function StudioEmptyState({
       <Image
         src={src}
         alt=""
-        width={768}
-        height={768}
+        width={512}
+        height={512}
         quality={95}
-        sizes="(max-width: 640px) 70vw, 320px"
+        sizes="(max-width: 640px) 40vw, 160px"
         priority={false}
-        className="size-[min(100%,20rem)] select-none object-contain"
+        className="size-[min(100%,10rem)] select-none object-contain"
         draggable={false}
       />
       <div className="max-w-md space-y-1.5">

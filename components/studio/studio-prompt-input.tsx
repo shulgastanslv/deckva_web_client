@@ -6,7 +6,11 @@ import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { createMediaAsset } from "@/actions/assets";
+import {
+  createMediaAsset,
+  listMediaAssets,
+  type MediaAssetListItem,
+} from "@/actions/assets";
 import { createEmptyCanvas } from "@/actions/canvas";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
@@ -38,6 +42,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -133,12 +139,19 @@ export function StudioPromptInput() {
   );
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const [attached, setAttached] = useState<AttachedAsset[]>([]);
+  const [libraryAssets, setLibraryAssets] = useState<MediaAssetListItem[]>([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryLoaded, setLibraryLoaded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const assetsInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
-      for (const asset of attached) URL.revokeObjectURL(asset.previewUrl);
+      for (const asset of attached) {
+        if (asset.previewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(asset.previewUrl);
+        }
+      }
     };
     // Revoke only on unmount for the current snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -234,54 +247,12 @@ export function StudioPromptInput() {
     el.style.height = `${next}px`;
   }, [value, rotatingPlaceholder]);
 
-  const addAssetFiles = (files: FileList | File[]) => {
-    if (status !== "authenticated") {
-      setAuthOpen(true);
-      return;
-    }
-    const nextFiles = filterImageFiles(files);
-    if (nextFiles.length === 0) {
-      toast.error(messages.errors.assetTooLarge);
-      return;
-    }
-    const prev = attached;
-    const room = Math.max(0, MAX_ASSETS - prev.length);
-    if (room === 0) {
-      toast.message(tPrompt("assetAlreadyAdded"));
-      return;
-    }
-    const batch: AttachedAsset[] = [];
-    for (const file of nextFiles.slice(0, room)) {
-      const dup = prev.some(
-        (row) =>
-          row.name === file.name &&
-          row.file.size === file.size &&
-          row.file.lastModified === file.lastModified,
-      );
-      if (dup) {
-        toast.message(tPrompt("assetAlreadyAdded"));
-        continue;
-      }
-      batch.push({
-        localId: `${file.name}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
-        name: file.name,
-        size: file.size,
-        type: file.type || "image/png",
-        file,
-        previewUrl: URL.createObjectURL(file),
-        status: "uploading",
-        progress: 0.05,
-      });
-    }
-    if (batch.length === 0) return;
-    setAttached((rows) => [...rows, ...batch]);
-    for (const row of batch) void uploadAttached(row);
-  };
-
   const removeAttached = (localId: string) => {
     setAttached((prev) => {
       const row = prev.find((a) => a.localId === localId);
-      if (row) URL.revokeObjectURL(row.previewUrl);
+      if (row?.previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(row.previewUrl);
+      }
       return prev.filter((a) => a.localId !== localId);
     });
   };
@@ -397,6 +368,116 @@ export function StudioPromptInput() {
     window.setTimeout(() => assetsInputRef.current?.click(), 0);
   };
 
+  const loadLibraryAssets = async () => {
+    if (status !== "authenticated") {
+      setAuthOpen(true);
+      return;
+    }
+    if (libraryLoading) return;
+    setLibraryLoading(true);
+    try {
+      const result = await listMediaAssets({ take: 24 });
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      setLibraryAssets(result.assets);
+      setLibraryLoaded(true);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : messages.errors.generic,
+      );
+    } finally {
+      setLibraryLoading(false);
+    }
+  };
+
+  const attachLibraryAsset = (asset: MediaAssetListItem) => {
+    if (status !== "authenticated") {
+      setAuthOpen(true);
+      return;
+    }
+    const prev = attached;
+    if (prev.some((row) => row.assetId === asset.id)) {
+      toast.message(tPrompt("assetAlreadyAdded"));
+      return;
+    }
+    if (prev.length >= MAX_ASSETS) {
+      toast.message(tPrompt("assetAlreadyAdded"));
+      return;
+    }
+    setAttached((rows) => [
+      ...rows,
+      {
+        localId: `lib-${asset.id}`,
+        name: asset.name,
+        size: asset.bytes ?? 0,
+        type: asset.mimeType,
+        file: new File([], asset.name, { type: asset.mimeType }),
+        previewUrl: asset.dataUrl,
+        status: "ready",
+        progress: 1,
+        assetId: asset.id,
+      },
+    ]);
+    setPlusOpen(false);
+  };
+
+  /** Upload picked files → blank canvas → drop images on the board. */
+  const createCanvasFromFiles = async (files: FileList | File[]) => {
+    if (status !== "authenticated") {
+      setAuthOpen(true);
+      return;
+    }
+    const nextFiles = filterImageFiles(files);
+    if (nextFiles.length === 0) {
+      toast.error(messages.errors.assetTooLarge);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const assetIds: string[] = [];
+      for (const file of nextFiles) {
+        const dataUrl = await fileToDataUrl(file);
+        const uploaded = await createMediaAsset({
+          name: file.name,
+          dataUrl,
+          mimeType: file.type.startsWith("image/") ? file.type : undefined,
+          bytes: file.size,
+        });
+        if (uploaded.success === false) {
+          toast.error(uploaded.error);
+          continue;
+        }
+        assetIds.push(uploaded.asset.id);
+      }
+      if (assetIds.length === 0) {
+        toast.error(messages.errors.generic);
+        return;
+      }
+
+      const baseName = nextFiles[0]!.name.replace(/\.[^.]+$/, "").trim();
+      const title = (baseName || t("homeChrome.addBlank")).slice(0, 120);
+      const created = await createEmptyCanvas({ title, isPublic: false });
+      if (!created.success) {
+        toast.error(messages.errors.createCanvas);
+        return;
+      }
+
+      stashPendingAssetIds(created.id, assetIds);
+      useInfinityStore.getState().setCanvasRevealed(true);
+      useInfinityStore.getState().setGenerating(false);
+      router.push(`/studio/editor?canvas=${encodeURIComponent(created.id)}`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : tPrompt("creatingCanvas"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const uploadsBusy = attached.some(
     (row) => row.status === "uploading" || row.status === "processing",
   );
@@ -459,7 +540,11 @@ export function StudioPromptInput() {
 
       setValue("");
       clearActiveCommand();
-      for (const asset of attached) URL.revokeObjectURL(asset.previewUrl);
+      for (const asset of attached) {
+        if (asset.previewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(asset.previewUrl);
+        }
+      }
       setAttached([]);
       router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
     } catch (error) {
@@ -528,7 +613,9 @@ export function StudioPromptInput() {
             multiple
             className="hidden"
             onChange={(e) => {
-              if (e.target.files) addAssetFiles(e.target.files);
+              if (e.target.files?.length) {
+                void createCanvasFromFiles(e.target.files);
+              }
               e.target.value = "";
             }}
           />
@@ -600,6 +687,73 @@ export function StudioPromptInput() {
                       <Paperclip className="size-5 stroke-[1.5] text-muted-foreground" />
                       {tPrompt("addFiles")}
                     </DropdownMenuItem>
+                    <DropdownMenuSub
+                      onOpenChange={(open) => {
+                        if (open && !libraryLoaded) void loadLibraryAssets();
+                      }}
+                    >
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
+                        <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
+                        {tPrompt("addAssets")}
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={6}
+                        className="w-64 overflow-hidden rounded-2xl p-1.5"
+                      >
+                        <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
+                          {tPrompt("recentAssets")}
+                        </DropdownMenuLabel>
+                        {libraryLoading && !libraryLoaded ? (
+                          <div className="flex items-center justify-center gap-2 px-2.5 py-6 text-[13px] text-muted-foreground">
+                            <Loader2 className="size-4 animate-spin stroke-[1.5]" />
+                          </div>
+                        ) : libraryAssets.length === 0 ? (
+                          <p className="px-2.5 py-3 text-[13px] leading-relaxed text-muted-foreground">
+                            {tPrompt("noRecentAssets")}
+                          </p>
+                        ) : (
+                          <div className="max-h-64 overflow-y-auto overscroll-contain">
+                            {libraryAssets.map((asset) => {
+                              const selected = attached.some(
+                                (row) => row.assetId === asset.id,
+                              );
+                              return (
+                                <DropdownMenuItem
+                                  key={asset.id}
+                                  className="cursor-pointer gap-2.5 rounded-md px-2 py-2"
+                                  disabled={selected || busy}
+                                  onSelect={(event) => {
+                                    event.preventDefault();
+                                    attachLibraryAsset(asset);
+                                  }}
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={asset.dataUrl}
+                                    alt=""
+                                    className="size-9 shrink-0 rounded-md object-cover bg-muted/40"
+                                    draggable={false}
+                                  />
+                                  <span className="min-w-0 flex-1 truncate text-[13px] font-normal">
+                                    {asset.name}
+                                  </span>
+                                </DropdownMenuItem>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <DropdownMenuSeparator className="my-1.5" />
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                          onSelect={() => {
+                            router.push("/studio/assets");
+                          }}
+                        >
+                          <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
+                          {tPrompt("viewAllAssets")}
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
                         <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
@@ -662,13 +816,6 @@ export function StudioPromptInput() {
                         </DropdownMenuItem>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                      onSelect={openAttachFiles}
-                    >
-                      <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
-                      {tPrompt("addAssets")}
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

@@ -73,6 +73,24 @@ export function useInfinityCanvas() {
       const live = managerRef.current;
       if (live) {
         await live.loadDocument(doc);
+        // Defer when a generate intent still owns this canvas — bootstrap /
+        // generation panel places assets after slides land.
+        try {
+          const { peekStudioIntent } = await import(
+            "@/lib/studio/pending-intent"
+          );
+          const intent = peekStudioIntent();
+          const deferAssets =
+            intent?.type === "generate" && intent.canvasId === result.id;
+          if (!deferAssets) {
+            const { placePendingAssetsOnCanvas } = await import(
+              "@/lib/studio/place-pending-assets"
+            );
+            await placePendingAssetsOnCanvas(live, result.id, doc);
+          }
+        } catch {
+          /* stash miss — non-fatal */
+        }
       }
       setCanvasInUrl(result.id);
       return { missing: false as const };

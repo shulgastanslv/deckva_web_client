@@ -294,10 +294,11 @@
     --wash-6: #000000;
     --wash-7: #000000;
 
-    --background: #080808;
+    --background: #0c0c0c;
     --foreground: #ffffff;
-    --studio-canvas: #080808;
-    --studio-panel: #101010;
+    /* Outer frame stays true black so the panel island reads in dark */
+    --studio-canvas: #000000;
+    --studio-panel: #0c0c0c;
 
     --card: #121212;
     --card-foreground: #ffffff;

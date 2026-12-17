@@ -88,7 +88,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
         </Sheet>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:rounded-2xl">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel">
             <StudioHeader
               onMenu={() => setNavOpen(true)}
               sidebarCollapsed={sidebarCollapsed}

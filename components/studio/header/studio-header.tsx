@@ -34,7 +34,7 @@ export function StudioHeader({
   return (
     <header
       className={cn(
-        "flex h-14 shrink-0 items-center gap-2 bg-background px-3.5 pt-[max(0rem,env(safe-area-inset-top))] md:rounded-t-2xl md:px-4",
+        "flex h-14 shrink-0 items-center gap-2 bg-transparent px-3.5 pt-[max(0rem,env(safe-area-inset-top))] md:px-4",
         !showOnDesktop && "md:hidden",
       )}
     >
