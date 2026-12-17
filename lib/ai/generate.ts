@@ -4,6 +4,7 @@ import type {
   GenerateCarouselInput,
   GenerateCarouselResult,
 } from "@/lib/ai/types";
+import { toAiStyleName } from "@/lib/studio/ai-style-label";
 
 const TIMEOUT_MS = 420_000;
 
@@ -19,6 +20,7 @@ export async function generateCarouselUpstream(
   const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 6));
   const language = input.language?.trim() || "ru";
   const brand = input.brand?.trim() || null;
+  const styleName = toAiStyleName(input.styleName);
 
   const answers = (input.answers ?? [])
     .map((a) => a.trim())
@@ -35,9 +37,7 @@ export async function generateCarouselUpstream(
       topic,
       language,
       slides_count: slidesCount,
-      ...(input.styleName?.trim()
-        ? { style_name: input.styleName.trim() }
-        : {}),
+      ...(styleName ? { style_name: styleName } : {}),
       ...(brand ? { brand } : {}),
       ...(answers.length > 0 ? { answers } : {}),
       ...(questions.length > 0 ? { questions } : {}),

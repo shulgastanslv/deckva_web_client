@@ -28,16 +28,20 @@ const dataUrlImage = z
     "Invalid image",
   );
 
+/**
+ * Deckva default brand — Gamma-like soft studio: mist canvas, deep ink,
+ * electric blue accent, clean white cards. Manrope only (product font).
+ */
 export const DEFAULT_BRAND_COLORS = {
-  bg: "#0F172A",
-  text: "#F8FAFC",
-  accent: "#38BDF8",
-  surface: "#1E293B",
+  bg: "#F4F6FB",
+  text: "#0B1220",
+  accent: "#2F5BFF",
+  surface: "#FFFFFF",
 } as const;
 
 export const DEFAULT_BRAND_FONTS = {
-  display: "Inter",
-  body: "Inter",
+  display: "Manrope",
+  body: "Manrope",
 } as const;
 
 export const createBrandKitSchema = z.object({

@@ -79,7 +79,7 @@ export function GenerationStylePopover({
         align="start"
         side="top"
         sideOffset={10}
-        className="w-[min(100vw-2rem,26rem)] rounded-2xl border-0 p-0 shadow-sm dark:border dark:border-border/50"
+        className="w-[min(100vw-2rem,18rem)] rounded-2xl border-0 p-0 shadow-sm dark:border dark:border-border/50"
       >
         <ChatStylesBrowser
           explore={exploreCommands}

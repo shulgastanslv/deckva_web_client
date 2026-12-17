@@ -6,6 +6,7 @@ import { GenerationChatThread } from "@/components/infinity/generation-chat-thre
 import { ImageGalleryPreview } from "@/components/export/image-gallery-preview";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
+import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
   PanelVariant,
   type PanelVariant as PanelVariantT,
@@ -15,12 +16,15 @@ import { cn } from "@/lib/utils";
 export function InfinityGenerationPanel({
   className,
   onClose,
+  onMaximize,
   variant = PanelVariant.Sidebar,
   onStudioGenerateComplete,
   onOpenCanvas,
 }: {
   className?: string;
   onClose?: () => void;
+  /** Expand chat to fullscreen (sidebar → chat page). */
+  onMaximize?: () => void;
   variant?: PanelVariantT;
   onStudioGenerateComplete?: () => void;
   onOpenCanvas?: () => void;
@@ -28,64 +32,74 @@ export function InfinityGenerationPanel({
   const panel = useGenerationPanel({ onStudioGenerateComplete });
   const t = panel.t;
   const pageMode = variant === PanelVariant.Fullscreen;
+  const commandPlaceholder =
+    panel.activeCommand?.kind === ChatCommandKind.Image
+      ? t("placeholderImage")
+      : panel.activeCommand?.kind === ChatCommandKind.Video
+        ? t("placeholderVideo")
+        : t("placeholder");
 
   return (
     <TooltipProvider>
       <aside
         className={cn(
-          "flex h-full shrink-0 flex-col bg-background",
+          "relative flex h-full shrink-0 flex-col",
+          pageMode ? "w-full border-0 bg-transparent" : "bg-background",
           variant === PanelVariant.Sidebar &&
             "w-[min(100%,24rem)] border-l border-border/40",
-          pageMode && "w-full border-0",
           className,
         )}
       >
-        <GenerationChatHeader
-          chatTitle={panel.chatTitle}
-          onNewChat={() => void panel.createNewChat()}
-          onClose={onClose}
-          historyOpen={panel.historyOpen}
-          onHistoryOpenChange={(open) => {
-            panel.setHistoryOpen(open);
-            if (!open) {
-              panel.setHistoryQuery("");
-              panel.setRenamingSessionId(null);
+        {pageMode ? null : (
+          <GenerationChatHeader
+            chatTitle={panel.chatTitle}
+            onNewChat={() => void panel.createNewChat()}
+            onClose={onClose}
+            onMaximize={onMaximize}
+            maximizeLabel={t("maximizeChat")}
+            historyOpen={panel.historyOpen}
+            onHistoryOpenChange={(open) => {
+              panel.setHistoryOpen(open);
+              if (!open) {
+                panel.setHistoryQuery("");
+                panel.setRenamingSessionId(null);
+              }
+            }}
+            historyQuery={panel.historyQuery}
+            onHistoryQueryChange={panel.setHistoryQuery}
+            filteredSessions={panel.filteredSessions}
+            activeSessionId={panel.activeSessionId}
+            renamingSessionId={panel.renamingSessionId}
+            renameDraft={panel.renameDraft}
+            onRenameDraftChange={panel.setRenameDraft}
+            onStartRename={(sessionId, title) => {
+              panel.setRenameDraft(title);
+              panel.setRenamingSessionId(sessionId);
+            }}
+            onFinishRename={(sessionId, fallback) =>
+              void panel.finishRename(sessionId, fallback)
             }
-          }}
-          historyQuery={panel.historyQuery}
-          onHistoryQueryChange={panel.setHistoryQuery}
-          filteredSessions={panel.filteredSessions}
-          activeSessionId={panel.activeSessionId}
-          renamingSessionId={panel.renamingSessionId}
-          renameDraft={panel.renameDraft}
-          onRenameDraftChange={panel.setRenameDraft}
-          onStartRename={(sessionId, title) => {
-            panel.setRenameDraft(title);
-            panel.setRenamingSessionId(sessionId);
-          }}
-          onFinishRename={(sessionId, fallback) =>
-            void panel.finishRename(sessionId, fallback)
-          }
-          onCancelRename={() => panel.setRenamingSessionId(null)}
-          onSelectSession={(sessionId) => {
-            void panel.loadSession(sessionId);
-            panel.setHistoryOpen(false);
-            panel.setHistoryQuery("");
-          }}
-          onDeleteSession={(sessionId) => void panel.deleteSession(sessionId)}
-          labels={{
-            newChat: t("newChat"),
-            history: t("history"),
-            searchChats: t("searchChats"),
-            noChats: t("noChats"),
-            title: t("title"),
-            chatTitle: t("chatTitle"),
-            chatActions: t("chatActions"),
-            renameChat: t("renameChat"),
-            deleteChat: t("deleteChat"),
-            close: t("close"),
-          }}
-        />
+            onCancelRename={() => panel.setRenamingSessionId(null)}
+            onSelectSession={(sessionId) => {
+              void panel.loadSession(sessionId);
+              panel.setHistoryOpen(false);
+              panel.setHistoryQuery("");
+            }}
+            onDeleteSession={(sessionId) => void panel.deleteSession(sessionId)}
+            labels={{
+              newChat: t("newChat"),
+              history: t("history"),
+              searchChats: t("searchChats"),
+              noChats: t("noChats"),
+              title: t("title"),
+              chatTitle: t("chatTitle"),
+              chatActions: t("chatActions"),
+              renameChat: t("renameChat"),
+              deleteChat: t("deleteChat"),
+              close: t("close"),
+            }}
+          />
+        )}
 
         <GenerationChatThread
           chatMessages={panel.chatMessages}
@@ -97,6 +111,8 @@ export function InfinityGenerationPanel({
           awaitingConsent={panel.awaitingConsent}
           answers={panel.answers}
           emptyCommands={panel.emptyCommands}
+          activeCommandId={panel.activeCommand?.id ?? null}
+          activeStyleName={panel.styleName}
           onPickCommand={panel.pickCommand}
           onOpenAllStyles={() => panel.setStylesOpen(true)}
           onEditMessage={(item) => void panel.editMessage(item)}
@@ -108,6 +124,7 @@ export function InfinityGenerationPanel({
           onDismissConsent={panel.dismissConsent}
           canConfirmGenerate={Boolean(panel.activeSessionId)}
           onOpenCanvas={pageMode ? onOpenCanvas : undefined}
+          seamless={pageMode}
           labels={{
             thinking: t("thinking"),
             outputting: t("outputting"),
@@ -122,7 +139,7 @@ export function InfinityGenerationPanel({
             consentBody: t("consentBody"),
             consentYes: t("consentYes"),
             consentNo: t("consentNo"),
-            tryCommands: t.has("tryCommands") ? t("tryCommands") : t("styles"),
+            tryCommands: t.has("tryStyles") ? t("tryStyles") : t("styles"),
             allStyles: t.has("allStyles") ? t("allStyles") : t("styles"),
             openCanvas: t.has("openCanvas") ? t("openCanvas") : t("generate"),
             openCanvasHint: t.has("openCanvasHint")
@@ -144,7 +161,7 @@ export function InfinityGenerationPanel({
           onClearCommand={() => panel.setActiveCommand(null)}
           topic={panel.topic}
           onTopicChange={panel.setTopic}
-          placeholder={t("placeholder")}
+          placeholder={commandPlaceholder}
           placeholderWithSlash={t("placeholderWithSlash")}
           onSubmit={() => void panel.submit()}
           onCancel={panel.cancelWork}
@@ -166,6 +183,7 @@ export function InfinityGenerationPanel({
               : null)
           }
           onPickAuto={() => panel.pickStyle(null)}
+          compact={pageMode}
           labels={{
             clearCommand: t("clearCommand"),
             styles: t("styles"),

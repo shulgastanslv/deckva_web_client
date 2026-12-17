@@ -34,7 +34,7 @@ export function ChatCommandsMenu({
   return (
     <div
       className={cn(
-        "absolute bottom-[calc(100%+0.5rem)] left-0 z-40 w-[min(100%,24rem)] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-sm border-0 dark:border dark:border-border/50",
+        "absolute bottom-[calc(100%+0.5rem)] left-0 z-40 w-[min(100%,18rem)] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-sm border-0 dark:border dark:border-border/50",
         className,
       )}
       role="listbox"

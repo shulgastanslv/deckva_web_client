@@ -10,7 +10,14 @@ import {
   pollMediaVideoUpstream,
 } from "@/lib/ai/media";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
-import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
+import {
+  readSlideImagesAsDataUrls,
+  urlToDataUrl,
+} from "@/lib/ai/read-slide-images";
+import {
+  MEDIA_ASSET_MAX_DATA_URL,
+  MEDIA_ASSET_MAX_PER_USER,
+} from "@/lib/assets/media-asset-schema";
 import { requireUserId } from "@/lib/auth/session";
 import {
   analyzeChatTopicSchema,
@@ -409,6 +416,38 @@ export async function generateChatMedia(
 
     const previewUrls =
       result.kind === "image" ? mediaResultUrls(result) : [];
+
+    // Best-effort: stash generated stills into the studio media library.
+    if (result.kind === "image" && previewUrls.length > 0) {
+      try {
+        const existing = await prisma.mediaAsset.count({ where: { userId } });
+        let slots = Math.max(0, MEDIA_ASSET_MAX_PER_USER - existing);
+        for (const [index, src] of previewUrls.entries()) {
+          if (slots <= 0) break;
+          const dataUrl = src.startsWith("data:image/")
+            ? src
+            : /^https?:\/\//i.test(src)
+              ? await urlToDataUrl(src)
+              : null;
+          if (!dataUrl || dataUrl.length > MEDIA_ASSET_MAX_DATA_URL) continue;
+          const mime =
+            dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
+            "image/png";
+          await prisma.mediaAsset.create({
+            data: {
+              userId,
+              name: `${parsed.data.prompt.slice(0, 48) || "Generated"} ${index + 1}`,
+              dataUrl,
+              mimeType: mime.toLowerCase(),
+              tags: ["generated"],
+            },
+          });
+          slots -= 1;
+        }
+      } catch (assetErr) {
+        console.error("generateChatMedia asset stash error:", assetErr);
+      }
+    }
 
     const assistantRow = await prisma.canvasChatMessage.create({
       data: {

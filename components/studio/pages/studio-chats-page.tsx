@@ -15,6 +15,7 @@ import {
   gammaMainPad,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
 
 function chatHref(session: RecentChatSessionDto) {
@@ -70,15 +71,16 @@ export function StudioChatsPage() {
         ) : loading ? (
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : sessions.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-            <p className="text-[15px] text-foreground">{t("empty")}</p>
-            <p className="max-w-sm text-[13px] text-muted-foreground">
-              {t("emptyHint")}
-            </p>
-            <Button asChild variant="secondary">
-              <Link href="/studio">{tc("openStudio")}</Link>
-            </Button>
-          </div>
+          <StudioEmptyState
+            illustration="spark"
+            title={t("empty")}
+            description={t("emptyHint")}
+            action={
+              <Button asChild variant="secondary">
+                <Link href="/studio">{tc("openStudio")}</Link>
+              </Button>
+            }
+          />
         ) : (
           <ul className="flex flex-col gap-1">
             {sessions.map((session) => {

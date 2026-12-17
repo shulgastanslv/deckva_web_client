@@ -52,7 +52,7 @@ export function InfinitySidePanels() {
     <>
       <div
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 z-40 hidden w-[min(100%,20rem)] md:block",
+          "pointer-events-none absolute inset-y-0 left-0 z-50 hidden w-[min(100%,20rem)] md:block",
           "transition-transform duration-300 ease-out",
           open ? "translate-x-0" : "-translate-x-full",
         )}
@@ -69,7 +69,7 @@ export function InfinitySidePanels() {
       </div>
 
       {open ? (
-        <div className="absolute inset-0 z-40 flex animate-in fade-in duration-200 md:hidden">
+        <div className="absolute inset-0 z-50 flex animate-in fade-in duration-200 md:hidden">
           <div className="pointer-events-auto flex h-full w-[min(100%,20rem)] shadow-sm">
             {body}
           </div>
@@ -143,9 +143,9 @@ function LayersPanel() {
         onClose={() => useInfinityStore.getState().setSidePanel("none")}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
         {rows.length === 0 ? (
-          <p className="px-3 py-6 text-center text-[13px] text-muted-foreground">
+          <p className="px-1 py-6 text-center text-[13px] text-muted-foreground">
             {t("layersEmpty")}
           </p>
         ) : (
@@ -296,19 +296,19 @@ function GeneratedFilesPanel() {
         onClose={() => useInfinityStore.getState().setSidePanel("none")}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
         {files.length === 0 ? (
-          <p className="px-3 py-8 text-center text-[13px] text-muted-foreground">
+          <p className="px-1 py-8 text-center text-[13px] text-muted-foreground">
             {t("generatedFilesEmpty")}
           </p>
         ) : (
           <ul className="flex flex-col gap-0.5">
             {files.map((file) => (
               <li key={file.id}>
-                <div className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted/40">
+                <div className="flex items-center gap-2.5 rounded-md px-1 py-2 hover:bg-muted/40">
                   <button
                     type="button"
-                    className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                    className="relative size-14 shrink-0 overflow-hidden rounded-md bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
                     onClick={() => openGallery(file)}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -369,7 +369,7 @@ function LayerIcon({
     );
   }
 
-  const className = "size-4 shrink-0 stroke-[1.5] text-muted-foreground";
+  const className = "size-5 shrink-0 stroke-[1.5] text-muted-foreground";
   switch (kind) {
     case "frame":
       return <Hash className={className} />;

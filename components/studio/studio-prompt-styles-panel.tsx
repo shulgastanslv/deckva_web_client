@@ -117,6 +117,78 @@ export function styleIcon(styleName: string): StyleIcon {
   return STYLE_ICONS[styleName] ?? Palette;
 }
 
+/** Lovart-like tint per style — keeps chips colorful, not all muted. */
+const STYLE_ICON_TONES: Record<string, string> = {
+  Minimal: "text-slate-500 dark:text-slate-400",
+  Bold: "text-orange-500 dark:text-orange-400",
+  Soft: "text-pink-500 dark:text-pink-400",
+  Neon: "text-fuchsia-500 dark:text-fuchsia-400",
+  Noir: "text-zinc-500 dark:text-zinc-400",
+  Pastel: "text-rose-400 dark:text-rose-300",
+  Brutal: "text-amber-600 dark:text-amber-400",
+  Glass: "text-cyan-500 dark:text-cyan-400",
+  Grain: "text-stone-500 dark:text-stone-400",
+  Editorial: "text-indigo-500 dark:text-indigo-400",
+  Swiss: "text-red-500 dark:text-red-400",
+  Poster: "text-orange-500 dark:text-orange-400",
+  Magazine: "text-blue-600 dark:text-blue-400",
+  Mint: "text-emerald-500 dark:text-emerald-400",
+  Sky: "text-sky-500 dark:text-sky-400",
+  Sand: "text-amber-500 dark:text-amber-400",
+  Slate: "text-slate-500 dark:text-slate-400",
+  Rose: "text-rose-500 dark:text-rose-400",
+  Ivory: "text-stone-400 dark:text-stone-300",
+  Ink: "text-violet-600 dark:text-violet-400",
+  Coral: "text-orange-400 dark:text-orange-300",
+  Film: "text-violet-500 dark:text-violet-400",
+  Polaroid: "text-blue-500 dark:text-blue-400",
+  Retro: "text-amber-500 dark:text-amber-400",
+  Handmade: "text-teal-500 dark:text-teal-400",
+  Marker: "text-lime-600 dark:text-lime-400",
+  Collage: "text-blue-500 dark:text-blue-400",
+  Cutout: "text-pink-500 dark:text-pink-400",
+  Paper: "text-stone-500 dark:text-stone-400",
+  Story: "text-indigo-500 dark:text-indigo-400",
+  Warm: "text-orange-400 dark:text-orange-300",
+  Quiz: "text-purple-500 dark:text-purple-400",
+  Clean: "text-sky-500 dark:text-sky-400",
+  Studio: "text-violet-500 dark:text-violet-400",
+  Fresh: "text-emerald-400 dark:text-emerald-300",
+  Loud: "text-rose-500 dark:text-rose-400",
+  Grid: "text-amber-500 dark:text-amber-400",
+  Gallery: "text-fuchsia-500 dark:text-fuchsia-400",
+  Arc: "text-cyan-500 dark:text-cyan-400",
+  Dot: "text-pink-400 dark:text-pink-300",
+  Slab: "text-slate-600 dark:text-slate-400",
+  Focus: "text-blue-500 dark:text-blue-400",
+  Proof: "text-violet-500 dark:text-violet-400",
+  Viral: "text-fuchsia-500 dark:text-fuchsia-400",
+};
+
+const STYLE_ICON_TONE_FALLBACK = [
+  "text-violet-500 dark:text-violet-400",
+  "text-blue-500 dark:text-blue-400",
+  "text-orange-500 dark:text-orange-400",
+  "text-pink-500 dark:text-pink-400",
+  "text-emerald-500 dark:text-emerald-400",
+  "text-amber-500 dark:text-amber-400",
+  "text-indigo-500 dark:text-indigo-400",
+  "text-rose-500 dark:text-rose-400",
+  "text-cyan-500 dark:text-cyan-400",
+  "text-fuchsia-500 dark:text-fuchsia-400",
+] as const;
+
+/** Tailwind text color class for a style chip icon. */
+export function styleIconTone(styleName: string): string {
+  const known = STYLE_ICON_TONES[styleName];
+  if (known) return known;
+  let hash = 0;
+  for (let i = 0; i < styleName.length; i += 1) {
+    hash = (hash * 31 + styleName.charCodeAt(i)) >>> 0;
+  }
+  return STYLE_ICON_TONE_FALLBACK[hash % STYLE_ICON_TONE_FALLBACK.length]!;
+}
+
 export function StudioPromptStylesPanel({
   category,
   seedThemeId = null,
@@ -208,3 +280,8 @@ export function StudioPromptStylesPanel({
     </div>
   );
 }
+
+export {
+  StudioPromptStylesDropdown,
+  StudioPromptSkillsMenu,
+} from "@/components/studio/studio-prompt-styles-dropdown";

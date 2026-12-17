@@ -401,6 +401,17 @@
     animation: logo-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Scrollable panels: keep wheel/trackpad scroll, hide the gutter. */
+.scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
 /* Footer / 404 display type: soft dissolve into the surface, no glyph warp. */
 .land-footer-display,
 .status-display-mark {

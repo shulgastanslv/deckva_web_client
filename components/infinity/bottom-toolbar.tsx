@@ -20,9 +20,13 @@ import {
 } from "@/components/ui/tooltip";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { ArrowUpRightIcon as ArrowUpRight } from "@/components/icons/arrow-up-right";
+import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
 import { CircleIcon as Circle } from "@/components/icons/circle";
+import { FileVideoIcon as FileVideo } from "@/components/icons/file-video";
 import { HandIcon as Hand } from "@/components/icons/hand";
 import { HashIcon as Hash } from "@/components/icons/hash";
+import { ImagePlusIcon as ImagePlus } from "@/components/icons/image-plus";
+import { ImagePlayIcon as ImagePlay } from "@/components/icons/image-play";
 import { ImageUpIcon as ImageUp } from "@/components/icons/image-up";
 import { LockIcon as Lock } from "@/components/icons/lock";
 import { MinusIcon as Minus } from "@/components/icons/minus";
@@ -66,6 +70,8 @@ export function InfinityBottomToolbar() {
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const manager = useInfinityManager();
   const imageRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLInputElement>(null);
   const [pinned, setPinned] = useState(false);
 
   useEffect(() => {
@@ -88,10 +94,21 @@ export function InfinityBottomToolbar() {
     };
   };
 
+  const readDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") resolve(reader.result);
+        else reject(new Error("read failed"));
+      };
+      reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+      reader.readAsDataURL(file);
+    });
+
   const placeImage = async (files: FileList | null) => {
     if (!files?.length || !manager) return;
     const file = files[0];
-    if (!file) return;
+    if (!file || !file.type.startsWith("image/")) return;
     const url = URL.createObjectURL(file);
     try {
       const { left, top } = placePoint();
@@ -99,6 +116,34 @@ export function InfinityBottomToolbar() {
       setTool("select");
     } finally {
       if (imageRef.current) imageRef.current.value = "";
+    }
+  };
+
+  const placeVideo = async (files: FileList | null) => {
+    if (!files?.length || !manager) return;
+    const file = files[0];
+    if (!file || !file.type.startsWith("video/")) return;
+    try {
+      const dataUrl = await readDataUrl(file);
+      const { left, top } = placePoint();
+      await manager.addVideoFromUrl(dataUrl, left, top);
+      setTool("select");
+    } finally {
+      if (videoRef.current) videoRef.current.value = "";
+    }
+  };
+
+  const placeAudio = async (files: FileList | null) => {
+    if (!files?.length || !manager) return;
+    const file = files[0];
+    if (!file || !file.type.startsWith("audio/")) return;
+    try {
+      const dataUrl = await readDataUrl(file);
+      const { left, top } = placePoint();
+      await manager.addAudioFromUrl(dataUrl, left, top, file.name);
+      setTool("select");
+    } finally {
+      if (audioRef.current) audioRef.current.value = "";
     }
   };
 
@@ -126,6 +171,20 @@ export function InfinityBottomToolbar() {
             accept="image/*"
             className="hidden"
             onChange={(e) => void placeImage(e.target.files)}
+          />
+          <input
+            ref={videoRef}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e) => void placeVideo(e.target.files)}
+          />
+          <input
+            ref={audioRef}
+            type="file"
+            accept="audio/*"
+            className="hidden"
+            onChange={(e) => void placeAudio(e.target.files)}
           />
 
           <DropdownMenu>
@@ -181,12 +240,75 @@ export function InfinityBottomToolbar() {
             <PinIcon className={menuIconClass} />
           </ToolButton>
 
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t("uploadImage")}
+                    className={toolBtn}
+                  >
+                    <ImageUp className={menuIconClass} />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={8}>
+                {t("uploadImage")}
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent
+              side="top"
+              align="start"
+              sideOffset={10}
+              className="min-w-48 rounded-2xl p-1.5"
+            >
+              <MenuItem
+                label={t("uploadImage")}
+                onSelect={() => imageRef.current?.click()}
+              >
+                <ImageUp className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("uploadVideo")}
+                onSelect={() => videoRef.current?.click()}
+              >
+                <FileVideo className={menuIconClass} />
+              </MenuItem>
+              <MenuItem
+                label={t("uploadAudio")}
+                onSelect={() => audioRef.current?.click()}
+              >
+                <AudioLines className={menuIconClass} />
+              </MenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <span
+            aria-hidden
+            className="mx-0.5 h-5 w-px shrink-0 bg-border/60"
+          />
+
           <ToolButton
-            label={t("uploadImage")}
-            onClick={() => imageRef.current?.click()}
+            label={t("aiImage")}
+            onClick={() =>
+              useInfinityStore.getState().requestChatWithSlash("image")
+            }
             className={toolBtn}
           >
-            <ImageUp className={menuIconClass} />
+            <ImagePlus className={menuIconClass} />
+          </ToolButton>
+
+          <ToolButton
+            label={t("aiVideo")}
+            onClick={() =>
+              useInfinityStore.getState().requestChatWithSlash("video")
+            }
+            className={toolBtn}
+          >
+            <ImagePlay className={menuIconClass} />
           </ToolButton>
 
           <ToolButton

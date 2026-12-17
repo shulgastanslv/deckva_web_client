@@ -36,6 +36,7 @@ import {
   type StudioSortKey,
   type StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
+import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
 import { controlH } from "@/components/ui/control";
 import {
@@ -212,14 +213,14 @@ export function StudioLibraryPage() {
         <button
           type="button"
           aria-label={tMenu("more")}
-          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/50 hover:text-foreground"
         >
           <MoreHorizontal className="size-4 stroke-[1.5]" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-40 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
+        className="min-w-56 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
       >
         <DropdownMenuItem
           className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
@@ -298,32 +299,35 @@ export function StudioLibraryPage() {
         ) : canvasesQuery.isLoading ? (
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 py-20 text-center">
-            <p className="text-[15px] font-normal text-foreground">
-              {query.trim()
+          <StudioEmptyState
+            illustration="spark"
+            title={
+              query.trim()
                 ? t("nothingMatches")
                 : nav === "starred"
                   ? t("noStarred")
                   : nav === "recent"
                     ? t("noRecent")
-                    : t("noCanvases")}
-            </p>
-            <p className="max-w-sm text-[13px] text-muted-foreground">
-              {query.trim()
+                    : t("noCanvases")
+            }
+            description={
+              query.trim()
                 ? t("tryAnotherSearch")
                 : nav === "recent"
                   ? t("recentHint")
-                  : t("generateHint")}
-            </p>
-            {!query.trim() && nav !== "starred" && nav !== "recent" ? (
-              <Button type="button" asChild className="mt-2 gap-1.5">
-                <Link href="/studio">
-                  <Plus className="size-5 stroke-[1.5]" />
-                  {t("newCanvas")}
-                </Link>
-              </Button>
-            ) : null}
-          </div>
+                  : t("generateHint")
+            }
+            action={
+              !query.trim() && nav !== "starred" && nav !== "recent" ? (
+                <Button type="button" asChild className="gap-1.5">
+                  <Link href="/studio">
+                    <Plus className="size-5 stroke-[1.5]" />
+                    {t("newCanvas")}
+                  </Link>
+                </Button>
+              ) : undefined
+            }
+          />
         ) : view === "grid" ? (
           <ul className={studioProjectGrid}>
             {filtered.map((row) => (

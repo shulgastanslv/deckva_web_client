@@ -179,16 +179,32 @@ export function useGenerationPanel(props: {
     [personalStyles],
   );
 
-  const emptyCommands = useMemo(
-    () => [
-      ...builtinCommands,
-      skillCreatorCommand(
-        tCommands("skillCreator"),
-        tCommands("skillCreatorHint"),
-      ),
-    ],
-    [builtinCommands, tCommands],
-  );
+  /** Empty chat: style chips only (media gens live in the canvas toolbar). */
+  const emptyStyleIdsRef = useRef<string[] | null>(null);
+  const emptyCommands = useMemo(() => {
+    if (styleCommands.length === 0) return [];
+    if (
+      !emptyStyleIdsRef.current ||
+      emptyStyleIdsRef.current.some(
+        (id) => !styleCommands.some((cmd) => cmd.id === id),
+      )
+    ) {
+      const copy = [...styleCommands];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const a = copy[i]!;
+        copy[i] = copy[j]!;
+        copy[j] = a;
+      }
+      emptyStyleIdsRef.current = copy
+        .slice(0, Math.min(8, copy.length))
+        .map((cmd) => cmd.id);
+    }
+    const ids = emptyStyleIdsRef.current;
+    return ids
+      .map((id) => styleCommands.find((cmd) => cmd.id === id))
+      .filter((cmd): cmd is ChatCommand => Boolean(cmd));
+  }, [styleCommands]);
 
   /** Explore slash tab: commands first, then unique catalog styles (no repeats). */
   const exploreCommands = useMemo(
@@ -288,7 +304,10 @@ export function useGenerationPanel(props: {
 
   const pickCommand = (command: ChatCommand) => {
     setActiveCommand(command);
-    if (command.styleName) setStyleName(command.styleName);
+    if (command.styleName) {
+      // Keep exact server id (`s_quiz`); never send mood/display labels.
+      setStyleName(command.styleName.trim() || null);
+    }
     if (command.kind === ChatCommandKind.Carousel && !command.styleName) {
       setStyleName(null);
     }
@@ -562,6 +581,14 @@ export function useGenerationPanel(props: {
     setStylesLoading,
     runAnalyze: (text) => {
       void runAnalyze(text, activeSession);
+    },
+    runMedia: (text, kind) => {
+      void (async () => {
+        const sessionId = await ensureSession(activeSession);
+        if (!sessionId) return;
+        const token = ++workTokenRef.current;
+        await runMedia(text, kind, sessionId, token);
+      })();
     },
   });
 

@@ -26,6 +26,8 @@ import {
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import { FontSelect } from "@/components/studio/ui/font-select";
+import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
 import { controlH } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
@@ -302,19 +304,20 @@ export function StudioBrandKitPage() {
         ) : loading ? (
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : !hasBrand ? (
-          <div className="flex max-w-md flex-col items-center gap-4 py-10 text-center">
-            <div className="space-y-1.5">
-              <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
-                {t("emptyTitle")}
-              </h2>
-              <p className="text-[13px] text-muted-foreground">
-                {t("emptyHint")}
-              </p>
-            </div>
-            <Button type="button" disabled={busy} onClick={() => void addBrand()}>
-              {t("addBrand")}
-            </Button>
-          </div>
+          <StudioEmptyState
+            illustration="deck"
+            title={t("emptyTitle")}
+            description={t("emptyHint")}
+            action={
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => void addBrand()}
+              >
+                {t("addBrand")}
+              </Button>
+            }
+          />
         ) : brand ? (
           <div className="w-full max-w-3xl space-y-6 self-start">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -382,29 +385,50 @@ export function StudioBrandKitPage() {
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {COLOR_SLOTS.map(({ key, labelKey }) => (
-                    <div
+                    <label
                       key={key}
-                      className="flex items-center gap-3 rounded-md bg-muted/30 px-3 py-2.5"
+                      className="flex cursor-pointer items-center gap-3 rounded-md bg-muted/30 px-3 py-2.5"
                     >
-                      <span
-                        className="size-8 shrink-0 rounded-md"
-                        style={{ backgroundColor: brand.colors[key] }}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-[13px] text-foreground">
+                      <span className="relative size-8 shrink-0 overflow-hidden rounded-full">
+                        <span
+                          className="absolute inset-0"
+                          style={{ backgroundColor: brand.colors[key] }}
+                        />
+                        <input
+                          type="color"
+                          value={brand.colors[key]}
+                          disabled={busy}
+                          onChange={(e) => updateColors(key, e.target.value)}
+                          className="absolute inset-0 cursor-pointer opacity-0"
+                          aria-label={t(labelKey)}
+                        />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[13px] text-foreground">
                           {t(labelKey)}
-                        </p>
-                        <p className="truncate text-[12px] text-muted-foreground">
+                        </span>
+                        <span className="block truncate text-[12px] text-muted-foreground">
                           {brand.colors[key]}
-                        </p>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </label>
                   ))}
                 </div>
-                <div className="rounded-md bg-muted/30 px-3 py-3 text-[13px] text-muted-foreground">
-                  {brand.fonts.display} · {brand.fonts.body} ·{" "}
-                  {brand.logos.length} logos · {brand.imagery.length} images
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FontSelect
+                    value={brand.fonts.display}
+                    disabled={busy}
+                    onChange={(family) => updateFonts("display", family)}
+                  />
+                  <FontSelect
+                    value={brand.fonts.body}
+                    disabled={busy}
+                    onChange={(family) => updateFonts("body", family)}
+                  />
                 </div>
+                <p className="text-[13px] text-muted-foreground">
+                  {brand.logos.length} logos · {brand.imagery.length} images
+                </p>
               </div>
             ) : null}
 
@@ -415,7 +439,7 @@ export function StudioBrandKitPage() {
                     key={key}
                     className="flex flex-wrap items-center gap-3 rounded-md bg-muted/30 px-3 py-2.5"
                   >
-                    <label className="relative size-9 shrink-0 overflow-hidden rounded-md">
+                    <label className="relative size-9 shrink-0 overflow-hidden rounded-full">
                       <span
                         className="absolute inset-0"
                         style={{ backgroundColor: brand.colors[key] }}
@@ -446,15 +470,14 @@ export function StudioBrandKitPage() {
 
             {section === "typography" ? (
               <div className="space-y-4">
-                <label className="block space-y-1.5">
+                <div className="space-y-1.5">
                   <span className="text-[13px] text-muted-foreground">
                     {t("fontDisplay")}
                   </span>
-                  <Input
+                  <FontSelect
                     value={brand.fonts.display}
                     disabled={busy}
-                    onChange={(e) => updateFonts("display", e.target.value, false)}
-                    onBlur={(e) => updateFonts("display", e.target.value, true)}
+                    onChange={(family) => updateFonts("display", family)}
                   />
                   <p
                     className="pt-1 text-[28px] tracking-tight text-foreground"
@@ -462,16 +485,15 @@ export function StudioBrandKitPage() {
                   >
                     Aa Bb Cc
                   </p>
-                </label>
-                <label className="block space-y-1.5">
+                </div>
+                <div className="space-y-1.5">
                   <span className="text-[13px] text-muted-foreground">
                     {t("fontBody")}
                   </span>
-                  <Input
+                  <FontSelect
                     value={brand.fonts.body}
                     disabled={busy}
-                    onChange={(e) => updateFonts("body", e.target.value, false)}
-                    onBlur={(e) => updateFonts("body", e.target.value, true)}
+                    onChange={(family) => updateFonts("body", family)}
                   />
                   <p
                     className="pt-1 text-[15px] text-muted-foreground"
@@ -479,7 +501,7 @@ export function StudioBrandKitPage() {
                   >
                     The quick brown fox jumps over the lazy dog.
                   </p>
-                </label>
+                </div>
               </div>
             ) : null}
 
@@ -517,9 +539,13 @@ export function StudioBrandKitPage() {
                 </div>
                 {(section === "logos" ? brand.logos : brand.imagery).length ===
                 0 ? (
-                  <p className="text-[13px] text-muted-foreground">
-                    {section === "logos" ? t("logosEmpty") : t("imageryEmpty")}
-                  </p>
+                  <StudioEmptyState
+                    illustration="spark"
+                    title={
+                      section === "logos" ? t("logosEmpty") : t("imageryEmpty")
+                    }
+                    className="py-8"
+                  />
                 ) : (
                   <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {(section === "logos" ? brand.logos : brand.imagery).map(

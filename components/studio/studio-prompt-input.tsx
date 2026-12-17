@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { createMediaAsset } from "@/actions/assets";
+import { createEmptyCanvas } from "@/actions/canvas";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
   AttachmentChip,
@@ -18,15 +19,19 @@ import {
   styleIcon,
   type PromptCategoryId,
 } from "@/components/studio/studio-prompt-styles-panel";
+import { StudioPromptStylesDropdown } from "@/components/studio/studio-prompt-styles-dropdown";
 import { VoiceInput } from "@/components/voice-input";
 import { BrandIcon } from "@/components/studio/brand-icon";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
+import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
 import { BrainIcon as Brain } from "@/components/icons/brain";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
+import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
+import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
 import {
@@ -39,6 +44,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDictate } from "@/hooks/use-dictate";
+import { toAiStyleName } from "@/lib/studio/ai-style-label";
+import {
+  applyCommandToPrompt,
+  ChatCommandKind,
+  type ChatCommand,
+} from "@/lib/studio/chat-commands";
+import { RunKind } from "@/lib/studio/chat-types";
 import {
   fileToDataUrl,
   filterImageFiles,
@@ -46,6 +58,7 @@ import {
   stashPendingAssetIds,
 } from "@/lib/studio/pending-assets";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
+import { startSkillCreatorChat } from "@/lib/studio/start-skill-creator";
 import {
   allStyleThemes,
   categoryIdForTheme,
@@ -90,6 +103,8 @@ export function StudioPromptInput() {
   const t = useTranslations("studio");
   const tPrompt = useTranslations("studio.prompt");
   const tConnectors = useTranslations("studio.connectors");
+  const tCommands = useTranslations("infinity.generate.commands");
+  const tGen = useTranslations("infinity.generate");
   const tAi = useTranslations("editor.ai");
 
   const firstName =
@@ -113,6 +128,10 @@ export function StudioPromptInput() {
   const [styleChips, setStyleChips] = useState<StyleTheme[]>([]);
   const [featuredSkillId, setFeaturedSkillId] = useState<string | null>(null);
   const [seedThemeId, setSeedThemeId] = useState<string | null>(null);
+  const [selectedStyleName, setSelectedStyleName] = useState<string | null>(
+    null,
+  );
+  const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const [attached, setAttached] = useState<AttachedAsset[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const assetsInputRef = useRef<HTMLInputElement>(null);
@@ -123,6 +142,16 @@ export function StudioPromptInput() {
     };
     // Revoke only on unmount for the current snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const chips = pickRandomStyles(allStyleThemes(), 8, 8);
+    setStyleChips(chips);
+    const featured =
+      chips.length > 0
+        ? chips[Math.floor(Math.random() * chips.length)]!.id
+        : null;
+    setFeaturedSkillId(featured);
   }, []);
 
   const patchAttached = (
@@ -172,16 +201,6 @@ export function StudioPromptInput() {
       });
     }
   };
-
-  useEffect(() => {
-    const chips = pickRandomStyles(allStyleThemes(), 8, 8);
-    setStyleChips(chips);
-    const featured =
-      chips.length > 0
-        ? chips[Math.floor(Math.random() * chips.length)]!.id
-        : null;
-    setFeaturedSkillId(featured);
-  }, []);
 
   const language = locale === "en" || locale === "be" ? locale : "ru";
   const whisperLang = locale === "en" ? "english" : "russian";
@@ -281,16 +300,101 @@ export function StudioPromptInput() {
     setStylesOpen(true);
   };
 
+  const clearActiveCommand = () => {
+    setActiveCommand(null);
+    setSelectedStyleName(null);
+  };
+
   const pickSuggestion = (theme: StyleTheme) => {
     setValue(localizeStyleText(theme.text, locale));
+    // Mood labels (Minimal / Bold / …) are not deckva_ai style ids — leave
+    // style null so the server auto-picks, unless the mood maps to a real s_*.
+    const aiStyle = toAiStyleName(theme.style);
+    setSelectedStyleName(aiStyle);
+    setActiveCommand(
+      aiStyle
+        ? {
+            id: `style-${aiStyle}`,
+            kind: ChatCommandKind.Style,
+            title: theme.style,
+            slash: aiStyle.replace(/^s_/, ""),
+            styleName: aiStyle,
+            runKind: RunKind.Carousel,
+          }
+        : null,
+    );
     setActiveCategory(categoryIdForTheme(theme.id));
     setSeedThemeId(null);
     setStylesOpen(false);
+    setPlusOpen(false);
     textareaRef.current?.focus();
   };
 
   const onStyleChipClick = (theme: StyleTheme) => {
     openCategory(categoryIdForTheme(theme.id), theme.id);
+  };
+
+  const pickStyleCommand = (command: ChatCommand) => {
+    setActiveCommand(command);
+    setSelectedStyleName(command.styleName ?? null);
+    const cleared = applyCommandToPrompt(value);
+    const template = command.promptTemplate?.trim();
+    setValue(template && !cleared.trim() ? template : cleared);
+    setPlusOpen(false);
+    textareaRef.current?.focus();
+  };
+
+  const intentFromCommand = (command: ChatCommand | null) => {
+    if (!command) {
+      return {
+        styleName: selectedStyleName,
+        personalStyleId: null as string | null,
+        builtinSlash: null as string | null,
+      };
+    }
+    const isBuiltin =
+      command.kind === ChatCommandKind.Image ||
+      command.kind === ChatCommandKind.Video ||
+      command.kind === ChatCommandKind.Carousel;
+    return {
+      styleName: command.styleName ?? selectedStyleName,
+      personalStyleId: command.personalId ?? null,
+      builtinSlash: isBuiltin ? command.slash : null,
+    };
+  };
+
+  const openSkillCreator = async () => {
+    setPlusOpen(false);
+    if (status !== "authenticated") {
+      setAuthOpen(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await startSkillCreatorChat({
+        title: tCommands("skillCreator"),
+        language,
+      });
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      useInfinityStore.getState().setCanvasRevealed(false);
+      useInfinityStore.getState().setGenerating(false);
+      router.push(
+        `/studio/editor?canvas=${encodeURIComponent(result.canvasId)}`,
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : tCommands("create"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openAttachFiles = () => {
+    window.setTimeout(() => assetsInputRef.current?.click(), 0);
   };
 
   const uploadsBusy = attached.some(
@@ -310,17 +414,23 @@ export function StudioPromptInput() {
 
     const title = topic.slice(0, 120);
     const slidesCount = 6;
+    const commandIntent = intentFromCommand(activeCommand);
+    const mediaOnly =
+      commandIntent.builtinSlash === "image" ||
+      commandIntent.builtinSlash === "video";
 
     setBusy(true);
     try {
-      const result = await startGenerateCanvas({
-        topic,
-        title,
-        language,
-        slidesCount,
-        styleName: null,
-        isPublic: false,
-      });
+      const result = mediaOnly
+        ? await createEmptyCanvas({ title, isPublic: false })
+        : await startGenerateCanvas({
+            topic,
+            title,
+            language,
+            slidesCount,
+            styleName: commandIntent.styleName,
+            isPublic: false,
+          });
       if (!result.success) {
         toast.error(messages.errors.generateCarousel);
         return;
@@ -336,17 +446,19 @@ export function StudioPromptInput() {
         topic,
         title: result.title,
         slidesCount,
-        styleName: null,
+        styleName: commandIntent.styleName,
         language,
         brand: null,
         flow: "chat",
-        thinking,
+        thinking: mediaOnly ? false : thinking,
+        personalStyleId: commandIntent.personalStyleId,
+        builtinSlash: commandIntent.builtinSlash,
       });
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
 
       setValue("");
-      setStylesOpen(false);
+      clearActiveCommand();
       for (const asset of attached) URL.revokeObjectURL(asset.previewUrl);
       setAttached([]);
       router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
@@ -375,7 +487,6 @@ export function StudioPromptInput() {
           {headline}
         </h2>
 
-        <div className="flex w-full min-w-0 flex-col items-center gap-3 sm:gap-5">
         <div
           className={cn(
             "box-border flex w-full min-w-0 flex-col gap-2 rounded-[28px] bg-background px-2.5 py-2 transition-[box-shadow,border-color] sm:px-3",
@@ -422,6 +533,26 @@ export function StudioPromptInput() {
             }}
           />
 
+          {activeCommand && !voiceExpanded ? (
+            <div className="flex w-full items-center gap-1 px-1.5 pt-0.5">
+              <span className="inline-flex min-w-0 max-w-[min(100%,18rem)] items-center gap-1.5 rounded-md bg-muted/50 px-2.5 py-1.5 text-[12px] font-normal text-foreground">
+                <BookOpen className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+                <span className="truncate">{activeCommand.title}</span>
+              </span>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="size-7 shrink-0 rounded-md text-muted-foreground"
+                aria-label={tGen("clearCommand")}
+                disabled={busy}
+                onClick={clearActiveCommand}
+              >
+                <X className="size-3.5 stroke-[1.5]" />
+              </Button>
+            </div>
+          ) : null}
+
           {voiceExpanded ? (
             <div className="flex w-full min-w-0 items-center gap-1 px-0.5">
               <VoiceInput
@@ -462,6 +593,34 @@ export function StudioPromptInput() {
                     sideOffset={8}
                     className="w-56 rounded-2xl p-1.5"
                   >
+                    <DropdownMenuItem
+                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                      onSelect={openAttachFiles}
+                    >
+                      <Paperclip className="size-5 stroke-[1.5] text-muted-foreground" />
+                      {tPrompt("addFiles")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
+                        <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
+                        {tPrompt("skills")}
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={6}
+                        className="w-auto overflow-hidden rounded-2xl p-0"
+                        onPointerDownCapture={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <StudioPromptStylesDropdown
+                          activeCommandId={activeCommand?.id ?? null}
+                          activeStyleName={selectedStyleName}
+                          onPick={pickStyleCommand}
+                          onCreate={() => {
+                            void openSkillCreator();
+                          }}
+                        />
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
                         <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
@@ -505,12 +664,7 @@ export function StudioPromptInput() {
                     </DropdownMenuSub>
                     <DropdownMenuItem
                       className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                      onSelect={() => {
-                        window.setTimeout(
-                          () => assetsInputRef.current?.click(),
-                          0,
-                        );
-                      }}
+                      onSelect={openAttachFiles}
                     >
                       <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
                       {tPrompt("addAssets")}
@@ -641,7 +795,7 @@ export function StudioPromptInput() {
           )}
         </div>
 
-        <div className="flex w-full min-w-0 flex-col items-center gap-2">
+        <div className="mt-3 flex w-full min-w-0 flex-col items-center gap-2 sm:mt-5">
           {stylesOpen ? (
             <StudioPromptStylesPanel
               category={activeCategory}
@@ -658,10 +812,12 @@ export function StudioPromptInput() {
             />
           ) : (
             <div className="flex w-full min-w-0 flex-col items-center gap-2">
-              {[styleChips.slice(0, 7), styleChips.slice(6, 8)].map(
+              {[styleChips.slice(0, 6), styleChips.slice(6)].map(
                 (row, rowIndex) => (
                   <div
-                    key={rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"}
+                    key={
+                      rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"
+                    }
                     className="flex w-full min-w-0 flex-wrap items-center justify-center gap-2"
                   >
                     {row.map((theme) => {
@@ -697,9 +853,7 @@ export function StudioPromptInput() {
                           <span
                             className={cn(
                               "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 sm:gap-2 sm:px-4 sm:py-2",
-                              featured
-                                ? "bg-background dark:bg-card"
-                                : null,
+                              featured ? "bg-background dark:bg-card" : null,
                               featured && active
                                 ? "bg-muted/50 dark:bg-muted/45"
                                 : null,
@@ -716,7 +870,6 @@ export function StudioPromptInput() {
               )}
             </div>
           )}
-        </div>
         </div>
       </div>
 

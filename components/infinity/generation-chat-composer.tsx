@@ -43,6 +43,7 @@ export function GenerationChatComposer({
   styleName,
   selectedStyleLabel,
   onPickAuto,
+  compact = false,
   labels,
 }: {
   slashMenuOpen: boolean;
@@ -71,6 +72,7 @@ export function GenerationChatComposer({
   styleName: string | null;
   selectedStyleLabel: string | null;
   onPickAuto: () => void;
+  compact?: boolean;
   labels: {
     clearCommand: string;
     styles: string;
@@ -83,7 +85,12 @@ export function GenerationChatComposer({
   };
 }) {
   return (
-    <div className="relative shrink-0 px-3 pb-3 pt-1">
+    <div
+      className={cn(
+        "relative shrink-0 px-3.5 pt-1",
+        compact ? "pb-3" : "pb-2.5",
+      )}
+    >
       <ChatCommandsMenu
         open={slashMenuOpen && !working}
         query={slashFilter}
@@ -96,7 +103,12 @@ export function GenerationChatComposer({
         onCreate={onCreateStyle}
         onFavorite={onFavorite}
       />
-      <div className="rounded-md bg-muted/40 p-2.5 dark:bg-muted/30">
+      <div
+        className={cn(
+          "rounded-2xl bg-muted/40 dark:bg-muted/30",
+          compact ? "p-3" : "rounded-md p-2",
+        )}
+      >
         {activeCommand ? (
           <div className="mb-1.5 flex items-center gap-1 px-0.5">
             <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-background/80 px-2.5 py-1.5 text-[12px] font-normal text-foreground">
@@ -119,7 +131,7 @@ export function GenerationChatComposer({
           value={topic}
           onChange={(e) => onTopicChange(e.target.value)}
           placeholder={activeCommand ? placeholder : placeholderWithSlash}
-          rows={3}
+          rows={compact ? 2 : 3}
           className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground"
           onKeyDown={(e) => {
             if (e.key === "Escape" && slashMenuOpen) {

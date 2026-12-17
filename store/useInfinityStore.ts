@@ -57,6 +57,13 @@ type InfinityStore = {
    */
   canvasRevealed: boolean;
   studioChatBootstrap: StudioChatBootstrap | null;
+  /** Bumped to ask the editor shell to open the chat panel. */
+  chatOpenRequest: number;
+  /** Prefill builtin slash (image / video) once chat is open. */
+  pendingBuiltinSlash: string | null;
+  /** Active brand kit for this canvas session (`null` = none). */
+  brandKitId: string | null;
+  brandKitName: string | null;
   tool: InfinityTool;
   brush: InfinityBrush;
   selectionKind: InfinitySelectionKind;
@@ -84,6 +91,10 @@ type InfinityStore = {
   setCanvasRevealed: (revealed: boolean) => void;
   setStudioChatBootstrap: (bootstrap: StudioChatBootstrap | null) => void;
   clearStudioChatBootstrap: () => void;
+  /** Open chat and optionally preselect image / video skill. */
+  requestChatWithSlash: (slash: "image" | "video" | "carousel") => void;
+  clearPendingBuiltinSlash: () => void;
+  setBrandKit: (id: string | null, name?: string | null) => void;
   setTool: (tool: InfinityTool) => void;
   setBrush: (brush: Partial<InfinityBrush>) => void;
   setSelectionKind: (kind: InfinitySelectionKind) => void;
@@ -143,6 +154,10 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   isGenerating: false,
   canvasRevealed: true,
   studioChatBootstrap: null,
+  chatOpenRequest: 0,
+  pendingBuiltinSlash: null,
+  brandKitId: null,
+  brandKitName: null,
   tool: "select",
   brush: { ...DEFAULT_BRUSH },
   selectionKind: "none",
@@ -171,6 +186,14 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setCanvasRevealed: (canvasRevealed) => set({ canvasRevealed }),
   setStudioChatBootstrap: (studioChatBootstrap) => set({ studioChatBootstrap }),
   clearStudioChatBootstrap: () => set({ studioChatBootstrap: null }),
+  requestChatWithSlash: (slash) =>
+    set((state) => ({
+      chatOpenRequest: state.chatOpenRequest + 1,
+      pendingBuiltinSlash: slash,
+    })),
+  clearPendingBuiltinSlash: () => set({ pendingBuiltinSlash: null }),
+  setBrandKit: (brandKitId, brandKitName = null) =>
+    set({ brandKitId, brandKitName: brandKitId ? brandKitName : null }),
   setTool: (tool) => set({ tool }),
   setBrush: (brush) =>
     set((state) => ({ brush: { ...state.brush, ...brush } })),
@@ -327,6 +350,10 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       isGenerating: false,
       canvasRevealed: true,
       studioChatBootstrap: null,
+      chatOpenRequest: 0,
+      pendingBuiltinSlash: null,
+      brandKitId: null,
+      brandKitName: null,
       tool: "select",
       brush: { ...DEFAULT_BRUSH },
       selectionKind: "none",

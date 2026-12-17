@@ -18,7 +18,6 @@ import {
   type MediaFolderListItem,
 } from "@/actions/assets";
 import { FolderIcon as Folder } from "@/components/icons/folder";
-import { ImageIcon as ImageIcon } from "@/components/icons/image";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PlusIcon as Plus } from "@/components/icons/plus";
@@ -41,6 +40,7 @@ import {
   type StudioSortKey,
   type StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
+import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
 import { controlH, controlSize } from "@/components/ui/control";
 import {
@@ -359,19 +359,16 @@ export function StudioAssetsPage() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={t("delete")}
+          aria-label={tc("more")}
           disabled={asset.status === "uploading"}
-          className={cn(
-            controlSize,
-            "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100 disabled:opacity-40",
-          )}
+          className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-full bg-background/90 text-muted-foreground opacity-0 shadow-none transition-opacity hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100 disabled:opacity-40"
         >
-          <MoreHorizontal className="size-5 stroke-[1.5]" />
+          <MoreHorizontal className="size-4 stroke-[1.5]" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-40 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
+        className="min-w-56 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50"
       >
         <DropdownMenuItem
           className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
@@ -645,28 +642,31 @@ export function StudioAssetsPage() {
             {loading ? (
               <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
             ) : visible.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-20 text-center">
-                <p className="text-[15px] text-foreground">
-                  {nav === "favorites" || nav === "graphics"
+              <StudioEmptyState
+                illustration="spark"
+                title={
+                  nav === "favorites" || nav === "graphics"
                     ? t("sectionEmpty")
                     : query.trim()
                       ? tb("nothingMatches")
                       : folderId
                         ? t("folderEmpty")
-                        : t("emptyTable")}
-                </p>
-                {nav === "all" || nav === "mine" ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="gap-1.5"
-                    onClick={() => inputRef.current?.click()}
-                  >
-                    <Upload className="size-5 stroke-[1.5]" />
-                    {t("upload")}
-                  </Button>
-                ) : null}
-              </div>
+                        : t("emptyTable")
+                }
+                action={
+                  nav === "all" || nav === "mine" ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="gap-1.5"
+                      onClick={() => inputRef.current?.click()}
+                    >
+                      <Upload className="size-5 stroke-[1.5]" />
+                      {t("upload")}
+                    </Button>
+                  ) : undefined
+                }
+              />
             ) : view === "grid" ? (
               <div className="space-y-6">
                 {grouped.map(([label, rows]) => (
@@ -684,16 +684,29 @@ export function StudioAssetsPage() {
                           <img
                             src={asset.url}
                             alt={asset.name}
-                            className="block w-full object-cover"
+                            className="block aspect-[4/5] w-full object-cover"
                           />
-                          <span className="absolute bottom-2 right-2 inline-flex size-7 items-center justify-center rounded-md bg-black/55 text-white">
-                            <ImageIcon className="size-3.5 stroke-[1.5]" />
-                          </span>
-                          {favorites.has(asset.id) ? (
-                            <span className="absolute left-2 top-2 inline-flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground">
-                              <Star className="size-3.5 stroke-[1.5]" active />
-                            </span>
-                          ) : null}
+                          <button
+                            type="button"
+                            aria-label={
+                              favorites.has(asset.id)
+                                ? t("unfavorite")
+                                : t("favorite")
+                            }
+                            aria-pressed={favorites.has(asset.id)}
+                            onClick={() => toggleFavorite(asset.id)}
+                            className={cn(
+                              "absolute left-2 top-2 inline-flex size-7 items-center justify-center rounded-full bg-background/90 transition-opacity hover:text-foreground",
+                              favorites.has(asset.id)
+                                ? "text-foreground opacity-100"
+                                : "text-muted-foreground opacity-0 group-hover:opacity-100",
+                            )}
+                          >
+                            <Star
+                              className="size-3.5 stroke-[1.5]"
+                              active={favorites.has(asset.id)}
+                            />
+                          </button>
                           {assetMenu(asset)}
                         </li>
                       ))}
@@ -712,7 +725,7 @@ export function StudioAssetsPage() {
                     <img
                       src={asset.url}
                       alt=""
-                      className="size-12 shrink-0 rounded-md object-cover"
+                      className="size-14 shrink-0 rounded-md object-cover"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] text-foreground">
@@ -730,7 +743,7 @@ export function StudioAssetsPage() {
                           : t("favorite")
                       }
                       onClick={() => toggleFavorite(asset.id)}
-                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-foreground group-hover:opacity-100"
+                      className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-foreground group-hover:opacity-100"
                     >
                       <Star
                         className="size-4 stroke-[1.5]"

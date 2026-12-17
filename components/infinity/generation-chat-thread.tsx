@@ -36,6 +36,8 @@ export function GenerationChatThread({
   awaitingConsent,
   answers,
   emptyCommands,
+  activeCommandId,
+  activeStyleName,
   onPickCommand,
   onOpenAllStyles,
   onEditMessage,
@@ -47,6 +49,7 @@ export function GenerationChatThread({
   onDismissConsent,
   canConfirmGenerate,
   onOpenCanvas,
+  seamless = false,
   labels,
 }: {
   chatMessages: LocalChatMessage[];
@@ -58,6 +61,8 @@ export function GenerationChatThread({
   awaitingConsent: boolean;
   answers: string[];
   emptyCommands: ChatCommand[];
+  activeCommandId?: string | null;
+  activeStyleName?: string | null;
   onPickCommand: (command: ChatCommand) => void;
   onOpenAllStyles: () => void;
   onEditMessage: (item: LocalChatMessage) => void;
@@ -69,6 +74,8 @@ export function GenerationChatThread({
   onDismissConsent: () => void;
   canConfirmGenerate: boolean;
   onOpenCanvas?: () => void;
+  /** Fullscreen chat: stick messages to the bottom, softer padding. */
+  seamless?: boolean;
   labels: {
     thinking: string;
     outputting: string;
@@ -92,24 +99,36 @@ export function GenerationChatThread({
   const empty =
     chatMessages.length === 0 && !working && traceSteps.length === 0;
   const liveQuestionIndex = lastLiveQuestionIndex(chatMessages);
+  const hasGeneratedOutput = chatMessages.some(
+    (m) =>
+      m.role === ChatMessageRole.Generation ||
+      m.kind === ChatMessageKind.Finish ||
+      m.kind === ChatMessageKind.Media,
+  );
+  /** Only after real slides/media exist — not after clarifying alone. */
   const showOpenCanvas =
-    Boolean(onOpenCanvas) &&
-    !working &&
-    !awaitingConsent &&
-    (traceStatus === "done" ||
-      chatMessages.some(
-        (m) =>
-          m.role === ChatMessageRole.Generation ||
-          m.kind === ChatMessageKind.Finish ||
-          m.kind === ChatMessageKind.Media,
-      ));
+    Boolean(onOpenCanvas) && !working && !awaitingConsent && hasGeneratedOutput;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
+    <div
+      className={
+        seamless
+          ? "scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3.5 pb-2 pt-10"
+          : "scrollbar-none min-h-0 flex-1 overflow-y-auto px-3.5 pb-2"
+      }
+    >
       {empty ? (
-        <div className="flex min-h-full flex-col items-center justify-center gap-1.5 px-1 py-6">
+        <div
+          className={
+            seamless
+              ? "flex min-h-full flex-1 flex-col items-center justify-end gap-1.5 pb-4"
+              : "flex min-h-full flex-col items-center justify-center gap-1.5 py-6"
+          }
+        >
           <GenerationEmptyCommands
             commands={emptyCommands}
+            activeCommandId={activeCommandId}
+            activeStyleName={activeStyleName}
             onPick={onPickCommand}
             onOpenStyles={onOpenAllStyles}
             labels={{
@@ -119,7 +138,13 @@ export function GenerationChatThread({
           />
         </div>
       ) : (
-        <ul className="flex flex-col gap-3 pt-1">
+        <ul
+          className={
+            seamless
+              ? "mt-auto flex flex-col gap-3 pt-4"
+              : "flex flex-col gap-3 pt-1"
+          }
+        >
           {chatMessages.map((item, index) => {
             if (item.kind === ChatMessageKind.ClarifyingAnswer) return null;
 
@@ -138,7 +163,7 @@ export function GenerationChatThread({
 
             if (item.role === ChatMessageRole.User) {
               return (
-                <li key={item.id} className="group ml-8 space-y-1">
+                <li key={item.id} className="group ml-6 space-y-1 sm:ml-8">
                   <div className="rounded-2xl bg-muted/50 px-3.5 py-2.5 dark:bg-muted/35">
                     <p className="text-[13px] leading-relaxed text-foreground">
                       {item.content}
@@ -180,7 +205,13 @@ export function GenerationChatThread({
                     {item.content}
                   </p>
                   {urls.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div
+                      className={
+                        urls.length === 1
+                          ? "w-full max-w-[16rem]"
+                          : "grid grid-cols-2 gap-2"
+                      }
+                    >
                       {urls.slice(0, 4).map((url, imageIndex) => (
                         <button
                           key={`${url}-${imageIndex}`}
@@ -232,7 +263,6 @@ export function GenerationChatThread({
                       isLiveQuestion ? onAnswerClarifying : () => undefined
                     }
                     onSkip={isLiveQuestion ? onSkipToConsent : undefined}
-                    className="border-border/50"
                   />
                 ) : (
                   <p className="text-[13px] leading-relaxed text-foreground">
@@ -311,19 +341,14 @@ export function GenerationChatThread({
 
           {showOpenCanvas ? (
             <li>
-              <div className="flex flex-col gap-2.5 rounded-md bg-muted/40 p-3.5 dark:bg-muted/30">
-                <div className="min-w-0">
-                  <p className="text-[14px] font-normal text-foreground">
-                    {labels.openCanvas}
-                  </p>
-                  <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
-                    {labels.openCanvasHint}
-                  </p>
-                </div>
+              <div className="flex flex-col gap-2 rounded-md bg-muted/40 p-3.5 dark:bg-muted/30">
+                <p className="text-[13px] leading-snug text-muted-foreground">
+                  {labels.openCanvasHint}
+                </p>
                 <Button
                   type="button"
                   size="sm"
-                  className="w-full rounded-md sm:w-auto"
+                  className="w-full rounded-md"
                   onClick={onOpenCanvas}
                 >
                   {labels.openCanvas}

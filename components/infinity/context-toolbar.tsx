@@ -57,6 +57,9 @@ import { ListIcon as List } from "@/components/icons/list";
 import { ListOrderedIcon as ListOrdered } from "@/components/icons/list-ordered";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { MoreIcon as More } from "@/components/icons/more";
+import { PauseIcon as Pause } from "@/components/icons/pause";
+import { PlayIcon as Play } from "@/components/icons/play";
+import { ScissorsIcon as Scissors } from "@/components/icons/scissors";
 import { SlidersIcon as Sliders } from "@/components/icons/sliders";
 import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
@@ -64,6 +67,8 @@ import { SquareUserIcon as SquareUser } from "@/components/icons/square-user";
 import { StrikethroughIcon as Strikethrough } from "@/components/icons/strikethrough";
 import { UnderlineIcon as Underline } from "@/components/icons/underline";
 import { UnlinkIcon as Unlink } from "@/components/icons/unlink";
+import { VolumeIcon as Volume } from "@/components/icons/volume";
+import { VolumeXIcon as VolumeX } from "@/components/icons/volume-x";
 import { XIcon as X } from "@/components/icons/x";
 import { ImageCropPanel } from "@/components/infinity/image-crop-panel";
 import { PillSlider } from "@/components/ui/pill-slider";
@@ -167,10 +172,13 @@ export function InfinityContextToolbar() {
   if (tool === "pen") bar = <PenBar />;
   else if (selectionKind === "frame") {
     bar = <FrameBar onExport={() => setExportOpen(true)} />;
-  }   else if (selectionKind === "text") bar = <TextBar />;
+  } else if (selectionKind === "text") bar = <TextBar />;
   else if (selectionKind === "shape" || selectionKind === "path") {
     bar = <ShapeBar />;
   } else if (selectionKind === "image") bar = <ImageBar />;
+  else if (selectionKind === "video" || selectionKind === "audio") {
+    bar = <MediaBar />;
+  }
 
   return (
     <>
@@ -1325,6 +1333,101 @@ function ObjectFxMenu({ trigger = "sliders" }: { trigger?: "more" | "sliders" })
         </DropdownMenuSub>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function MediaBar() {
+  const t = useTranslations("infinity.toolbar");
+  const manager = useInfinityManager();
+  const selectionKind = useInfinityStore((s) => s.selectionKind);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(selectionKind === "video");
+  const [label, setLabel] = useState<string | null>(null);
+  const isAudio = selectionKind === "audio";
+
+  useEffect(() => {
+    if (selectionKind !== "video" && selectionKind !== "audio") return;
+    const sync = () => {
+      setPlaying(manager?.isActiveMediaPlaying() ?? false);
+      setMuted(manager?.isActiveMediaMuted() ?? selectionKind === "video");
+      setLabel(manager?.getActiveMediaLabel() ?? null);
+    };
+    sync();
+    const id = window.setInterval(sync, 400);
+    return () => window.clearInterval(id);
+  }, [manager, selectionKind]);
+
+  return (
+    <FloatingAboveSelection>
+      <div className="flex flex-col items-center gap-1.5">
+        {isAudio && label ? (
+          <p className="max-w-[16rem] truncate rounded-md bg-background/90 px-2 py-0.5 text-[11px] text-muted-foreground shadow-sm dark:bg-background">
+            {label}
+          </p>
+        ) : null}
+        <div className={shell}>
+          {isAudio ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={cn(chip, "gap-1.5 px-2.5")}
+              aria-label={t("trimMedia")}
+              disabled
+              title={t("trimMediaSoon")}
+            >
+              <Scissors className={menuIconClass} />
+              <span>{t("trimMedia")}</span>
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={cn(chipIcon, playing && chipIconActive)}
+            aria-label={playing ? t("pauseMedia") : t("playMedia")}
+            onClick={() => {
+              manager?.toggleActiveMediaPlayback();
+              setPlaying(manager?.isActiveMediaPlaying() ?? !playing);
+            }}
+          >
+            {playing ? (
+              <Pause className={menuIconClass} />
+            ) : (
+              <Play className={menuIconClass} />
+            )}
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={chipIcon}
+            aria-label={t("downloadMedia")}
+            onClick={() => manager?.downloadActiveMedia()}
+          >
+            <Download className={menuIconClass} />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={cn(chipIcon, muted && chipIconActive)}
+            aria-label={muted ? t("unmuteMedia") : t("muteMedia")}
+            onClick={() => {
+              const next = !muted;
+              manager?.setActiveMediaMuted(next);
+              setMuted(next);
+            }}
+          >
+            {muted ? (
+              <VolumeX className={menuIconClass} />
+            ) : (
+              <Volume className={menuIconClass} />
+            )}
+          </Button>
+        </div>
+      </div>
+    </FloatingAboveSelection>
   );
 }
 

@@ -112,7 +112,7 @@ export function StudioProjectCard({
             onToggleStar();
           }}
           className={cn(
-            "absolute right-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-md bg-background/85 text-muted-foreground transition-colors hover:bg-background hover:text-foreground",
+            "absolute right-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-full bg-background/85 text-muted-foreground transition-colors hover:bg-background hover:text-foreground",
             starred && "text-foreground",
           )}
         >

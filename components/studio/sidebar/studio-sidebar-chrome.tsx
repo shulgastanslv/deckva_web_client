@@ -36,12 +36,12 @@ export function StudioSidebarChrome({
           aria-label={tn("studioHome")}
           className={cn(
             controlSize,
-            "flex shrink-0 items-center justify-center transition-opacity hover:opacity-80",
+            "relative flex shrink-0 items-center justify-center overflow-hidden transition-opacity hover:opacity-80",
           )}
         >
           <Logo
-            width={32}
-            height={32}
+            width={36}
+            height={36}
             href="/studio"
             className="shrink-0 hover:rotate-0"
           />

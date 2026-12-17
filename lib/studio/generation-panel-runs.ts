@@ -133,6 +133,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         questions: [],
         slidesCount: host.slidesCountRef.current,
         styleName: host.styleName,
+        brand: useInfinityStore.getState().brandKitName,
       });
       if (isStale(token)) return;
       if (result.success === false) {
@@ -334,6 +335,18 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
           previewUrls,
         },
       ]);
+      if (previewUrls.length > 0) {
+        useInfinityStore.getState().prependGeneration({
+          id: result.messageId,
+          topic: text,
+          style: "",
+          language: host.language,
+          brand: useInfinityStore.getState().brandKitName,
+          createdAt: new Date().toISOString(),
+          frameCount: previewUrls.length,
+          previewUrls,
+        });
+      }
       if (host.manager && previewUrls[0] && result.kind === MediaKind.Image) {
         try {
           const { panX, panY } = useInfinityStore.getState().viewport;

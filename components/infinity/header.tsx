@@ -12,11 +12,10 @@ import {
   infinityChromeSize,
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
-import { CarouselPreviewDialog } from "@/components/infinity/carousel-preview-dialog";
+import { InfinityBrandKitMenu } from "@/components/infinity/brand-kit-menu";
 import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
 import { LocalHistoryDialog } from "@/components/infinity/local-history-dialog";
 import { Button } from "@/components/ui/button";
-import { EyeIcon as Eye } from "@/components/icons/eye";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
 import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
 import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
@@ -67,7 +65,6 @@ export function Header({
   const manager = useInfinityManager();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chromeDimmed, setChromeDimmed] = useState(false);
   const { status } = useSession();
@@ -346,6 +343,10 @@ export function Header({
               <Cloud className={headerIconClass} />
             )}
           </Button>
+
+          <InfinityBrandKitMenu
+            triggerClassName={cn(headerControlH, ghostBtn)}
+          />
         </div>
 
         <div
@@ -354,30 +355,6 @@ export function Header({
             "gap-2",
           )}
         >
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className={cn(headerControlSize, ghostBtn)}
-            aria-label={
-              t.has("previewCarousel")
-                ? t("previewCarousel")
-                : t.has("preview")
-                  ? t("preview")
-                  : "Preview"
-            }
-            title={
-              t.has("previewCarousel")
-                ? t("previewCarousel")
-                : t.has("preview")
-                  ? t("preview")
-                  : "Preview"
-            }
-            onClick={() => setPreviewOpen(true)}
-          >
-            <Eye className={headerIconClass} />
-          </Button>
-
           <InfinityKeyboardShortcutsMenu
             triggerClassName={cn(headerControlSize, ghostBtn)}
           />
@@ -428,7 +405,6 @@ export function Header({
 
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
       <LocalHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
-      <CarouselPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} />
     </>
   );
 }

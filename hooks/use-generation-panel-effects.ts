@@ -13,7 +13,9 @@ import {
   listPersonalStyles,
   type PersonalStyleDto,
 } from "@/actions/personal-styles";
+import { titleCaseStyleLabel } from "@/lib/studio/ai-style-label";
 import {
+  ChatCommandKind,
   localizeBuiltinCommands,
   skillCreatorCommand,
   type ChatCommand,
@@ -21,9 +23,25 @@ import {
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { applyPanelMessages } from "@/lib/studio/generation-panel-sessions";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
-import { ChatMessageRole } from "@/lib/studio/chat-types";
+import {
+  ChatMessageRole,
+  MediaKind,
+  RunKind,
+  type MediaKind as MediaKindT,
+} from "@/lib/studio/chat-types";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+
+function styleNameToCommand(styleName: string): ChatCommand {
+  return {
+    id: `style-${styleName}`,
+    kind: ChatCommandKind.Style,
+    title: titleCaseStyleLabel(styleName),
+    slash: styleName.replace(/^s_/, ""),
+    styleName,
+    runKind: RunKind.Carousel,
+  };
+}
 
 export function useGenerationPanelEffects(params: {
   canvasId: string | null;
@@ -54,6 +72,7 @@ export function useGenerationPanelEffects(params: {
   setPersonalStyles: Dispatch<SetStateAction<PersonalStyleDto[]>>;
   setStylesLoading: Dispatch<SetStateAction<boolean>>;
   runAnalyze: (text: string) => void;
+  runMedia: (text: string, kind: MediaKindT) => void;
 }) {
   const {
     canvasId,
@@ -78,11 +97,14 @@ export function useGenerationPanelEffects(params: {
     setPersonalStyles,
     setStylesLoading,
     runAnalyze,
+    runMedia,
     skillCreatorTitle,
     skillCreatorHint,
     skillCreatorWelcome,
     localizeBuiltin,
   } = params;
+
+  const pendingBuiltinSlash = useInfinityStore((s) => s.pendingBuiltinSlash);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +124,15 @@ export function useGenerationPanelEffects(params: {
     // Load once per panel mount — setters from useState are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!pendingBuiltinSlash) return;
+    const match = localizeBuiltinCommands(localizeBuiltin).find(
+      (cmd) => cmd.slash === pendingBuiltinSlash,
+    );
+    if (match) setActiveCommand(match);
+    useInfinityStore.getState().clearPendingBuiltinSlash();
+  }, [pendingBuiltinSlash, localizeBuiltin, setActiveCommand]);
 
   useEffect(() => {
     if (!canvasId) {
@@ -178,9 +209,7 @@ export function useGenerationPanelEffects(params: {
       return;
     }
 
-    const text = studioChatBootstrap.topic.trim();
-    if (text.length < 2) {
-      bootstrapStartedRef.current = canvasId;
+    const applyBootstrapCommand = () => {
       if (studioChatBootstrap.styleName) {
         setStyleName(studioChatBootstrap.styleName);
       }
@@ -193,6 +222,7 @@ export function useGenerationPanelEffects(params: {
           setPersonalStyles(result.styles);
           setActiveCommand(personalStyleToCommand(row));
         });
+        return;
       }
       if (studioChatBootstrap.builtinSlash) {
         const slash = studioChatBootstrap.builtinSlash;
@@ -200,18 +230,24 @@ export function useGenerationPanelEffects(params: {
           (cmd) => cmd.slash === slash,
         );
         if (match) setActiveCommand(match);
+        return;
       }
+      if (studioChatBootstrap.styleName) {
+        setActiveCommand(styleNameToCommand(studioChatBootstrap.styleName));
+      }
+    };
+
+    const text = studioChatBootstrap.topic.trim();
+    if (text.length < 2) {
+      bootstrapStartedRef.current = canvasId;
+      applyBootstrapCommand();
       useInfinityStore.getState().clearStudioChatBootstrap();
       useInfinityStore.getState().setCanvasRevealed(false);
       return;
     }
     bootstrapStartedRef.current = canvasId;
     slidesCountRef.current = studioChatBootstrap.slidesCount;
-    if (studioChatBootstrap.styleName) {
-      setStyleName(studioChatBootstrap.styleName);
-    }
-    const thinkingOn = studioChatBootstrap.thinking !== false;
-    setThinking(thinkingOn);
+    applyBootstrapCommand();
     setChatMessages([
       {
         id: `local-user-${Date.now()}`,
@@ -220,6 +256,19 @@ export function useGenerationPanelEffects(params: {
       },
     ]);
     useInfinityStore.getState().clearStudioChatBootstrap();
+
+    const slash = studioChatBootstrap.builtinSlash;
+    if (slash === "image" || slash === "video") {
+      setThinking(false);
+      runMedia(
+        text,
+        slash === "video" ? MediaKind.Video : MediaKind.Image,
+      );
+      return;
+    }
+
+    const thinkingOn = studioChatBootstrap.thinking !== false;
+    setThinking(thinkingOn);
     if (!thinkingOn) {
       setAwaitingConsent(true);
       return;

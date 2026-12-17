@@ -1,9 +1,11 @@
 "use client";
 
-import { MenuIcon as Menu } from "@/components/icons/menu";
-import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { MenuIcon as Menu } from "@/components/icons/menu";
+import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
+import { StudioHomeHeaderActions } from "@/components/studio/header/studio-home-header-actions";
 import Logo from "@/components/logo/logo";
 import {
   Tooltip,
@@ -23,14 +25,17 @@ export function StudioHeader({
   onToggleSidebar?: () => void;
 }) {
   const tn = useTranslations("studio.nav");
+  const pathname = usePathname();
   const showCollapsedChrome = Boolean(sidebarCollapsed && onToggleSidebar);
+  const isHome = pathname === "/studio";
+  // Always reserve the top row on home (actions). Elsewhere only when sidebar is collapsed / mobile.
+  const showOnDesktop = showCollapsedChrome || isHome;
 
   return (
     <header
       className={cn(
-        "flex shrink-0 items-center gap-2 bg-muted/20 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:rounded-t-2xl p-4",
-        // Logo + collapse live in the sidebar; only keep chrome when collapsed or on mobile.
-        !showCollapsedChrome && "md:hidden",
+        "flex h-14 shrink-0 items-center gap-2 bg-background px-3.5 pt-[max(0rem,env(safe-area-inset-top))] md:rounded-t-2xl md:px-4",
+        !showOnDesktop && "md:hidden",
       )}
     >
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
@@ -69,15 +74,25 @@ export function StudioHeader({
                 {tn("showSidebar")}
               </TooltipContent>
             </Tooltip>
-            <Logo
-              width={36}
-              height={36}
-              href="/studio"
-              className="hidden shrink-0 hover:rotate-0 md:block"
-            />
+            <span className="relative hidden size-9 shrink-0 overflow-hidden md:block">
+              <Logo
+                width={36}
+                height={36}
+                href="/studio"
+                className="hover:rotate-0"
+              />
+            </span>
           </>
         ) : null}
       </div>
+
+      {isHome ? (
+        <div className="ml-auto flex min-w-0 items-center justify-end">
+          <StudioHomeHeaderActions />
+        </div>
+      ) : (
+        <div className="ml-auto" />
+      )}
     </header>
   );
 }

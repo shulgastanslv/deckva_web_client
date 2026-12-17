@@ -22,7 +22,7 @@ async function fileToDataUrl(path: string): Promise<string | null> {
   }
 }
 
-async function urlToDataUrl(url: string): Promise<string | null> {
+export async function urlToDataUrl(url: string): Promise<string | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;

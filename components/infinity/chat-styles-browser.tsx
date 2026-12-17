@@ -7,12 +7,14 @@ import { StudioStyleCard } from "@/components/studio/pages/studio-style-card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
+import { FileIcon as File } from "@/components/icons/file";
 import { FilmIcon as Film } from "@/components/icons/film";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
+import { StoreIcon as Store } from "@/components/icons/store";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import { commandMatchesQuery } from "@/lib/studio/chat-commands";
 import {
@@ -30,9 +32,12 @@ function KindIcon({ command }: { command: ChatCommand }) {
   if (command.kind === ChatCommandKind.Video) {
     return <Film className={className} />;
   }
+  if (command.kind === ChatCommandKind.Style) {
+    return <File className={className} />;
+  }
   if (
     command.kind === ChatCommandKind.Carousel ||
-    command.kind === ChatCommandKind.Style
+    command.kind === ChatCommandKind.Personal
   ) {
     return <Layers className={className} />;
   }
@@ -52,9 +57,11 @@ export function ChatStylesBrowser({
   activeCommandId,
   activeStyleName,
   showAuto,
+  showStar = true,
   onSelect,
   onPickAuto,
   onCreate,
+  onStore,
   onFavorite,
   className,
   bodyClassName,
@@ -68,9 +75,12 @@ export function ChatStylesBrowser({
   activeCommandId?: string | null;
   activeStyleName?: string | null;
   showAuto?: boolean;
+  /** Star affordance on row hover (replaces former “Details”). */
+  showStar?: boolean;
   onSelect: (command: ChatCommand) => void;
   onPickAuto?: () => void;
   onCreate?: () => void;
+  onStore?: () => void;
   onFavorite?: (personalId: string) => void;
   className?: string;
   bodyClassName?: string;
@@ -113,18 +123,18 @@ export function ChatStylesBrowser({
 
     if (items.length === 0 && !showAutoCard) {
       return (
-        <p className="px-1 py-10 text-center text-[12px] text-muted-foreground">
+        <p className="px-1 py-6 text-center text-[12px] text-muted-foreground">
           {emptyLabel}
         </p>
       );
     }
 
     return (
-      <div className="flex flex-col gap-0.5 p-1 pb-2">
+      <div className="flex flex-col gap-0.5 p-0.5 pb-1.5">
         {showAutoCard && onPickAuto ? (
           <StudioStyleCard
             title={tGen("styleAuto")}
-            description={tGen("styleAutoHint")}
+            description={null}
             kindIcon={
               <Sparkles className="size-3.5 stroke-[1.5] text-muted-foreground" />
             }
@@ -137,13 +147,13 @@ export function ChatStylesBrowser({
           <StudioStyleCard
             key={command.id}
             title={command.title}
-            description={command.description ?? `/${command.slash}`}
+            description={null}
             kindIcon={<KindIcon command={command} />}
             favorite={command.favorite}
             selected={isSelected(command)}
             density="panel"
             onFavorite={
-              command.personalId && onFavorite
+              showStar && command.personalId && onFavorite
                 ? () => onFavorite(command.personalId!)
                 : undefined
             }
@@ -156,8 +166,8 @@ export function ChatStylesBrowser({
 
   return (
     <div className={cn("flex flex-col", className)}>
-      <div className="flex items-center gap-2 px-3.5 pt-3.5 pb-2">
-        <p className="min-w-0 flex-1 text-[14px] font-semibold tracking-tight text-foreground">
+      <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-1.5">
+        <p className="min-w-0 flex-1 text-[13px] font-normal tracking-tight text-foreground">
           {t("title")}
         </p>
         {onCreate ? (
@@ -165,22 +175,41 @@ export function ChatStylesBrowser({
             type="button"
             size="icon"
             variant="ghost"
-            className="rounded-md"
+            className="size-7 rounded-md"
             aria-label={t("create")}
-            onMouseDown={(e) => {
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               onCreate();
             }}
           >
-            <Plus className="size-4 stroke-[1.5]" />
+            <Plus className="size-3.5 stroke-[1.5]" />
+          </Button>
+        ) : null}
+        {onStore ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-7 rounded-md"
+            aria-label={t("store")}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onStore();
+            }}
+          >
+            <Store className="size-3.5 stroke-[1.5]" />
           </Button>
         ) : null}
       </div>
 
       {showSearch && onQueryChange ? (
-        <div className="px-3 pb-2">
-          <label className="flex h-9 items-center gap-2 rounded-md bg-muted/40 px-3">
-            <Search className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
+        <div className="px-2.5 pb-1.5">
+          <label className="flex h-8 items-center gap-2 rounded-md bg-muted/40 px-2.5">
+            <Search className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
             <input
               type="search"
               value={query}
@@ -198,15 +227,24 @@ export function ChatStylesBrowser({
         onValueChange={(value) => setTab(value as ChatCommandsTabT)}
         className="gap-0"
       >
-        <div className="px-3 pb-2">
-          <TabsList className="w-full">
-            <TabsTrigger value={ChatCommandsTab.Explore}>
+        <div className="px-2.5 pb-1.5">
+          <TabsList className="h-8 w-full gap-0.5 p-0.5">
+            <TabsTrigger
+              value={ChatCommandsTab.Explore}
+              className="h-7 flex-1 px-2 text-[12px] font-normal"
+            >
               {t("explore")}
             </TabsTrigger>
-            <TabsTrigger value={ChatCommandsTab.Favorites}>
+            <TabsTrigger
+              value={ChatCommandsTab.Favorites}
+              className="h-7 flex-1 px-2 text-[12px] font-normal"
+            >
               {t("favorites")}
             </TabsTrigger>
-            <TabsTrigger value={ChatCommandsTab.Personal}>
+            <TabsTrigger
+              value={ChatCommandsTab.Personal}
+              className="h-7 flex-1 px-2 text-[12px] font-normal"
+            >
               {t("personal")}
             </TabsTrigger>
           </TabsList>
@@ -214,7 +252,7 @@ export function ChatStylesBrowser({
 
         <div
           className={cn(
-            "max-h-[min(22rem,50vh)] overflow-y-auto overscroll-contain px-2",
+            "max-h-[min(16rem,44vh)] overflow-y-auto overscroll-contain px-1.5",
             bodyClassName,
           )}
         >

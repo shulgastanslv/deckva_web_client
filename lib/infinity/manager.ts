@@ -44,8 +44,16 @@ import {
 import {
   createAudioFabricObject,
   createVideoFabricImage,
+  downloadActiveMedia,
+  isMediaMuted,
+  isMediaObject,
+  isMediaPlaying,
   playActiveAudio as playMediaAudio,
+  setMediaMuted,
   startVideoRenderLoop,
+  syncAudioPlayerChrome,
+  toggleMediaPlayback,
+  type MediaMeta,
 } from "@/lib/infinity/media-objects";
 import { remeasureTextObjects } from "@/lib/infinity/remeasure-text";
 import {
@@ -341,6 +349,13 @@ export class InfinityManager {
     if (active.length > 1) return "multi";
     const obj = active[0] as InfinityMeta;
     if (isInfinityFrame(obj)) return "frame";
+    const media = obj as MediaMeta;
+    if (media.infinityMediaKind === "video" || media.infinityKind === "video") {
+      return "video";
+    }
+    if (media.infinityMediaKind === "audio" || media.infinityKind === "audio") {
+      return "audio";
+    }
     if (obj.type === "textbox" || obj.type === "i-text" || obj.type === "text") {
       return "text";
     }
@@ -726,6 +741,43 @@ export class InfinityManager {
 
   playActiveAudio(): boolean {
     return playMediaAudio(this.canvas.getActiveObject());
+  }
+
+  toggleActiveMediaPlayback(): boolean {
+    const obj = this.canvas.getActiveObject();
+    const ok = toggleMediaPlayback(obj);
+    if (ok) {
+      if (obj) syncAudioPlayerChrome(obj);
+      this.canvas.requestRenderAll();
+    }
+    return ok;
+  }
+
+  isActiveMediaPlaying(): boolean {
+    return isMediaPlaying(this.canvas.getActiveObject());
+  }
+
+  isActiveMediaMuted(): boolean {
+    return isMediaMuted(this.canvas.getActiveObject());
+  }
+
+  setActiveMediaMuted(muted: boolean): boolean {
+    const ok = setMediaMuted(this.canvas.getActiveObject(), muted);
+    if (ok) this.canvas.requestRenderAll();
+    return ok;
+  }
+
+  downloadActiveMedia(): boolean {
+    return downloadActiveMedia(this.canvas.getActiveObject());
+  }
+
+  getActiveMediaLabel(): string | null {
+    const obj = this.canvas.getActiveObject() as MediaMeta | null;
+    if (!obj || (obj.infinityMediaKind !== "audio" && obj.infinityMediaKind !== "video")) {
+      return null;
+    }
+    const name = typeof obj.name === "string" ? obj.name.trim() : "";
+    return name || (obj.infinityMediaKind === "audio" ? "Audio" : "Video");
   }
 
   /** Rasterize the active image object (for tools upload). */
@@ -1546,12 +1598,23 @@ export class InfinityManager {
     this.canvas.on("selection:created", () => this.emitSelection());
     this.canvas.on("selection:updated", () => this.emitSelection());
     this.canvas.on("selection:cleared", () => this.emitSelection());
+    this.canvas.on("mouse:dblclick", (opt) => {
+      const target = opt.target;
+      if (!isMediaObject(target)) return;
+      if (toggleMediaPlayback(target)) {
+        syncAudioPlayerChrome(target);
+        this.canvas.requestRenderAll();
+      }
+    });
 
     // Keep move smooth: enable cache without dirtying via set() every tick.
+    // Never cache live video/audio — Fabric would freeze the first frame.
     this.canvas.on("object:moving", (opt) => {
       const target = opt.target;
       if (!target) return;
-      if (!target.objectCaching) target.objectCaching = true;
+      if (!isMediaObject(target) && !target.objectCaching) {
+        target.objectCaching = true;
+      }
       this.moveFrameChildrenWithFrame(target);
       this.applyAlignGuides(target);
     });

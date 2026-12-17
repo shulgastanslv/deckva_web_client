@@ -2,6 +2,7 @@
 
 import type { ChatSessionDto } from "@/actions/chat";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
+import { MaximizeIcon as Maximize } from "@/components/icons/maximize";
 import { MessageSquarePlusIcon as MessageSquarePlus } from "@/components/icons/message-square-plus";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
@@ -27,6 +28,8 @@ export function GenerationChatHeader({
   chatTitle,
   onNewChat,
   onClose,
+  onMaximize,
+  maximizeLabel,
   historyOpen,
   onHistoryOpenChange,
   historyQuery,
@@ -46,6 +49,8 @@ export function GenerationChatHeader({
   chatTitle: string;
   onNewChat: () => void;
   onClose?: () => void;
+  onMaximize?: () => void;
+  maximizeLabel?: string;
   historyOpen: boolean;
   onHistoryOpenChange: (open: boolean) => void;
   historyQuery: string;
@@ -74,8 +79,8 @@ export function GenerationChatHeader({
   };
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-0.5 px-1 md:px-0">
-      <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight text-foreground">
+    <header className="flex h-11 shrink-0 items-center gap-0.5 px-3.5">
+      <h2 className="min-w-0 flex-1 truncate text-[14px] font-normal tracking-tight text-foreground">
         {chatTitle}
       </h2>
 
@@ -87,7 +92,7 @@ export function GenerationChatHeader({
         aria-label={labels.newChat}
         onClick={onNewChat}
       >
-        <MessageSquarePlus className="size-4 stroke-[1.5]" />
+        <MessageSquarePlus className="size-5 stroke-[1.5]" />
       </Button>
 
       <Popover open={historyOpen} onOpenChange={onHistoryOpenChange}>
@@ -102,7 +107,7 @@ export function GenerationChatHeader({
           >
             <ChevronDown
               className={cn(
-                "size-4 stroke-[1.5] transition-transform",
+                "size-5 stroke-[1.5] transition-transform",
                 historyOpen && "rotate-180",
               )}
             />
@@ -132,7 +137,7 @@ export function GenerationChatHeader({
               />
             </label>
           </div>
-          <div className="max-h-[min(18rem,50vh)] overflow-y-auto overscroll-contain p-1.5 pt-0">
+          <div className="scrollbar-none max-h-[min(18rem,50vh)] overflow-y-auto overscroll-contain p-1.5 pt-0">
             {filteredSessions.length === 0 ? (
               <p className="px-3 py-6 text-center text-[12px] text-muted-foreground">
                 {labels.noChats}
@@ -229,6 +234,19 @@ export function GenerationChatHeader({
         </PopoverContent>
       </Popover>
 
+      {onMaximize ? (
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="rounded-md"
+          aria-label={maximizeLabel ?? "Maximize"}
+          onClick={onMaximize}
+        >
+          <Maximize className="size-5 stroke-[1.5]" />
+        </Button>
+      ) : null}
+
       {onClose ? (
         <Button
           type="button"
@@ -238,7 +256,7 @@ export function GenerationChatHeader({
           aria-label={labels.close}
           onClick={onClose}
         >
-          <X className="size-4 stroke-[1.5]" />
+          <X className="size-5 stroke-[1.5]" />
         </Button>
       ) : null}
     </header>

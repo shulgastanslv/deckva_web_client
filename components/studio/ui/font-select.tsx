@@ -142,25 +142,14 @@ export function FontSelect({
   };
 
   return (
-    <div
-      className={cn(
-        "relative flex flex-col",
-        compact ? "gap-0" : "gap-1.5",
-        className,
-      )}
-    >
-      {!compact && (
-        <span className="text-[13px] font-medium text-muted-foreground">
-          {t("font")}
-        </span>
-      )}
-
+    <div className={cn("relative flex flex-col", className)}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
             disabled={disabled || loadingFont}
-            title={compact ? current : undefined}
+            title={current}
+            aria-label={t("font")}
             className={cn(
               controlField,
               "flex items-center gap-2 py-0 text-left text-foreground transition-colors",

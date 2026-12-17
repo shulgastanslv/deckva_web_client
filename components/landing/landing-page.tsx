@@ -20,7 +20,6 @@ import { PromptShowcase } from "@/components/landing/prompt-showcase";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { WorkspaceShowcase } from "@/components/landing/workspace-showcase";
 import { FaqSection } from "@/components/landing/faq-section";
-import { PurposeSection } from "@/components/landing/purpose-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import {
   InstagramIcon,
@@ -309,17 +308,6 @@ export function LandingPage() {
 
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
-          <div
-            className={cn(
-              "mx-auto flex w-full max-w-[1200px] flex-col",
-              landSectionPad,
-            )}
-          >
-            {/* Early + always-English compliance block for Google brand verification crawlers. */}
-            <MiroBoard id="purpose">
-              <PurposeSection />
-            </MiroBoard>
-          </div>
           <PromptShowcase />
           <WorkspaceShowcase />
           <PitchSection />

@@ -1,3 +1,5 @@
+import { isKnownAiStyleId } from "@/lib/studio/ai-style-ids";
+
 const ACRONYMS = new Set([
   "ai",
   "cta",
@@ -15,7 +17,25 @@ export function normalizeStyleKey(name: string): string {
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, "_")
-    .replace(/_+/g, "_");
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/**
+ * Canonical deckva_ai style id for `style_name`.
+ * `quiz` / `Quiz` / `s_quiz` → `s_quiz`.
+ * Unknown mood labels (e.g. Minimal) → null so the server auto-picks.
+ */
+export function toAiStyleName(name: string | null | undefined): string | null {
+  if (name == null) return null;
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  if (isKnownAiStyleId(trimmed)) return trimmed;
+  const key = normalizeStyleKey(trimmed);
+  if (!key) return null;
+  const canonical = `s_${key}`;
+  if (isKnownAiStyleId(canonical)) return canonical;
+  return null;
 }
 
 /** Human title case for unknown AI style slugs. */

@@ -18,6 +18,8 @@ export type InfinitySelectionKind =
   | "frame"
   | "text"
   | "image"
+  | "video"
+  | "audio"
   | "path"
   | "shape"
   | "multi";

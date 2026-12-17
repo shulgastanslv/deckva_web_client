@@ -15,8 +15,13 @@ import {
   trashCanvas,
   type CanvasListItem,
 } from "@/actions/canvas";
-import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
+import { ArrowUpDownIcon as ArrowUpDown } from "@/components/icons/arrow-up-down";
+import { CalendarIcon as Calendar } from "@/components/icons/calendar";
+import { CheckIcon as Check } from "@/components/icons/check";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CopyIcon as Copy } from "@/components/icons/copy";
+import { EyeIcon as Eye } from "@/components/icons/eye";
+import { GripIcon as Grip } from "@/components/icons/grip";
 import { HomeIcon as Home } from "@/components/icons/home";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
@@ -26,6 +31,8 @@ import { PinOffIcon as PinOff } from "@/components/icons/pin-off";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { ShareIcon as Share } from "@/components/icons/share";
+import { SlidersIcon as Sliders } from "@/components/icons/sliders";
+import { SquarePenIcon as SquarePen } from "@/components/icons/square-pen";
 import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import { XIcon as X } from "@/components/icons/x";
@@ -34,6 +41,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -41,6 +51,12 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { controlSize } from "@/components/ui/control";
 import {
   studioCanvasesQueryKey,
   useInvalidateCanvasesOnEvent,
@@ -53,9 +69,13 @@ const FILTER_LIMIT = 80;
 const PREVIEW_SLOTS = 4;
 const menuIcon = "size-5 stroke-[1.5]";
 const menuShell =
-  "min-w-48 rounded-md border-0 bg-popover p-1.5 shadow-sm dark:border-0";
+  "min-w-48 rounded-2xl border-0 bg-popover p-1.5 shadow-sm dark:border dark:border-border/50";
 const menuItem =
   "cursor-pointer gap-2 rounded-md px-2.5 py-2 text-[13px] font-normal focus:bg-muted/50";
+
+type ListScope = "recents" | "pinned" | "all";
+type SortMode = "updated" | "manual";
+type ShowMode = "all" | "pinned" | "recents";
 
 function canvasEditorPath(id: string) {
   return `/studio/editor?canvas=${encodeURIComponent(id)}`;
@@ -337,11 +357,201 @@ function RecentCanvasRow({
   );
 }
 
-function sortByTitle(a: CanvasListItem, b: CanvasListItem, untitled: string) {
-  return (a.title.trim() || untitled).localeCompare(
-    b.title.trim() || untitled,
-    undefined,
-    { sensitivity: "base" },
+function sortCanvases(rows: CanvasListItem[], mode: SortMode) {
+  if (mode === "manual") return rows;
+  return [...rows].sort(
+    (a, b) =>
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  );
+}
+
+function RecentsSectionHeader({
+  scope,
+  sortMode,
+  showMode,
+  onScopeChange,
+  onSortChange,
+  onShowChange,
+}: {
+  scope: ListScope;
+  sortMode: SortMode;
+  showMode: ShowMode;
+  onScopeChange: (scope: ListScope) => void;
+  onSortChange: (mode: SortMode) => void;
+  onShowChange: (mode: ShowMode) => void;
+}) {
+  const t = useTranslations("studio");
+  const tCreate = useTranslations("studio.create");
+  const router = useRouter();
+
+  const scopeLabel =
+    scope === "pinned"
+      ? t("pinnedCanvases")
+      : scope === "all"
+        ? t("allCanvases")
+        : t("recentCanvases");
+
+  return (
+    <div className="mb-1.5 flex items-center gap-1 px-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex min-w-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+          >
+            <span className="truncate">{scopeLabel}</span>
+            <ChevronDown className="size-3.5 shrink-0 stroke-[1.5]" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" sideOffset={6} className={menuShell}>
+          <DropdownMenuItem
+            className={menuItem}
+            onSelect={() => onScopeChange("recents")}
+          >
+            <span className="flex size-4 shrink-0 items-center justify-center">
+              {scope === "recents" ? (
+                <Check className="size-3.5 stroke-[1.5]" />
+              ) : null}
+            </span>
+            {t("recentCanvases")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={menuItem}
+            onSelect={() => onScopeChange("pinned")}
+          >
+            <span className="flex size-4 shrink-0 items-center justify-center">
+              {scope === "pinned" ? (
+                <Check className="size-3.5 stroke-[1.5]" />
+              ) : null}
+            </span>
+            {t("pinnedCanvases")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={menuItem}
+            onSelect={() => onScopeChange("all")}
+          >
+            <span className="flex size-4 shrink-0 items-center justify-center">
+              {scope === "all" ? (
+                <Check className="size-3.5 stroke-[1.5]" />
+              ) : null}
+            </span>
+            {t("allCanvases")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <div className="ml-auto flex items-center gap-0.5">
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("sortBy")}
+                  className={cn(
+                    controlSize,
+                    "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground",
+                  )}
+                >
+                  <Sliders className="size-5 stroke-[1.5]" />
+                </button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {t("sortBy")}
+            </TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={6}
+            className={menuShell}
+          >
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className={menuItem}>
+                <ArrowUpDown className={menuIcon} />
+                <span className="flex-1">{t("sortBy")}</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={menuShell}>
+                <DropdownMenuItem
+                  className={menuItem}
+                  onSelect={() => onSortChange("updated")}
+                >
+                  <Calendar className={menuIcon} />
+                  <span className="flex-1">{t("sortLastUpdated")}</span>
+                  {sortMode === "updated" ? (
+                    <Check className="size-3.5 stroke-[1.5]" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItem}
+                  onSelect={() => onSortChange("manual")}
+                >
+                  <Grip className={menuIcon} />
+                  <span className="flex-1">{t("sortManual")}</span>
+                  {sortMode === "manual" ? (
+                    <Check className="size-3.5 stroke-[1.5]" />
+                  ) : null}
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className={menuItem}>
+                <Eye className={menuIcon} />
+                <span className="flex-1">{t("showList")}</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={menuShell}>
+                <DropdownMenuItem
+                  className={menuItem}
+                  onSelect={() => onShowChange("all")}
+                >
+                  <span className="flex-1">{t("showAll")}</span>
+                  {showMode === "all" ? (
+                    <Check className="size-3.5 stroke-[1.5]" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItem}
+                  onSelect={() => onShowChange("pinned")}
+                >
+                  <span className="flex-1">{t("showPinned")}</span>
+                  {showMode === "pinned" ? (
+                    <Check className="size-3.5 stroke-[1.5]" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={menuItem}
+                  onSelect={() => onShowChange("recents")}
+                >
+                  <span className="flex-1">{t("showRecents")}</span>
+                  {showMode === "recents" ? (
+                    <Check className="size-3.5 stroke-[1.5]" />
+                  ) : null}
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label={tCreate("newChat")}
+              onClick={() => router.push("/studio")}
+              className={cn(
+                controlSize,
+                "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
+              )}
+            >
+              <SquarePen className="size-5 stroke-[1.5]" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            {tCreate("newChat")}
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
   );
 }
 
@@ -349,17 +559,17 @@ export function StudioRecentCanvases() {
   const t = useTranslations("studio");
   const tn = useTranslations("studio.nav");
   const tc = useTranslations("common");
-  const tCreate = useTranslations("studio.create");
   const { status } = useSession();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState("");
+  const [filter] = useState("");
+  const [scope, setScope] = useState<ListScope>("recents");
+  const [sortMode, setSortMode] = useState<SortMode>("updated");
+  const [showMode, setShowMode] = useState<ShowMode>("recents");
   const activeId =
     searchParams.get("canvas") ?? searchParams.get("project") ?? "";
   const homeActive = pathname === "/studio" || pathname === "/studio/";
-  const stylesActive =
-    pathname === "/studio/styles" || pathname.startsWith("/studio/styles/");
   const brandKitActive =
     pathname === "/studio/brand-kit" ||
     pathname.startsWith("/studio/brand-kit/");
@@ -377,6 +587,20 @@ export function StudioRecentCanvases() {
 
   const untitled = tc("untitledCarousel");
 
+  const onScopeChange = (next: ListScope) => {
+    setScope(next);
+    if (next === "pinned") setShowMode("pinned");
+    else if (next === "recents") setShowMode("recents");
+    else setShowMode("all");
+  };
+
+  const onShowChange = (next: ShowMode) => {
+    setShowMode(next);
+    if (next === "pinned") setScope("pinned");
+    else if (next === "recents") setScope("recents");
+    else setScope("all");
+  };
+
   const { pinned, recent } = useMemo(() => {
     const rows = canvasesQuery.data ?? [];
     const q = filter.trim().toLowerCase();
@@ -385,14 +609,23 @@ export function StudioRecentCanvases() {
       const title = (c.title.trim() || untitled).toLowerCase();
       return title.includes(q);
     };
-    const pinnedRows = rows
-      .filter((c) => c.pinned && match(c))
-      .sort((a, b) => sortByTitle(a, b, untitled));
-    const recentRows = rows
-      .filter((c) => !c.pinned && match(c))
-      .sort((a, b) => sortByTitle(a, b, untitled));
+    const pinnedRows = sortCanvases(
+      rows.filter((c) => c.pinned && match(c)),
+      sortMode,
+    );
+    const recentRows = sortCanvases(
+      rows.filter((c) => !c.pinned && match(c)),
+      sortMode,
+    );
     return { pinned: pinnedRows, recent: recentRows };
-  }, [canvasesQuery.data, filter, untitled]);
+  }, [canvasesQuery.data, filter, sortMode, untitled]);
+
+  const showPinned =
+    (scope === "all" || scope === "pinned") &&
+    (showMode === "all" || showMode === "pinned");
+  const showRecents =
+    (scope === "all" || scope === "recents") &&
+    (showMode === "all" || showMode === "recents");
 
   const patchCache = (
     updater: (
@@ -448,10 +681,6 @@ export function StudioRecentCanvases() {
           <Home className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("home")}</span>
         </Link>
-        <Link href="/studio/styles" className={navLinkClass(stylesActive)}>
-          <BookOpen className="size-5 shrink-0 stroke-[1.5]" />
-          <span className="truncate">{tn("styles")}</span>
-        </Link>
         <Link href="/studio/brand-kit" className={navLinkClass(brandKitActive)}>
           <SwatchBook className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("brandKit")}</span>
@@ -473,71 +702,34 @@ export function StudioRecentCanvases() {
         </Link>
       </nav>
 
-      {signedIn ? (
-        <div className="mb-2 px-0.5">
-          <label className="flex h-9 items-center gap-2 rounded-md bg-muted/40 px-2.5">
-            <Search className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
-            <input
-              type="search"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder={tCreate("searchChats")}
-              className="min-w-0 flex-1 bg-transparent text-[13px] font-normal text-foreground outline-none placeholder:text-muted-foreground"
-              aria-label={tCreate("searchChats")}
-            />
-            {filter ? (
-              <button
-                type="button"
-                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                aria-label={tc("clear")}
-                onClick={() => setFilter("")}
-              >
-                <X className="size-3.5 stroke-[1.5]" />
-              </button>
-            ) : null}
-          </label>
-        </div>
-      ) : null}
+      <RecentsSectionHeader
+        scope={scope}
+        sortMode={sortMode}
+        showMode={showMode}
+        onScopeChange={onScopeChange}
+        onSortChange={setSortMode}
+        onShowChange={onShowChange}
+      />
 
       {!signedIn ? (
-        <>
-          <div className="mb-2 px-2.5">
-            <p className="text-[12px] font-medium text-muted-foreground">
-              {t("recentCanvases")}
-            </p>
-          </div>
-          <p className="px-2.5 text-[12px] leading-relaxed text-muted-foreground">
-            {t("recentCanvasesSignIn")}
-          </p>
-        </>
+        <p className="px-2.5 text-[12px] leading-relaxed text-muted-foreground">
+          {t("recentCanvasesSignIn")}
+        </p>
       ) : canvasesQuery.data?.length === 0 ? (
-        <>
-          <div className="mb-2 px-2.5">
-            <p className="text-[12px] font-medium text-muted-foreground">
-              {t("recentCanvases")}
-            </p>
-          </div>
-          <p className="px-2.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
-            {canvasesQuery.isLoading ? tc("loading") : t("recentCanvasesEmpty")}
-          </p>
-        </>
-      ) : pinned.length === 0 && recent.length === 0 ? (
-        <>
-          <div className="mb-2 px-2.5">
-            <p className="text-[12px] font-medium text-muted-foreground">
-              {t("recentCanvases")}
-            </p>
-          </div>
-          <p className="px-2.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
-            {t("recentCanvasesNoMatch")}
-          </p>
-        </>
+        <p className="px-2.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
+          {canvasesQuery.isLoading ? tc("loading") : t("recentCanvasesEmpty")}
+        </p>
+      ) : (showPinned ? pinned.length : 0) + (showRecents ? recent.length : 0) ===
+        0 ? (
+        <p className="px-2.5 py-1 text-[12px] leading-relaxed text-muted-foreground">
+          {t("recentCanvasesNoMatch")}
+        </p>
       ) : (
         <div className="flex flex-col">
-          {pinned.length > 0 ? (
+          {showPinned && pinned.length > 0 ? (
             <div className="flex flex-col gap-0.5">
-              {!filter.trim() ? (
-                <div className="mb-1.5 px-2.5">
+              {scope === "all" && showMode === "all" ? (
+                <div className="mb-1 px-2.5">
                   <p className="text-[12px] font-medium text-muted-foreground">
                     {t("pinnedCanvases")}
                   </p>
@@ -547,15 +739,15 @@ export function StudioRecentCanvases() {
             </div>
           ) : null}
 
-          {recent.length > 0 ? (
+          {showRecents && recent.length > 0 ? (
             <div
               className={cn(
                 "flex flex-col gap-0.5",
-                pinned.length > 0 && "mt-5",
+                showPinned && pinned.length > 0 && "mt-5",
               )}
             >
-              {!filter.trim() ? (
-                <div className="mb-1.5 px-2.5">
+              {scope === "all" && showMode === "all" ? (
+                <div className="mb-1 px-2.5">
                   <p className="text-[12px] font-medium text-muted-foreground">
                     {t("recentCanvases")}
                   </p>

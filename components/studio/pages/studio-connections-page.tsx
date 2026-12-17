@@ -21,6 +21,7 @@ import {
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
 import { CONNECTOR_CATALOG } from "@/lib/connectors/catalog";
 import type {
@@ -155,12 +156,12 @@ export function StudioConnectionsPage() {
               />
             </div>
             {(analytics?.recent.length ?? 0) === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
-                <p className="text-[15px] text-foreground">{t("emptyActivity")}</p>
-                <p className="max-w-sm text-[13px] text-muted-foreground">
-                  {t("availableHint")}
-                </p>
-              </div>
+              <StudioEmptyState
+                illustration="spark"
+                title={t("emptyActivity")}
+                description={t("availableHint")}
+                className="py-12"
+              />
             ) : (
               <ul className="divide-y divide-border/40">
                 {analytics?.recent.map((event) => (

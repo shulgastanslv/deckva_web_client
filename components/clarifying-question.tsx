@@ -3,7 +3,6 @@
 import * as React from "react";
 import { ArrowUp } from "lucide-react";
 import { NumberRoll } from "./number-roll";
-import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
  * CLARIFYING QUESTION: the agent pauses to ask
@@ -12,9 +11,7 @@ import { TextMorph } from "./text-morph";
  *   other     "Something else" turns into a field in place
  *   multiple  options toggle (their checks draw themselves), then
  *             "Continue · 3", the count rolling as you pick
- *   answered  the same card folds into one line: the options close,
- *             "Needs your answer" lifts away and the question and
- *             your answer slide into its place as a check draws
+ *   answered  the card folds into one line: question · answer
  *   skipped   "Skipped, the agent will decide"
  *
  * Pair it with a client-side tool that has no execute: render it
@@ -66,32 +63,6 @@ const subscribeReduced = (onChange: () => void) => {
 };
 const useReducedMotion = () =>
   React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
-
-/** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
-const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
-  opacity: on ? 1 : 0,
-  transform: on ? "none" : "scale(0.6)",
-  filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
-});
-
-/** A piece of a line that opens out of nothing and folds back into it. */
-function Reveal({ show, reduced, className = "", children }: { show: boolean; reduced: boolean; className?: string; children: React.ReactNode }) {
-  return (
-    <span
-      aria-hidden={!show || undefined}
-      className={`grid ${className}`}
-      style={{
-        gridTemplateColumns: show ? "1fr" : "0fr",
-        opacity: show ? 1 : 0,
-        filter: show ? "none" : "blur(3px)",
-        transition: reduced ? "none" : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
-      }}
-    >
-      <span className="min-w-0 truncate [clip-path:inset(-4px_-2px)]">{children}</span>
-    </span>
-  );
-}
 
 function DrawnCheck({ drawn, reduced, className = "size-3" }: { drawn: boolean; reduced: boolean; className?: string }) {
   return (
@@ -245,40 +216,31 @@ export function ClarifyingQuestion({
   const canContinue = count > 0;
 
   return (
-    <div ref={surfaceRef} tabIndex={-1} className={`overflow-hidden rounded-[20px] border border-border bg-background outline-none ${className}`} {...props}>
-      {/* The header stays put; once answered it becomes the whole card: question · answer. */}
-      <div
-        className="flex min-w-0 items-center text-[12px]"
-        style={{ padding: done ? "13px 16px" : "14px 16px 0", transition: reduced ? "none" : `padding 460ms ${MORPH}` }}
-      >
-        <span aria-hidden="true" className="relative mr-2 flex size-4 shrink-0 items-center justify-center">
-          <span className="absolute inset-0 flex items-center justify-center" style={swap(!done, reduced)}>
-            <span className="relative flex size-1.5">
-              <span className={`absolute inset-0 rounded-full bg-primary motion-reduce:animate-none ${done ? "" : "animate-[ui-ping_1.6s_cubic-bezier(0,0,0.2,1)_infinite]"}`} />
-              <span className="relative size-1.5 rounded-full bg-primary" />
-            </span>
+    <div
+      ref={surfaceRef}
+      tabIndex={-1}
+      className={`overflow-hidden rounded-md bg-muted/40 outline-none dark:bg-muted/30 ${className}`}
+      {...props}
+    >
+      {done ? (
+        <div className="flex min-w-0 items-center gap-2 px-3.5 py-3 text-[13px]">
+          <span
+            aria-hidden
+            className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+          >
+            <DrawnCheck drawn reduced={reduced} className="size-2.5" />
           </span>
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-muted text-muted-foreground" style={swap(done, reduced)}>
-            <DrawnCheck drawn={done} reduced={reduced} className="size-2.5" />
-          </span>
-        </span>
-        <span aria-hidden={done || undefined} className="shrink-0 text-muted-foreground">
-          <TextMorph>{done ? "" : "Needs your answer"}</TextMorph>
-        </span>
-        <Reveal show={done} reduced={reduced} className="min-w-0">
-          <span title={question} className="text-muted-foreground">
+          <span title={question} className="min-w-0 truncate text-muted-foreground">
             {question}
           </span>
-        </Reveal>
-        <Reveal show={done} reduced={reduced} className="max-w-[55%] shrink-0">
-          <span aria-hidden="true" className="px-2 text-muted-foreground/50">
+          <span aria-hidden className="shrink-0 text-muted-foreground/50">
             ·
           </span>
-          <span title={receipt} className="font-medium text-foreground">
+          <span title={receipt} className="min-w-0 truncate font-normal text-foreground">
             {receipt}
           </span>
-        </Reveal>
-      </div>
+        </div>
+      ) : null}
       <span role="status" className="sr-only">
         {done ? `${question}: ${receipt}` : ""}
       </span>
@@ -295,18 +257,18 @@ export function ClarifyingQuestion({
         }}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="p-1.5 pt-0">
-            <div className="px-2.5 pb-2.5">
-              <p id={`${id}-q`} className="mt-1.5 text-[14px] font-medium leading-snug text-foreground">
+          <div className="p-3.5">
+            <div className="pb-2.5">
+              <p id={`${id}-q`} className="text-[14px] font-normal leading-snug text-foreground">
                 {question}
               </p>
-              {detail && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{detail}</p>}
+              {detail && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{detail}</p>}
             </div>
 
             <div role={multiple ? "group" : "radiogroup"} aria-labelledby={`${id}-q`} onKeyDown={onListKey} className="relative">
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 rounded-[14px] bg-accent"
+                className="absolute inset-x-0 top-0 rounded-md bg-background/80"
                 style={{
                   height: highlight.height,
                   transform: `translateY(${highlight.top}px)`,
@@ -320,8 +282,8 @@ export function ClarifyingQuestion({
                 const marker = multiple ? (
                   <span
                     aria-hidden="true"
-                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] transition-[background-color,box-shadow] duration-200 ${
-                      checked ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors duration-200 ${
+                      checked ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                     }`}
                   >
                     <DrawnCheck drawn={checked} reduced={reduced} />
@@ -329,8 +291,8 @@ export function ClarifyingQuestion({
                 ) : (
                   <kbd
                     aria-hidden="true"
-                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] font-mono text-[10.5px] transition-colors ${
-                      i === active ? "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-md font-mono text-[10.5px] transition-colors ${
+                      i === active ? "bg-background text-foreground" : "bg-muted/60 text-muted-foreground"
                     }`}
                   >
                     {i + 1}
@@ -344,7 +306,7 @@ export function ClarifyingQuestion({
                       ref={(el) => {
                         rowRefs.current[i] = el;
                       }}
-                      className="relative flex min-h-11 items-center gap-3 rounded-[14px] px-2.5"
+                      className="relative flex min-h-10 items-center gap-3 rounded-md px-2.5"
                     >
                       {marker}
                       <input
@@ -365,7 +327,7 @@ export function ClarifyingQuestion({
                         }}
                         placeholder="Type your answer"
                         aria-label={otherLabel}
-                        className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground animate-[ui-fade-in_200ms_ease-out_both] motion-reduce:animate-none"
+                        className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
                       />
                       {!multiple && (
                         <button
@@ -373,7 +335,7 @@ export function ClarifyingQuestion({
                           aria-label="Send answer"
                           disabled={!otherText.trim()}
                           onClick={submitOther}
-                          className={`cursor-pointer disabled:cursor-default flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] active:scale-[0.94] disabled:opacity-30 ${FOCUS}`}
+                          className={`cursor-pointer disabled:cursor-default flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-[opacity,transform] active:scale-[0.94] disabled:opacity-30 ${FOCUS}`}
                         >
                           <ArrowUp className="size-3.5" strokeWidth={2.4} />
                         </button>
@@ -395,11 +357,11 @@ export function ClarifyingQuestion({
                     onClick={() => choose(i)}
                     onPointerMove={() => i !== active && setActive(i)}
                     onFocus={() => setActive(i)}
-                    className="cursor-pointer relative flex min-h-11 w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
+                    className="cursor-pointer relative flex min-h-10 w-full items-center gap-3 rounded-md px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/20"
                   >
                     {marker}
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-[13.5px] ${isOther ? "text-muted-foreground" : "text-foreground"}`}>{isOther ? `${row.label}…` : row.label}</span>
+                      <span className={`block text-[13px] font-normal ${isOther ? "text-muted-foreground" : "text-foreground"}`}>{isOther ? `${row.label}…` : row.label}</span>
                       {description && <span className="mt-px block text-[12px] leading-snug text-muted-foreground">{description}</span>}
                     </span>
                   </button>
@@ -408,12 +370,12 @@ export function ClarifyingQuestion({
             </div>
 
             {(onSkip || multiple) && (
-              <div className="flex items-center justify-between gap-2 px-1 pb-0.5 pt-1.5">
+              <div className="flex items-center justify-between gap-2 pt-2">
                 {onSkip ? (
                   <button
                     type="button"
                     onClick={skip}
-                    className={`cursor-pointer h-8 rounded-full px-2.5 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                    className={`cursor-pointer h-8 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground ${FOCUS}`}
                   >
                     Skip
                   </button>
@@ -425,10 +387,9 @@ export function ClarifyingQuestion({
                     type="button"
                     disabled={!canContinue}
                     onClick={() => submit(picked, otherOpen && otherText.trim() ? otherText.trim() : undefined)}
-                    className={`cursor-pointer disabled:cursor-default inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-[opacity,transform] duration-300 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
+                    className={`cursor-pointer disabled:cursor-default inline-flex h-8 items-center rounded-md bg-primary px-3.5 text-[13px] font-normal text-primary-foreground transition-[opacity,transform] duration-300 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
                   >
                     Continue
-                    {/* " · 3" opens beside it with the first pick and rolls as you pick more. */}
                     <span
                       aria-hidden="true"
                       className="grid"

@@ -15,6 +15,7 @@ export function StudioStyleCard({
   selected,
   density = "page",
   onFavorite,
+  onStar,
   onOpen,
 }: {
   title: string;
@@ -23,31 +24,45 @@ export function StudioStyleCard({
   favorite?: boolean;
   selected?: boolean;
   density?: "page" | "panel";
+  /** @deprecated Star only renders when onFavorite / onStar is set. */
+  showStar?: boolean;
   onFavorite?: () => void;
+  onStar?: () => void;
   onOpen: () => void;
 }) {
   const compact = density === "panel";
+  // Never fall back to onOpen — star must not select the skill.
+  const starAction = onFavorite ?? onStar ?? null;
+  const showStarButton = Boolean(starAction);
 
   return (
     <article
       className={cn(
-        "group relative flex items-start gap-2.5 rounded-md transition-colors",
-        compact ? "p-2" : "p-3",
+        "group relative flex items-center gap-2 rounded-md transition-colors",
+        compact ? "px-1.5 py-1" : "items-start gap-2.5 p-3",
         selected ? "bg-muted/60" : "hover:bg-muted/40",
       )}
     >
       <button
         type="button"
-        onMouseDown={(e) => {
+        onPointerDown={(e) => {
+          // Keep focus outside menus/popovers without canceling the click.
+          e.stopPropagation();
+        }}
+        onClick={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           onOpen();
         }}
-        className="flex min-w-0 flex-1 items-start gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/20 rounded-md"
+        className={cn(
+          "flex min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/20 rounded-md",
+          compact ? "items-center gap-2" : "items-start gap-2.5",
+        )}
       >
         <span
           className={cn(
             "flex shrink-0 items-center justify-center rounded-md bg-muted/70",
-            compact ? "size-8" : "size-9",
+            compact ? "size-7" : "size-9",
           )}
         >
           {kindIcon}
@@ -68,7 +83,7 @@ export function StudioStyleCard({
           ) : null}
         </span>
       </button>
-      {onFavorite ? (
+      {showStarButton ? (
         <Button
           type="button"
           size="icon"
@@ -81,13 +96,14 @@ export function StudioStyleCard({
               : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
           )}
           aria-label="favorite"
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
           }}
           onClick={(e) => {
+            e.preventDefault();
             e.stopPropagation();
-            onFavorite();
+            starAction?.();
           }}
         >
           <Star

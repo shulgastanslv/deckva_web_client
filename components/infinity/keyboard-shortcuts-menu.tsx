@@ -61,7 +61,7 @@ export function InfinityKeyboardShortcutsMenu({
           title={t("keyboard")}
           aria-label={t("keyboard")}
         >
-          <Keyboard className="size-4 stroke-[1.5]" />
+          <Keyboard className="size-5 shrink-0 stroke-[1.5]" />
         </button>
       </DropdownMenuTrigger>
 
