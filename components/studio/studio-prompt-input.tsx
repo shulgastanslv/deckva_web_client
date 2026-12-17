@@ -217,7 +217,7 @@ export function StudioPromptInput() {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "0px";
-    const next = Math.min(Math.max(el.scrollHeight, 40), 160);
+    const next = Math.min(Math.max(el.scrollHeight, 24), 144);
     el.style.height = `${next}px`;
   }, [value, rotatingPlaceholder]);
 
@@ -389,7 +389,7 @@ export function StudioPromptInput() {
         <div className="flex w-full min-w-0 flex-col items-center gap-3 sm:gap-5">
         <div
           className={cn(
-            "box-border flex w-full min-w-0 flex-col gap-2 rounded-[28px] bg-background px-2.5 py-2 transition-[box-shadow,border-color] sm:px-3 sm:py-2.5",
+            "box-border flex w-full min-w-0 flex-col gap-2 rounded-[28px] bg-background px-2.5 py-2 transition-[box-shadow,border-color] sm:px-3",
             "border border-border/70 shadow-[0_2px_16px_rgb(0_0_0/0.06)]",
             "dark:border-border/50 dark:bg-muted/30 dark:shadow-none",
             "focus-within:border-border focus-within:shadow-[0_2px_20px_rgb(0_0_0/0.08)] dark:focus-within:border-border/60",
@@ -434,7 +434,7 @@ export function StudioPromptInput() {
           />
 
           {voiceExpanded ? (
-            <div className="flex min-h-12 w-full min-w-0 items-center gap-1 px-0.5 sm:min-h-14">
+            <div className="flex w-full min-w-0 items-center gap-1 px-0.5">
               <VoiceInput
                 align="end"
                 className="min-w-0 flex-1"
@@ -452,7 +452,7 @@ export function StudioPromptInput() {
               />
             </div>
           ) : (
-            <div className="flex min-h-12 w-full min-w-0 items-center gap-1 sm:min-h-14 sm:gap-1.5">
+            <div className="flex w-full min-w-0 items-center gap-1 sm:gap-1.5">
               <div className="flex shrink-0 items-center">
                 <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
                   <DropdownMenuTrigger asChild>
@@ -541,7 +541,7 @@ export function StudioPromptInput() {
                   rows={1}
                   placeholder={rotatingPlaceholder}
                   aria-label={tPrompt("topic")}
-                  className="block w-full max-h-40 min-h-12 min-w-0 resize-none overflow-y-auto border-none bg-transparent py-3 text-[15px] leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60 sm:min-h-14 sm:py-3.5"
+                  className="block w-full max-h-36 min-w-0 resize-none overflow-y-auto border-none bg-transparent py-0 text-[15px] leading-6 text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -652,7 +652,7 @@ export function StudioPromptInput() {
           )}
         </div>
 
-        <div className="flex w-full min-w-0 flex-col items-center gap-3">
+        <div className="flex w-full min-w-0 flex-col items-center gap-2">
           {stylesOpen ? (
             <StudioPromptStylesPanel
               category={activeCategory}

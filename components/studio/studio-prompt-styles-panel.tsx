@@ -148,7 +148,7 @@ export function StudioPromptStylesPanel({
   }, [category, seedThemeId]);
 
   return (
-    <div className="w-full rounded-3xl border border-border/50 bg-background p-3 shadow-sm dark:bg-card">
+    <div className="w-full rounded-3xl border border-border/50 bg-background p-2 shadow-sm dark:bg-card">
       <div className="mb-2 flex items-center gap-1 ">
         <div className="flex min-w-0 flex-1 items-center gap-0.5">
           {PROMPT_CATEGORIES.map(({ id, Icon }) => {

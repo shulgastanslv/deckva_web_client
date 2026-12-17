@@ -33,7 +33,7 @@ export function GammaPageShell({
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-background dark:bg-muted/20 md:flex-row",
+        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-background dark:bg-muted/20 md:flex-row p-4",
         className,
       )}
     >
