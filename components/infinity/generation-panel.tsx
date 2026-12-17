@@ -458,6 +458,28 @@ export function InfinityGenerationPanel({
     return doc;
   };
 
+  /** Flush local board so server merge appends onto the latest frames. */
+  const flushBoardBeforeGenerate = async () => {
+    if (!canvasId || !manager) return;
+    const store = useInfinityStore.getState();
+    try {
+      const { saveCanvas } = await import("@/actions/canvas");
+      const canvasJSON = manager.snapshot() ?? store.document;
+      if (!canvasJSON?.objects?.length) return;
+      const saved = await saveCanvas({
+        id: canvasId,
+        canvasJSON,
+        title: store.canvasTitle,
+        isPublic: store.isPublic,
+      });
+      if (saved.success) {
+        useInfinityStore.setState({ document: canvasJSON, isDirty: false });
+      }
+    } catch {
+      /* best-effort — generate still merges whatever is in DB */
+    }
+  };
+
   /** Generate with user chip answers only (never model question text). */
   const runGenerate = async (
     text: string,
@@ -473,6 +495,9 @@ export function InfinityGenerationPanel({
       { label: t("traceGenerate"), status: "running" },
     ]);
     try {
+      await flushBoardBeforeGenerate();
+      if (isStale(token)) return;
+
       const result = await generateChatCarousel({
         canvasId,
         sessionId,

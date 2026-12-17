@@ -14,9 +14,9 @@ import {
 import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
 import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
+import { mergeGeneratedFrames } from "@/lib/infinity/merge-generated-frames";
 import {
   emptyInfinityDocument,
-  FRAME_W,
   type GenerationHistoryItem,
   type InfinityDocument,
 } from "@/lib/infinity/types";
@@ -30,8 +30,6 @@ import type { ChatMessageDto } from "@/actions/chat";
 type ActionResult<T extends object = object> =
   | ({ success: true } & T)
   | { success: false; error: string };
-
-const SLIDE_GAP = 80;
 
 function toMessageDto(row: {
   id: string;
@@ -138,43 +136,6 @@ export async function analyzeChatTopic(
           : messages.errors.aiUnreachable,
     };
   }
-}
-
-function maxFrameRight(objects: Record<string, unknown>[]): number {
-  let max = 0;
-  for (const obj of objects) {
-    if (obj.infinityKind !== "frame" && obj.name !== "frame") continue;
-    const left = typeof obj.left === "number" ? obj.left : 0;
-    const width =
-      typeof obj.width === "number" ? obj.width : FRAME_W;
-    max = Math.max(max, left + width);
-  }
-  return max;
-}
-
-function mergeGeneratedFrames(
-  existing: InfinityDocument,
-  generated: InfinityDocument,
-): InfinityDocument {
-  // Drop dashed placeholders; append after real frames only.
-  const base = stripSkeletonFrames(existing).objects;
-  const offsetX =
-    base.length === 0 ? 0 : maxFrameRight(base) + SLIDE_GAP;
-
-  const shifted = generated.objects.map((obj) => {
-    const next = { ...obj };
-    if (typeof next.left === "number") next.left = next.left + offsetX;
-    return next;
-  });
-
-  return {
-    ...existing,
-    objects: [...base, ...shifted],
-    generationHistory: [
-      ...(generated.generationHistory ?? []),
-      ...(existing.generationHistory ?? []),
-    ],
-  };
 }
 
 async function clearSkeletonCanvas(params: {
