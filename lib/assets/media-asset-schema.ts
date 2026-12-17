@@ -24,10 +24,12 @@ export const createMediaAssetSchema = z.object({
   height: z.number().int().positive().max(10_000).nullable().optional(),
   bytes: z.number().int().nonnegative().max(MEDIA_ASSET_MAX_BYTES).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+  folderId: z.string().cuid().nullable().optional(),
 });
 
 export const listMediaAssetsSchema = z.object({
   take: z.number().int().min(1).max(100).default(48),
+  folderId: z.string().cuid().nullable().optional(),
 });
 
 export const mediaAssetIdsSchema = z.object({

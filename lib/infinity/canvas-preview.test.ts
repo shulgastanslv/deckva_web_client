@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { extractCanvasPreviewUrls } from "./canvas-preview";
+import {
+  colorToSvgDataUrl,
+  extractCanvasPreviewUrls,
+  extractCanvasThumbnailUrl,
+} from "./canvas-preview";
 
 describe("extractCanvasPreviewUrls", () => {
   it("prefers generationHistory previewUrls", () => {
@@ -56,5 +60,51 @@ describe("extractCanvasPreviewUrls", () => {
       "https://cdn.example/slide1.jpg",
       "https://cdn.example/slide2.jpg",
     ]);
+  });
+
+  it("uses infinityFrameBgSrc for full-bleed slide photos", () => {
+    const urls = extractCanvasPreviewUrls({
+      format: "infinity",
+      version: 1,
+      objects: [
+        {
+          infinityKind: "frame",
+          infinityObjectId: "gen_frame_1",
+          name: "frame",
+          fill: "#112233",
+          infinityFrameBgColor: "#112233",
+          infinityFrameBgSrc: "https://cdn.example/hero.jpg",
+        },
+        {
+          infinityKind: "frame",
+          infinityObjectId: "gen_frame_2",
+          name: "frame",
+          fill: "#abcdef",
+          infinityFrameBgColor: "#abcdef",
+        },
+      ],
+    });
+    assert.equal(urls[0], "https://cdn.example/hero.jpg");
+    assert.equal(urls[1], colorToSvgDataUrl("#abcdef"));
+  });
+
+  it("allows large data URLs only when requested", () => {
+    const huge = `data:image/png;base64,${"a".repeat(20_000)}`;
+    const doc = {
+      format: "infinity",
+      version: 1,
+      objects: [
+        {
+          infinityKind: "frame",
+          infinityObjectId: "gen_frame_1",
+          name: "frame",
+          fill: "#ff0000",
+          infinityFrameBgSrc: huge,
+        },
+      ],
+    };
+    const flightSafe = extractCanvasPreviewUrls(doc);
+    assert.equal(flightSafe[0], colorToSvgDataUrl("#ff0000"));
+    assert.equal(extractCanvasThumbnailUrl(doc), huge);
   });
 });

@@ -3,10 +3,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { XIcon as X } from "@/components/icons/x";
 
 import { StudioHeader } from "@/components/studio/header/studio-header";
 import { StudioSidebar } from "@/components/studio/sidebar/studio-sidebar";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +19,6 @@ const SIDEBAR_COLLAPSED_KEY = "deckva-studio-sidebar-collapsed";
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const tn = useTranslations("studio.nav");
-  const tc = useTranslations("common");
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -45,15 +49,6 @@ export function StudioShell({ children }: { children: ReactNode }) {
     setNavOpen(false);
   }, [pathname]);
 
-  useEffect(() => {
-    if (!navOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNavOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [navOpen]);
-
   return (
     <TooltipProvider delayDuration={250}>
       <div
@@ -75,34 +70,22 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <StudioSidebar onCollapse={toggleSidebar} />
         </div>
 
-        {navOpen ? (
-          <div className="fixed inset-0 z-50 md:hidden">
-            <button
-              type="button"
-              aria-label={tn("closeMenu")}
-              className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-              onClick={() => setNavOpen(false)}
-            />
-            <div className="absolute inset-y-2 left-0 flex w-[min(17.5rem,86vw)] flex-col overflow-hidden py-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))]">
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-border/40 bg-background/95 shadow-sm backdrop-blur-2xl dark:border-border/50 dark:bg-background/92">
-                <div className="flex shrink-0 items-center justify-between px-3.5 py-2.5">
-                  <span className="px-1 text-[13px] font-normal text-muted-foreground">
-                    {tn("studio")}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={tc("close")}
-                    onClick={() => setNavOpen(false)}
-                    className="flex size-9 items-center justify-center rounded-md text-foreground hover:bg-muted/40"
-                  >
-                    <X className="size-5 stroke-[1.5]" />
-                  </button>
-                </div>
-                <StudioSidebar className="min-h-0 w-full flex-1 bg-transparent" />
-              </div>
+        <Sheet open={navOpen} onOpenChange={setNavOpen}>
+          <SheetContent
+            side="bottom"
+            showCloseButton
+            className="flex max-h-[min(88dvh,40rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:hidden"
+          >
+            <SheetHeader className="shrink-0 border-b border-border/40 px-3.5 py-2.5">
+              <SheetTitle className="text-[13px] font-normal text-muted-foreground">
+                {tn("studio")}
+              </SheetTitle>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <StudioSidebar className="min-h-0 w-full bg-transparent pt-1" />
             </div>
-          </div>
-        ) : null}
+          </SheetContent>
+        </Sheet>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel">

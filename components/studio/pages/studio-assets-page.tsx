@@ -7,9 +7,15 @@ import { toast } from "sonner";
 
 import {
   createMediaAsset,
+  createMediaFolder,
   deleteMediaAsset,
+  deleteMediaFolder,
   listMediaAssets,
+  listMediaFolders,
+  moveMediaAsset,
+  renameMediaFolder,
   type MediaAssetListItem,
+  type MediaFolderListItem,
 } from "@/actions/assets";
 import { FolderIcon as Folder } from "@/components/icons/folder";
 import { ImageIcon as ImageIcon } from "@/components/icons/image";
@@ -41,8 +47,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
 import { messages } from "@/lib/messages";
 import {
@@ -60,6 +71,7 @@ type AssetRow = {
   url: string;
   mimeType: string;
   size: number | null;
+  folderId: string | null;
   status: RowStatus;
   persisted: boolean;
   createdAt: number;
@@ -76,6 +88,7 @@ function fromListItem(row: MediaAssetListItem): AssetRow {
     url: row.dataUrl,
     mimeType: row.mimeType,
     size: row.bytes,
+    folderId: row.folderId,
     status: "ready",
     persisted: true,
     createdAt: Date.parse(row.createdAt) || Date.now(),
@@ -104,6 +117,11 @@ export function StudioAssetsPage() {
   const signedIn = status === "authenticated";
   const inputRef = useRef<HTMLInputElement>(null);
   const [assets, setAssets] = useState<AssetRow[]>([]);
+  const [folders, setFolders] = useState<MediaFolderListItem[]>([]);
+  const [folderId, setFolderId] = useState<string | null>(null);
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [folderDraft, setFolderDraft] = useState("");
+  const [folderBusy, setFolderBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [nav, setNav] = useState<MediaNav>("all");
   const [query, setQuery] = useState("");
@@ -119,19 +137,27 @@ export function StudioAssetsPage() {
   useEffect(() => {
     if (!signedIn) {
       setAssets([]);
+      setFolders([]);
+      setFolderId(null);
       return;
     }
     let cancelled = false;
     setLoading(true);
     void (async () => {
-      const result = await listMediaAssets({ take: 100 });
+      const [assetsResult, foldersResult] = await Promise.all([
+        listMediaAssets({ take: 100 }),
+        listMediaFolders(),
+      ]);
       if (cancelled) return;
-      if (result.success === false) {
-        toast.error(result.error || t("loadFailed"));
+      if (assetsResult.success === false) {
+        toast.error(assetsResult.error || t("loadFailed"));
         setLoading(false);
         return;
       }
-      setAssets(result.assets.map(fromListItem));
+      setAssets(assetsResult.assets.map(fromListItem));
+      if (foldersResult.success) {
+        setFolders(foldersResult.folders);
+      }
       setLoading(false);
     })();
     return () => {
@@ -141,6 +167,9 @@ export function StudioAssetsPage() {
 
   const visible = useMemo(() => {
     let rows = assets;
+    if (folderId) {
+      rows = rows.filter((row) => row.folderId === folderId);
+    }
     if (nav === "graphics") rows = rows.filter(isGraphic);
     if (nav === "favorites") {
       rows = rows.filter((row) => favorites.has(row.id));
@@ -159,7 +188,7 @@ export function StudioAssetsPage() {
       return sortAsc ? cmp : -cmp;
     });
     return sorted;
-  }, [assets, favorites, nav, query, sort, sortAsc]);
+  }, [assets, favorites, folderId, nav, query, sort, sortAsc]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, AssetRow[]>();
@@ -194,6 +223,7 @@ export function StudioAssetsPage() {
           url: previewUrl,
           mimeType: file.type || "image/png",
           size: file.size,
+          folderId,
           status: "uploading",
           persisted: false,
           createdAt: Date.now(),
@@ -209,6 +239,7 @@ export function StudioAssetsPage() {
             dataUrl,
             mimeType: file.type || undefined,
             bytes: file.size,
+            folderId,
           });
           if (result.success === false) {
             URL.revokeObjectURL(previewUrl);
@@ -253,6 +284,69 @@ export function StudioAssetsPage() {
     toast.message(on ? t("favorite") : t("unfavorite"));
   };
 
+  const submitCreateFolder = async () => {
+    const name = folderDraft.trim();
+    if (!name || folderBusy) return;
+    setFolderBusy(true);
+    const result = await createMediaFolder({ name });
+    setFolderBusy(false);
+    if (result.success === false) {
+      toast.error(result.error || t("uploadFailed"));
+      return;
+    }
+    setFolders((prev) => [result.folder, ...prev]);
+    setFolderId(result.folder.id);
+    setFolderDraft("");
+    setCreatingFolder(false);
+    toast.message(t("folderCreated"));
+  };
+
+  const renameFolder = async (id: string) => {
+    const current = folders.find((folder) => folder.id === id);
+    if (!current) return;
+    const next = window.prompt(t("renameFolder"), current.name)?.trim();
+    if (!next || next === current.name) return;
+    const result = await renameMediaFolder({ id, name: next });
+    if (result.success === false) {
+      toast.error(result.error);
+      return;
+    }
+    setFolders((prev) =>
+      prev.map((folder) => (folder.id === id ? result.folder : folder)),
+    );
+  };
+
+  const removeFolder = async (id: string) => {
+    const result = await deleteMediaFolder({ id });
+    if (result.success === false) {
+      toast.error(result.error);
+      return;
+    }
+    setFolders((prev) => prev.filter((folder) => folder.id !== id));
+    setAssets((prev) =>
+      prev.map((asset) =>
+        asset.folderId === id ? { ...asset, folderId: null } : asset,
+      ),
+    );
+    if (folderId === id) setFolderId(null);
+    toast.message(t("folderDeleted"));
+  };
+
+  const moveAsset = async (id: string, nextFolderId: string | null) => {
+    const result = await moveMediaAsset({ id, folderId: nextFolderId });
+    if (result.success === false) {
+      toast.error(result.error);
+      return;
+    }
+    setAssets((prev) =>
+      prev.map((asset) =>
+        asset.id === id ? fromListItem(result.asset) : asset,
+      ),
+    );
+    const foldersResult = await listMediaFolders();
+    if (foldersResult.success) setFolders(foldersResult.folders);
+  };
+
   const navItems: { id: MediaNav; label: string; icon: typeof User }[] = [
     { id: "mine", label: t("nav.mine"), icon: User },
     { id: "all", label: t("nav.all"), icon: Layers },
@@ -286,6 +380,32 @@ export function StudioAssetsPage() {
           <Star className="size-5 stroke-[1.5]" />
           {favorites.has(asset.id) ? t("unfavorite") : t("favorite")}
         </DropdownMenuItem>
+        {asset.persisted ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal">
+              <Folder className="size-5 stroke-[1.5]" />
+              {t("moveToFolder")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="min-w-44 rounded-md p-1.5">
+              <DropdownMenuItem
+                className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                onSelect={() => void moveAsset(asset.id, null)}
+              >
+                {t("noFolder")}
+              </DropdownMenuItem>
+              {folders.map((folder) => (
+                <DropdownMenuItem
+                  key={folder.id}
+                  className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                  onSelect={() => void moveAsset(asset.id, folder.id)}
+                >
+                  {folder.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
           onSelect={() => void removeAsset(asset.id)}
@@ -299,6 +419,7 @@ export function StudioAssetsPage() {
 
   return (
     <GammaPageShell
+      mobileNavLabel={t("libraryTitle")}
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("libraryTitle")}</h1>
@@ -322,73 +443,155 @@ export function StudioAssetsPage() {
               <button
                 type="button"
                 className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                onClick={() => setFolderId(null)}
               >
-                {t("seeAll")}
+                {t("allFolders")}
               </button>
               <button
                 type="button"
                 aria-label={t("createFolder")}
+                disabled={!signedIn}
                 className={cn(
                   controlSize,
-                  "inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  "inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground disabled:opacity-40",
                 )}
-                onClick={() => toast.message(t("foldersSoon"))}
+                onClick={() => {
+                  setCreatingFolder(true);
+                  setFolderDraft("");
+                }}
               >
                 <Plus className="size-4 stroke-[1.5]" />
               </button>
             </div>
           </div>
 
-          <div className="mt-2 flex flex-col items-center gap-2 rounded-md bg-muted/30 px-3 py-5 text-center">
-            <Folder className="size-6 stroke-[1.5] text-muted-foreground" />
-            <p className="text-[12px] text-muted-foreground">
-              {t("foldersEmpty")}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => toast.message(t("foldersSoon"))}
+          {creatingFolder ? (
+            <form
+              className="mt-2 space-y-2 px-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitCreateFolder();
+              }}
             >
-              {t("createFolder")}
-            </Button>
-          </div>
+              <Input
+                value={folderDraft}
+                onChange={(e) => setFolderDraft(e.target.value)}
+                placeholder={t("folderNamePlaceholder")}
+                autoFocus
+                disabled={folderBusy}
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={folderBusy || !folderDraft.trim()}
+                >
+                  {t("createFolder")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={folderBusy}
+                  onClick={() => {
+                    setCreatingFolder(false);
+                    setFolderDraft("");
+                  }}
+                >
+                  {tc("cancel")}
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
+          {folders.length === 0 && !creatingFolder ? (
+            <div className="mt-2 flex flex-col items-center gap-2 rounded-md bg-muted/30 px-3 py-5 text-center">
+              <Folder className="size-6 stroke-[1.5] text-muted-foreground" />
+              <p className="text-[12px] text-muted-foreground">
+                {t("foldersEmpty")}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!signedIn}
+                onClick={() => {
+                  setCreatingFolder(true);
+                  setFolderDraft("");
+                }}
+              >
+                {t("createFolder")}
+              </Button>
+            </div>
+          ) : (
+            <ul className="mt-2 space-y-0.5">
+              {folders.map((folder) => (
+                <li key={folder.id} className="group flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    className={cn(
+                      gammaSideNavItem(folderId === folder.id),
+                      "min-w-0 flex-1",
+                    )}
+                    onClick={() => setFolderId(folder.id)}
+                  >
+                    <Folder className="size-5 shrink-0 stroke-[1.5]" />
+                    <span className="min-w-0 flex-1 truncate text-left">
+                      {folder.name}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {folder.assetCount}
+                    </span>
+                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t("renameFolder")}
+                        className={cn(
+                          controlSize,
+                          "inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 hover:bg-muted/40 hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100",
+                        )}
+                      >
+                        <MoreHorizontal className="size-4 stroke-[1.5]" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="min-w-40 rounded-md p-1.5"
+                    >
+                      <DropdownMenuItem
+                        className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+                        onSelect={() => void renameFolder(folder.id)}
+                      >
+                        {t("renameFolder")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal text-destructive focus:bg-muted/50 focus:text-destructive"
+                        onSelect={() => void removeFolder(folder.id)}
+                      >
+                        {t("deleteFolder")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       }
     >
       <div className={gammaMainPad}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2">
-              <ImageIcon className="size-5 stroke-[1.5] text-muted-foreground" />
-              <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
-                {t("mediaTitle")}
-              </h2>
-            </div>
-            <p className="text-[13px] text-muted-foreground">{t("mediaHint")}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              disabled={!signedIn}
-              className="gap-1.5"
-              onClick={() => inputRef.current?.click()}
-            >
-              <Upload className="size-5 stroke-[1.5]" />
-              {t("upload")}
-            </Button>
-            <input
-              ref={inputRef}
-              type="file"
-              accept={ACCEPT}
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files) addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
-        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files) addFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
 
         {!signedIn ? (
           <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
@@ -411,21 +614,32 @@ export function StudioAssetsPage() {
                   className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
                 />
               </label>
-              <StudioListToolbar
-                sort={sort}
-                sortOptions={[
-                  { id: "lastEdited", label: tb("sortLastEdited") },
-                  { id: "alphabetical", label: tb("sortAlphabetical") },
-                ]}
-                onSortChange={setSort}
-                sortAsc={sortAsc}
-                onSortAscChange={setSortAsc}
-                view={view}
-                onViewChange={setView}
-                gridLabel={tb("grid")}
-                listLabel={tb("list")}
-                sortDirectionLabel={tb("sortDirection")}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  disabled={!signedIn}
+                  className="gap-1.5"
+                  onClick={() => inputRef.current?.click()}
+                >
+                  <Upload className="size-5 stroke-[1.5]" />
+                  {t("upload")}
+                </Button>
+                <StudioListToolbar
+                  sort={sort}
+                  sortOptions={[
+                    { id: "lastEdited", label: tb("sortLastEdited") },
+                    { id: "alphabetical", label: tb("sortAlphabetical") },
+                  ]}
+                  onSortChange={setSort}
+                  sortAsc={sortAsc}
+                  onSortAscChange={setSortAsc}
+                  view={view}
+                  onViewChange={setView}
+                  gridLabel={tb("grid")}
+                  listLabel={tb("list")}
+                  sortDirectionLabel={tb("sortDirection")}
+                />
+              </div>
             </div>
 
             {loading ? (
@@ -437,7 +651,9 @@ export function StudioAssetsPage() {
                     ? t("sectionEmpty")
                     : query.trim()
                       ? tb("nothingMatches")
-                      : t("emptyTable")}
+                      : folderId
+                        ? t("folderEmpty")
+                        : t("emptyTable")}
                 </p>
                 {nav === "all" || nav === "mine" ? (
                   <Button

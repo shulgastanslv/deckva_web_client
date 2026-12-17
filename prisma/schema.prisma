@@ -27,15 +27,90 @@ model User {
 
   canvases         Canvas[]
   mediaAssets      MediaAsset[]
+  mediaFolders     MediaFolder[]
   brandKits        BrandKit[]
   feedbacks        Feedback[]
+  connectors       ConnectorAccount[]
+  connectorEvents  ConnectorEvent[]
+}
+
+enum ConnectorProvider {
+  GOOGLE_DRIVE
+  PINTEREST
+}
+
+enum ConnectorStatus {
+  DISCONNECTED
+  CONNECTED
+  ERROR
+  EXPIRED
+}
+
+enum ConnectorEventKind {
+  CONNECT
+  DISCONNECT
+  REFRESH
+  SYNC
+  IMPORT
+  PUBLISH
+  ERROR
+  INSIGHTS
+}
+
+/// Third-party OAuth link (Drive import, Pinterest boards) — separate from login.
+model ConnectorAccount {
+  id                String            @id @default(cuid())
+  provider          ConnectorProvider
+  status            ConnectorStatus   @default(DISCONNECTED)
+  externalAccountId String?
+  displayName       String?
+  avatarUrl         String?
+  scopes            String[]          @default([])
+  accessTokenEnc    String?           @db.Text
+  refreshTokenEnc   String?           @db.Text
+  tokenExpiresAt    DateTime?
+  metadata          Json?
+  lastSyncedAt      DateTime?
+  connectedAt       DateTime?
+  errorMessage      String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events ConnectorEvent[]
+
+  @@unique([userId, provider])
+  @@index([userId])
+  @@index([provider, status])
+}
+
+model ConnectorEvent {
+  id        String             @id @default(cuid())
+  provider  ConnectorProvider
+  kind      ConnectorEventKind
+  label     String?
+  meta      Json?
+  createdAt DateTime           @default(now())
+
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  connectorId String?
+  connector   ConnectorAccount? @relation(fields: [connectorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, provider, createdAt])
+  @@index([connectorId, createdAt])
 }
 
 model Feedback {
-  id        String   @id @default(cuid())
-  reason    String?
-  message   String   @db.Text
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  reason      String?
+  sentiment   String?
+  message     String   @db.Text
+  attachments String[] @default([])
+  createdAt   DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -61,6 +136,20 @@ model BrandKit {
   @@index([userId, updatedAt])
 }
 
+model MediaFolder {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets MediaAsset[]
+
+  @@index([userId, updatedAt])
+  @@index([userId, name])
+}
+
 model MediaAsset {
   id        String   @id @default(cuid())
   name      String
@@ -76,8 +165,12 @@ model MediaAsset {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  folderId String?
+  folder   MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
   @@index([userId])
   @@index([userId, updatedAt])
+  @@index([userId, folderId])
 }
 
 model Canvas {

@@ -40,9 +40,9 @@ export function StudioHome() {
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-y-auto">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end px-3.5 pt-3 md:px-6 md:pt-4">
-        <div className="pointer-events-auto flex items-center gap-2">
+    <div className="relative flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 hidden justify-end px-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:flex md:px-6 md:pt-4">
+        <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-end gap-2">
           <FeedbackMenu
             open={feedbackOpen}
             onOpenChange={setFeedbackOpen}
@@ -50,7 +50,7 @@ export function StudioHome() {
               <Button
                 type="button"
                 variant="ghost"
-                className="px-3 text-[13px] font-normal text-foreground hover:bg-transparent hover:text-foreground/70"
+                className="px-2.5 text-[13px] font-normal text-foreground hover:bg-transparent hover:text-foreground/70 sm:px-3"
               >
                 {t("sendFeedback")}
               </Button>
@@ -60,15 +60,17 @@ export function StudioHome() {
             type="button"
             disabled={creatingBlank}
             onClick={() => void onAddBlank()}
-            className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 h-9"
+            className="h-9 gap-1.5 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90 sm:px-3"
           >
             <Plus className="size-5 stroke-[1.5]" />
-            {creatingBlank ? t("creatingBlank") : t("addBlank")}
+            <span className="max-sm:sr-only">
+              {creatingBlank ? t("creatingBlank") : t("addBlank")}
+            </span>
           </Button>
         </div>
       </div>
 
-      <div className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-10 md:px-8">
+      <div className="flex min-h-full min-w-0 w-full flex-1 flex-col items-center justify-center px-3 py-14 sm:px-4 sm:py-10 md:px-8">
         <StudioPromptInput />
       </div>
     </div>

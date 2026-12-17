@@ -8,12 +8,11 @@ import JSZip from "jszip";
 
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveModal,
+  ResponsiveModalDescription,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from "@/components/ui/responsive-modal";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { cn } from "@/lib/utils";
@@ -149,16 +148,19 @@ export function ExportModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm rounded-3xl border-0 p-5 shadow-none">
-        <DialogHeader>
-          <DialogTitle className="text-[15px] font-normal tracking-tight">
+    <ResponsiveModal
+      open={open}
+      onOpenChange={onOpenChange}
+      contentClassName="border-0 p-5 shadow-none md:max-w-sm"
+    >
+        <ResponsiveModalHeader>
+          <ResponsiveModalTitle className="text-[15px] font-normal tracking-tight">
             {t("title")}
-          </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          </ResponsiveModalTitle>
+          <ResponsiveModalDescription className="text-[13px] text-muted-foreground">
             {t("selectionHint")}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveModalDescription>
+        </ResponsiveModalHeader>
 
         <div className="mt-2">
           <p className="mb-1.5 text-[12px] text-muted-foreground">{t("format")}</p>
@@ -207,7 +209,6 @@ export function ExportModal({
             {busy ? t("exporting") : t("download")}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+    </ResponsiveModal>
   );
 }

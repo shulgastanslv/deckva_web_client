@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -47,6 +48,8 @@ import { EqualIcon as Equal } from "@/components/icons/equal";
 import { CircleDashedIcon as CircleDashed } from "@/components/icons/circle-dashed";
 import { CloudFogIcon as CloudFog } from "@/components/icons/cloud-fog";
 import { CropIcon as Crop } from "@/components/icons/crop";
+import { ImageIcon as ImageIcon } from "@/components/icons/image";
+import { ImageOffIcon as ImageOff } from "@/components/icons/image-off";
 import { ImageUpscaleIcon as ImageUpscale } from "@/components/icons/image-upscale";
 import { Layers2Icon as Layers2 } from "@/components/icons/layers-2";
 import { LinkIcon as Link } from "@/components/icons/link";
@@ -85,7 +88,7 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 
 /** Floating object chrome — compact Lovart-like density. */
 const shell = cn(
-  "pointer-events-auto flex items-center gap-0.5 rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
+  "pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
   infinityChromeShellPad,
 );
 
@@ -269,20 +272,27 @@ function FloatingAboveSelection({
   if (!anchor) return null;
 
   const placeAbove = anchor.top - gap - TOOLBAR_H >= HEADER_SAFE;
+  const edge = 12;
+  const vw =
+    typeof window !== "undefined" ? window.innerWidth : anchor.x * 2;
+  const left = Math.min(Math.max(anchor.x, edge), Math.max(edge, vw - edge));
   const style: CSSProperties = placeAbove
     ? {
-        left: anchor.x,
+        left,
         top: anchor.top - gap,
         transform: "translate(-50%, -100%)",
       }
     : {
-        left: anchor.x,
+        left,
         top: anchor.bottom + gap,
         transform: "translate(-50%, 0)",
       };
 
   return (
-    <div className="pointer-events-none absolute z-20" style={style}>
+    <div
+      className="pointer-events-none absolute z-20 max-w-[calc(100vw-1rem)]"
+      style={style}
+    >
       {children}
     </div>
   );
@@ -337,10 +347,13 @@ function FrameBar({ onExport }: { onExport: () => void }) {
   const t = useTranslations("infinity.toolbar");
   const manager = useInfinityManager();
   const selectionKind = useInfinityStore((s) => s.selectionKind);
+  const bgInputRef = useRef<HTMLInputElement>(null);
   const [layout, setLayout] = useState<"auto" | "freeform">("freeform");
   const [fill, setFill] = useState("#ffffff");
   const [stroke, setStroke] = useState("#e5e5e5");
   const [noFill, setNoFill] = useState(false);
+  const [hasBgImage, setHasBgImage] = useState(false);
+  const [bgBusy, setBgBusy] = useState(false);
   const [width, setWidth] = useState(1080);
   const [height, setHeight] = useState(1350);
   const [locked, setLocked] = useState(true);
@@ -349,7 +362,12 @@ function FrameBar({ onExport }: { onExport: () => void }) {
 
   useEffect(() => {
     if (selectionKind !== "frame") return;
-    const obj = manager?.getActiveObject() as FabricObject | null;
+    const obj = manager?.getActiveObject() as
+      | (FabricObject & {
+          infinityFrameBgSrc?: string;
+          infinityFrameBgColor?: string;
+        })
+      | null;
     if (!obj) return;
     const w = Math.round((obj.width ?? 0) * (obj.scaleX ?? 1));
     const h = Math.round((obj.height ?? 0) * (obj.scaleY ?? 1));
@@ -358,10 +376,18 @@ function FrameBar({ onExport }: { onExport: () => void }) {
     setRatio((w || 1080) / (h || 1350));
     const match = FRAME_PRESETS.find((p) => p.w === w && p.h === h);
     setPresetLabel(match ? match.label : t("custom"));
-    const rawFill = String(obj.fill ?? "");
-    const transparent = rawFill === "transparent" || rawFill === "";
-    setNoFill(transparent);
-    setFill(asCssColor(obj.fill, "#ffffff"));
+    const bgSrc =
+      typeof obj.infinityFrameBgSrc === "string" ? obj.infinityFrameBgSrc : "";
+    setHasBgImage(Boolean(bgSrc.trim()));
+    const solid =
+      typeof obj.infinityFrameBgColor === "string" && obj.infinityFrameBgColor
+        ? obj.infinityFrameBgColor
+        : typeof obj.fill === "string"
+          ? obj.fill
+          : "";
+    const transparent = solid === "transparent" || solid === "";
+    setNoFill(transparent && !bgSrc.trim());
+    setFill(asCssColor(solid, "#ffffff"));
     setStroke(asCssColor(obj.stroke, "#e5e5e5"));
   }, [manager, selectionKind, t]);
 
@@ -378,6 +404,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
   const applyFill = (color: string) => {
     setFill(color);
     setNoFill(false);
+    setHasBgImage(false);
     manager?.updateActiveFrameStyle({
       fill: color,
       stroke,
@@ -388,7 +415,6 @@ function FrameBar({ onExport }: { onExport: () => void }) {
   const applyStroke = (color: string) => {
     setStroke(color);
     manager?.updateActiveFrameStyle({
-      fill: noFill ? "transparent" : fill,
       stroke: color,
       strokeWidth: 1,
     });
@@ -397,6 +423,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
   const toggleNoFill = () => {
     const next = !noFill;
     setNoFill(next);
+    setHasBgImage(false);
     manager?.updateActiveFrameStyle({
       fill: next ? "transparent" : fill,
       stroke: next ? stroke || "#171717" : stroke,
@@ -404,9 +431,50 @@ function FrameBar({ onExport }: { onExport: () => void }) {
     });
   };
 
+  const onBgFile = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file || !manager) return;
+    if (!file.type.startsWith("image/")) return;
+    setBgBusy(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") resolve(reader.result);
+          else reject(new Error("read failed"));
+        };
+        reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+        reader.readAsDataURL(file);
+      });
+      const ok = await manager.setActiveFrameBackgroundImage(dataUrl);
+      if (ok) {
+        setHasBgImage(true);
+        setNoFill(false);
+      }
+    } catch {
+      toast.error(t("frameBgImageFailed"));
+    } finally {
+      setBgBusy(false);
+      if (bgInputRef.current) bgInputRef.current.value = "";
+    }
+  };
+
+  const clearBgImage = () => {
+    void manager?.setActiveFrameBackgroundImage(null).then((ok) => {
+      if (ok) setHasBgImage(false);
+    });
+  };
+
   return (
     <FloatingAboveSelection>
       <div className={shell}>
+        <input
+          ref={bgInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => void onBgFile(e.target.files)}
+        />
         <ColorPicker
           compact
           value={fill}
@@ -414,6 +482,28 @@ function FrameBar({ onExport }: { onExport: () => void }) {
           title={t("fill")}
           className={colorSwatch}
         />
+        <button
+          type="button"
+          aria-label={t("frameBgImage")}
+          aria-pressed={hasBgImage}
+          disabled={bgBusy}
+          onClick={() => bgInputRef.current?.click()}
+          className={cn(chipIcon, hasBgImage && chipIconActive)}
+          title={t("frameBgImage")}
+        >
+          <ImageIcon className={menuIconClass} />
+        </button>
+        {hasBgImage ? (
+          <button
+            type="button"
+            aria-label={t("frameBgImageClear")}
+            onClick={clearBgImage}
+            className={chipIcon}
+            title={t("frameBgImageClear")}
+          >
+            <ImageOff className={menuIconClass} />
+          </button>
+        ) : null}
         <ColorPicker
           compact
           value={stroke}

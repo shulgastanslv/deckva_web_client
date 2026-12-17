@@ -17,7 +17,7 @@ export function useUserCanvases(
     enabled,
     queryFn: async (): Promise<CanvasListItem[]> => {
       const result = await listCanvases({ take, scope });
-      if (!result.success) throw new Error(result.error);
+      if (result.success === false) throw new Error(result.error);
       return result.canvases;
     },
     staleTime: 30_000,

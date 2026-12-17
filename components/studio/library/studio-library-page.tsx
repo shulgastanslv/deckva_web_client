@@ -233,6 +233,7 @@ export function StudioLibraryPage() {
 
   return (
     <GammaPageShell
+      mobileNavLabel={tn("browse")}
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{tn("browse")}</h1>
@@ -253,29 +254,6 @@ export function StudioLibraryPage() {
       }
     >
       <div className={gammaMainPad}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2">
-              <Folders className="size-5 stroke-[1.5] text-muted-foreground" />
-              <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
-                {tn("browse")}
-              </h2>
-            </div>
-            <p className="text-[13px] text-muted-foreground">
-              {nav === "starred"
-                ? t("starredSub")
-                : nav === "recent"
-                  ? t("navRecent")
-                  : t("projectsSub")}
-            </p>
-          </div>
-          <Button type="button" asChild className="gap-1.5">
-            <Link href="/studio">
-              <Plus className="size-5 stroke-[1.5]" />
-              {t("newCanvas")}
-            </Link>
-          </Button>
-        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label
@@ -295,18 +273,26 @@ export function StudioLibraryPage() {
             />
           </label>
 
-          <StudioListToolbar
-            sort={sort}
-            sortOptions={sortOptions}
-            onSortChange={setSort}
-            sortAsc={sortAsc}
-            onSortAscChange={setSortAsc}
-            view={view}
-            onViewChange={setView}
-            gridLabel={t("grid")}
-            listLabel={t("list")}
-            sortDirectionLabel={t("sortDirection")}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" asChild className="gap-1.5">
+              <Link href="/studio">
+                <Plus className="size-5 stroke-[1.5]" />
+                {t("newCanvas")}
+              </Link>
+            </Button>
+            <StudioListToolbar
+              sort={sort}
+              sortOptions={sortOptions}
+              onSortChange={setSort}
+              sortAsc={sortAsc}
+              onSortAscChange={setSortAsc}
+              view={view}
+              onViewChange={setView}
+              gridLabel={t("grid")}
+              listLabel={t("list")}
+              sortDirectionLabel={t("sortDirection")}
+            />
+          </div>
         </div>
 
         {!signedIn ? (

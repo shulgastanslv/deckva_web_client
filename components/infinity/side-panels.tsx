@@ -39,26 +39,49 @@ const panelShell =
 export function InfinitySidePanels() {
   const sidePanel = useInfinityStore((s) => s.sidePanel);
   const open = sidePanel !== "none";
+  const close = () => useInfinityStore.getState().setSidePanel("none");
+
+  const body =
+    sidePanel === "layers" ? (
+      <LayersPanel />
+    ) : sidePanel === "files" ? (
+      <GeneratedFilesPanel />
+    ) : null;
 
   return (
-    <div
-      className={cn(
-        "pointer-events-none absolute inset-y-0 left-0 z-40 hidden w-[min(100%,20rem)] md:block",
-        "transition-transform duration-300 ease-out",
-        open ? "translate-x-0" : "-translate-x-full",
-      )}
-      aria-hidden={!open}
-    >
+    <>
       <div
         className={cn(
-          "pointer-events-auto h-full shadow-sm transition-opacity duration-300 ease-out",
-          open ? "opacity-100 delay-0" : "opacity-0 delay-75",
+          "pointer-events-none absolute inset-y-0 left-0 z-40 hidden w-[min(100%,20rem)] md:block",
+          "transition-transform duration-300 ease-out",
+          open ? "translate-x-0" : "-translate-x-full",
         )}
+        aria-hidden={!open}
       >
-        {sidePanel === "layers" ? <LayersPanel /> : null}
-        {sidePanel === "files" ? <GeneratedFilesPanel /> : null}
+        <div
+          className={cn(
+            "pointer-events-auto h-full shadow-sm transition-opacity duration-300 ease-out",
+            open ? "opacity-100 delay-0" : "opacity-0 delay-75",
+          )}
+        >
+          {body}
+        </div>
       </div>
-    </div>
+
+      {open ? (
+        <div className="absolute inset-0 z-40 flex animate-in fade-in duration-200 md:hidden">
+          <div className="pointer-events-auto flex h-full w-[min(100%,20rem)] shadow-sm">
+            {body}
+          </div>
+          <button
+            type="button"
+            className="min-w-0 flex-1 bg-foreground/20"
+            aria-label="Close"
+            onClick={close}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 

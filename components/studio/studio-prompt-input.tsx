@@ -226,8 +226,6 @@ export function StudioPromptInput() {
     el.style.height = `${next}px`;
   }, [value, rotatingPlaceholder]);
 
-  const soon = () => toast.message(tPrompt("comingSoon"));
-
   const addAssetFiles = (files: FileList | File[]) => {
     if (status !== "authenticated") {
       setAuthOpen(true);
@@ -386,15 +384,15 @@ export function StudioPromptInput() {
 
   return (
     <>
-      <div className="mx-auto flex w-full max-w-[52rem] flex-col items-center px-2 sm:px-4">
-        <h2 className="mb-10 text-center text-[24px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
+      <div className="mx-auto flex w-full min-w-0 max-w-[52rem] flex-col items-center sm:px-4">
+        <h2 className="mb-3 px-1 text-center text-[20px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
           {headline}
         </h2>
 
-        <div className="flex w-full flex-col items-center gap-5">
+        <div className="flex w-full min-w-0 flex-col items-center gap-3 sm:gap-5">
         <div
           className={cn(
-            "flex w-full flex-col gap-2 rounded-[28px] bg-muted/40 pt-2 pr-2 pb-2 pl-2 transition-colors",
+            "box-border flex w-full min-w-0 flex-col gap-1.5 rounded-sm bg-muted/40 p-1.5 transition-colors sm:gap-2 sm:rounded-[28px] sm:p-2",
             "focus-within:bg-muted/50 dark:bg-muted/30 dark:focus-within:bg-muted/40",
           )}
         >
@@ -483,126 +481,130 @@ export function StudioPromptInput() {
             }}
           />
 
-          <div className="flex w-full items-center gap-1">
-            <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="shrink-0 rounded-md text-muted-foreground hover:text-foreground"
-                  aria-label={tPrompt("add")}
-                  disabled={busy || voiceBusy}
-                >
-                  <Plus className="size-5 stroke-[1.5]" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                side="top"
-                sideOffset={8}
-                className="w-56 rounded-2xl p-1.5"
-              >
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
-                    <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
-                    {tPrompt("connectors")}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="min-w-52 rounded-2xl p-1.5">
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                      onSelect={() => soon()}
-                    >
-                      <BrandIcon brand="googledrive" className="size-5" />
-                      <span className="flex-1 truncate">
-                        {tConnectors("items.google-drive.label")}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {tPrompt("soon")}
-                      </span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                      onSelect={() => soon()}
-                    >
-                      <BrandIcon brand="pinterest" className="size-5" />
-                      <span className="flex-1 truncate">
-                        {tConnectors("items.pinterest.label")}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {tPrompt("soon")}
-                      </span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                      onSelect={() => {
-                        router.push("/studio/connections");
-                      }}
-                    >
-                      <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
-                      {tPrompt("manageConnectors")}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                  onSelect={() => {
-                    window.setTimeout(() => assetsInputRef.current?.click(), 0);
-                  }}
-                >
-                  <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
-                  {tPrompt("addAssets")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
+          <div className="flex w-full min-w-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5">
+              <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
+                <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className={cn(
-                      "shrink-0 rounded-md",
-                      thinking
-                        ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
-                        : "text-muted-foreground",
-                    )}
-                    aria-label={
-                      thinking ? tPrompt("thinkingOn") : tPrompt("thinkingOff")
-                    }
-                    aria-pressed={thinking}
+                    className="shrink-0 rounded-md text-muted-foreground hover:text-foreground"
+                    aria-label={tPrompt("add")}
                     disabled={busy || voiceBusy}
-                    onClick={() => setThinking((prev) => !prev)}
                   >
-                    <Lightbulb className="size-4 stroke-[1.5]" />
+                    <Plus className="size-5 stroke-[1.5]" />
                   </Button>
-                </TooltipTrigger>
-                <TooltipContent
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
                   side="top"
                   sideOffset={8}
-                  className="max-w-[14rem] flex-col items-start gap-0.5 px-3 py-2"
+                  className="w-56 rounded-2xl p-1.5"
                 >
-                  <span className="text-[13px] font-semibold">
-                    {tPrompt("thinking")}
-                  </span>
-                  <span className="text-[12px] font-normal opacity-80">
-                    {tPrompt("thinkingHint")}
-                  </span>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
+                      <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
+                      {tPrompt("connectors")}
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="min-w-52 rounded-2xl p-1.5">
+                      <DropdownMenuItem
+                        className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                        onSelect={() => {
+                          window.location.href =
+                            "/api/connectors/google-drive/connect";
+                        }}
+                      >
+                        <BrandIcon brand="googledrive" className="size-5" />
+                        <span className="flex-1 truncate">
+                          {tConnectors("items.google-drive.label")}
+                        </span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                        onSelect={() => {
+                          window.location.href =
+                            "/api/connectors/pinterest/connect";
+                        }}
+                      >
+                        <BrandIcon brand="pinterest" className="size-5" />
+                        <span className="flex-1 truncate">
+                          {tConnectors("items.pinterest.label")}
+                        </span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                        onSelect={() => {
+                          router.push("/studio/connections");
+                        }}
+                      >
+                        <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
+                        {tPrompt("manageConnectors")}
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuItem
+                    className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                    onSelect={() => {
+                      window.setTimeout(() => assetsInputRef.current?.click(), 0);
+                    }}
+                  >
+                    <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
+                    {tPrompt("addAssets")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className={cn(
+                        "shrink-0 rounded-md",
+                        thinking
+                          ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
+                          : "text-muted-foreground",
+                      )}
+                      aria-label={
+                        thinking
+                          ? tPrompt("thinkingOn")
+                          : tPrompt("thinkingOff")
+                      }
+                      aria-pressed={thinking}
+                      disabled={busy || voiceBusy}
+                      onClick={() => setThinking((prev) => !prev)}
+                    >
+                      <Lightbulb className="size-4 stroke-[1.5]" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="top"
+                    sideOffset={8}
+                    className="max-w-[14rem] flex-col items-start gap-0.5 px-3 py-2"
+                  >
+                    <span className="text-[13px] font-semibold">
+                      {tPrompt("thinking")}
+                    </span>
+                    <span className="text-[12px] font-normal opacity-80">
+                      {tPrompt("thinkingHint")}
+                    </span>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
 
             <div
               className={cn(
-                "min-w-0",
+                "flex min-w-0 items-center justify-end gap-0.5",
                 voiceExpanded ? "flex-1" : "ml-auto shrink-0",
               )}
             >
               <VoiceInput
                 align="end"
-                className={voiceExpanded ? "w-full" : undefined}
+                className={cn("shrink-0", voiceExpanded && "min-w-0 flex-1")}
                 status={dictate.status}
                 level={dictate.level}
                 startedAt={dictate.startedAt}
@@ -615,32 +617,31 @@ export function StudioPromptInput() {
                     : tAi("micMissedHint")
                 }
               />
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className={cn(
+                  controlSize,
+                  "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+                )}
+                disabled={busy || voiceBusy || uploadsBusy || topic.length < 2}
+                aria-label={
+                  busy ? tPrompt("generating") : tPrompt("generateConfirm")
+                }
+                onClick={openDialog}
+              >
+                {busy ? (
+                  <Loader2 className="size-5 animate-spin stroke-[1.5]" />
+                ) : (
+                  <ArrowUp className="size-5 stroke-[1.5]" />
+                )}
+              </Button>
             </div>
-
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className={cn(
-                controlSize,
-                "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
-              )}
-              disabled={busy || voiceBusy || uploadsBusy || topic.length < 2}
-              aria-label={
-                busy ? tPrompt("generating") : tPrompt("generateConfirm")
-              }
-              onClick={openDialog}
-            >
-              {busy ? (
-                <Loader2 className="size-5 animate-spin stroke-[1.5]" />
-              ) : (
-                <ArrowUp className="size-5 stroke-[1.5]" />
-              )}
-            </Button>
           </div>
         </div>
 
-        <div className="flex w-full flex-col items-center gap-3">
+        <div className="flex w-full min-w-0 flex-col items-center gap-3">
           {stylesOpen ? (
             <StudioPromptStylesPanel
               category={activeCategory}
@@ -656,12 +657,12 @@ export function StudioPromptInput() {
               }}
             />
           ) : (
-            <div className="flex w-full flex-col items-center gap-2.5">
+            <div className="flex w-full min-w-0 flex-col items-center gap-2">
               {[styleChips.slice(0, 6), styleChips.slice(6, 8)].map(
                 (row, rowIndex) => (
                   <div
                     key={rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"}
-                    className="flex flex-wrap items-center justify-center gap-2.5"
+                    className="flex w-full min-w-0 flex-wrap items-center justify-center gap-2"
                   >
                     {row.map((theme) => {
                       const Icon = styleIcon(theme.style);
@@ -695,7 +696,7 @@ export function StudioPromptInput() {
                           ) : null}
                           <span
                             className={cn(
-                              "relative inline-flex items-center gap-2 rounded-full px-4 py-2",
+                              "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 sm:gap-2 sm:px-4 sm:py-2",
                               featured
                                 ? "bg-background dark:bg-card"
                                 : null,

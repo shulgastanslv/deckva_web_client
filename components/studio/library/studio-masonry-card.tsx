@@ -1,10 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 
-import { getCanvasPreview } from "@/actions/canvas";
 import { cn } from "@/lib/utils";
 
 /** Stable pseudo-random aspect so masonry reads as uneven tiles before/without preview. */
@@ -27,6 +25,10 @@ export const studioMasonryList =
 
 export const studioMasonryItem = "mb-4 break-inside-avoid";
 
+export function studioCanvasThumbSrc(canvasId: string) {
+  return `/api/studio/canvas/${encodeURIComponent(canvasId)}/thumb`;
+}
+
 export function StudioCanvasPreview({
   canvasId,
   className,
@@ -36,16 +38,8 @@ export function StudioCanvasPreview({
   className?: string;
   aspectClassName?: string;
 }) {
-  const previewQuery = useQuery({
-    queryKey: ["studio", "canvas-preview", canvasId],
-    queryFn: async () => {
-      const result = await getCanvasPreview({ id: canvasId });
-      if (!result.success) throw new Error("preview failed");
-      return result.previewUrls;
-    },
-    staleTime: 60_000,
-  });
-  const url = previewQuery.data?.[0] ?? null;
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <div
@@ -55,18 +49,28 @@ export function StudioCanvasPreview({
         className,
       )}
     >
-      {url ? (
-        // Dynamic CDN / data URLs from canvas JSON.
+      {!failed ? (
+        // Auth-gated thumb route (CDN redirect / data image / SVG fill).
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
-      ) : (
+        <img
+          src={studioCanvasThumbSrc(canvasId)}
+          alt=""
+          className={cn(
+            "absolute inset-0 size-full object-cover transition-opacity",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      ) : null}
+      {!loaded ? (
         <div
           className={cn(
             "absolute inset-0 bg-muted/60",
-            previewQuery.isLoading && "animate-pulse",
+            !failed && "animate-pulse",
           )}
         />
-      )}
+      ) : null}
     </div>
   );
 }

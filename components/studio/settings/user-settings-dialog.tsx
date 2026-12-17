@@ -29,10 +29,9 @@ import {
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveModal,
+  ResponsiveModalTitle,
+} from "@/components/ui/responsive-modal";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { setAppLocale } from "@/lib/i18n/set-locale";
@@ -232,42 +231,45 @@ export function UserSettingsDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton
-        className="flex h-[min(52dvh,35rem)] w-[min(96vw,52rem)] max-w-none flex-col gap-0 overflow-hidden rounded-3xl border-0 bg-background p-0 shadow-none sm:max-w-none"
-      >
-        <DialogTitle className="sr-only">{t("title")}</DialogTitle>
-        <div className="flex min-h-0 flex-1">
-          <aside className="flex w-[12.5rem] shrink-0 flex-col gap-0.5 bg-muted/30 p-3.5 dark:bg-muted/20">
-            <p className="px-2.5 pb-0.5 text-[14px] font-normal tracking-tight text-foreground">
+    <ResponsiveModal
+      open={open}
+      onOpenChange={onOpenChange}
+      showCloseButton
+      contentClassName="flex h-[min(92dvh,40rem)] w-full max-w-none flex-col gap-0 overflow-hidden border-0 bg-background p-0 shadow-none md:h-[min(52dvh,35rem)] md:w-[min(96vw,52rem)] md:max-w-none md:rounded-3xl"
+    >
+        <ResponsiveModalTitle className="sr-only">{t("title")}</ResponsiveModalTitle>
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <aside className="flex shrink-0 flex-col gap-0.5 border-b border-border/40 bg-muted/30 p-3 dark:bg-muted/20 md:w-[12.5rem] md:border-b-0 md:p-3.5">
+            <p className="hidden px-2.5 pb-0.5 text-[14px] font-normal tracking-tight text-foreground md:block">
               {t("title")}
             </p>
-            <p className="px-2.5 pb-2.5 text-[12px] text-muted-foreground">
+            <p className="hidden px-2.5 pb-2.5 text-[12px] text-muted-foreground md:block">
               {t("accountBilling")}
             </p>
-            {nav.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={cn(
-                  "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-normal transition-colors",
-                  tab === id
-                    ? "bg-background text-foreground"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                )}
-                onClick={() => {
-                  setTab(id);
-                  setError(null);
-                }}
-              >
-                <Icon className="size-5 shrink-0 stroke-[1.5]" />
-                {label}
-              </button>
-            ))}
+            <div className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+              {nav.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={cn(
+                    "flex shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] font-normal transition-colors md:gap-2.5",
+                    tab === id
+                      ? "bg-background text-foreground"
+                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                  )}
+                  onClick={() => {
+                    setTab(id);
+                    setError(null);
+                  }}
+                >
+                  <Icon className="size-5 shrink-0 stroke-[1.5]" />
+                  <span className="truncate">{label}</span>
+                </button>
+              ))}
+            </div>
           </aside>
 
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3.5">
               {tab === "profile" ? (
                 <div className="space-y-4">
@@ -575,7 +577,6 @@ export function UserSettingsDialog({
             </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+    </ResponsiveModal>
   );
 }

@@ -22,6 +22,7 @@ import {
 } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { resolveBrandForUser } from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 import type { ChatMessageDto } from "@/actions/chat";
@@ -238,6 +239,11 @@ export async function generateChatCarousel(
         ? (canvas.canvasJSON as unknown as InfinityDocument)
         : emptyInfinityDocument();
 
+    const resolvedBrand = await resolveBrandForUser(
+      userId,
+      parsed.data.brand,
+    );
+
     let result;
     try {
       result = await generateCarouselUpstream({
@@ -245,7 +251,7 @@ export async function generateChatCarousel(
         language: parsed.data.language,
         slidesCount: parsed.data.slidesCount,
         styleName: parsed.data.styleName ?? null,
-        brand: parsed.data.brand ?? null,
+        brand: resolvedBrand,
         questions: parsed.data.questions,
       });
     } catch (err) {

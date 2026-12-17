@@ -9,11 +9,10 @@ import { useTranslations } from "next-intl";
 import { MessageSquareTextIcon as MessageSquare } from "@/components/icons/message-square-text";
 import { XIcon as X } from "@/components/icons/x";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveModal,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from "@/components/ui/responsive-modal";
 import { useUserCanvases } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
 
@@ -60,14 +59,15 @@ export function StudioSidebarSearchDialog({
   }, [canvasesQuery.data, query, untitled]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="flex max-h-[min(85vh,32rem)] w-[min(100%,50rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[50rem]"
-      >
-        <DialogHeader className="sr-only">
-          <DialogTitle>{t("searchChats")}</DialogTitle>
-        </DialogHeader>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={onOpenChange}
+      showCloseButton={false}
+      contentClassName="flex max-h-[min(92dvh,32rem)] w-full flex-col gap-0 overflow-hidden p-0 md:max-h-[min(85vh,32rem)] md:max-w-[50rem]"
+    >
+        <ResponsiveModalHeader className="sr-only">
+          <ResponsiveModalTitle>{t("searchChats")}</ResponsiveModalTitle>
+        </ResponsiveModalHeader>
 
         <div className="flex shrink-0 items-center gap-2 px-4 pt-4 pb-3">
           <input
@@ -136,7 +136,6 @@ export function StudioSidebarSearchDialog({
             </ul>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+    </ResponsiveModal>
   );
 }

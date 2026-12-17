@@ -8,7 +8,7 @@ import {
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { FRAME_H, FRAME_W } from "@/lib/infinity/types";
 
-type FrameBgMeta = FabricObject & {
+export type FrameBgMeta = FabricObject & {
   infinityFrameBgSrc?: string;
   infinityFrameBgColor?: string;
 };
@@ -20,50 +20,73 @@ function frameBox(frame: FabricObject): { width: number; height: number } {
   };
 }
 
+function solidFallback(frame: FrameBgMeta): string {
+  if (
+    typeof frame.infinityFrameBgColor === "string" &&
+    frame.infinityFrameBgColor.trim()
+  ) {
+    return frame.infinityFrameBgColor.trim();
+  }
+  if (typeof frame.fill === "string" && frame.fill.trim()) {
+    return frame.fill.trim();
+  }
+  return "#ffffff";
+}
+
+/** Cover-scale pattern so the photo fills the frame without a separate Image layer. */
+export async function applyFrameBackground(frame: FrameBgMeta): Promise<void> {
+  const src = frame.infinityFrameBgSrc;
+  if (typeof src !== "string" || !src.trim()) return;
+
+  try {
+    const img = await FabricImage.fromURL(src, {
+      crossOrigin: "anonymous",
+    });
+    const el = img.getElement();
+    if (!el) return;
+
+    const naturalW = Math.max(1, img.width ?? 1);
+    const naturalH = Math.max(1, img.height ?? 1);
+    const box = frameBox(frame);
+    const scale = Math.max(box.width / naturalW, box.height / naturalH);
+    const offsetX = (box.width - naturalW * scale) / 2;
+    const offsetY = (box.height - naturalH * scale) / 2;
+
+    if (typeof frame.fill === "string" && frame.fill) {
+      frame.infinityFrameBgColor = frame.fill;
+    } else if (!frame.infinityFrameBgColor) {
+      frame.infinityFrameBgColor = "#ffffff";
+    }
+
+    frame.set(
+      "fill",
+      new Pattern({
+        source: el,
+        repeat: "no-repeat",
+        patternTransform: [scale, 0, 0, scale, offsetX, offsetY],
+      }),
+    );
+    frame.set("dirty", true);
+  } catch {
+    // Keep solid fill if the remote image fails.
+  }
+}
+
+export function clearFrameBackgroundImage(frame: FrameBgMeta): void {
+  const color = solidFallback(frame);
+  delete frame.infinityFrameBgSrc;
+  frame.infinityFrameBgColor = color;
+  frame.set("fill", color);
+  frame.set("dirty", true);
+}
+
 /** Cover-scale pattern so the photo fills the frame without a separate Image layer. */
 export async function applyFrameBackgrounds(canvas: Canvas): Promise<void> {
   const frames = canvas
     .getObjects()
     .filter((obj): obj is FrameBgMeta => isInfinityFrame(obj));
 
-  await Promise.all(
-    frames.map(async (frame) => {
-      const src = frame.infinityFrameBgSrc;
-      if (typeof src !== "string" || !src.trim()) return;
-
-      try {
-        const img = await FabricImage.fromURL(src, {
-          crossOrigin: "anonymous",
-        });
-        const el = img.getElement();
-        if (!el) return;
-
-        const naturalW = Math.max(1, img.width ?? 1);
-        const naturalH = Math.max(1, img.height ?? 1);
-        const box = frameBox(frame);
-        const scale = Math.max(box.width / naturalW, box.height / naturalH);
-        const offsetX = (box.width - naturalW * scale) / 2;
-        const offsetY = (box.height - naturalH * scale) / 2;
-
-        // Keep a solid fallback color for serialize / theme chrome.
-        if (typeof frame.fill === "string" && frame.fill) {
-          frame.infinityFrameBgColor = frame.fill;
-        }
-
-        frame.set(
-          "fill",
-          new Pattern({
-            source: el,
-            repeat: "no-repeat",
-            patternTransform: [scale, 0, 0, scale, offsetX, offsetY],
-          }),
-        );
-        frame.set("dirty", true);
-      } catch {
-        // Keep solid fill if the remote image fails.
-      }
-    }),
-  );
+  await Promise.all(frames.map((frame) => applyFrameBackground(frame)));
 
   // Caller paints once after load; skip mid-hydrate flash when silenced.
   if (canvas.renderOnAddRemove) {

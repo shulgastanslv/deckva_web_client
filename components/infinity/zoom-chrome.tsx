@@ -73,7 +73,7 @@ export function InfinityZoomChrome() {
   const [minimapOpen, setMinimapOpen] = useState(false);
 
   return (
-    <div className="pointer-events-none absolute bottom-5 left-3 z-20 flex flex-col items-start gap-2">
+    <div className="pointer-events-none absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-2 z-20 flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 sm:left-3">
       {minimapOpen ? <InfinityMinimap /> : null}
 
       <div className={shell}>

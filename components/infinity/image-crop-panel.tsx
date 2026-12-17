@@ -10,11 +10,10 @@ import { LinkIcon as Link } from "@/components/icons/link";
 import { UnlinkIcon as Unlink } from "@/components/icons/unlink";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveModal,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from "@/components/ui/responsive-modal";
 import { controlH } from "@/components/ui/control";
 import { cropImage, type CropArea } from "@/components/media/image-crop";
 import { cn } from "@/lib/utils";
@@ -237,14 +236,17 @@ export function ImageCropPanel({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(90vh,36rem)] w-[min(100%,22rem)] flex-col gap-0 overflow-hidden rounded-2xl border-border/50 p-0 shadow-none sm:max-w-[22rem]">
-        <DialogHeader className="shrink-0 px-4 pt-4 pb-2">
-          <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold">
+    <ResponsiveModal
+      open={open}
+      onOpenChange={onOpenChange}
+      contentClassName="flex max-h-[min(92dvh,36rem)] w-full flex-col gap-0 overflow-hidden border-border/50 p-0 shadow-none md:max-w-[22rem]"
+    >
+        <ResponsiveModalHeader className="shrink-0 px-4 pt-4 pb-2">
+          <ResponsiveModalTitle className="flex items-center gap-2 text-[15px] font-semibold">
             <Crop className="size-4 stroke-[1.5]" />
             {t("crop")}
-          </DialogTitle>
-        </DialogHeader>
+          </ResponsiveModalTitle>
+        </ResponsiveModalHeader>
 
         <div className="flex shrink-0 items-center gap-2 px-4 pb-3">
           <label
@@ -367,7 +369,6 @@ export function ImageCropPanel({
             {tc("done")}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+    </ResponsiveModal>
   );
 }

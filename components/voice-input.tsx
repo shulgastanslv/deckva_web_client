@@ -276,7 +276,10 @@ export function VoiceInput({
   const showTranscript = listening && Boolean(transcript);
 
   return (
-    <div className={`flex flex-col ${className}`} {...props}>
+    <div
+      className={cn("flex flex-col", !wide && "w-10 shrink-0", className)}
+      {...props}
+    >
       {/* The words so far open above the bar, and fold away with it. */}
       <div
         aria-hidden={!showTranscript || undefined}

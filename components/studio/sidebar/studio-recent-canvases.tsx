@@ -23,6 +23,7 @@ import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
 import { PinOffIcon as PinOff } from "@/components/icons/pin-off";
+import { MessageSquareTextIcon as Message } from "@/components/icons/message-square-text";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
 import { ShareIcon as Share } from "@/components/icons/share";
@@ -363,6 +364,8 @@ export function StudioRecentCanvases() {
     pathname.startsWith("/studio/brand-kit/");
   const assetsActive =
     pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
+  const chatsActive =
+    pathname === "/studio/chats" || pathname.startsWith("/studio/chats/");
   const connectionsActive =
     pathname === "/studio/connections" ||
     pathname.startsWith("/studio/connections/");
@@ -450,6 +453,10 @@ export function StudioRecentCanvases() {
         <Link href="/studio/assets" className={navLinkClass(assetsActive)}>
           <Images className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("assets")}</span>
+        </Link>
+        <Link href="/studio/chats" className={navLinkClass(chatsActive)}>
+          <Message className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("chats")}</span>
         </Link>
         <Link
           href="/studio/connections"

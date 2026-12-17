@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveModal,
+  ResponsiveModalDescription,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from "@/components/ui/responsive-modal";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -120,23 +119,24 @@ export function AuthModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent
-        showCloseButton={!required}
-        className="gap-0 overflow-hidden rounded-3xl border-border/50 p-0 sm:max-w-[400px]"
-      >
+    <ResponsiveModal
+      open={Boolean(isOpen)}
+      onOpenChange={handleOpenChange}
+      showCloseButton={!required}
+      contentClassName="gap-0 overflow-hidden border-border/50 p-0 md:max-w-[400px] md:rounded-3xl"
+    >
         <div className="px-5 pt-5">
-          <div className="flex items-start justify-start mb-4">
+          <div className="mb-4 flex items-start justify-start">
             <Logo width={42} height={42} className="pointer-events-none" />
           </div>
-          <DialogHeader className="gap-1.5 text-left">
-            <DialogTitle className="text-base font-semibold tracking-tight">
+          <ResponsiveModalHeader className="gap-1.5 text-left">
+            <ResponsiveModalTitle className="text-base font-semibold tracking-tight">
               {t("title")}
-            </DialogTitle>
-            <DialogDescription className="text-[13px] leading-snug">
+            </ResponsiveModalTitle>
+            <ResponsiveModalDescription className="text-[13px] leading-snug">
               {t("description")}
-            </DialogDescription>
-          </DialogHeader>
+            </ResponsiveModalDescription>
+          </ResponsiveModalHeader>
         </div>
 
         <div className="space-y-2 px-5 pt-4 pb-5">
@@ -201,7 +201,6 @@ export function AuthModal({
             ),
           })}
         </p>
-      </DialogContent>
-    </Dialog>
+    </ResponsiveModal>
   );
 }

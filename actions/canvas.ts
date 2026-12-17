@@ -148,15 +148,14 @@ export async function getCanvasPreview(
     const canvas = await prisma.canvas.findFirst({
       where: {
         id: parsed.data.id,
-        trashedAt: null,
-        OR: [{ userId }, { isPublic: true }],
+        OR: [
+          { userId },
+          { isPublic: true, trashedAt: null },
+        ],
       },
-      select: { id: true, canvasJSON: true, userId: true, isPublic: true },
+      select: { id: true, canvasJSON: true },
     });
     if (!canvas) {
-      return { success: false, error: messages.errors.canvasNotFound };
-    }
-    if (canvas.userId !== userId && !canvas.isPublic) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 

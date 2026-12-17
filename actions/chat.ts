@@ -17,6 +17,11 @@ export type ChatSessionDto = {
   createdAt: string;
 };
 
+export type RecentChatSessionDto = ChatSessionDto & {
+  canvasId: string;
+  canvasTitle: string;
+};
+
 export type ChatMessageDto = {
   id: string;
   role: string;
@@ -35,6 +40,55 @@ async function assertCanvasOwner(canvasId: string, userId: string) {
 const canvasIdSchema = z.object({
   canvasId: z.string().trim().min(1),
 });
+
+const listRecentChatsSchema = z.object({
+  take: z.number().int().min(1).max(50).default(24),
+});
+
+/** Recent chat sessions across all of the user's canvases. */
+export async function listRecentChats(
+  input: z.infer<typeof listRecentChatsSchema> = { take: 24 },
+): Promise<ActionResult<{ sessions: RecentChatSessionDto[] }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = listRecentChatsSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const rows = await prisma.canvasChatSession.findMany({
+      where: { canvas: { userId, trashedAt: null } },
+      orderBy: { updatedAt: "desc" },
+      take: parsed.data.take,
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        createdAt: true,
+        canvasId: true,
+        canvas: { select: { title: true } },
+      },
+    });
+
+    return {
+      success: true,
+      sessions: rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        updatedAt: row.updatedAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+        canvasId: row.canvasId,
+        canvasTitle: row.canvas.title,
+      })),
+    };
+  } catch (err) {
+    console.error("listRecentChats error:", err);
+    return { success: false, error: messages.errors.loadCanvas };
+  }
+}
 
 export async function listChatSessions(
   input: z.infer<typeof canvasIdSchema>,

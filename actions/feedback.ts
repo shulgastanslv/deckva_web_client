@@ -30,8 +30,10 @@ export async function submitFeedback(
     await prisma.feedback.create({
       data: {
         userId,
-        reason: parsed.data.reason,
+        reason: parsed.data.reason ?? parsed.data.sentiment ?? null,
+        sentiment: parsed.data.sentiment ?? null,
         message: parsed.data.message,
+        attachments: parsed.data.attachments ?? [],
       },
     });
 

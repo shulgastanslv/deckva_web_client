@@ -11,6 +11,13 @@ import {
   mediaAssetIdsSchema,
   type CreateMediaAssetInput,
 } from "@/lib/assets/media-asset-schema";
+import {
+  createMediaFolderSchema,
+  deleteMediaFolderSchema,
+  MEDIA_FOLDER_MAX_PER_USER,
+  moveMediaAssetSchema,
+  renameMediaFolderSchema,
+} from "@/lib/assets/media-folder-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 
@@ -26,9 +33,31 @@ export type MediaAssetListItem = {
   bytes: number | null;
   width: number | null;
   height: number | null;
+  folderId: string | null;
   createdAt: string;
   updatedAt: string;
 };
+
+export type MediaFolderListItem = {
+  id: string;
+  name: string;
+  assetCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const assetSelect = {
+  id: true,
+  name: true,
+  dataUrl: true,
+  mimeType: true,
+  bytes: true,
+  width: true,
+  height: true,
+  folderId: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 function mapAsset(row: {
   id: string;
@@ -38,6 +67,7 @@ function mapAsset(row: {
   bytes: number | null;
   width: number | null;
   height: number | null;
+  folderId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }): MediaAssetListItem {
@@ -49,9 +79,216 @@ function mapAsset(row: {
     bytes: row.bytes,
     width: row.width,
     height: row.height,
+    folderId: row.folderId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+async function assertOwnedFolder(
+  userId: string,
+  folderId: string | null | undefined,
+): Promise<boolean> {
+  if (!folderId) return true;
+  const folder = await prisma.mediaFolder.findFirst({
+    where: { id: folderId, userId },
+    select: { id: true },
+  });
+  return Boolean(folder);
+}
+
+export async function listMediaFolders(): Promise<
+  ActionResult<{ folders: MediaFolderListItem[] }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const rows = await prisma.mediaFolder.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+      take: MEDIA_FOLDER_MAX_PER_USER,
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: { select: { assets: true } },
+      },
+    });
+
+    return {
+      success: true,
+      folders: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        assetCount: row._count.assets,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+    };
+  } catch (err) {
+    console.error("listMediaFolders error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function createMediaFolder(
+  input: z.infer<typeof createMediaFolderSchema>,
+): Promise<ActionResult<{ folder: MediaFolderListItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = createMediaFolderSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.nameRequired };
+    }
+
+    const count = await prisma.mediaFolder.count({ where: { userId } });
+    if (count >= MEDIA_FOLDER_MAX_PER_USER) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const row = await prisma.mediaFolder.create({
+      data: { userId, name: parsed.data.name },
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return {
+      success: true,
+      folder: {
+        id: row.id,
+        name: row.name,
+        assetCount: 0,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      },
+    };
+  } catch (err) {
+    console.error("createMediaFolder error:", err);
+    return { success: false, error: messages.errors.createFolder };
+  }
+}
+
+export async function renameMediaFolder(
+  input: z.infer<typeof renameMediaFolderSchema>,
+): Promise<ActionResult<{ folder: MediaFolderListItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = renameMediaFolderSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.nameRequired };
+    }
+
+    const existing = await prisma.mediaFolder.findFirst({
+      where: { id: parsed.data.id, userId },
+      select: { id: true, _count: { select: { assets: true } } },
+    });
+    if (!existing) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const row = await prisma.mediaFolder.update({
+      where: { id: existing.id },
+      data: { name: parsed.data.name },
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return {
+      success: true,
+      folder: {
+        id: row.id,
+        name: row.name,
+        assetCount: existing._count.assets,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      },
+    };
+  } catch (err) {
+    console.error("renameMediaFolder error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function deleteMediaFolder(
+  input: z.infer<typeof deleteMediaFolderSchema>,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = deleteMediaFolderSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const result = await prisma.mediaFolder.deleteMany({
+      where: { id: parsed.data.id, userId },
+    });
+    if (result.count === 0) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error("deleteMediaFolder error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function moveMediaAsset(
+  input: z.infer<typeof moveMediaAssetSchema>,
+): Promise<ActionResult<{ asset: MediaAssetListItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = moveMediaAssetSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    if (!(await assertOwnedFolder(userId, parsed.data.folderId))) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const existing = await prisma.mediaAsset.findFirst({
+      where: { id: parsed.data.id, userId },
+      select: { id: true },
+    });
+    if (!existing) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const row = await prisma.mediaAsset.update({
+      where: { id: existing.id },
+      data: { folderId: parsed.data.folderId },
+      select: assetSelect,
+    });
+
+    return { success: true, asset: mapAsset(row) };
+  } catch (err) {
+    console.error("moveMediaAsset error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
 }
 
 export async function listMediaAssets(
@@ -67,21 +304,16 @@ export async function listMediaAssets(
       return { success: false, error: messages.errors.generic };
     }
 
+    const folderFilter =
+      parsed.data.folderId === undefined
+        ? {}
+        : { folderId: parsed.data.folderId };
+
     const rows = await prisma.mediaAsset.findMany({
-      where: { userId },
+      where: { userId, ...folderFilter },
       orderBy: { updatedAt: "desc" },
       take: parsed.data.take,
-      select: {
-        id: true,
-        name: true,
-        dataUrl: true,
-        mimeType: true,
-        bytes: true,
-        width: true,
-        height: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: assetSelect,
     });
 
     return { success: true, assets: rows.map(mapAsset) };
@@ -106,17 +338,7 @@ export async function getMediaAssetsByIds(
 
     const rows = await prisma.mediaAsset.findMany({
       where: { userId, id: { in: parsed.data.ids } },
-      select: {
-        id: true,
-        name: true,
-        dataUrl: true,
-        mimeType: true,
-        bytes: true,
-        width: true,
-        height: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: assetSelect,
     });
 
     const byId = new Map(rows.map((row) => [row.id, row]));
@@ -144,6 +366,10 @@ export async function createMediaAsset(
       return { success: false, error: messages.errors.assetTooLarge };
     }
 
+    if (!(await assertOwnedFolder(userId, parsed.data.folderId))) {
+      return { success: false, error: messages.errors.generic };
+    }
+
     const count = await prisma.mediaAsset.count({ where: { userId } });
     if (count >= MEDIA_ASSET_MAX_PER_USER) {
       return { success: false, error: messages.errors.generic };
@@ -163,18 +389,9 @@ export async function createMediaAsset(
         height: parsed.data.height ?? null,
         bytes: parsed.data.bytes ?? null,
         tags: parsed.data.tags ?? [],
+        folderId: parsed.data.folderId ?? null,
       },
-      select: {
-        id: true,
-        name: true,
-        dataUrl: true,
-        mimeType: true,
-        bytes: true,
-        width: true,
-        height: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: assetSelect,
     });
 
     return { success: true, asset: mapAsset(row) };

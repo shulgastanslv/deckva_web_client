@@ -45,7 +45,7 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 const menuIconClass = infinityChromeIcon;
 
 const shell = cn(
-  "pointer-events-auto flex items-center gap-0.5 rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
+  "pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
   infinityChromeShellPad,
 );
 
@@ -118,7 +118,7 @@ export function InfinityBottomToolbar() {
 
   return (
     <TooltipProvider>
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-3 sm:px-4">
         <div className={shell}>
           <input
             ref={imageRef}

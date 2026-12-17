@@ -17,13 +17,12 @@ import {
 } from "@/components/studio/ui/sidebar-ui";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveModal,
+  ResponsiveModalDescription,
+  ResponsiveModalFooter,
+  ResponsiveModalHeader,
+  ResponsiveModalTitle,
+} from "@/components/ui/responsive-modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -111,12 +110,18 @@ export function GenerateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton>
-        <DialogHeader>
-          <DialogTitle>{t("generateDialogTitle")}</DialogTitle>
-          <DialogDescription>{t("generateDialogSubtitle")}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={onOpenChange}
+      contentClassName="md:max-w-md"
+      showCloseButton
+    >
+        <ResponsiveModalHeader>
+          <ResponsiveModalTitle>{t("generateDialogTitle")}</ResponsiveModalTitle>
+          <ResponsiveModalDescription>
+            {t("generateDialogSubtitle")}
+          </ResponsiveModalDescription>
+        </ResponsiveModalHeader>
 
         <div className="flex flex-col gap-4 px-1 py-1">
           <div className="flex flex-col gap-2">
@@ -203,7 +208,7 @@ export function GenerateDialog({
           </div>
         </div>
 
-        <DialogFooter className="rounded-none border-0 bg-transparent px-0 py-0">
+        <ResponsiveModalFooter className="rounded-none border-0 bg-transparent px-0 py-0">
           <Button
             type="button"
             variant="secondary"
@@ -215,8 +220,7 @@ export function GenerateDialog({
           <Button type="button" disabled={!canConfirm} onClick={confirm}>
             {busy ? t("generating") : t("generateConfirm")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </ResponsiveModalFooter>
+    </ResponsiveModal>
   );
 }

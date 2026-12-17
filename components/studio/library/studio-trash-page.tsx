@@ -153,6 +153,7 @@ export function StudioTrashPage() {
 
   return (
     <GammaPageShell
+      mobileNavLabel={tn("trash")}
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{tn("trash")}</h1>
@@ -173,28 +174,6 @@ export function StudioTrashPage() {
       }
     >
       <div className={gammaMainPad}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2">
-              <Trash className="size-5 stroke-[1.5] text-muted-foreground" />
-              <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
-                {tn("trash")}
-              </h2>
-            </div>
-            <p className="text-[13px] text-muted-foreground">{t("trashSub")}</p>
-          </div>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={
-              !signedIn || emptying || (canvasesQuery.data?.length ?? 0) === 0
-            }
-            onClick={() => void clearAll()}
-          >
-            {t("emptyTrash")}
-          </Button>
-        </div>
-
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label
             className={cn(
@@ -212,22 +191,34 @@ export function StudioTrashPage() {
               className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
             />
           </label>
-          <StudioListToolbar
-            sort={sort}
-            sortOptions={[
-              { id: "lastEdited", label: t("sortLastEdited") },
-              { id: "lastCreated", label: t("sortLastCreated") },
-              { id: "alphabetical", label: t("sortAlphabetical") },
-            ]}
-            onSortChange={setSort}
-            sortAsc={sortAsc}
-            onSortAscChange={setSortAsc}
-            view={view}
-            onViewChange={setView}
-            gridLabel={t("grid")}
-            listLabel={t("list")}
-            sortDirectionLabel={t("sortDirection")}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={
+                !signedIn || emptying || (canvasesQuery.data?.length ?? 0) === 0
+              }
+              onClick={() => void clearAll()}
+            >
+              {t("emptyTrash")}
+            </Button>
+            <StudioListToolbar
+              sort={sort}
+              sortOptions={[
+                { id: "lastEdited", label: t("sortLastEdited") },
+                { id: "lastCreated", label: t("sortLastCreated") },
+                { id: "alphabetical", label: t("sortAlphabetical") },
+              ]}
+              onSortChange={setSort}
+              sortAsc={sortAsc}
+              onSortAscChange={setSortAsc}
+              view={view}
+              onViewChange={setView}
+              gridLabel={t("grid")}
+              listLabel={t("list")}
+              sortDirectionLabel={t("sortDirection")}
+            />
+          </div>
         </div>
 
         {!signedIn ? (

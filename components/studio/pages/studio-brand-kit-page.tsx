@@ -241,6 +241,7 @@ export function StudioBrandKitPage() {
 
   return (
     <GammaPageShell
+      mobileNavLabel={t("sideTitle")}
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("sideTitle")}</h1>

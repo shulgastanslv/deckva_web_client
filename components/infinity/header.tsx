@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 
 import { AuthModal } from "@/components/auth/auth-modal";
 import {
@@ -14,6 +13,7 @@ import {
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
+import { LocalHistoryDialog } from "@/components/infinity/local-history-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -64,6 +64,7 @@ export function Header({
   const router = useRouter();
   const manager = useInfinityManager();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chromeDimmed, setChromeDimmed] = useState(false);
   const { status } = useSession();
@@ -236,7 +237,7 @@ export function Header({
               </DropdownMenuItem>
               <DropdownMenuItem
                 className={menuItem}
-                onSelect={() => toast.message(t("localHistorySoon"))}
+                onSelect={() => setHistoryOpen(true)}
               >
                 {t("localHistory")}
               </DropdownMenuItem>
@@ -399,6 +400,7 @@ export function Header({
       </header>
 
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
+      <LocalHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
     </>
   );
 }

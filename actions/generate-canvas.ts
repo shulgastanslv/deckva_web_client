@@ -24,6 +24,7 @@ import {
 } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { resolveBrandForUser } from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 export type { GenerateFromPromptInput, FinishGenerateCanvasInput, AiStyleInfo };
@@ -219,6 +220,8 @@ export async function finishGenerateCanvas(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    const resolvedBrand = await resolveBrandForUser(userId, brand);
+
     let built;
     try {
       built = await buildDocumentFromGeneration({
@@ -226,7 +229,7 @@ export async function finishGenerateCanvas(
         language,
         slidesCount,
         styleName: styleName ?? null,
-        brand: brand ?? null,
+        brand: resolvedBrand,
         questions,
       });
     } catch (error) {

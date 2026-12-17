@@ -25,6 +25,11 @@ import {
   hydrateFrameChrome,
   isInfinityFrame,
 } from "@/lib/infinity/frame-chrome";
+import {
+  applyFrameBackground,
+  clearFrameBackgroundImage,
+  type FrameBgMeta,
+} from "@/lib/infinity/frame-bg";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { translateFrameChildren } from "@/lib/infinity/frame-move";
 import {
@@ -452,6 +457,17 @@ export class InfinityManager {
 
   canRedo() {
     return this.history.canRedo;
+  }
+
+  listLocalHistory() {
+    return this.history.list();
+  }
+
+  restoreLocalHistory(index: number) {
+    const next = this.history.jumpTo(index);
+    if (!next) return false;
+    void this.restore(next);
+    return true;
   }
 
   setZoom(zoom: number, center?: { x: number; y: number }) {
@@ -960,6 +976,14 @@ export class InfinityManager {
     obj.set({ width: w, height: h, scaleX: 1, scaleY: 1 });
     obj.setCoords();
     hydrateFrameClipsOnCanvas(this.canvas);
+    const frame = obj as FrameBgMeta;
+    if (typeof frame.infinityFrameBgSrc === "string" && frame.infinityFrameBgSrc) {
+      void applyFrameBackground(frame).then(() => {
+        this.canvas.requestRenderAll();
+        this.commit();
+      });
+      return;
+    }
     this.canvas.requestRenderAll();
     this.commit();
   }
@@ -971,9 +995,43 @@ export class InfinityManager {
   }) {
     const obj = this.canvas.getActiveObject() as InfinityMeta | undefined;
     if (!isInfinityFrame(obj)) return;
-    obj.set(partial);
+    const frame = obj as FrameBgMeta;
+    if (typeof partial.fill === "string") {
+      clearFrameBackgroundImage(frame);
+      frame.infinityFrameBgColor = partial.fill;
+      frame.set({
+        fill: partial.fill,
+        stroke: partial.stroke,
+        strokeWidth: partial.strokeWidth,
+      });
+    } else {
+      frame.set(partial);
+    }
     this.canvas.requestRenderAll();
     this.scheduleCommit();
+  }
+
+  /** Full-bleed photo fill on the active frame (`infinityFrameBgSrc`). */
+  async setActiveFrameBackgroundImage(src: string | null): Promise<boolean> {
+    const obj = this.canvas.getActiveObject() as InfinityMeta | undefined;
+    if (!isInfinityFrame(obj)) return false;
+    const frame = obj as FrameBgMeta;
+    if (!src || !src.trim()) {
+      clearFrameBackgroundImage(frame);
+      this.canvas.requestRenderAll();
+      this.commit();
+      return true;
+    }
+    if (typeof frame.fill === "string" && frame.fill.trim()) {
+      frame.infinityFrameBgColor = frame.fill.trim();
+    } else if (!frame.infinityFrameBgColor) {
+      frame.infinityFrameBgColor = "#ffffff";
+    }
+    frame.infinityFrameBgSrc = src.trim();
+    await applyFrameBackground(frame);
+    this.canvas.requestRenderAll();
+    this.commit();
+    return true;
   }
 
   updateActiveObjectSize(width: number, height: number) {
