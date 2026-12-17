@@ -20,6 +20,10 @@ export async function generateCarouselUpstream(
   const language = input.language?.trim() || "ru";
   const brand = input.brand?.trim() || null;
 
+  const answers = (input.answers ?? [])
+    .map((a) => a.trim())
+    .filter(Boolean)
+    .slice(0, 12);
   const questions = (input.questions ?? [])
     .map((q) => q.trim())
     .filter(Boolean)
@@ -35,6 +39,7 @@ export async function generateCarouselUpstream(
         ? { style_name: input.styleName.trim() }
         : {}),
       ...(brand ? { brand } : {}),
+      ...(answers.length > 0 ? { answers } : {}),
       ...(questions.length > 0 ? { questions } : {}),
     },
     { timeoutMs: TIMEOUT_MS, label: "Carousel generation" },

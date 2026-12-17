@@ -15,19 +15,20 @@ import {
   trashCanvas,
   type CanvasListItem,
 } from "@/actions/canvas";
+import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
 import { CopyIcon as Copy } from "@/components/icons/copy";
 import { HomeIcon as Home } from "@/components/icons/home";
 import { ImagesIcon as Images } from "@/components/icons/images";
-import { FoldersIcon as Folders } from "@/components/icons/folders";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
 import { PinOffIcon as PinOff } from "@/components/icons/pin-off";
-import { MessageSquareTextIcon as Message } from "@/components/icons/message-square-text";
 import { PlugIcon as Plug } from "@/components/icons/plug";
-import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
+import { SearchIcon as Search } from "@/components/icons/search";
 import { ShareIcon as Share } from "@/components/icons/share";
+import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
 import { TrashIcon as Trash } from "@/components/icons/trash";
+import { XIcon as X } from "@/components/icons/x";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +49,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const RECENT_LIMIT = 8;
+const FILTER_LIMIT = 80;
 const PREVIEW_SLOTS = 4;
 const menuIcon = "size-5 stroke-[1.5]";
 const menuShell =
@@ -347,46 +349,50 @@ export function StudioRecentCanvases() {
   const t = useTranslations("studio");
   const tn = useTranslations("studio.nav");
   const tc = useTranslations("common");
+  const tCreate = useTranslations("studio.create");
   const { status } = useSession();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const [filter, setFilter] = useState("");
   const activeId =
     searchParams.get("canvas") ?? searchParams.get("project") ?? "";
   const homeActive = pathname === "/studio" || pathname === "/studio/";
-  const browseActive =
-    pathname === "/studio/browse" ||
-    pathname.startsWith("/studio/browse/") ||
-    pathname === "/studio/library" ||
-    pathname.startsWith("/studio/library/");
+  const stylesActive =
+    pathname === "/studio/styles" || pathname.startsWith("/studio/styles/");
   const brandKitActive =
     pathname === "/studio/brand-kit" ||
     pathname.startsWith("/studio/brand-kit/");
   const assetsActive =
     pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
-  const chatsActive =
-    pathname === "/studio/chats" || pathname.startsWith("/studio/chats/");
   const connectionsActive =
     pathname === "/studio/connections" ||
     pathname.startsWith("/studio/connections/");
   const trashActive =
     pathname === "/studio/trash" || pathname.startsWith("/studio/trash/");
   const signedIn = status === "authenticated";
-  const canvasesQuery = useUserCanvases(signedIn, RECENT_LIMIT);
+  const listLimit = filter.trim() ? FILTER_LIMIT : RECENT_LIMIT;
+  const canvasesQuery = useUserCanvases(signedIn, listLimit);
   useInvalidateCanvasesOnEvent();
 
   const untitled = tc("untitledCarousel");
 
   const { pinned, recent } = useMemo(() => {
     const rows = canvasesQuery.data ?? [];
+    const q = filter.trim().toLowerCase();
+    const match = (c: CanvasListItem) => {
+      if (!q) return true;
+      const title = (c.title.trim() || untitled).toLowerCase();
+      return title.includes(q);
+    };
     const pinnedRows = rows
-      .filter((c) => c.pinned)
+      .filter((c) => c.pinned && match(c))
       .sort((a, b) => sortByTitle(a, b, untitled));
     const recentRows = rows
-      .filter((c) => !c.pinned)
+      .filter((c) => !c.pinned && match(c))
       .sort((a, b) => sortByTitle(a, b, untitled));
     return { pinned: pinnedRows, recent: recentRows };
-  }, [canvasesQuery.data, untitled]);
+  }, [canvasesQuery.data, filter, untitled]);
 
   const patchCache = (
     updater: (
@@ -442,9 +448,9 @@ export function StudioRecentCanvases() {
           <Home className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("home")}</span>
         </Link>
-        <Link href="/studio/browse" className={navLinkClass(browseActive)}>
-          <Folders className="size-5 shrink-0 stroke-[1.5]" />
-          <span className="truncate">{tn("browse")}</span>
+        <Link href="/studio/styles" className={navLinkClass(stylesActive)}>
+          <BookOpen className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("styles")}</span>
         </Link>
         <Link href="/studio/brand-kit" className={navLinkClass(brandKitActive)}>
           <SwatchBook className="size-5 shrink-0 stroke-[1.5]" />
@@ -453,10 +459,6 @@ export function StudioRecentCanvases() {
         <Link href="/studio/assets" className={navLinkClass(assetsActive)}>
           <Images className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("assets")}</span>
-        </Link>
-        <Link href="/studio/chats" className={navLinkClass(chatsActive)}>
-          <Message className="size-5 shrink-0 stroke-[1.5]" />
-          <span className="truncate">{tn("chats")}</span>
         </Link>
         <Link
           href="/studio/connections"
@@ -470,6 +472,32 @@ export function StudioRecentCanvases() {
           <span className="truncate">{tn("trash")}</span>
         </Link>
       </nav>
+
+      {signedIn ? (
+        <div className="mb-2 px-0.5">
+          <label className="flex h-9 items-center gap-2 rounded-md bg-muted/40 px-2.5">
+            <Search className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
+            <input
+              type="search"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={tCreate("searchChats")}
+              className="min-w-0 flex-1 bg-transparent text-[13px] font-normal text-foreground outline-none placeholder:text-muted-foreground"
+              aria-label={tCreate("searchChats")}
+            />
+            {filter ? (
+              <button
+                type="button"
+                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                aria-label={tc("clear")}
+                onClick={() => setFilter("")}
+              >
+                <X className="size-3.5 stroke-[1.5]" />
+              </button>
+            ) : null}
+          </label>
+        </div>
+      ) : null}
 
       {!signedIn ? (
         <>
@@ -508,11 +536,13 @@ export function StudioRecentCanvases() {
         <div className="flex flex-col">
           {pinned.length > 0 ? (
             <div className="flex flex-col gap-0.5">
-              <div className="mb-1.5 px-2.5">
-                <p className="text-[12px] font-medium text-muted-foreground">
-                  {t("pinnedCanvases")}
-                </p>
-              </div>
+              {!filter.trim() ? (
+                <div className="mb-1.5 px-2.5">
+                  <p className="text-[12px] font-medium text-muted-foreground">
+                    {t("pinnedCanvases")}
+                  </p>
+                </div>
+              ) : null}
               {renderRows(pinned)}
             </div>
           ) : null}
@@ -524,11 +554,13 @@ export function StudioRecentCanvases() {
                 pinned.length > 0 && "mt-5",
               )}
             >
-              <div className="mb-1.5 px-2.5">
-                <p className="text-[12px] font-medium text-muted-foreground">
-                  {t("recentCanvases")}
-                </p>
-              </div>
+              {!filter.trim() ? (
+                <div className="mb-1.5 px-2.5">
+                  <p className="text-[12px] font-medium text-muted-foreground">
+                    {t("recentCanvases")}
+                  </p>
+                </div>
+              ) : null}
               {renderRows(recent)}
             </div>
           ) : null}

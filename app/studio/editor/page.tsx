@@ -2,6 +2,7 @@
 
 import { Suspense, useLayoutEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { markCanvasViewed } from "@/lib/studio/recently-viewed";
 
@@ -22,7 +23,6 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 import { messages } from "@/lib/messages";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 function CanvasBootstrap({
@@ -72,8 +72,7 @@ function EditorShell() {
   const isPhone = useIsPhone();
   const [chatOpen, setChatOpen] = useState(true);
   const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
-  /** New carousel: incomplete generation-panel before full editor chrome. */
-  const incompleteChat = !canvasRevealed;
+  const chatPage = !canvasRevealed;
 
   if (missing) {
     return (
@@ -92,16 +91,21 @@ function EditorShell() {
   };
 
   return (
-    <div className="relative flex h-dvh w-full overflow-hidden bg-background">
+    <div
+      className={cn(
+        "relative flex h-dvh w-full overflow-hidden",
+        chatPage ? "flex-col bg-background dark:bg-muted/15" : "bg-background",
+      )}
+    >
       <Suspense fallback={null}>
         <CanvasBootstrap onMissingChange={setMissing} />
         <InfinityGenerateBootstrap />
       </Suspense>
 
-      {!incompleteChat ? <InfinitySidePanels /> : null}
+      {!chatPage ? <InfinitySidePanels /> : null}
 
-      <div className="relative min-w-0 flex-1">
-        {incompleteChat ? (
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {chatPage ? (
           <InfinityChatHeader onMaximize={revealEditor} />
         ) : (
           <Header
@@ -111,15 +115,16 @@ function EditorShell() {
         )}
         <GeneratingBanner />
 
+        {/* Canvas stays mounted so generation / reveal keep the same board. */}
         <div
           className={cn(
             "absolute inset-0",
-            incompleteChat && "pointer-events-none invisible",
+            chatPage && "pointer-events-none invisible",
           )}
-          aria-hidden={incompleteChat}
+          aria-hidden={chatPage}
         >
           <InfinityCanvasView />
-          {!incompleteChat ? (
+          {!chatPage ? (
             <>
               <InfinityContextToolbar />
               <InfinityCanvasContextMenu />
@@ -129,41 +134,39 @@ function EditorShell() {
           ) : null}
         </div>
 
-        {/* Same panel: incomplete fullscreen for new carousels, sidebar in full editor. */}
-        <div
-          className={cn(
-            "z-40 bg-background transition-[inset,width,transform,opacity] duration-300 ease-out",
-            incompleteChat
-              ? "pointer-events-auto absolute inset-x-0 bottom-0 top-14 flex justify-center px-3 pb-3 md:px-6"
-              : cn(
-                  "pointer-events-none absolute inset-y-0 right-0 hidden w-[min(100%,24rem)] md:block",
-                  chatOpen ? "translate-x-0" : "translate-x-full",
-                ),
-          )}
-          aria-hidden={incompleteChat ? false : !chatOpen}
-        >
-          <div
-            className={cn(
-              "h-full",
-              incompleteChat
-                ? "pointer-events-auto w-full max-w-2xl"
-                : cn(
-                    "pointer-events-auto h-full shadow-sm transition-opacity duration-300 ease-out",
-                    chatOpen ? "opacity-100 delay-0" : "opacity-0 delay-75",
-                  ),
-            )}
-          >
+        {chatPage ? (
+          <div className="relative z-30 mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-3 pb-3 md:px-6">
             <InfinityGenerationPanel
-              variant={incompleteChat ? "fullscreen" : "sidebar"}
-              className="flex h-full w-full"
-              onClose={incompleteChat ? undefined : () => setChatOpen(false)}
-              onStudioGenerateComplete={revealEditor}
+              variant="fullscreen"
+              className="flex h-full w-full min-h-0"
+              onOpenCanvas={revealEditor}
             />
           </div>
-        </div>
+        ) : (
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 z-40 hidden w-[min(100%,24rem)] bg-background transition-transform duration-300 ease-out md:block",
+              chatOpen ? "translate-x-0" : "translate-x-full",
+            )}
+            aria-hidden={!chatOpen}
+          >
+            <div
+              className={cn(
+                "pointer-events-auto h-full border-l border-border/40 transition-opacity duration-300 ease-out",
+                chatOpen ? "opacity-100 delay-0" : "opacity-0 delay-75",
+              )}
+            >
+              <InfinityGenerationPanel
+                variant="sidebar"
+                className="flex h-full w-full"
+                onClose={() => setChatOpen(false)}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
-      {!incompleteChat && isPhone && chatOpen ? (
+      {!chatPage && isPhone && chatOpen ? (
         <div className="absolute inset-0 z-30 flex animate-in fade-in duration-200 md:hidden">
           <button
             type="button"

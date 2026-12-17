@@ -66,10 +66,30 @@ export const generateChatCarouselSchema = z.object({
   styleName: styleNameField,
   brand: brandField,
   slidesCount: slidesCountField,
-  /** User chip answers only — never model question text. */
+  /** Structured brief answers for `/generate` (`field=value` or positional). */
+  answers: clarifyingAnswersField,
+  /** Extra free-text rules — prefer `answers` for the brief. */
   questions: clarifyingAnswersField,
 });
 
 export type GenerateChatCarouselInput = z.input<
   typeof generateChatCarouselSchema
 >;
+
+export const generateChatMediaSchema = z.object({
+  canvasId: z.string().trim().min(1),
+  sessionId: z.string().trim().min(1),
+  prompt: topicField,
+  kind: z.enum(["image", "video"]).default("image"),
+  model: z.string().trim().min(1).max(120).optional().nullable(),
+  aspectRatio: z.string().trim().min(1).max(16).optional().nullable(),
+  resolution: z.string().trim().min(1).max(16).optional().nullable(),
+  duration: z.number().int().min(1).max(30).optional().nullable(),
+  n: z.number().int().min(1).max(4).optional().default(1),
+});
+
+export type GenerateChatMediaInput = z.input<typeof generateChatMediaSchema>;
+
+export const pollChatMediaVideoSchema = z.object({
+  jobId: z.string().trim().min(1).max(200),
+});

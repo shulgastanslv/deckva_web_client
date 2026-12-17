@@ -1,4 +1,5 @@
 import { fetchAiJson } from "@/lib/ai/client";
+import { asRecord, asStringList } from "@/lib/ai/json";
 
 export type AnalyzeTopicInput = {
   topic: string;
@@ -6,14 +7,28 @@ export type AnalyzeTopicInput = {
   answers?: string[];
 };
 
+export type AnalyzeBrief = {
+  slides_count?: number | null;
+  show_brand?: boolean | null;
+  brand?: string | null;
+  show_counter?: boolean | null;
+  show_arrow?: boolean | null;
+  arrow?: string | null;
+  tone?: string | null;
+};
+
 export type AnalyzeTopicResult = {
   message: string;
   suggestions: string[];
+  /** Remaining brief step ids from the server. */
   questions: string[];
+  /** Current brief field id (slides_count | brand | counter | next | tone). */
+  field: string | null;
+  brief: AnalyzeBrief | null;
   readyToGenerate: boolean;
 };
 
-/** Call deckva_ai `POST /analyze`. */
+/** Call deckva_ai `POST /analyze` — server owns the brief queue. */
 export async function analyzeTopicUpstream(
   input: AnalyzeTopicInput,
 ): Promise<AnalyzeTopicResult> {
@@ -32,34 +47,25 @@ export async function analyzeTopicUpstream(
     { timeoutMs: 90_000, label: "Topic analysis" },
   );
 
-  const root =
-    payload && typeof payload === "object"
-      ? (payload as Record<string, unknown>)
-      : {};
-
-  const prior = (input.answers ?? [])
-    .map((a) => a.trim())
-    .filter(Boolean);
-  const taken = new Set(prior.map((a) => a.toLowerCase()));
-  const suggestions = Array.isArray(root.suggestions)
-    ? root.suggestions
-        .filter((s): s is string => typeof s === "string" && Boolean(s.trim()))
-        .map((s) => s.trim())
-        .filter((s) => !taken.has(s.toLowerCase()))
-        .slice(0, 3)
-    : [];
-  const ready =
-    Boolean(root.ready_to_generate) || prior.length >= 1 || suggestions.length === 0;
+  const root = asRecord(payload) ?? {};
+  const ready = Boolean(root.ready_to_generate);
+  const suggestions = asStringList(root.suggestions);
+  const questions = asStringList(root.questions);
+  const field =
+    typeof root.field === "string" && root.field.trim()
+      ? root.field.trim()
+      : null;
+  const briefRaw = asRecord(root.brief);
 
   return {
     message:
       typeof root.message === "string" && root.message.trim()
         ? root.message.trim()
-        : ready
-          ? "Можно собирать карусель."
-          : "Уточните пару деталей — и соберу карусель.",
+        : "",
     suggestions: ready ? [] : suggestions,
-    questions: [],
+    questions: ready ? [] : questions,
+    field: ready ? null : field,
+    brief: briefRaw as AnalyzeBrief | null,
     readyToGenerate: ready,
   };
 }

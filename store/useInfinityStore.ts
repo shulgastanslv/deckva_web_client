@@ -23,6 +23,8 @@ import {
 
 export type InfinitySidePanel = "none" | "layers" | "files";
 
+export type StudioChatMode = "generate" | "skill-creator";
+
 export type StudioChatBootstrap = {
   topic: string;
   title: string;
@@ -31,6 +33,12 @@ export type StudioChatBootstrap = {
   language: string;
   /** false = no clarifying questions. */
   thinking?: boolean;
+  /** skill-creator = chat creates a personal style, not a carousel. */
+  mode?: StudioChatMode;
+  /** Prefill personal style command after sessions load. */
+  personalStyleId?: string | null;
+  /** Prefill builtin slash (image / video / carousel). */
+  builtinSlash?: string | null;
 };
 
 const NEW_CHAT_TITLE = "New chat";

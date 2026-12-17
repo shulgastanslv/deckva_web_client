@@ -1,13 +1,9 @@
+import { asRecord } from "@/lib/ai/json";
 import type {
   GenerateCarouselContent,
   GenerateCarouselResult,
   GenerateSlideContent,
 } from "@/lib/ai/types";
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return value as Record<string, unknown>;
-}
 
 function parseSlide(value: unknown): GenerateSlideContent | null {
   const record = asRecord(value);

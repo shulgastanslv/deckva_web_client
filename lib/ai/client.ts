@@ -13,6 +13,30 @@ function aiUrl(path: string) {
   return `${aiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+function upstreamErrorMessage(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const root = data as Record<string, unknown>;
+  const envelope =
+    root.error && typeof root.error === "object" && !Array.isArray(root.error)
+      ? (root.error as Record<string, unknown>)
+      : null;
+  if (envelope) {
+    if (typeof envelope.message === "string" && envelope.message.trim()) {
+      return envelope.message.trim();
+    }
+    if (typeof envelope.code === "string" && envelope.code.trim()) {
+      return envelope.code.trim();
+    }
+  }
+  if (typeof root.detail === "string" && root.detail.trim()) {
+    return root.detail.trim();
+  }
+  if (typeof root.message === "string" && root.message.trim()) {
+    return root.message.trim();
+  }
+  return null;
+}
+
 async function throwUpstream(error: unknown, label: string): Promise<never> {
   if (isTimeoutError(error)) {
     throw new Error(`${label} timed out`);
@@ -21,14 +45,8 @@ async function throwUpstream(error: unknown, label: string): Promise<never> {
     if (!error.response) {
       throw new Error("Couldn't reach the Deckva AI server");
     }
-    const data = error.response.data;
-    const detail =
-      data && typeof data === "object" && "detail" in data
-        ? (data as { detail?: unknown }).detail
-        : null;
-    if (typeof detail === "string" && detail.trim()) {
-      throw new Error(detail.trim());
-    }
+    const message = upstreamErrorMessage(error.response.data);
+    if (message) throw new Error(message);
     throw new Error(`${label} (${error.response.status})`);
   }
   throw new Error(await httpErrorMessage(error, label));

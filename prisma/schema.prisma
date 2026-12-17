@@ -32,6 +32,37 @@ model User {
   feedbacks        Feedback[]
   connectors       ConnectorAccount[]
   connectorEvents  ConnectorEvent[]
+  personalStyles   PersonalStyle[]
+}
+
+enum PersonalStyleKind {
+  CAROUSEL
+  IMAGE
+  VIDEO
+}
+
+/// User-authored /skills-style commands for chat (Lovart-like Personal tab).
+model PersonalStyle {
+  id          String            @id @default(cuid())
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  name        String
+  description String?           @db.Text
+  /// Prompt / brief template prepended or used as the skill body.
+  prompt      String            @db.Text
+  kind        PersonalStyleKind @default(CAROUSEL)
+  /// Optional deckva_ai style folder name (e.g. s_base).
+  styleName   String?
+  /// Optional slash alias without leading slash.
+  command     String?
+  favorite    Boolean           @default(false)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([userId, favorite])
+  @@index([userId, kind])
 }
 
 enum ConnectorProvider {

@@ -6,6 +6,8 @@ export type LayerKind =
   | "frame"
   | "text"
   | "image"
+  | "video"
+  | "audio"
   | "arrow"
   | "path"
   | "shape";
@@ -22,6 +24,7 @@ export type LayerNode = {
 
 type Meta = FabricObject & {
   infinityKind?: string;
+  infinityMediaKind?: string;
   infinityObjectId?: string;
   infinityFrameId?: string;
   name?: string;
@@ -34,6 +37,12 @@ export function resolveLayerKind(obj: FabricObject): LayerKind {
   const meta = obj as Meta;
   if (isInfinityFrame(obj)) return "frame";
   if (meta.infinityKind === "arrow") return "arrow";
+  if (meta.infinityKind === "video" || meta.infinityMediaKind === "video") {
+    return "video";
+  }
+  if (meta.infinityKind === "audio" || meta.infinityMediaKind === "audio") {
+    return "audio";
+  }
   if (obj.type === "textbox" || obj.type === "i-text" || obj.type === "text") {
     return "text";
   }
@@ -76,6 +85,14 @@ export function layerLabel(
       return meta.name;
     }
     return t("layerImage");
+  }
+  if (kind === "video") {
+    if (typeof meta.name === "string" && meta.name.trim()) return meta.name.trim();
+    return t("layerVideo");
+  }
+  if (kind === "audio") {
+    if (typeof meta.name === "string" && meta.name.trim()) return meta.name.trim();
+    return t("layerAudio");
   }
   if (kind === "path") return t("layerPath");
   if (typeof meta.name === "string" && meta.name) return meta.name;

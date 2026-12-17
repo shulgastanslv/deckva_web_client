@@ -1,4 +1,5 @@
 export type StudioGenerateFlow = "chat" | "direct";
+export type StudioChatMode = "generate" | "skill-creator";
 
 export type StudioGenerateIntent = {
   type: "generate";
@@ -14,6 +15,12 @@ export type StudioGenerateIntent = {
   flow?: StudioGenerateFlow;
   /** When false, skip clarifying questions and go to generate consent. */
   thinking?: boolean;
+  /** skill-creator opens chat with Skill Creator chip (no carousel analyze). */
+  mode?: StudioChatMode;
+  /** Prefill personal style as active slash command. */
+  personalStyleId?: string | null;
+  /** Prefill builtin slash command (image | video | carousel). */
+  builtinSlash?: string | null;
 };
 
 const KEY = "deckva_studio_generate_intent";
@@ -37,20 +44,46 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
     const row = parsed as Partial<StudioGenerateIntent>;
     if (row.type !== "generate") return null;
     if (typeof row.canvasId !== "string" || !row.canvasId.trim()) return null;
-    if (typeof row.topic !== "string" || row.topic.trim().length < 2) return null;
+
+    const mode = row.mode === "skill-creator" ? "skill-creator" : "generate";
+    const topic =
+      typeof row.topic === "string" ? row.topic.trim() : "";
+    const styleName =
+      typeof row.styleName === "string" && row.styleName.trim()
+        ? row.styleName.trim()
+        : null;
+    const personalStyleId =
+      typeof row.personalStyleId === "string" && row.personalStyleId.trim()
+        ? row.personalStyleId.trim()
+        : null;
+    const builtinSlash =
+      typeof row.builtinSlash === "string" && row.builtinSlash.trim()
+        ? row.builtinSlash.trim()
+        : null;
+    // Allow empty topic for skill-creator or style/command-prefill chats.
+    if (
+      mode === "generate" &&
+      topic.length < 2 &&
+      !styleName &&
+      !personalStyleId &&
+      !builtinSlash
+    ) {
+      return null;
+    }
+
     return {
       type: "generate",
       canvasId: row.canvasId,
-      topic: row.topic,
-      title: typeof row.title === "string" ? row.title : row.topic.slice(0, 64),
+      topic,
+      title:
+        typeof row.title === "string" && row.title.trim()
+          ? row.title.trim()
+          : topic.slice(0, 64) || "Chat",
       slidesCount:
         typeof row.slidesCount === "number" && row.slidesCount >= 1
           ? Math.min(20, row.slidesCount)
           : 6,
-      styleName:
-        typeof row.styleName === "string" && row.styleName.trim()
-          ? row.styleName.trim()
-          : null,
+      styleName,
       language:
         typeof row.language === "string" && row.language.trim()
           ? row.language.trim()
@@ -67,6 +100,9 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
         : [],
       flow: row.flow === "direct" ? "direct" : "chat",
       thinking: row.thinking !== false,
+      mode,
+      personalStyleId,
+      builtinSlash,
     };
   } catch {
     return null;

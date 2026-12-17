@@ -12,9 +12,11 @@ import {
   infinityChromeSize,
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
+import { CarouselPreviewDialog } from "@/components/infinity/carousel-preview-dialog";
 import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
 import { LocalHistoryDialog } from "@/components/infinity/local-history-dialog";
 import { Button } from "@/components/ui/button";
+import { EyeIcon as Eye } from "@/components/icons/eye";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,6 +67,7 @@ export function Header({
   const manager = useInfinityManager();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chromeDimmed, setChromeDimmed] = useState(false);
   const { status } = useSession();
@@ -351,6 +354,30 @@ export function Header({
             "gap-2",
           )}
         >
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={cn(headerControlSize, ghostBtn)}
+            aria-label={
+              t.has("previewCarousel")
+                ? t("previewCarousel")
+                : t.has("preview")
+                  ? t("preview")
+                  : "Preview"
+            }
+            title={
+              t.has("previewCarousel")
+                ? t("previewCarousel")
+                : t.has("preview")
+                  ? t("preview")
+                  : "Preview"
+            }
+            onClick={() => setPreviewOpen(true)}
+          >
+            <Eye className={headerIconClass} />
+          </Button>
+
           <InfinityKeyboardShortcutsMenu
             triggerClassName={cn(headerControlSize, ghostBtn)}
           />
@@ -401,6 +428,7 @@ export function Header({
 
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
       <LocalHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
+      <CarouselPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} />
     </>
   );
 }

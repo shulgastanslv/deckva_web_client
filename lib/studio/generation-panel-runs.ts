@@ -1,0 +1,373 @@
+import {
+  createChatSession,
+  listChatSessions,
+  type ChatSessionDto,
+} from "@/actions/chat";
+import {
+  analyzeChatTopic,
+  generateChatCarousel,
+  generateChatMedia,
+  pollChatMediaVideo,
+} from "@/actions/chat-generate";
+import { playSound } from "@/components/effects/ui-sounds";
+import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
+import type { InfinityManager } from "@/lib/infinity/manager";
+import { normalizeBriefAnswers } from "@/lib/ai/chat-rules";
+import {
+  dtoToLocal,
+  mergeAnalyzeMessages,
+  type LocalChatMessage,
+} from "@/lib/studio/chat-message";
+import {
+  ChatMessageKind,
+  ChatMessageRole,
+  isVideoDoneStatus,
+  MediaKind,
+} from "@/lib/studio/chat-types";
+import { useInfinityStore } from "@/store/useInfinityStore";
+import { toast } from "sonner";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+
+export type PanelRunHost = {
+  canvasId: string | null;
+  manager: InfinityManager | null;
+  language: "ru" | "en" | "be";
+  styleName: string | null;
+  slidesCountRef: MutableRefObject<number>;
+  workTokenRef: MutableRefObject<number>;
+  busy: boolean;
+  isGenerating: boolean;
+  answers: string[];
+  t: (key: string, values?: Record<string, string | number>) => string;
+  onStudioGenerateComplete?: () => void;
+  setBusy: Dispatch<SetStateAction<boolean>>;
+  setChatMessages: Dispatch<SetStateAction<LocalChatMessage[]>>;
+  setAnswers: Dispatch<SetStateAction<string[]>>;
+  setSessions: Dispatch<SetStateAction<ChatSessionDto[]>>;
+  setActiveSessionId: Dispatch<SetStateAction<string | null>>;
+  setBriefField: Dispatch<SetStateAction<string | null>>;
+  setAwaitingConsent: Dispatch<SetStateAction<boolean>>;
+  beginTrace: (steps: ThinkingStep[]) => void;
+  endTrace: (status: ThinkingStatus) => void;
+  askConsent: () => void;
+};
+
+export function createGenerationPanelRunners(host: PanelRunHost) {
+  const isStale = (token: number) => token !== host.workTokenRef.current;
+
+  const ensureSession = async (
+    activeSession: ChatSessionDto | undefined,
+  ): Promise<string | null> => {
+    if (!host.canvasId) return null;
+    if (activeSession?.id) return activeSession.id;
+    const created = await createChatSession({ canvasId: host.canvasId });
+    if (created.success === false) {
+      toast.error(created.error);
+      return null;
+    }
+    host.setSessions((prev) => [created.session, ...prev]);
+    host.setActiveSessionId(created.session.id);
+    useInfinityStore.getState().createChat();
+    return created.session.id;
+  };
+
+  const reloadBoard = async () => {
+    if (!host.canvasId) return null;
+    const { getCanvas } = await import("@/actions/canvas");
+    const canvas = await getCanvas(host.canvasId);
+    if (!canvas.success) return null;
+    const { isInfinityDocument, emptyInfinityDocument } =
+      await import("@/lib/infinity/types");
+    const doc = isInfinityDocument(canvas.canvasJSON)
+      ? canvas.canvasJSON
+      : emptyInfinityDocument();
+    useInfinityStore.getState().setDocument(doc, false);
+    useInfinityStore.getState().markClean();
+    if (host.manager) await host.manager.loadDocument(doc);
+    return doc;
+  };
+
+  const flushBoardBeforeGenerate = async () => {
+    if (!host.canvasId || !host.manager) return;
+    const store = useInfinityStore.getState();
+    try {
+      const { saveCanvas } = await import("@/actions/canvas");
+      const canvasJSON = host.manager.snapshot() ?? store.document;
+      if (!canvasJSON?.objects?.length) return;
+      const saved = await saveCanvas({
+        id: host.canvasId,
+        canvasJSON,
+        title: store.canvasTitle,
+        isPublic: store.isPublic,
+      });
+      if (saved.success) {
+        useInfinityStore.setState({ document: canvasJSON, isDirty: false });
+      }
+    } catch {
+      /* best-effort */
+    }
+  };
+
+  const runGenerate = async (
+    text: string,
+    nextAnswers: string[],
+    sessionId: string,
+    token = host.workTokenRef.current,
+  ) => {
+    if (!host.canvasId) return;
+    host.setBusy(true);
+    useInfinityStore.getState().setGenerating(true);
+    host.beginTrace([
+      { label: host.t("tracePrepare"), status: "done" },
+      { label: host.t("traceGenerate"), status: "running" },
+    ]);
+    try {
+      await flushBoardBeforeGenerate();
+      if (isStale(token)) return;
+      const result = await generateChatCarousel({
+        canvasId: host.canvasId,
+        sessionId,
+        topic: text,
+        language: host.language,
+        answers: normalizeBriefAnswers(nextAnswers),
+        questions: [],
+        slidesCount: host.slidesCountRef.current,
+        styleName: host.styleName,
+      });
+      if (isStale(token)) return;
+      if (result.success === false) {
+        host.endTrace("error");
+        toast.error(result.error);
+        await reloadBoard();
+        return;
+      }
+      useInfinityStore.getState().prependGeneration(result.historyItem);
+      useInfinityStore.getState().setTitle(result.title);
+      host.setChatMessages((prev) => [
+        ...prev,
+        {
+          id: result.historyItem.id,
+          role: ChatMessageRole.Generation,
+          content: result.title,
+          previewUrls: result.historyItem.previewUrls,
+        },
+        {
+          id: `finish-${result.historyItem.id}`,
+          role: ChatMessageRole.System,
+          kind: ChatMessageKind.Finish,
+          content: host.t("ready", {
+            title: result.title,
+            count: result.frameCount,
+          }),
+        },
+      ]);
+      host.setAnswers([]);
+      const loaded = await listChatSessions({ canvasId: host.canvasId });
+      if (!isStale(token) && loaded.success) host.setSessions(loaded.sessions);
+      const doc = await reloadBoard();
+      if (isStale(token)) return;
+      if (host.manager && host.canvasId && doc) {
+        try {
+          const { placePendingAssetsOnCanvas } =
+            await import("@/lib/studio/place-pending-assets");
+          await placePendingAssetsOnCanvas(host.manager, host.canvasId, doc);
+        } catch {
+          /* non-fatal */
+        }
+      }
+      host.endTrace("done");
+      playSound("success", 0.55);
+      if (useInfinityStore.getState().studioChatBootstrap) {
+        useInfinityStore.getState().clearStudioChatBootstrap();
+      }
+      // Stay on chat page — user opens the canvas via CTA.
+      host.onStudioGenerateComplete?.();
+    } catch (error) {
+      if (isStale(token)) return;
+      host.endTrace("error");
+      toast.error(error instanceof Error ? error.message : host.t("failed"));
+      await reloadBoard();
+    } finally {
+      if (!isStale(token)) {
+        host.setBusy(false);
+        useInfinityStore.getState().setGenerating(false);
+      }
+    }
+  };
+
+  const runAnalyze = async (
+    text: string,
+    activeSession: ChatSessionDto | undefined,
+    nextAnswers = host.answers,
+    opts?: { userContent?: string; clarifyingAnswer?: boolean },
+  ) => {
+    if (
+      !host.canvasId ||
+      text.trim().length < 2 ||
+      host.busy ||
+      host.isGenerating
+    ) {
+      return;
+    }
+    const sessionId = await ensureSession(activeSession);
+    if (!sessionId) return;
+    const token = ++host.workTokenRef.current;
+    host.setAwaitingConsent(false);
+    host.setBusy(true);
+    useInfinityStore.getState().setGenerating(true);
+    host.beginTrace([
+      { label: host.t("traceClarify"), status: "running" },
+      { label: host.t("traceGenerate"), status: "pending" },
+    ]);
+    try {
+      const result = await analyzeChatTopic({
+        canvasId: host.canvasId,
+        sessionId,
+        topic: text.trim(),
+        language: host.language,
+        answers: normalizeBriefAnswers(nextAnswers),
+        userContent: opts?.userContent,
+        clarifyingAnswer: opts?.clarifyingAnswer ?? false,
+      });
+      if (isStale(token)) return;
+      if (result.success === false) {
+        host.endTrace("error");
+        toast.error(result.error);
+        return;
+      }
+      host.setBriefField(result.field);
+      host.setChatMessages((prev) =>
+        mergeAnalyzeMessages({
+          prev,
+          incoming: result.messages.map(dtoToLocal),
+          clarifyingAnswer: opts?.clarifyingAnswer ?? false,
+          takenAnswers: nextAnswers,
+        }),
+      );
+      if (result.readyToGenerate) {
+        host.askConsent();
+        return;
+      }
+      host.endTrace("done");
+    } catch (error) {
+      if (isStale(token)) return;
+      host.endTrace("error");
+      toast.error(error instanceof Error ? error.message : host.t("failed"));
+    } finally {
+      if (!isStale(token)) {
+        host.setBusy(false);
+        useInfinityStore.getState().setGenerating(false);
+      }
+    }
+  };
+
+  const runMedia = async (
+    text: string,
+    kind: typeof MediaKind.Image | typeof MediaKind.Video,
+    sessionId: string,
+    token = host.workTokenRef.current,
+  ) => {
+    if (!host.canvasId) return;
+    host.setBusy(true);
+    useInfinityStore.getState().setGenerating(true);
+    host.beginTrace([{ label: host.t("traceMedia"), status: "running" }]);
+    try {
+      const result = await generateChatMedia({
+        canvasId: host.canvasId,
+        sessionId,
+        prompt: text,
+        kind,
+        n: 1,
+      });
+      if (isStale(token)) return;
+      if (result.success === false) {
+        host.endTrace("error");
+        toast.error(result.error);
+        return;
+      }
+      let previewUrls = result.previewUrls;
+      if (result.kind === MediaKind.Video && result.jobId) {
+        for (let i = 0; i < 60; i += 1) {
+          if (isStale(token)) return;
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          const polled = await pollChatMediaVideo({ jobId: result.jobId });
+          if (isStale(token)) return;
+          if (polled.success === false) {
+            host.endTrace("error");
+            toast.error(polled.error);
+            return;
+          }
+          if (polled.error) {
+            host.endTrace("error");
+            toast.error(host.t("mediaVideoFailed"));
+            return;
+          }
+          const done =
+            polled.urls.length > 0 || isVideoDoneStatus(polled.status);
+          if (done) {
+            previewUrls = polled.urls;
+            break;
+          }
+        }
+      }
+      if (previewUrls.length === 0 && result.kind === MediaKind.Video) {
+        host.endTrace("error");
+        toast.error(host.t("mediaVideoFailed"));
+        return;
+      }
+      host.setChatMessages((prev) => [
+        ...prev.filter((m) => !m.id.startsWith("local-user-")),
+        {
+          id: `user-${result.messageId}`,
+          role: ChatMessageRole.User,
+          content: text,
+        },
+        {
+          id: result.messageId,
+          role: ChatMessageRole.Generation,
+          kind: ChatMessageKind.Media,
+          mediaKind: result.kind,
+          content:
+            result.kind === MediaKind.Video
+              ? host.t("mediaVideoDone")
+              : host.t("mediaReady", { kind: result.kind }),
+          previewUrls,
+        },
+      ]);
+      if (host.manager && previewUrls[0] && result.kind === MediaKind.Image) {
+        try {
+          const { panX, panY } = useInfinityStore.getState().viewport;
+          await host.manager.addImageFromUrl(
+            previewUrls[0],
+            -panX + 80,
+            -panY + 80,
+          );
+        } catch {
+          /* best-effort */
+        }
+      }
+      host.endTrace("done");
+      playSound("success", 0.55);
+      if (useInfinityStore.getState().studioChatBootstrap) {
+        useInfinityStore.getState().clearStudioChatBootstrap();
+      }
+      host.onStudioGenerateComplete?.();
+    } catch (error) {
+      if (isStale(token)) return;
+      host.endTrace("error");
+      toast.error(error instanceof Error ? error.message : host.t("failed"));
+    } finally {
+      if (!isStale(token)) {
+        host.setBusy(false);
+        useInfinityStore.getState().setGenerating(false);
+      }
+    }
+  };
+
+  return {
+    ensureSession,
+    runGenerate,
+    runAnalyze,
+    runMedia,
+  };
+}

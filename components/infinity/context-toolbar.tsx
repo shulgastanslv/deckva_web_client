@@ -405,7 +405,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
     setFill(color);
     setNoFill(false);
     setHasBgImage(false);
-    manager?.updateActiveFrameStyle({
+    manager?.updateAllFramesStyle({
       fill: color,
       stroke,
       strokeWidth: 1,
@@ -414,7 +414,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
 
   const applyStroke = (color: string) => {
     setStroke(color);
-    manager?.updateActiveFrameStyle({
+    manager?.updateAllFramesStyle({
       stroke: color,
       strokeWidth: 1,
     });
@@ -424,7 +424,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
     const next = !noFill;
     setNoFill(next);
     setHasBgImage(false);
-    manager?.updateActiveFrameStyle({
+    manager?.updateAllFramesStyle({
       fill: next ? "transparent" : fill,
       stroke: next ? stroke || "#171717" : stroke,
       strokeWidth: 1,
@@ -754,7 +754,7 @@ function TextBar() {
   const applyText = (partial: Parameters<
     NonNullable<ReturnType<typeof useInfinityManager>>["updateActiveText"]
   >[0]) => {
-    manager?.updateActiveText(partial);
+    manager?.updateAllText(partial);
   };
 
   const AlignIcon =

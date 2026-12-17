@@ -1,14 +1,10 @@
 import { fetchAiGet } from "@/lib/ai/client";
+import { asRecord } from "@/lib/ai/json";
 
 export type AiStyleInfo = {
   name: string;
   description: string | null;
 };
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return value as Record<string, unknown>;
-}
 
 /** List visual styles from deckva_ai `GET /styles`. */
 export async function listAiStylesUpstream(): Promise<AiStyleInfo[]> {

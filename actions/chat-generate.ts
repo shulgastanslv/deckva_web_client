@@ -4,12 +4,19 @@ import { z } from "zod";
 
 import { analyzeTopicUpstream } from "@/lib/ai/analyze";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
+import {
+  generateMediaUpstream,
+  mediaResultUrls,
+  pollMediaVideoUpstream,
+} from "@/lib/ai/media";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import { requireUserId } from "@/lib/auth/session";
 import {
   analyzeChatTopicSchema,
   generateChatCarouselSchema,
+  generateChatMediaSchema,
+  pollChatMediaVideoSchema,
 } from "@/lib/canvas/generate-from-prompt-schema";
 import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
 import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
@@ -53,6 +60,8 @@ export async function analyzeChatTopic(
   ActionResult<{
     message: string;
     suggestions: string[];
+    questions: string[];
+    field: string | null;
     readyToGenerate: boolean;
     messages: ChatMessageDto[];
   }>
@@ -98,15 +107,24 @@ export async function analyzeChatTopic(
       answers: parsed.data.answers,
     });
 
-    const suggestions = result.suggestions.slice(0, 3);
+    const assistantContent =
+      result.message.trim() ||
+      (result.readyToGenerate
+        ? messages.infinity.generate.fallbackReady
+        : messages.infinity.generate.fallbackClarify);
+
+    const suggestions = result.suggestions;
     const assistantRow = await prisma.canvasChatMessage.create({
       data: {
         sessionId: session.id,
         role: "assistant",
-        content: result.message,
+        content: assistantContent,
         meta: {
           suggestions,
+          questions: result.questions,
+          field: result.field,
           readyToGenerate: result.readyToGenerate,
+          brief: result.brief,
         } as Prisma.InputJsonValue,
       },
     });
@@ -121,8 +139,10 @@ export async function analyzeChatTopic(
 
     return {
       success: true,
-      message: result.message,
+      message: assistantContent,
       suggestions,
+      questions: result.questions,
+      field: result.field,
       readyToGenerate: result.readyToGenerate,
       messages: [toMessageDto(userRow), toMessageDto(assistantRow)],
     };
@@ -155,7 +175,7 @@ async function clearSkeletonCanvas(params: {
 }
 
 export async function generateChatCarousel(
-  input: z.infer<typeof generateChatCarouselSchema>,
+  input: z.input<typeof generateChatCarouselSchema>,
 ): Promise<
   ActionResult<{
     title: string;
@@ -213,6 +233,7 @@ export async function generateChatCarousel(
         slidesCount: parsed.data.slidesCount,
         styleName: parsed.data.styleName ?? null,
         brand: resolvedBrand,
+        answers: parsed.data.answers,
         questions: parsed.data.questions,
       });
     } catch (err) {
@@ -318,6 +339,159 @@ export async function generateChatCarousel(
         err instanceof Error && err.message.trim()
           ? err.message.trim()
           : messages.errors.generateCarousel,
+    };
+  }
+}
+
+export async function generateChatMedia(
+  input: z.input<typeof generateChatMediaSchema>,
+): Promise<
+  ActionResult<{
+    kind: "image" | "video";
+    prompt: string;
+    model: string;
+    previewUrls: string[];
+    jobId: string | null;
+    status: string | null;
+    messageId: string;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = generateChatMediaSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.topicRequired };
+    }
+
+    const canvas = await prisma.canvas.findFirst({
+      where: { id: parsed.data.canvasId, userId },
+      select: { id: true },
+    });
+    if (!canvas) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const session = await prisma.canvasChatSession.findFirst({
+      where: {
+        id: parsed.data.sessionId,
+        canvasId: canvas.id,
+      },
+      select: { id: true },
+    });
+    if (!session) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    await prisma.canvasChatMessage.create({
+      data: {
+        sessionId: session.id,
+        role: "user",
+        content: parsed.data.prompt,
+        meta: {
+          kind: "media_prompt",
+          mediaKind: parsed.data.kind,
+        } as Prisma.InputJsonValue,
+      },
+    });
+
+    const result = await generateMediaUpstream({
+      prompt: parsed.data.prompt,
+      kind: parsed.data.kind,
+      model: parsed.data.model,
+      aspectRatio: parsed.data.aspectRatio,
+      resolution: parsed.data.resolution,
+      duration: parsed.data.duration,
+      n: parsed.data.n,
+    });
+
+    const previewUrls =
+      result.kind === "image" ? mediaResultUrls(result) : [];
+
+    const assistantRow = await prisma.canvasChatMessage.create({
+      data: {
+        sessionId: session.id,
+        role: "generation",
+        content: parsed.data.prompt,
+        meta: {
+          kind: "media",
+          mediaKind: result.kind,
+          model: result.model,
+          previewUrls,
+          jobId: result.jobId,
+          status: result.status,
+        } as Prisma.InputJsonValue,
+      },
+    });
+
+    await prisma.canvasChatSession.update({
+      where: { id: session.id },
+      data: {
+        updatedAt: new Date(),
+        title: parsed.data.prompt.slice(0, 72),
+      },
+    });
+
+    return {
+      success: true,
+      kind: result.kind,
+      prompt: result.prompt,
+      model: result.model,
+      previewUrls,
+      jobId: result.jobId,
+      status: result.status,
+      messageId: assistantRow.id,
+    };
+  } catch (err) {
+    console.error("generateChatMedia error:", err);
+    return {
+      success: false,
+      error:
+        err instanceof Error && err.message.trim()
+          ? err.message.trim()
+          : messages.errors.aiUnreachable,
+    };
+  }
+}
+
+export async function pollChatMediaVideo(
+  input: z.infer<typeof pollChatMediaVideoSchema>,
+): Promise<
+  ActionResult<{
+    jobId: string;
+    status: string | null;
+    urls: string[];
+    error: unknown;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = pollChatMediaVideoSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const status = await pollMediaVideoUpstream(parsed.data.jobId);
+    return {
+      success: true,
+      jobId: status.jobId,
+      status: status.status,
+      urls: status.urls,
+      error: status.error,
+    };
+  } catch (err) {
+    console.error("pollChatMediaVideo error:", err);
+    return {
+      success: false,
+      error:
+        err instanceof Error && err.message.trim()
+          ? err.message.trim()
+          : messages.errors.aiUnreachable,
     };
   }
 }

@@ -39,6 +39,8 @@ export function InfinityCanvasContextMenu() {
     null,
   );
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLInputElement>(null);
   const mod = isMac() ? "⌘" : "Ctrl";
 
   useEffect(() => {
@@ -57,19 +59,54 @@ export function InfinityCanvasContextMenu() {
     setPayload(null);
   };
 
+  const placePoint = () => {
+    const v = manager!.getViewport();
+    return {
+      left: (-v.panX + 80) / v.zoom,
+      top: (-v.panY + 80) / v.zoom,
+    };
+  };
+
+  const readDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") resolve(reader.result);
+        else reject(new Error("read failed"));
+      };
+      reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+      reader.readAsDataURL(file);
+    });
+
   const onUpload = async (files: FileList | null) => {
     if (!manager || !files?.length) return;
     const file = files[0];
     if (!file || !file.type.startsWith("image/")) return;
     const url = URL.createObjectURL(file);
     try {
-      const v = manager.getViewport();
-      const left = (-v.panX + 80) / v.zoom;
-      const top = (-v.panY + 80) / v.zoom;
+      const { left, top } = placePoint();
       await manager.addImageFromUrl(url, left, top);
     } finally {
       URL.revokeObjectURL(url);
     }
+  };
+
+  const onUploadVideo = async (files: FileList | null) => {
+    if (!manager || !files?.length) return;
+    const file = files[0];
+    if (!file || !file.type.startsWith("video/")) return;
+    const dataUrl = await readDataUrl(file);
+    const { left, top } = placePoint();
+    await manager.addVideoFromUrl(dataUrl, left, top);
+  };
+
+  const onUploadAudio = async (files: FileList | null) => {
+    if (!manager || !files?.length) return;
+    const file = files[0];
+    if (!file || !file.type.startsWith("audio/")) return;
+    const dataUrl = await readDataUrl(file);
+    const { left, top } = placePoint();
+    await manager.addAudioFromUrl(dataUrl, left, top, file.name);
   };
 
   if (!payload) return null;
@@ -87,6 +124,26 @@ export function InfinityCanvasContextMenu() {
         className="hidden"
         onChange={(e) => {
           void onUpload(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={videoRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => {
+          void onUploadVideo(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={audioRef}
+        type="file"
+        accept="audio/*"
+        className="hidden"
+        onChange={(e) => {
+          void onUploadAudio(e.target.files);
           e.target.value = "";
         }}
       />
@@ -231,10 +288,16 @@ export function InfinityCanvasContextMenu() {
               >
                 {t("uploadImage")}
               </DropdownMenuItem>
-              <DropdownMenuItem className={itemClass} disabled>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => videoRef.current?.click()}
+              >
                 {t("uploadVideo")}
               </DropdownMenuItem>
-              <DropdownMenuItem className={itemClass} disabled>
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => audioRef.current?.click()}
+              >
                 {t("uploadAudio")}
               </DropdownMenuItem>
 

@@ -1,0 +1,159 @@
+import type { ChatMessageDto } from "@/actions/chat";
+import type { QuestionAnswer } from "@/components/clarifying-question";
+import {
+  ChatMessageKind,
+  ChatMessageRole,
+  isChatMessageKind,
+  isMediaKind,
+  type ChatMessageKind as ChatMessageKindT,
+  type ChatMessageRole as ChatMessageRoleT,
+  type MediaKind,
+} from "@/lib/studio/chat-types";
+
+export type LocalChatMessage = {
+  id: string;
+  role: ChatMessageRoleT;
+  content: string;
+  suggestions?: string[];
+  previewUrls?: string[];
+  kind?: ChatMessageKindT;
+  answer?: QuestionAnswer | null;
+  mediaKind?: MediaKind;
+};
+
+export function freshSuggestions(
+  suggestions: string[] | undefined,
+  taken: readonly string[],
+): string[] {
+  const used = new Set(
+    taken.map((a) => a.trim().toLowerCase()).filter(Boolean),
+  );
+  return (suggestions ?? [])
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !used.has(s.toLowerCase()));
+}
+
+export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
+  const meta =
+    row.meta && typeof row.meta === "object" && !Array.isArray(row.meta)
+      ? (row.meta as Record<string, unknown>)
+      : {};
+  const historyItem =
+    meta.historyItem && typeof meta.historyItem === "object"
+      ? (meta.historyItem as { previewUrls?: unknown })
+      : null;
+  const kind = isChatMessageKind(meta.kind) ? meta.kind : undefined;
+
+  return {
+    id: row.id,
+    role: isChatMessageRoleSafe(row.role)
+      ? row.role
+      : ChatMessageRole.User,
+    content: row.content,
+    kind,
+    mediaKind: isMediaKind(meta.mediaKind) ? meta.mediaKind : undefined,
+    suggestions: Array.isArray(meta.suggestions)
+      ? meta.suggestions.filter((s): s is string => typeof s === "string")
+      : undefined,
+    previewUrls: Array.isArray(historyItem?.previewUrls)
+      ? historyItem.previewUrls.filter(
+          (u): u is string => typeof u === "string",
+        )
+      : Array.isArray(meta.previewUrls)
+        ? meta.previewUrls.filter((u): u is string => typeof u === "string")
+        : undefined,
+  };
+}
+
+function isChatMessageRoleSafe(
+  value: string,
+): value is ChatMessageRoleT {
+  return (
+    value === ChatMessageRole.Assistant ||
+    value === ChatMessageRole.Generation ||
+    value === ChatMessageRole.System ||
+    value === ChatMessageRole.User
+  );
+}
+
+export function answerFromFollowUp(
+  messages: LocalChatMessage[],
+  index: number,
+): QuestionAnswer | null {
+  const next = messages[index + 1];
+  if (!next || next.role !== ChatMessageRole.User) return null;
+  if (next.kind !== ChatMessageKind.ClarifyingAnswer) return null;
+  return { ids: [], labels: [next.content] };
+}
+
+export function topicSeed(
+  topic: string,
+  messages: LocalChatMessage[],
+  fallback: string,
+) {
+  return (
+    topic.trim() ||
+    messages.find((m) => m.role === ChatMessageRole.User)?.content ||
+    fallback
+  );
+}
+
+export function lastLiveQuestionIndex(
+  messages: LocalChatMessage[],
+): number {
+  return messages.reduce(
+    (last, msg, msgIndex) =>
+      msg.role === ChatMessageRole.Assistant &&
+      (msg.suggestions?.length ?? 0) > 0
+        ? msgIndex
+        : last,
+    -1,
+  );
+}
+
+export function mergeAnalyzeMessages(params: {
+  prev: LocalChatMessage[];
+  incoming: LocalChatMessage[];
+  clarifyingAnswer: boolean;
+  takenAnswers: readonly string[];
+}): LocalChatMessage[] {
+  const incoming = params.incoming.map((local) => {
+    if (!local.suggestions?.length) return local;
+    return {
+      ...local,
+      suggestions: freshSuggestions(local.suggestions, params.takenAnswers),
+    };
+  });
+  const withoutLocal = params.prev.filter(
+    (m) =>
+      !m.id.startsWith("local-user-") && !m.id.startsWith("local-answer-"),
+  );
+
+  if (params.clarifyingAnswer) {
+    const answer = incoming.find(
+      (m) => m.kind === ChatMessageKind.ClarifyingAnswer,
+    );
+    const assistants = incoming.filter(
+      (m) => m.role === ChatMessageRole.Assistant,
+    );
+    return [...withoutLocal, ...(answer ? [answer] : []), ...assistants];
+  }
+
+  const serverUser = incoming.find(
+    (m) =>
+      m.role === ChatMessageRole.User &&
+      m.kind !== ChatMessageKind.ClarifyingAnswer,
+  );
+  const rest = incoming.filter((m) => m.id !== serverUser?.id);
+  const deduped = serverUser
+    ? withoutLocal.filter(
+        (m) =>
+          !(
+            m.role === ChatMessageRole.User &&
+            m.kind !== ChatMessageKind.ClarifyingAnswer &&
+            m.content === serverUser.content
+          ),
+      )
+    : withoutLocal;
+  return [...deduped, ...(serverUser ? [serverUser] : []), ...rest];
+}

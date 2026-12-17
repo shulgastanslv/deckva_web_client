@@ -41,6 +41,12 @@ import {
   hydrateObjectLocks,
   isObjectLocked,
 } from "@/lib/infinity/object-lock";
+import {
+  createAudioFabricObject,
+  createVideoFabricImage,
+  playActiveAudio as playMediaAudio,
+  startVideoRenderLoop,
+} from "@/lib/infinity/media-objects";
 import { remeasureTextObjects } from "@/lib/infinity/remeasure-text";
 import {
   documentFromCanvas,
@@ -124,6 +130,8 @@ function applySelectionChrome() {
       "infinityFrameBgSrc",
       "infinityFrameBgColor",
       "infinityImageFx",
+      "infinityMediaSrc",
+      "infinityMediaKind",
     ]),
   ];
   FabricObject.ownDefaults = {
@@ -198,6 +206,7 @@ export class InfinityManager {
   private clipboard: FabricObject[] = [];
   private alignGuides: AlignGuide[] = [];
   private frameDrag: FrameDragState | null = null;
+  private stopVideoLoop: (() => void) | null = null;
 
   constructor(element: HTMLCanvasElement) {
     applySelectionChrome();
@@ -235,11 +244,14 @@ export class InfinityManager {
     this.applyViewport();
     this.syncInteraction();
     this.history.reset(this.snapshot());
+    this.stopVideoLoop = startVideoRenderLoop(this.canvas, () => !this.disposed);
   }
 
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopVideoLoop?.();
+    this.stopVideoLoop = null;
     this.loadEpoch += 1;
     if (this.viewportEmitRaf != null && typeof cancelAnimationFrame !== "undefined") {
       cancelAnimationFrame(this.viewportEmitRaf);
@@ -686,6 +698,36 @@ export class InfinityManager {
     this.commit();
   }
 
+  async addVideoFromUrl(url: string, left = 0, top = 0) {
+    this.silent = true;
+    try {
+      const img = await createVideoFabricImage(url, left, top);
+      this.canvas.add(img);
+      this.canvas.setActiveObject(img);
+      this.emitSelection();
+    } finally {
+      this.silent = false;
+    }
+    this.commit();
+  }
+
+  async addAudioFromUrl(url: string, left = 0, top = 0, label?: string) {
+    this.silent = true;
+    try {
+      const obj = await createAudioFabricObject(url, left, top, label);
+      this.canvas.add(obj);
+      this.canvas.setActiveObject(obj);
+      this.emitSelection();
+    } finally {
+      this.silent = false;
+    }
+    this.commit();
+  }
+
+  playActiveAudio(): boolean {
+    return playMediaAudio(this.canvas.getActiveObject());
+  }
+
   /** Rasterize the active image object (for tools upload). */
   captureActiveImageDataUrl(): string | null {
     if (typeof document === "undefined") return null;
@@ -968,6 +1010,31 @@ export class InfinityManager {
     this.scheduleCommit();
   }
 
+  /** Apply text style to every text object on the canvas (all slides). */
+  updateAllText(partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+    fontFamily?: string;
+    fontWeight?: string | number;
+    fontSize?: number;
+    textAlign?: string;
+    charSpacing?: number;
+    lineHeight?: number;
+    underline?: boolean;
+    linethrough?: boolean;
+  }) {
+    const texts = this.canvas.getObjects().filter(
+      (obj) =>
+        obj.type === "textbox" || obj.type === "i-text" || obj.type === "text",
+    );
+    if (texts.length === 0) return;
+    for (const obj of texts) obj.set(partial);
+    remeasureTextObjects(texts);
+    this.canvas.requestRenderAll();
+    this.scheduleCommit();
+  }
+
   updateActiveFrameSize(width: number, height: number) {
     const obj = this.canvas.getActiveObject() as InfinityMeta | undefined;
     if (!isInfinityFrame(obj)) return;
@@ -1006,6 +1073,33 @@ export class InfinityManager {
       });
     } else {
       frame.set(partial);
+    }
+    this.canvas.requestRenderAll();
+    this.scheduleCommit();
+  }
+
+  /** Apply frame fill/stroke to every slide frame. */
+  updateAllFramesStyle(partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+  }) {
+    const frames = this.canvas
+      .getObjects()
+      .filter((obj) => isInfinityFrame(obj)) as FrameBgMeta[];
+    if (frames.length === 0) return;
+    for (const frame of frames) {
+      if (typeof partial.fill === "string") {
+        clearFrameBackgroundImage(frame);
+        frame.infinityFrameBgColor = partial.fill;
+        frame.set({
+          fill: partial.fill,
+          stroke: partial.stroke,
+          strokeWidth: partial.strokeWidth,
+        });
+      } else {
+        frame.set(partial);
+      }
     }
     this.canvas.requestRenderAll();
     this.scheduleCommit();

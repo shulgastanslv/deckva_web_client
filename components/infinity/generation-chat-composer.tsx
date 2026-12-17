@@ -1,0 +1,223 @@
+"use client";
+
+import { ChatCommandsMenu } from "@/components/infinity/chat-commands-menu";
+import { GenerationStylePopover } from "@/components/infinity/generation-style-popover";
+import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
+import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
+import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
+import { XIcon as X } from "@/components/icons/x";
+import { Button } from "@/components/ui/button";
+import { controlSize } from "@/components/ui/control";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import type { ChatCommand } from "@/lib/studio/chat-commands";
+import { cn } from "@/lib/utils";
+
+export function GenerationChatComposer({
+  slashMenuOpen,
+  slashFilter,
+  exploreCommands,
+  favoriteCommands,
+  personalCommands,
+  onPickCommand,
+  onCreateStyle,
+  onFavorite,
+  activeCommand,
+  onClearCommand,
+  topic,
+  onTopicChange,
+  placeholder,
+  placeholderWithSlash,
+  onSubmit,
+  onCancel,
+  working,
+  thinking,
+  onThinkingToggle,
+  stylesOpen,
+  onStylesOpenChange,
+  stylesQuery,
+  onStylesQueryChange,
+  styleName,
+  selectedStyleLabel,
+  onPickAuto,
+  labels,
+}: {
+  slashMenuOpen: boolean;
+  slashFilter: string;
+  exploreCommands: ChatCommand[];
+  favoriteCommands: ChatCommand[];
+  personalCommands: ChatCommand[];
+  onPickCommand: (command: ChatCommand) => void;
+  onCreateStyle: () => void;
+  onFavorite?: (personalId: string) => void;
+  activeCommand: ChatCommand | null;
+  onClearCommand: () => void;
+  topic: string;
+  onTopicChange: (value: string) => void;
+  placeholder: string;
+  placeholderWithSlash: string;
+  onSubmit: () => void;
+  onCancel: () => void;
+  working: boolean;
+  thinking: boolean;
+  onThinkingToggle: () => void;
+  stylesOpen: boolean;
+  onStylesOpenChange: (open: boolean) => void;
+  stylesQuery: string;
+  onStylesQueryChange: (value: string) => void;
+  styleName: string | null;
+  selectedStyleLabel: string | null;
+  onPickAuto: () => void;
+  labels: {
+    clearCommand: string;
+    styles: string;
+    thinking: string;
+    thinkingHint: string;
+    thinkingOn: string;
+    thinkingOff: string;
+    cancelGenerate: string;
+    generate: string;
+  };
+}) {
+  return (
+    <div className="relative shrink-0 px-3 pb-3 pt-1">
+      <ChatCommandsMenu
+        open={slashMenuOpen && !working}
+        query={slashFilter}
+        explore={exploreCommands}
+        favorites={favoriteCommands}
+        personal={personalCommands}
+        activeCommandId={activeCommand?.id ?? null}
+        activeStyleName={styleName}
+        onSelect={onPickCommand}
+        onCreate={onCreateStyle}
+        onFavorite={onFavorite}
+      />
+      <div className="rounded-md bg-muted/40 p-2.5 dark:bg-muted/30">
+        {activeCommand ? (
+          <div className="mb-1.5 flex items-center gap-1 px-0.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-background/80 px-2.5 py-1.5 text-[12px] font-normal text-foreground">
+              <Sparkles className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+              <span className="truncate">{activeCommand.title}</span>
+            </span>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-7 rounded-md text-muted-foreground"
+              aria-label={labels.clearCommand}
+              onClick={onClearCommand}
+            >
+              <X className="size-3.5 stroke-[1.5]" />
+            </Button>
+          </div>
+        ) : null}
+        <textarea
+          value={topic}
+          onChange={(e) => onTopicChange(e.target.value)}
+          placeholder={activeCommand ? placeholder : placeholderWithSlash}
+          rows={3}
+          className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && slashMenuOpen) {
+              e.preventDefault();
+              onTopicChange("");
+              return;
+            }
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              if (working) return;
+              void onSubmit();
+            }
+          }}
+        />
+        <div className="mt-1 flex items-center gap-0.5">
+          <GenerationStylePopover
+            open={stylesOpen}
+            onOpenChange={onStylesOpenChange}
+            stylesQuery={stylesQuery}
+            onStylesQueryChange={onStylesQueryChange}
+            exploreCommands={exploreCommands}
+            favoriteCommands={favoriteCommands}
+            personalCommands={personalCommands}
+            activeCommandId={activeCommand?.id ?? null}
+            styleName={styleName}
+            selectedStyleLabel={selectedStyleLabel}
+            onPickCommand={onPickCommand}
+            onPickAuto={onPickAuto}
+            onCreateStyle={onCreateStyle}
+            onFavorite={onFavorite}
+            labels={{ styles: labels.styles }}
+          />
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className={cn(
+                  "rounded-md",
+                  thinking
+                    ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
+                    : "text-muted-foreground",
+                )}
+                aria-label={thinking ? labels.thinkingOn : labels.thinkingOff}
+                aria-pressed={thinking}
+                onClick={onThinkingToggle}
+              >
+                <Lightbulb className="size-4 stroke-[1.5]" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent
+              side="top"
+              sideOffset={8}
+              className="max-w-[14rem] flex-col items-start gap-0.5 px-3 py-2"
+            >
+              <span className="text-[13px] font-semibold">{labels.thinking}</span>
+              <span className="text-[12px] font-normal opacity-80">
+                {labels.thinkingHint}
+              </span>
+            </TooltipContent>
+          </Tooltip>
+
+          <div className="flex-1" />
+
+          {working ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className={cn(
+                controlSize,
+                "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+              )}
+              aria-label={labels.cancelGenerate}
+              onClick={onCancel}
+            >
+              <span className="block size-[14px] rounded-[3.5px] bg-current" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className={cn(
+                controlSize,
+                "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+              )}
+              disabled={topic.trim().length < 2 || slashMenuOpen}
+              aria-label={labels.generate}
+              onClick={() => void onSubmit()}
+            >
+              <ArrowUp className="size-5 stroke-[1.5]" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

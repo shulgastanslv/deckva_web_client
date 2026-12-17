@@ -7,6 +7,7 @@ import {
   stripFramePatternsForSave,
 } from "@/lib/infinity/frame-bg";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
+import { hydrateMediaObjects } from "@/lib/infinity/media-objects";
 import { remeasureCanvasText } from "@/lib/infinity/remeasure-text";
 import {
   emptyInfinityDocument,
@@ -98,6 +99,8 @@ export async function loadDocumentOntoCanvas(
     fitImportedImages(canvas);
     remeasureCanvasText(canvas);
     await applyFrameBackgrounds(canvas);
+    if (!canRender(canvas)) return;
+    await hydrateMediaObjects(canvas);
     if (!canRender(canvas)) return;
     hydrateFrameClipsOnCanvas(canvas);
     canvas.requestRenderAll();

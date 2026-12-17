@@ -5,8 +5,13 @@ export type GenerateCarouselInput = {
   language?: string;
   brand?: string | null;
   /**
-   * Clarifying rules for the AI prompt.
-   * Must be user-selected answers/chips — not the model's question text.
+   * Brief answers from `/analyze` (positional or `field=value`).
+   * Server merges these into the carousel brief.
+   */
+  answers?: string[];
+  /**
+   * Extra free-text rules mixed into the generate prompt.
+   * Prefer `answers` for the structured brief.
    */
   questions?: string[];
 };
