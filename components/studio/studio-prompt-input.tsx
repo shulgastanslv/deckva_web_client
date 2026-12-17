@@ -26,7 +26,7 @@ import { VoiceInput } from "@/components/voice-input";
 import { BrandIcon } from "@/components/studio/brand-icon";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
-import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
+import { BrainIcon as Brain } from "@/components/icons/brain";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { PlusIcon as Plus } from "@/components/icons/plus";
@@ -389,7 +389,7 @@ export function StudioPromptInput() {
         <div className="flex w-full min-w-0 flex-col items-center gap-3 sm:gap-5">
         <div
           className={cn(
-            "box-border flex w-full min-w-0 flex-col gap-2 rounded-[28px] bg-background p-2 transition-[box-shadow,border-color] sm:p-2.5",
+            "box-border flex w-full min-w-0 flex-col gap-2 rounded-[28px] bg-background px-2.5 py-2 transition-[box-shadow,border-color] sm:px-3 sm:py-2.5",
             "border border-border/70 shadow-[0_2px_16px_rgb(0_0_0/0.06)]",
             "dark:border-border/50 dark:bg-muted/30 dark:shadow-none",
             "focus-within:border-border focus-within:shadow-[0_2px_20px_rgb(0_0_0/0.08)] dark:focus-within:border-border/60",
@@ -434,7 +434,7 @@ export function StudioPromptInput() {
           />
 
           {voiceExpanded ? (
-            <div className="flex w-full min-w-0 items-center gap-1 px-0.5">
+            <div className="flex min-h-12 w-full min-w-0 items-center gap-1 px-0.5 sm:min-h-14">
               <VoiceInput
                 align="end"
                 className="min-w-0 flex-1"
@@ -452,7 +452,7 @@ export function StudioPromptInput() {
               />
             </div>
           ) : (
-            <div className="flex w-full min-w-0 items-center gap-0.5">
+            <div className="flex min-h-12 w-full min-w-0 items-center gap-1 sm:min-h-14 sm:gap-1.5">
               <div className="flex shrink-0 items-center">
                 <DropdownMenu open={plusOpen} onOpenChange={setPlusOpen}>
                   <DropdownMenuTrigger asChild>
@@ -526,24 +526,6 @@ export function StudioPromptInput() {
                       <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
                       {tPrompt("addAssets")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-                      onSelect={() => setThinking((prev) => !prev)}
-                    >
-                      <Lightbulb
-                        className={cn(
-                          "size-5 stroke-[1.5]",
-                          thinking
-                            ? "text-sky-600 dark:text-sky-400"
-                            : "text-muted-foreground",
-                        )}
-                      />
-                      <span className="flex-1 truncate">
-                        {thinking
-                          ? tPrompt("thinkingOn")
-                          : tPrompt("thinkingOff")}
-                      </span>
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -559,7 +541,7 @@ export function StudioPromptInput() {
                   rows={1}
                   placeholder={rotatingPlaceholder}
                   aria-label={tPrompt("topic")}
-                  className="block w-full max-h-40 min-h-10 min-w-0 resize-none overflow-y-auto border-none bg-transparent py-2.5 text-[15px] leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                  className="block w-full max-h-40 min-h-12 min-w-0 resize-none overflow-y-auto border-none bg-transparent py-3 text-[15px] leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60 sm:min-h-14 sm:py-3.5"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -582,7 +564,34 @@ export function StudioPromptInput() {
                 />
               </div>
 
-              <div className="flex shrink-0 items-center gap-0.5 pb-px">
+              <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-pressed={thinking}
+                  aria-label={
+                    thinking ? tPrompt("thinkingOn") : tPrompt("thinkingOff")
+                  }
+                  title={tPrompt("thinkingHint")}
+                  onClick={() => setThinking((prev) => !prev)}
+                  className={cn(
+                    "shrink-0 gap-1.5 rounded-full px-2.5 text-[13px] font-normal sm:px-3",
+                    thinking
+                      ? "bg-muted/50 text-foreground hover:bg-muted/60"
+                      : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  )}
+                >
+                  <Brain
+                    className={cn(
+                      "size-5 stroke-[1.5]",
+                      thinking
+                        ? "text-sky-600 dark:text-sky-400"
+                        : "text-muted-foreground",
+                    )}
+                  />
+                  <span className="hidden sm:inline">{tPrompt("think")}</span>
+                </Button>
                 <VoiceInput
                   align="end"
                   className="shrink-0"

@@ -12,7 +12,22 @@ const TERMS_SECTIONS = [
   { id: "yourWork", keys: ["yourWork1", "yourWork2", "yourWork3"] },
   {
     id: "acceptableUse",
-    keys: ["acceptableUse1", "acceptableUse2", "acceptableUse3", "acceptableUse4"],
+    keys: [
+      "acceptableUse1",
+      "acceptableUse2",
+      "acceptableUse3",
+      "acceptableUse4",
+      "acceptableUse5",
+    ],
+  },
+  {
+    id: "googleCompliance",
+    keys: [
+      "googleCompliance1",
+      "googleCompliance2",
+      "googleCompliance3",
+      "googleCompliance4",
+    ],
   },
   { id: "otherServices", keys: ["otherServices1", "otherServices2", "otherServices3"] },
   { id: "saving", keys: ["saving1", "saving2"] },
@@ -27,7 +42,14 @@ const PRIVACY_SECTIONS = [
   { id: "projects", keys: ["projects1", "projects2"] },
   {
     id: "googleApis",
-    keys: ["googleApis1", "googleApis2", "googleApis3", "googleApis4"],
+    keys: [
+      "googleApis1",
+      "googleApis2",
+      "googleApis3",
+      "googleApis4",
+      "googleApis5",
+      "googleApis6",
+    ],
   },
   { id: "session", keys: ["session1", "session2"] },
   { id: "news", keys: ["news1"] },

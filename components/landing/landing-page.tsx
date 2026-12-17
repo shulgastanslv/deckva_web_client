@@ -134,6 +134,7 @@ export function LandingPage() {
           { name: tc("help"), href: "/help" },
           { name: t("chrome.blog"), href: "/blog" },
           { name: t("purpose.nav"), href: "#purpose" },
+          { name: "Google API", href: "/google-api-compliance" },
           { name: tc("terms"), href: "/terms" },
           { name: tc("privacy"), href: "/privacy" },
         ],
@@ -308,6 +309,17 @@ export function LandingPage() {
 
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
+          <div
+            className={cn(
+              "mx-auto flex w-full max-w-[1200px] flex-col",
+              landSectionPad,
+            )}
+          >
+            {/* Early + always-English compliance block for Google brand verification crawlers. */}
+            <MiroBoard id="purpose">
+              <PurposeSection />
+            </MiroBoard>
+          </div>
           <PromptShowcase />
           <WorkspaceShowcase />
           <PitchSection />
@@ -330,10 +342,6 @@ export function LandingPage() {
               landSectionPad,
             )}
           >
-            <MiroBoard id="purpose">
-              <PurposeSection />
-            </MiroBoard>
-
             <MiroBoard id="pricing">
               <PricingSection />
             </MiroBoard>
