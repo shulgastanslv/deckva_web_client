@@ -17,17 +17,27 @@ describe("formatLibrarySize", () => {
 });
 
 describe("formatLibraryDate", () => {
-  it("uses weekday within the last week", () => {
+  it("uses relative minutes within the hour", () => {
     const now = new Date("2026-03-16T12:00:00.000Z");
-    const monday = new Date("2026-03-16T08:00:00.000Z");
-    const label = formatLibraryDate(monday.toISOString(), "en-US", now);
-    assert.match(label, /Monday|Monday/i);
+    const recent = new Date("2026-03-16T11:45:00.000Z");
+    const label = formatLibraryDate(recent.toISOString(), "en-US", now);
+    assert.match(label, /15|minute/i);
   });
 
-  it("uses short month outside the week", () => {
+  it("includes date and time for older edits", () => {
+    const now = new Date("2026-03-16T12:00:00.000Z");
+    const older = new Date("2026-03-12T15:30:00.000Z");
+    const label = formatLibraryDate(older.toISOString(), "en-US", now);
+    assert.match(label, /Mar/);
+    assert.match(label, /12/);
+    assert.match(label, /\d{1,2}:\d{2}/);
+  });
+
+  it("includes year when outside the current year", () => {
     const now = new Date("2026-03-16T12:00:00.000Z");
     const older = new Date("2025-12-12T12:00:00.000Z");
     const label = formatLibraryDate(older.toISOString(), "en-US", now);
-    assert.match(label, /Dec/);
+    assert.match(label, /2025/);
+    assert.match(label, /\d{1,2}:\d{2}/);
   });
 });

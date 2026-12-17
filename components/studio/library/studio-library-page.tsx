@@ -21,9 +21,8 @@ import { TrashIcon as Trash } from "@/components/icons/trash";
 import { UserIcon as User } from "@/components/icons/user";
 import {
   StudioCanvasPreview,
-  StudioMasonryCard,
-  studioMasonryItem,
-  studioMasonryList,
+  StudioProjectCard,
+  studioProjectGrid,
 } from "@/components/studio/library/studio-masonry-card";
 import {
   GammaPageShell,
@@ -38,7 +37,7 @@ import {
   type StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
 import { Button } from "@/components/ui/button";
-import { controlH, controlSize } from "@/components/ui/control";
+import { controlH } from "@/components/ui/control";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,7 +71,6 @@ function compareCanvases(
   } else if (sort === "lastCreated") {
     cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
   } else if (sort === "lastOpened") {
-    // Lower rank = opened more recently; treat like a timestamp descending by default.
     const ra = recent.has(a.id) ? -recent.get(a.id)! : Number.NEGATIVE_INFINITY;
     const rb = recent.has(b.id) ? -recent.get(b.id)! : Number.NEGATIVE_INFINITY;
     cmp = ra - rb;
@@ -85,6 +83,16 @@ function compareCanvases(
   return asc ? cmp : -cmp;
 }
 
+function browseFilterClass(active: boolean) {
+  return cn(
+    controlH,
+    "inline-flex items-center gap-2 rounded-md px-3 text-[13px] font-normal transition-colors",
+    active
+      ? "bg-muted/60 text-foreground"
+      : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+  );
+}
+
 export function StudioLibraryPage() {
   const t = useTranslations("studio.browse");
   const tn = useTranslations("studio.nav");
@@ -95,7 +103,7 @@ export function StudioLibraryPage() {
   const signedIn = status === "authenticated";
 
   const [view, setView] = useState<StudioViewMode>("grid");
-  const [nav, setNav] = useState<LibraryNav>("all");
+  const [nav, setNav] = useState<LibraryNav>("recent");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [sort, setSort] = useState<StudioSortKey>("lastEdited");
@@ -172,8 +180,13 @@ export function StudioLibraryPage() {
   const titleOf = (row: CanvasListItem) =>
     row.title.trim() || tc("untitledCarousel");
 
-  const badgeOf = (row: CanvasListItem) =>
-    row.pinned ? t("starred") : formatLibraryDate(row.updatedAt, locale);
+  const metaOf = (row: CanvasListItem) => {
+    const when = formatLibraryDate(row.updatedAt, locale);
+    if (nav === "recent" && recent.has(row.id)) {
+      return t("metaViewed", { when });
+    }
+    return t("metaEdited", { when });
+  };
 
   const navItems: {
     id: LibraryNav;
@@ -183,7 +196,7 @@ export function StudioLibraryPage() {
     { id: "all", label: t("navAll"), icon: Folders },
     { id: "recent", label: t("navRecent"), icon: Clock },
     { id: "mine", label: t("navMine"), icon: User },
-    { id: "starred", label: t("starred"), icon: Star },
+    { id: "starred", label: t("navFavorites"), icon: Star },
   ];
 
   const sortOptions = [
@@ -199,12 +212,9 @@ export function StudioLibraryPage() {
         <button
           type="button"
           aria-label={tMenu("more")}
-          className={cn(
-            controlSize,
-            "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100",
-          )}
+          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
         >
-          <MoreHorizontal className="size-5 stroke-[1.5]" />
+          <MoreHorizontal className="size-4 stroke-[1.5]" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -234,46 +244,40 @@ export function StudioLibraryPage() {
   return (
     <GammaPageShell
       mobileNavLabel={tn("browse")}
-      sidebar={
-        <>
-          <h1 className={gammaSideTitle}>{tn("browse")}</h1>
-          <nav className={gammaSideNav}>
+    >
+      <div className={gammaMainPad}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {navItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
-                className={gammaSideNavItem(nav === id)}
+                className={browseFilterClass(nav === id)}
                 onClick={() => setNav(id)}
               >
                 <Icon className="size-5 shrink-0 stroke-[1.5]" />
                 <span className="truncate">{label}</span>
               </button>
             ))}
-          </nav>
-        </>
-      }
-    >
-      <div className={gammaMainPad}>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label
-            className={cn(
-              controlH,
-              "flex w-[min(100%,16rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
-            )}
-          >
-            <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("searchLibrary")}
-              aria-label={t("searchLibrary")}
-              className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
-            />
-          </label>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label
+              className={cn(
+                controlH,
+                "flex w-[min(100%,14rem)] items-center gap-2 rounded-md bg-muted/40 px-3",
+              )}
+            >
+              <Search className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("searchLibrary")}
+                aria-label={t("searchLibrary")}
+                className="min-w-0 flex-1 bg-transparent text-[13px] font-normal outline-none placeholder:text-muted-foreground"
+              />
+            </label>
             <StudioListToolbar
               sort={sort}
               sortOptions={sortOptions}
@@ -321,14 +325,21 @@ export function StudioLibraryPage() {
             ) : null}
           </div>
         ) : view === "grid" ? (
-          <ul className={studioMasonryList}>
+          <ul className={studioProjectGrid}>
             {filtered.map((row) => (
-              <li key={row.id} className={studioMasonryItem}>
-                <StudioMasonryCard
+              <li key={row.id} className="min-w-0">
+                <StudioProjectCard
                   href={canvasEditorPath(row.id)}
                   canvasId={row.id}
                   title={titleOf(row)}
-                  badge={badgeOf(row)}
+                  meta={metaOf(row)}
+                  isPublic={row.isPublic}
+                  starred={row.pinned}
+                  starLabel={row.pinned ? tMenu("unstar") : tMenu("star")}
+                  privateLabel={t("privacyPrivate")}
+                  publicLabel={t("privacyPublic")}
+                  onToggleStar={() => void toggleStar(row)}
+                  starDisabled={busyId === row.id}
                   menu={cardMenu(row)}
                 />
               </li>
@@ -348,7 +359,7 @@ export function StudioLibraryPage() {
                 >
                   <StudioCanvasPreview
                     canvasId={row.id}
-                    className="size-12 shrink-0"
+                    className="size-12 shrink-0 rounded-md"
                     aspectClassName="aspect-square"
                   />
                   <div className="min-w-0 flex-1">
@@ -356,7 +367,7 @@ export function StudioLibraryPage() {
                       {titleOf(row)}
                     </p>
                     <p className="truncate text-[12px] text-muted-foreground">
-                      {formatLibraryDate(row.updatedAt, locale)}
+                      {metaOf(row)}
                     </p>
                   </div>
                 </Link>

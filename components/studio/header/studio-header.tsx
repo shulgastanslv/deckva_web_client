@@ -28,7 +28,7 @@ export function StudioHeader({
   return (
     <header
       className={cn(
-        "flex shrink-0 items-center gap-2 bg-background px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:rounded-t-2xl md:bg-studio-panel md:px-6 md:py-4",
+        "flex shrink-0 items-center gap-2 bg-muted/20 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:rounded-t-2xl p-4",
         // Logo + collapse live in the sidebar; only keep chrome when collapsed or on mobile.
         !showCollapsedChrome && "md:hidden",
       )}
@@ -70,8 +70,8 @@ export function StudioHeader({
               </TooltipContent>
             </Tooltip>
             <Logo
-              width={32}
-              height={32}
+              width={36}
+              height={36}
               href="/studio"
               className="hidden shrink-0 hover:rotate-0 md:block"
             />

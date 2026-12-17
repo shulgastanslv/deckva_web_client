@@ -3,36 +3,28 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 
+import { LockIcon as Lock } from "@/components/icons/lock";
+import { LockKeyholeOpenIcon as LockOpen } from "@/components/icons/lock-keyhole-open";
+import { StarIcon as Star } from "@/components/icons/star";
 import { cn } from "@/lib/utils";
-
-/** Stable pseudo-random aspect so masonry reads as uneven tiles before/without preview. */
-export function masonryAspectForId(id: string) {
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;
-  const aspects = [
-    "aspect-[3/4]",
-    "aspect-[4/5]",
-    "aspect-[1/1]",
-    "aspect-[4/3]",
-    "aspect-[3/5]",
-    "aspect-[5/4]",
-  ] as const;
-  return aspects[Math.abs(hash) % aspects.length]!;
-}
-
-export const studioMasonryList =
-  "columns-1 gap-4 sm:columns-2 lg:columns-3 xl:columns-4";
-
-export const studioMasonryItem = "mb-4 break-inside-avoid";
 
 export function studioCanvasThumbSrc(canvasId: string) {
   return `/api/studio/canvas/${encodeURIComponent(canvasId)}/thumb`;
 }
 
+/** Dense project grid — more canvases per row. */
+export const studioProjectGrid =
+  "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7";
+
+/** @deprecated use studioProjectGrid */
+export const studioMasonryList = studioProjectGrid;
+/** @deprecated grid items need no break-inside class */
+export const studioMasonryItem = "min-w-0";
+
 export function StudioCanvasPreview({
   canvasId,
   className,
-  aspectClassName,
+  aspectClassName = "aspect-[3/4]",
 }: {
   canvasId: string;
   className?: string;
@@ -44,8 +36,8 @@ export function StudioCanvasPreview({
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden rounded-md bg-muted/50",
-        aspectClassName ?? masonryAspectForId(canvasId),
+        "relative w-full overflow-hidden rounded-md bg-muted/40",
+        aspectClassName,
         className,
       )}
     >
@@ -66,7 +58,7 @@ export function StudioCanvasPreview({
       {!loaded ? (
         <div
           className={cn(
-            "absolute inset-0 bg-muted/60",
+            "absolute inset-0 bg-muted/50",
             !failed && "animate-pulse",
           )}
         />
@@ -75,7 +67,121 @@ export function StudioCanvasPreview({
   );
 }
 
-/** Reference card: media tile + title row with muted badge. */
+type StudioProjectCardProps = {
+  href?: string;
+  canvasId: string;
+  title: string;
+  meta: string;
+  isPublic?: boolean;
+  starred?: boolean;
+  starLabel?: string;
+  privateLabel?: string;
+  publicLabel?: string;
+  onToggleStar?: () => void;
+  starDisabled?: boolean;
+  menu?: ReactNode;
+};
+
+/** Studio project tile: muted preview, no border chrome, compact meta. */
+export function StudioProjectCard({
+  href,
+  canvasId,
+  title,
+  meta,
+  isPublic = false,
+  starred = false,
+  starLabel,
+  privateLabel,
+  publicLabel,
+  onToggleStar,
+  starDisabled,
+  menu,
+}: StudioProjectCardProps) {
+  const preview = (
+    <div className="relative">
+      <StudioCanvasPreview canvasId={canvasId} />
+      {onToggleStar ? (
+        <button
+          type="button"
+          disabled={starDisabled}
+          aria-label={starLabel}
+          aria-pressed={starred}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleStar();
+          }}
+          className={cn(
+            "absolute right-1 top-1 z-10 inline-flex size-7 items-center justify-center rounded-md bg-background/85 text-muted-foreground transition-colors hover:bg-background hover:text-foreground",
+            starred && "text-foreground",
+          )}
+        >
+          <Star className="size-3.5 stroke-[1.5]" active={starred} />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const titleRow = (
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="min-w-0 flex-1 truncate text-[12px] font-normal text-foreground">
+        {title}
+      </span>
+      <span
+        className="inline-flex shrink-0 text-muted-foreground"
+        title={isPublic ? publicLabel : privateLabel}
+        aria-label={isPublic ? publicLabel : privateLabel}
+      >
+        {isPublic ? (
+          <LockOpen className="size-3 stroke-[1.5]" />
+        ) : (
+          <Lock className="size-3 stroke-[1.5]" />
+        )}
+      </span>
+    </div>
+  );
+
+  return (
+    <div className="group flex min-w-0 flex-col gap-1">
+      {href ? (
+        <Link
+          href={href}
+          className="block outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
+        >
+          {preview}
+        </Link>
+      ) : (
+        preview
+      )}
+
+      <div className="flex min-w-0 flex-col gap-0 px-0.5">
+        {href ? (
+          <Link
+            href={href}
+            className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+          >
+            {titleRow}
+          </Link>
+        ) : (
+          titleRow
+        )}
+
+        <div className="flex min-w-0 items-center gap-1">
+          <p className="min-w-0 flex-1 truncate text-[10px] font-normal text-muted-foreground">
+            {meta}
+          </p>
+          {menu ? (
+            <div className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 has-[[data-state=open]]:opacity-100">
+              {menu}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** @deprecated use StudioProjectCard */
 export function StudioMasonryCard({
   href,
   title,
@@ -89,44 +195,13 @@ export function StudioMasonryCard({
   canvasId: string;
   menu?: ReactNode;
 }) {
-  const media = (
-    <div className="relative">
-      <StudioCanvasPreview canvasId={canvasId} />
-      {menu}
-    </div>
-  );
-
   return (
-    <div className="group">
-      {href ? (
-        <Link
-          href={href}
-          className="block outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
-        >
-          {media}
-        </Link>
-      ) : (
-        media
-      )}
-      <div className="mt-2 flex min-w-0 items-center gap-2 px-0.5">
-        {href ? (
-          <Link
-            href={href}
-            className="min-w-0 truncate text-[13px] font-normal text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/20"
-          >
-            {title}
-          </Link>
-        ) : (
-          <p className="min-w-0 truncate text-[13px] font-normal text-foreground">
-            {title}
-          </p>
-        )}
-        {badge ? (
-          <span className="shrink-0 rounded-md bg-muted/50 px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
-            {badge}
-          </span>
-        ) : null}
-      </div>
-    </div>
+    <StudioProjectCard
+      href={href}
+      canvasId={canvasId}
+      title={title}
+      meta={badge ?? ""}
+      menu={menu}
+    />
   );
 }

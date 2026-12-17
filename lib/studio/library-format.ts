@@ -1,4 +1,4 @@
-/** Format a canvas list date like library UIs (weekday if recent, else short date). */
+/** Format a canvas list timestamp: relative if fresh, else date + time. */
 export function formatLibraryDate(
   iso: string,
   locale: string,
@@ -7,25 +7,28 @@ export function formatLibraryDate(
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
 
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const startOfDate = new Date(date);
-  startOfDate.setHours(0, 0, 0, 0);
-  const dayMs = 24 * 60 * 60 * 1000;
-  const dayDiff = Math.round(
-    (startOfToday.getTime() - startOfDate.getTime()) / dayMs,
-  );
-
-  if (dayDiff >= 0 && dayDiff < 7) {
-    return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+  const diffMs = now.getTime() - date.getTime();
+  if (diffMs >= 0 && diffMs < 60_000) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+      0,
+      "second",
+    );
+  }
+  if (diffMs >= 0 && diffMs < 60 * 60_000) {
+    const minutes = Math.max(1, Math.round(diffMs / 60_000));
+    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+      -minutes,
+      "minute",
+    );
   }
 
+  const sameYear = date.getFullYear() === now.getFullYear();
   return new Intl.DateTimeFormat(locale, {
-    month: "short",
     day: "numeric",
-    ...(date.getFullYear() !== now.getFullYear()
-      ? { year: "numeric" as const }
-      : {}),
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" as const }),
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(date);
 }
 

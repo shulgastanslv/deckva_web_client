@@ -20,7 +20,7 @@ export function GammaPageShell({
   className,
   mobileNavLabel,
 }: {
-  sidebar: ReactNode;
+  sidebar?: ReactNode;
   children: ReactNode;
   className?: string;
   /** Short label for the mobile nav trigger (defaults to “Menu”). */
@@ -30,10 +30,18 @@ export function GammaPageShell({
   const [navOpen, setNavOpen] = useState(false);
   const label = mobileNavLabel?.trim() || tn("openMenu");
 
+  if (!sidebar) {
+    return (
+      <div className={cn("flex h-full min-h-0 w-full flex-col overflow-hidden bg-background dark:bg-muted/20 p-4", className)}>
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-muted/40 dark:bg-muted/20 md:flex-row p-4",
+        "flex h-full min-h-0 w-full flex-col overflow-hidden bg-background dark:bg-muted/20 md:flex-row p-4",
         className,
       )}
     >

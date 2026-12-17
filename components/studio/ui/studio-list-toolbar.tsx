@@ -103,33 +103,33 @@ export function StudioListToolbar({
       <div className="ml-0.5 flex items-center gap-0.5 rounded-md bg-muted/40 p-0.5">
         <button
           type="button"
+          aria-label={gridLabel}
           aria-pressed={view === "grid"}
           onClick={() => onViewChange("grid")}
           className={cn(
-            controlH,
-            "inline-flex items-center gap-1.5 rounded-md px-2.5 text-[13px] font-normal transition-colors",
+            controlSize,
+            "inline-flex items-center justify-center rounded-md transition-colors",
             view === "grid"
               ? "bg-background text-foreground"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
           <Grid2x2 className="size-5 stroke-[1.5]" />
-          <span>{gridLabel}</span>
         </button>
         <button
           type="button"
+          aria-label={listLabel}
           aria-pressed={view === "list"}
           onClick={() => onViewChange("list")}
           className={cn(
-            controlH,
-            "inline-flex items-center gap-1.5 rounded-md px-2.5 text-[13px] font-normal transition-colors",
+            controlSize,
+            "inline-flex items-center justify-center rounded-md transition-colors",
             view === "list"
               ? "bg-background text-foreground"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
           <LayoutList className="size-5 stroke-[1.5]" />
-          <span>{listLabel}</span>
         </button>
       </div>
     </div>

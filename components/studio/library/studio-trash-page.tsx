@@ -18,9 +18,8 @@ import { SearchIcon as Search } from "@/components/icons/search";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import {
   StudioCanvasPreview,
-  StudioMasonryCard,
-  studioMasonryItem,
-  studioMasonryList,
+  StudioProjectCard,
+  studioProjectGrid,
 } from "@/components/studio/library/studio-masonry-card";
 import {
   GammaPageShell,
@@ -35,7 +34,7 @@ import {
   type StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
 import { Button } from "@/components/ui/button";
-import { controlH, controlSize } from "@/components/ui/control";
+import { controlH } from "@/components/ui/control";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -235,13 +234,13 @@ export function StudioTrashPage() {
             </p>
           </div>
         ) : view === "grid" ? (
-          <ul className={studioMasonryList}>
+          <ul className={studioProjectGrid}>
             {filtered.map((row) => (
-              <li key={row.id} className={studioMasonryItem}>
-                <StudioMasonryCard
+              <li key={row.id} className="min-w-0">
+                <StudioProjectCard
                   canvasId={row.id}
                   title={titleOf(row)}
-                  badge={formatLibraryDate(
+                  meta={formatLibraryDate(
                     row.trashedAt ?? row.updatedAt,
                     locale,
                   )}
@@ -250,13 +249,10 @@ export function StudioTrashPage() {
                       <DropdownMenuTrigger asChild>
                         <button
                           type="button"
-                          aria-label={tMenu("restore")}
-                          className={cn(
-                            controlSize,
-                            "absolute right-2 top-2 inline-flex items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100",
-                          )}
+                          aria-label={tMenu("more")}
+                          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                         >
-                          <MoreHorizontal className="size-5 stroke-[1.5]" />
+                          <MoreHorizontal className="size-4 stroke-[1.5]" />
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
