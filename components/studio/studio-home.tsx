@@ -62,7 +62,6 @@ export function StudioHome() {
             onClick={() => void onAddBlank()}
             className="h-9 gap-1.5 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90 sm:px-3"
           >
-            <Plus className="size-5 stroke-[1.5]" />
             <span className="max-sm:sr-only">
               {creatingBlank ? t("creatingBlank") : t("addBlank")}
             </span>

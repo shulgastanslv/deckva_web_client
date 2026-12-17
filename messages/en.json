@@ -1736,6 +1736,16 @@
       "hiRes": "High-quality exports",
       "folders": "Folders & brand kit"
     },
+    "purpose": {
+      "nav": "What Deckva is",
+      "eyebrow": "About the product",
+      "title": "What Deckva is for",
+      "sub": "A clear description of the product and how Google APIs are used.",
+      "purpose": "Deckva is a browser studio for creating, editing, saving, and exporting social carousels (for example Instagram and Threads). You describe a topic, shape the slides on a canvas, manage brand assets in the studio, and download PNG, ZIP, or other export formats.",
+      "googleApis": "Optional Google integrations: Google sign-in for your account, and Google Drive (read-only) so you can browse and import your own images into the studio library. Deckva does not use Google APIs to scan unrelated Drive content, sell your files, or act on your account without your action.",
+      "ncii": "Deckva does not use Google APIs to create, generate, distribute, or process AI-generated non-consensual intimate imagery (AI NCII).",
+      "legalLinks": "Details: <privacy>Privacy Policy</privacy> and <terms>Terms of Service</terms>."
+    },
     "faq": {
       "title": "FAQ",
       "sub": "A few quick answers before you start.",
@@ -1778,6 +1788,10 @@
       "canvas": {
         "q": "What is a canvas?",
         "a": "One carousel: the slides, their order, and the file you download."
+      },
+      "googleDrive": {
+        "q": "Why connect Google Drive?",
+        "a": "So you can import your own images into the studio library. Access is read-only and only after you connect. Deckva does not use Google APIs for AI-generated non-consensual intimate imagery (AI NCII)."
       }
     },
     "heroPosts": {
@@ -3334,7 +3348,7 @@
       "privacyTitle": "Privacy Policy",
       "termsIntro": "The rules for using the Deckva studio.",
       "privacyIntro": "What the studio stores, and why.",
-      "updated": "October 8, 2026",
+      "updated": "December 17, 2026",
       "terms": {
         "sections": {
           "service": "The service",
@@ -3348,7 +3362,7 @@
           "changes": "Changes"
         },
         "body": {
-          "service1": "Deckva is a studio for designing, saving, and exporting carousel slides. These terms cover the website, the editor, accounts, templates, sharing, and export.",
+          "service1": "Deckva is a studio for designing, saving, and exporting carousel slides. These terms cover the website, the editor, accounts, templates, sharing, connectors such as Google Drive and Pinterest, and export.",
           "service2": "By creating an account or using the studio, you agree to these terms. If you do not agree, do not use Deckva.",
           "accounts1": "You need an account to save projects. You can sign up with email and a password, or with Google. You are responsible for the account and for keeping the sign-in method under your control.",
           "accounts2": "Give accurate account details. We may refuse or close an account that is used to break these terms or the law.",
@@ -3358,8 +3372,10 @@
           "acceptableUse1": "Do not use Deckva to break the law, to harm other people, or to upload malware. Do not attempt to access another person's account, projects, or private data.",
           "acceptableUse2": "Do not overload the service, scrape it in a way that degrades it for others, or bypass a limit that is there to protect the studio.",
           "acceptableUse3": "Built-in templates are for use inside Deckva. Do not present them as your own stock library outside the product.",
-          "otherServices1": "Sign-in can go through Google. Fonts can load from Google Fonts.",
-          "otherServices2": "Those services have their own terms. Deckva is not responsible for an outage or a change on their side.",
+          "acceptableUse4": "You may not use Deckva, or any Google or Pinterest API connection inside Deckva, to create, generate, distribute, or process AI-generated non-consensual intimate imagery (AI NCII).",
+          "otherServices1": "Sign-in can go through Google. Fonts can load from Google Fonts. You may optionally connect Google Drive or Pinterest to import your own images and references into the studio.",
+          "otherServices2": "Google Drive and Pinterest access is requested only when you connect them, uses read-only scopes needed to list and import content you choose, and can be disconnected in the studio.",
+          "otherServices3": "Those services have their own terms. Deckva is not responsible for an outage or a change on their side.",
           "saving1": "Projects are saved to your account, including by autosave. A save can fail if the network drops or the file is unusually large. Keep an export if a project is important.",
           "saving2": "The studio is provided as it is. Features can change, and access can be interrupted for maintenance or for a failure we do not control.",
           "ending1": "You can stop using Deckva at any time and delete projects from the projects panel. We can suspend access if an account is used in a way that breaks these terms or puts the service or other people at risk.",
@@ -3372,6 +3388,7 @@
           "who": "Who this covers",
           "account": "Account data",
           "projects": "Projects and files",
+          "googleApis": "Google APIs, Drive, and Pinterest",
           "session": "Session and technical data",
           "news": "News and notifications",
           "processors": "Processors",
@@ -3381,24 +3398,28 @@
           "security": "Security and changes"
         },
         "body": {
-          "who1": "This policy explains what Deckva collects when you use the carousel studio, why it is collected, and the choices you have. It applies to the account, the editor, saved projects, and the messages we show in the product.",
+          "who1": "This policy explains what Deckva collects when you use the carousel studio, why it is collected, and the choices you have. It applies to the account, the editor, saved projects, optional connectors such as Google Drive and Pinterest, and the messages we show in the product.",
           "account1": "If you create an account with email, we store the email address, a hash of the password, your name if you set one, and whether the email is confirmed. We send a confirmation message and can send a password reset. We do not store the password in plain text.",
           "account2": "If you sign in with Google, we receive the account id, email, name, and profile image that Google shares for sign-in. We store those so the session can recognize you.",
           "account3": "An administrator list can mark some email addresses as admins. That role is stored on the account.",
           "projects1": "We store the projects you save: titles, slide data, colors, text, layout, and preview images. Images you upload, including an author avatar, are stored inside the project so it can be opened again.",
           "projects2": "Autosave writes the open project while you work. Share makes a project available at its link when you turn sharing on.",
+          "googleApis1": "Deckva’s purpose is to help you create and export social carousels and manage studio assets. Google APIs are used only for account sign-in and, if you choose, for read-only access to Google Drive so you can browse and import your own image files into the studio.",
+          "googleApis2": "When you connect Google Drive we store the OAuth tokens needed to keep that connection working, and we may store profile identifiers returned by Google for that connector. Files are imported only when you select them; we do not sell Drive contents or use Drive access for advertising.",
+          "googleApis3": "If you connect Pinterest, Deckva requests read-only access to boards, pins, and your Pinterest user account so you can pull reference images into the studio. We store the OAuth tokens and profile identifiers needed for that connector. Pins and boards are imported only when you select them; we do not sell Pinterest content or use the connection for advertising.",
+          "googleApis4": "Deckva does not use Google APIs or Pinterest APIs to create, generate, distribute, or process AI-generated non-consensual intimate imagery (AI NCII). You can disconnect Google Drive or Pinterest in studio connections at any time.",
           "session1": "A signed-in session is kept in a cookie so you stay logged in. The cookie is required for the account to work. We also process the usual server logs of a request, such as the time and the page, to run and protect the service.",
           "session2": "We do not use a separate advertising tracker, and we do not sell personal information.",
           "news1": "If an admin publishes news or sends a notification, the title and text are stored and shown to accounts. A notification records when you have opened the list.",
-          "processors1": "The database that holds accounts and projects is hosted for us. Google handles Google sign-in. Google Fonts serves typefaces you pick, so a font request includes the family name.",
+          "processors1": "The database that holds accounts and projects is hosted for us. Google handles Google sign-in and optional Google Drive access. Pinterest handles optional Pinterest board and pin access. Google Fonts serves typefaces you pick, so a font request includes the family name.",
           "processors2": "Those providers process data under their own policies, only for the feature you used.",
-          "retention1": "Account and project data stay until you delete the project or the account is removed. Server logs are kept only as long as needed to operate and secure the service.",
+          "retention1": "Account and project data stay until you delete the project or the account is removed. Connector tokens stay until you disconnect the provider or the account is removed. Server logs are kept only as long as needed to operate and secure the service.",
           "retention2": "You can delete a project from the projects panel. Deleting a project removes its slides from the studio.",
-          "choices1": "You can edit your project, turn sharing off, and sign out. You can choose not to upload an image or not to use fonts beyond the ones already on the slide.",
+          "choices1": "You can edit your project, turn sharing off, disconnect Google Drive or Pinterest, and sign out. You can choose not to upload an image or not to use fonts beyond the ones already on the slide.",
           "choices2": "If the law where you live gives you a right to access, correct, or delete personal information, write to the address you use to reach Deckva and we will respond.",
           "children1": "Deckva is not directed at children under 16, and we do not knowingly create accounts for them. If you believe a child has given us personal information, contact us and we will delete it.",
           "security1": "We protect stored passwords with a hash and send the session over the connection the site uses. No method of storage is perfect, so do not upload information you cannot afford to lose.",
-          "security2": "This policy was last updated on {date}. The current version is the one shown in the studio."
+          "security2": "This policy was last updated on {date}. The current version is the one shown on this page."
         }
       }
     },

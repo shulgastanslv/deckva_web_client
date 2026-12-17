@@ -74,9 +74,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <SheetContent
             side="bottom"
             showCloseButton
-            className="flex max-h-[min(88dvh,40rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:hidden"
+            className="flex max-h-[min(88dvh,40rem)] flex-col gap-0 overflow-hidden rounded-3xl p-0 md:hidden"
           >
-            <SheetHeader className="shrink-0 border-b border-border/40 px-3.5 py-2.5">
+            <SheetHeader className="shrink-0 px-3.5 py-2.5">
               <SheetTitle className="text-[13px] font-normal text-muted-foreground">
                 {tn("studio")}
               </SheetTitle>
@@ -88,13 +88,13 @@ export function StudioShell({ children }: { children: ReactNode }) {
         </Sheet>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-3xl md:bg-studio-panel">
             <StudioHeader
               onMenu={() => setNavOpen(true)}
               sidebarCollapsed={sidebarCollapsed}
               onToggleSidebar={toggleSidebar}
             />
-            <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+            <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden p-4">
               {children}
             </div>
           </div>

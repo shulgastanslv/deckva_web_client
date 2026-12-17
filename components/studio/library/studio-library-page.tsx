@@ -274,12 +274,6 @@ export function StudioLibraryPage() {
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" asChild className="gap-1.5">
-              <Link href="/studio">
-                <Plus className="size-5 stroke-[1.5]" />
-                {t("newCanvas")}
-              </Link>
-            </Button>
             <StudioListToolbar
               sort={sort}
               sortOptions={sortOptions}

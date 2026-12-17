@@ -58,7 +58,7 @@ export function StudioChatsPage() {
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("title")}</h1>
-          <p className="mt-2 px-1 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
             {t("subtitle")}
           </p>
         </>

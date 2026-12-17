@@ -20,6 +20,7 @@ import { PromptShowcase } from "@/components/landing/prompt-showcase";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { WorkspaceShowcase } from "@/components/landing/workspace-showcase";
 import { FaqSection } from "@/components/landing/faq-section";
+import { PurposeSection } from "@/components/landing/purpose-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import {
   InstagramIcon,
@@ -55,6 +56,7 @@ const FAQ_IDS = [
   "where",
   "mobile",
   "commercial",
+  "googleDrive",
 ] as const;
 
 export function LandingPage() {
@@ -131,6 +133,7 @@ export function LandingPage() {
           { name: t("nav.questions"), href: "#faq" },
           { name: tc("help"), href: "/help" },
           { name: t("chrome.blog"), href: "/blog" },
+          { name: t("purpose.nav"), href: "#purpose" },
           { name: tc("terms"), href: "/terms" },
           { name: tc("privacy"), href: "/privacy" },
         ],
@@ -327,6 +330,10 @@ export function LandingPage() {
               landSectionPad,
             )}
           >
+            <MiroBoard id="purpose">
+              <PurposeSection />
+            </MiroBoard>
+
             <MiroBoard id="pricing">
               <PricingSection />
             </MiroBoard>

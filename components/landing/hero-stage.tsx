@@ -155,9 +155,6 @@ export function HeroSection() {
               {t("hero.howLink")}
             </a>
           </div>
-          <p className="mt-3 text-sm text-white/65 sm:mt-4">
-            {t("freeLine")}
-          </p>
         </div>
 
         <div className="mx-auto mt-6 w-[min(100%,24rem)] sm:w-[min(100%,28rem)] lg:mx-0 lg:mt-0 lg:w-[min(100%,30rem)] xl:w-[32rem]">

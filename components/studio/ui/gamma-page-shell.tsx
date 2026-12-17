@@ -95,7 +95,7 @@ export function GammaPageShell({
 }
 
 export const gammaSideTitle =
-  "px-2 text-[18px] font-semibold tracking-tight text-foreground";
+  "text-[18px] font-semibold tracking-tight text-foreground";
 
 export const gammaSideNav = "mt-3 flex flex-col gap-0.5";
 
