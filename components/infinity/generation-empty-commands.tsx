@@ -23,6 +23,7 @@ export function GenerationEmptyCommands({
 }) {
   return (
     <PromptStyleChips
+      variant="chat"
       commands={commands}
       activeCommandId={activeCommandId}
       activeStyleName={activeStyleName}

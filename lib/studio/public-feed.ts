@@ -1,0 +1,1 @@
+export const PUBLIC_PREVIEW_MAX_CHARS = 500_000;

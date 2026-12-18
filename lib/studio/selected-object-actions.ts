@@ -7,6 +7,8 @@ export const SelectedObjectActionId = {
   RestyleSlide: "restyleSlide",
   Recolor: "recolor",
   ApplyAcross: "applyAcross",
+  MakePublic: "makePublic",
+  MakePrivate: "makePrivate",
   Delete: "delete",
 } as const;
 
@@ -29,6 +31,11 @@ export function selectedObjectActions(
   if (selected.canApplyAcross) {
     actions.push(SelectedObjectActionId.ApplyAcross);
   }
+  actions.push(
+    selected.isPublic
+      ? SelectedObjectActionId.MakePrivate
+      : SelectedObjectActionId.MakePublic,
+  );
   actions.push(SelectedObjectActionId.Delete);
   return actions;
 }

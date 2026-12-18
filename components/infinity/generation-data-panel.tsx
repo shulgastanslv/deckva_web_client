@@ -62,24 +62,27 @@ export function GenerationDataPanel({
   const noBrand = !brandHandle?.trim();
 
   return (
-    <div className="rounded-md bg-muted/40 p-3.5 dark:bg-muted/30">
-      <p className="text-[16px] font-normal text-foreground">{labels.title}</p>
-      <div className="mt-3 flex flex-col gap-3">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] text-muted-foreground">{labels.skill}</span>
+    <div className="rounded-md p-4 dark:bg-muted/40 bg-muted/40">
+      <p className="text-[13px] font-normal text-muted-foreground">
+        {labels.title}
+      </p>
+
+      <div className="mt-2.5 flex flex-col gap-2.5">
+        <label className="flex flex-col gap-1">
+          <span className="text-[12px] font-normal text-muted-foreground">
+            {labels.skill}
+          </span>
           <Select
             value={skillId ?? SKILL_NONE}
             onValueChange={(value) =>
               onSkillChange(value === SKILL_NONE ? null : value)
             }
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full bg-muted/30 hover:bg-muted/45">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-2xl p-1.5">
-              <SelectItem value={SKILL_NONE}>
-                {labels.skillNone}
-              </SelectItem>
+              <SelectItem value={SKILL_NONE}>{labels.skillNone}</SelectItem>
               {carouselSkills.map((skill) => (
                 <SelectItem key={skill.id} value={skill.id}>
                   {skill.name}
@@ -89,36 +92,46 @@ export function GenerationDataPanel({
           </Select>
         </label>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] text-muted-foreground">{labels.slides}</span>
-          <Select
-            value={String(slidesCount)}
-            onValueChange={(value) => onSlidesChange(Number(value))}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl p-1.5">
-              {slideChoices.map((count) => (
-                <SelectItem key={count} value={String(count)}>
+        <div className="flex flex-col gap-1">
+          <span className="text-[12px] font-normal text-muted-foreground">
+            {labels.slides}
+          </span>
+          <div className="flex flex-wrap gap-1">
+            {slideChoices.map((count) => {
+              const selected = count === slidesCount;
+              return (
+                <button
+                  key={count}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onSlidesChange(count)}
+                  className={cn(
+                    "inline-flex min-w-8 items-center justify-center rounded-md px-2 py-1.5 text-[12px] font-normal transition-colors",
+                    selected
+                      ? "bg-muted/60 text-foreground"
+                      : "bg-muted/25 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  )}
+                >
                   {count}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] text-muted-foreground">{labels.brand}</span>
+        <div className="flex flex-col gap-1">
+          <span className="text-[12px] font-normal text-muted-foreground">
+            {labels.brand}
+          </span>
           <div className="flex gap-1.5">
             <button
               type="button"
               className={cn(
                 controlH,
-                "shrink-0 rounded-md px-3.5 text-[13px] font-normal transition-colors",
+                "shrink-0 rounded-md px-3 text-[13px] font-normal transition-colors",
                 noBrand
-                  ? "bg-muted/60 text-foreground"
-                  : "bg-background/70 text-muted-foreground hover:bg-muted/50",
+                  ? "bg-muted/50 text-foreground"
+                  : "bg-muted/25 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
               )}
               onClick={() => onBrandChange(null)}
             >
@@ -127,45 +140,44 @@ export function GenerationDataPanel({
             <Input
               value={brandHandle ?? ""}
               placeholder={labels.brandPlaceholder}
-              onChange={(e) => onBrandChange(e.target.value)}
+              className="bg-muted/30"
+              onChange={(e) => onBrandChange(e.target.value || null)}
             />
           </div>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-col gap-2">
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            size="sm"
-            className="min-w-0 flex-1 gap-1.5"
-            disabled={!canConfirm}
-            onClick={onConfirm}
-          >
-            <Sparkles className="size-4 stroke-[1.5]" />
-            {labels.confirm}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            className="min-w-0 flex-1"
-            onClick={onDismiss}
-          >
-            {labels.dismiss}
-          </Button>
-        </div>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <Button
+          type="button"
+          size="xs"
+          className="w-auto gap-1.5 font-normal"
+          disabled={!canConfirm}
+          onClick={onConfirm}
+        >
+          <Sparkles className="size-3.5 stroke-[1.5]" />
+          {labels.confirm}
+        </Button>
         {onSaveAsSkill ? (
           <Button
             type="button"
-            size="sm"
-            variant="ghost"
-            className="w-full rounded-md"
+            size="xs"
+            variant="secondary"
+            className="w-auto font-normal"
             onClick={onSaveAsSkill}
           >
             {labels.saveAsSkill}
           </Button>
         ) : null}
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="w-auto font-normal text-muted-foreground"
+          onClick={onDismiss}
+        >
+          {labels.dismiss}
+        </Button>
       </div>
     </div>
   );

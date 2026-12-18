@@ -551,6 +551,19 @@ export class InfinityManager {
     return this.canvas.getActiveObject() ?? null;
   }
 
+  /** Stable id for publishing the current selection. */
+  ensureSelectionObjectId(): string | null {
+    const obj = this.canvas.getActiveObject() as InfinityMeta | null;
+    if (!obj) return null;
+    const current =
+      typeof obj.infinityObjectId === "string" ? obj.infinityObjectId.trim() : "";
+    if (current) return current;
+    const id = `obj_${crypto.randomUUID()}`;
+    obj.infinityObjectId = id;
+    this.scheduleCommit();
+    return id;
+  }
+
   getActiveObjects() {
     return this.canvas.getActiveObjects();
   }

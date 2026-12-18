@@ -145,7 +145,22 @@
       "pinned": "Pinned",
       "pinnedEmpty": "Pin styles you reuse. They’ll show up here.",
       "pinStyle": "Pin a style",
-      "comingSoon": "Coming soon"
+      "comingSoon": "Coming soon",
+      "publicFeed": "Public work",
+      "publicFeedEmpty": "No public work yet. Make an asset, slide, or element public.",
+      "feedFilter": {
+        "all": "For you",
+        "canvas": "Carousels",
+        "frame": "Slides",
+        "element": "Elements",
+        "asset": "Assets"
+      },
+      "feedKind": {
+        "canvas": "Carousel",
+        "frame": "Slide",
+        "element": "Element",
+        "asset": "Asset"
+      }
     },
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
@@ -607,6 +622,10 @@
       },
       "favorite": "Favorite",
       "unfavorite": "Remove from favorites",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
+      "madePublic": "Asset is public",
+      "madePrivate": "Asset is private again",
       "folders": "Folders",
       "seeAll": "See all",
       "foldersEmpty": "Folders you create will show up here",
@@ -3644,6 +3663,11 @@
       "lock": "Lock",
       "unlock": "Unlock",
       "delete": "Delete",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
+      "madePublic": "Published",
+      "madePrivate": "Private again",
+      "publicFailed": "Couldn't update visibility",
       "uploadImage": "Upload image",
       "uploadVideo": "Upload video",
       "uploadAudio": "Upload audio",
@@ -3967,8 +3991,13 @@
         "restyleSlide": "Restyle this slide",
         "recolor": "Change color",
         "applyAcross": "Apply to all slides",
+        "makePublic": "Make public",
+        "makePrivate": "Make private",
         "delete": "Delete"
       },
+      "selectionMadePublic": "Item is public",
+      "selectionMadePrivate": "Item is private again",
+      "selectionPublicFailed": "Couldn't update visibility",
       "selectionPrompt": {
         "shorter": "Make the selected text shorter",
         "rewrite": "Rewrite the selected text",

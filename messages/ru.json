@@ -145,7 +145,22 @@
       "pinned": "Закреплённые",
       "pinnedEmpty": "Закрепите стили, которыми пользуетесь. Они появятся здесь.",
       "pinStyle": "Закрепить стиль",
-      "comingSoon": "Скоро"
+      "comingSoon": "Скоро",
+      "publicFeed": "Публичные работы",
+      "publicFeedEmpty": "Пока нет публичных работ. Сделайте ассет, слайд или элемент публичным.",
+      "feedFilter": {
+        "all": "Для вас",
+        "canvas": "Карусели",
+        "frame": "Слайды",
+        "element": "Элементы",
+        "asset": "Ассеты"
+      },
+      "feedKind": {
+        "canvas": "Карусель",
+        "frame": "Слайд",
+        "element": "Элемент",
+        "asset": "Ассет"
+      }
     },
     "activationHint": "Enter → карусель · затем экспорт PNG/ZIP/PDF",
     "tour": {
@@ -607,6 +622,10 @@
       },
       "favorite": "В избранное",
       "unfavorite": "Убрать из избранного",
+      "makePublic": "Сделать публичным",
+      "makePrivate": "Сделать приватным",
+      "madePublic": "Ассет стал публичным",
+      "madePrivate": "Ассет снова приватный",
       "folders": "Папки",
       "seeAll": "Все",
       "foldersEmpty": "Созданные папки появятся здесь",
@@ -3644,6 +3663,11 @@
       "lock": "Заблокировать",
       "unlock": "Разблокировать",
       "delete": "Удалить",
+      "makePublic": "Сделать публичным",
+      "makePrivate": "Сделать приватным",
+      "madePublic": "Опубликовано",
+      "madePrivate": "Снова приватно",
+      "publicFailed": "Не удалось изменить публичность",
       "uploadImage": "Загрузить изображение",
       "uploadVideo": "Загрузить видео",
       "uploadAudio": "Загрузить аудио",
@@ -3967,8 +3991,13 @@
         "restyleSlide": "Переоформить слайд",
         "recolor": "Поменять цвет",
         "applyAcross": "На все слайды",
+        "makePublic": "Сделать публичным",
+        "makePrivate": "Сделать приватным",
         "delete": "Удалить"
       },
+      "selectionMadePublic": "Элемент опубликован",
+      "selectionMadePrivate": "Элемент снова приватный",
+      "selectionPublicFailed": "Не удалось изменить публичность",
       "selectionPrompt": {
         "shorter": "Сделай выделенный текст короче",
         "rewrite": "Перепиши выделенный текст",

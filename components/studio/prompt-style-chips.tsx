@@ -41,12 +41,12 @@ export function PromptStyleChips({
       : [visible.slice(0, 6), visible.slice(6, 8)];
 
     return (
-      <div className="flex w-full min-w-0 flex-col items-center gap-2 px-0.5 sm:gap-2.5 sm:px-0">
+      <div className="flex w-full min-w-0 flex-col items-center gap-1.5 px-0.5 sm:gap-2 sm:px-0">
         {rows.map((row, rowIndex) =>
           row.length === 0 ? null : (
             <div
               key={rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"}
-              className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-2 sm:gap-2.5"
+              className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2"
             >
               {row.map((command) => {
                 const styleKey = command.styleName ?? command.title;
@@ -65,9 +65,9 @@ export function PromptStyleChips({
                     aria-pressed={active}
                     onClick={() => onPick(command)}
                     className={cn(
-                      "relative inline-flex min-w-0 rounded-full text-[13px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50 sm:shrink-0 sm:text-[14px]",
+                      "relative inline-flex min-w-0 rounded-full text-[12px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50 sm:shrink-0 sm:text-[13px]",
                       isPhone
-                        ? "w-[calc((100%-1.5rem)/4)] shrink"
+                        ? "w-[calc((100%-1.125rem)/4)] shrink"
                         : "shrink-0",
                       featured
                         ? "p-px"
@@ -89,14 +89,14 @@ export function PromptStyleChips({
                     ) : null}
                     <span
                       className={cn(
-                        "relative inline-flex w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 py-2 sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5",
+                        "relative inline-flex w-full min-w-0 items-center justify-center gap-1 rounded-full px-2 py-1.5 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2",
                         featured ? "bg-background dark:bg-card" : null,
                         featured && active
                           ? "bg-muted/50 dark:bg-muted/45"
                           : null,
                       )}
                     >
-                      <Icon className="size-4 shrink-0 stroke-[1.5] text-muted-foreground sm:size-[1.125rem]" />
+                      <Icon className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground sm:size-4" />
                       <span className="min-w-0 truncate">{command.title}</span>
                     </span>
                   </button>
@@ -110,13 +110,13 @@ export function PromptStyleChips({
   }
 
   return (
-    <div className="flex w-full max-w-[26rem] flex-col items-center gap-2.5">
+    <div className="flex w-full max-w-[26rem] flex-col items-center gap-2">
       {labels.tryCommands ? (
-        <p className="text-center text-[13px] font-normal text-muted-foreground">
+        <p className="text-center text-[12px] font-normal text-muted-foreground">
           {labels.tryCommands}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
         {commands.map((command) => {
           const styleKey = command.styleName ?? command.title;
           const Icon = styleIcon(styleKey);
@@ -133,7 +133,7 @@ export function PromptStyleChips({
               aria-pressed={selected}
               onClick={() => onPick(command)}
               className={cn(
-                "inline-flex max-w-full items-center gap-2 rounded-full border bg-background px-3.5 py-2 text-[13px] font-normal leading-none text-foreground shadow-none transition-colors disabled:opacity-50",
+                "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-2.5 py-1.5 text-[12px] font-normal leading-none text-foreground shadow-none transition-colors disabled:opacity-50",
                 selected
                   ? "border-sky-500/80 bg-sky-500/5 dark:border-sky-400/70 dark:bg-sky-400/10"
                   : "border-border/70 hover:bg-muted/40 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
@@ -141,7 +141,7 @@ export function PromptStyleChips({
             >
               <Icon
                 className={cn(
-                  "size-4 shrink-0 stroke-[1.5]",
+                  "size-3.5 shrink-0 stroke-[1.5]",
                   styleIconTone(styleKey),
                 )}
               />
@@ -154,9 +154,9 @@ export function PromptStyleChips({
         type="button"
         disabled={disabled}
         onClick={onOpenStyles}
-        className="mt-0.5 inline-flex items-center gap-2 rounded-full border border-border/70 bg-background px-3.5 py-2 text-[13px] font-normal leading-none text-foreground shadow-none transition-colors hover:bg-muted/40 disabled:opacity-50 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35"
+        className="mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-2.5 py-1.5 text-[12px] font-normal leading-none text-foreground shadow-none transition-colors hover:bg-muted/40 disabled:opacity-50 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35"
       >
-        <BookOpen className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
+        <BookOpen className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
         {labels.allStyles}
       </button>
     </div>

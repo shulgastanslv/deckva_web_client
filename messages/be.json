@@ -145,7 +145,22 @@
       "pinned": "Замацаваныя",
       "pinnedEmpty": "Замацуйце стылі, якімі карыстаецеся. Яны з’явяцца тут.",
       "pinStyle": "Замацаваць стыль",
-      "comingSoon": "Хутка"
+      "comingSoon": "Хутка",
+      "publicFeed": "Публічныя працы",
+      "publicFeedEmpty": "Пакуль няма публічных прац. Зрабіце асэт, слайд або элемент публічным.",
+      "feedFilter": {
+        "all": "Для вас",
+        "canvas": "Каруселі",
+        "frame": "Слайды",
+        "element": "Элементы",
+        "asset": "Асэты"
+      },
+      "feedKind": {
+        "canvas": "Карусель",
+        "frame": "Слайд",
+        "element": "Элемент",
+        "asset": "Асэт"
+      }
     },
     "activationHint": "Enter → карусель · потым экспарт PNG/ZIP/PDF",
     "tour": {
@@ -607,6 +622,10 @@
       },
       "favorite": "У абранае",
       "unfavorite": "Прыбраць з абранага",
+      "makePublic": "Зрабіць публічным",
+      "makePrivate": "Зрабіць прыватным",
+      "madePublic": "Асет стаў публічным",
+      "madePrivate": "Асет зноў прыватны",
       "folders": "Папкі",
       "seeAll": "Усе",
       "foldersEmpty": "Створаныя папкі з'явяцца тут",
@@ -3644,6 +3663,11 @@
       "lock": "Заблакаваць",
       "unlock": "Разблакаваць",
       "delete": "Выдаліць",
+      "makePublic": "Зрабіць публічным",
+      "makePrivate": "Зрабіць прыватным",
+      "madePublic": "Апублікавана",
+      "madePrivate": "Зноў прыватна",
+      "publicFailed": "Не ўдалося змяніць публічнасць",
       "uploadImage": "Загрузіць выяву",
       "uploadVideo": "Загрузіць відэа",
       "uploadAudio": "Загрузіць аўдыё",
@@ -3967,8 +3991,13 @@
         "restyleSlide": "Перааформіць слайд",
         "recolor": "Змяніць колер",
         "applyAcross": "На ўсе слайды",
+        "makePublic": "Зрабіць публічным",
+        "makePrivate": "Зрабіць прыватным",
         "delete": "Выдаліць"
       },
+      "selectionMadePublic": "Элемент апублікаваны",
+      "selectionMadePrivate": "Элемент зноў прыватны",
+      "selectionPublicFailed": "Не ўдалося змяніць публічнасць",
       "selectionPrompt": {
         "shorter": "Зрабі вылучаны тэкст карацей",
         "rewrite": "Перапішы вылучаны тэкст",

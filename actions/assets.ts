@@ -34,6 +34,7 @@ export type MediaAssetListItem = {
   width: number | null;
   height: number | null;
   folderId: string | null;
+  isPublic: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -55,6 +56,7 @@ const assetSelect = {
   width: true,
   height: true,
   folderId: true,
+  isPublic: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -68,6 +70,7 @@ function mapAsset(row: {
   width: number | null;
   height: number | null;
   folderId: string | null;
+  isPublic: boolean;
   createdAt: Date;
   updatedAt: Date;
 }): MediaAssetListItem {
@@ -80,9 +83,49 @@ function mapAsset(row: {
     width: row.width,
     height: row.height,
     folderId: row.folderId,
+    isPublic: row.isPublic,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+const setMediaAssetPublicSchema = z.object({
+  id: z.string().cuid(),
+  isPublic: z.boolean(),
+});
+
+export async function setMediaAssetPublic(
+  input: z.infer<typeof setMediaAssetPublicSchema>,
+): Promise<ActionResult<{ asset: MediaAssetListItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = setMediaAssetPublicSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const existing = await prisma.mediaAsset.findFirst({
+      where: { id: parsed.data.id, userId },
+      select: { id: true },
+    });
+    if (!existing) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const row = await prisma.mediaAsset.update({
+      where: { id: parsed.data.id },
+      data: { isPublic: parsed.data.isPublic },
+      select: assetSelect,
+    });
+
+    return { success: true, asset: mapAsset(row) };
+  } catch (err) {
+    console.error("setMediaAssetPublic error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
 }
 
 async function assertOwnedFolder(

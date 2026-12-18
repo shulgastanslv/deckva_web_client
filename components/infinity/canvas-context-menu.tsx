@@ -14,8 +14,17 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+
 import { useInfinityManager } from "@/context/infinity-canvas";
+import { PUBLIC_FEED_EVENT } from "@/hooks/use-selected-object";
 import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
+import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
+import {
+  readSelectionPublicState,
+  toggleSelectionPublic,
+} from "@/lib/studio/publish-selection";
+import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
 const menuPanel =
@@ -38,6 +47,8 @@ export function InfinityCanvasContextMenu() {
   const [payload, setPayload] = useState<InfinityContextMenuPayload | null>(
     null,
   );
+  const [selectionPublic, setSelectionPublic] = useState(false);
+  const canvasId = useInfinityStore((s) => s.canvasId);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
@@ -48,11 +59,15 @@ export function InfinityCanvasContextMenu() {
     const unsubscribe = manager.onContextMenu((next) => {
       setPayload(next);
       setOpen(true);
+      const snap = snapshotSelectedObject(manager);
+      void readSelectionPublicState(canvasId, snap?.id ?? null).then(
+        setSelectionPublic,
+      );
     });
     return () => {
       unsubscribe();
     };
-  }, [manager]);
+  }, [manager, canvasId]);
 
   const close = () => {
     setOpen(false);
@@ -268,6 +283,35 @@ export function InfinityCanvasContextMenu() {
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => {
+                  if (!manager) return;
+                  const snap = snapshotSelectedObject(manager);
+                  if (!snap) return;
+                  void toggleSelectionPublic({
+                    manager,
+                    canvasId,
+                    selected: snap,
+                    title: snap.name ?? snap.text ?? snap.kind,
+                    makePublic: !selectionPublic,
+                  }).then((result) => {
+                    if (!result.success) {
+                      toast.error(t("publicFailed"));
+                      return;
+                    }
+                    window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+                    toast.message(
+                      selectionPublic ? t("madePrivate") : t("madePublic"),
+                    );
+                  });
+                }}
+              >
+                {selectionPublic ? t("makePrivate") : t("makePublic")}
+              </DropdownMenuItem>
 
               <DropdownMenuSeparator />
 

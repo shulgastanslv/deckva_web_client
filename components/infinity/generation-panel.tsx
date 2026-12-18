@@ -5,9 +5,16 @@ import { GenerationChatHeader } from "@/components/infinity/generation-chat-head
 import { GenerationChatThread } from "@/components/infinity/generation-chat-thread";
 import { ImageGalleryPreview } from "@/components/export/image-gallery-preview";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { toast } from "sonner";
+
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
-import { useSelectedObject } from "@/hooks/use-selected-object";
+import {
+  PUBLIC_FEED_EVENT,
+  useSelectedObject,
+} from "@/hooks/use-selected-object";
+import { toggleSelectionPublic } from "@/lib/studio/publish-selection";
+import { useInfinityStore } from "@/store/useInfinityStore";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
   SelectedObjectActionId,
@@ -68,6 +75,32 @@ export function InfinityGenerationPanel({
     }
     if (id === SelectedObjectActionId.ApplyAcross) {
       void manager.applyActiveAcrossSlides();
+      return;
+    }
+    if (
+      id === SelectedObjectActionId.MakePublic ||
+      id === SelectedObjectActionId.MakePrivate
+    ) {
+      if (!selected) return;
+      const canvasId = useInfinityStore.getState().canvasId;
+      void toggleSelectionPublic({
+        manager,
+        canvasId,
+        selected,
+        title: selectedLabel ?? selected.name ?? selected.kind,
+        makePublic: id === SelectedObjectActionId.MakePublic,
+      }).then((result) => {
+        if (!result.success) {
+          toast.error(t("selectionPublicFailed"));
+          return;
+        }
+        window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+        toast.message(
+          id === SelectedObjectActionId.MakePublic
+            ? t("selectionMadePublic")
+            : t("selectionMadePrivate"),
+        );
+      });
       return;
     }
     panel.sendFollowUp(t(`selectionPrompt.${id}`));

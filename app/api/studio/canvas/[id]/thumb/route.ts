@@ -38,7 +38,13 @@ export async function GET(
 
   const thumb = extractCanvasThumbnailUrl(canvas.canvasJSON);
   if (!thumb) {
-    return new NextResponse(null, { status: 204 });
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="216" height="270"><rect width="100%" height="100%" fill="#d4d4d8"/></svg>`;
+    return new NextResponse(svg, {
+      headers: {
+        "Content-Type": "image/svg+xml",
+        "Cache-Control": "private, max-age=60",
+      },
+    });
   }
 
   if (/^https?:\/\//i.test(thumb) || thumb.startsWith("/")) {

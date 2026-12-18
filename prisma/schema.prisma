@@ -25,9 +25,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  canvases         Canvas[]
-  mediaAssets      MediaAsset[]
-  mediaFolders     MediaFolder[]
+  canvases           Canvas[]
+  mediaAssets        MediaAsset[]
+  mediaFolders       MediaFolder[]
+  publicCanvasItems  PublicCanvasItem[]
   brandKits        BrandKit[]
   feedbacks        Feedback[]
   connectors       ConnectorAccount[]
@@ -194,6 +195,7 @@ model MediaAsset {
   width     Int?
   height    Int?
   bytes     Int?
+  isPublic  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -206,6 +208,7 @@ model MediaAsset {
   @@index([userId])
   @@index([userId, updatedAt])
   @@index([userId, folderId])
+  @@index([isPublic, updatedAt])
 }
 
 model Canvas {
@@ -219,6 +222,7 @@ model Canvas {
   canvasJSON  Json
   revisions   CanvasRevision[]
   chatSessions CanvasChatSession[]
+  publicItems PublicCanvasItem[]
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -253,6 +257,29 @@ model CanvasChatMessage {
   session   CanvasChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId, createdAt])
+}
+
+/// Snapshot of a published frame or canvas object for the studio home feed.
+model PublicCanvasItem {
+  id             String   @id @default(cuid())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  kind           String
+  title          String
+  previewDataUrl String   @db.Text
+  width          Int?
+  height         Int?
+  objectId       String
+
+  canvasId String
+  canvas   Canvas @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, canvasId, objectId])
+  @@index([createdAt])
+  @@index([canvasId])
 }
 
 model CanvasRevision {

@@ -14,9 +14,12 @@ import {
   listMediaFolders,
   moveMediaAsset,
   renameMediaFolder,
+  setMediaAssetPublic,
   type MediaAssetListItem,
   type MediaFolderListItem,
 } from "@/actions/assets";
+import { GlobeIcon as Globe } from "@/components/icons/globe";
+import { LockIcon as Lock } from "@/components/icons/lock";
 import { FolderIcon as Folder } from "@/components/icons/folder";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
@@ -81,6 +84,7 @@ type AssetRow = {
   mimeType: string;
   size: number | null;
   folderId: string | null;
+  isPublic: boolean;
   status: RowStatus;
   persisted: boolean;
   createdAt: number;
@@ -98,6 +102,7 @@ function fromListItem(row: MediaAssetListItem): AssetRow {
     mimeType: row.mimeType,
     size: row.bytes,
     folderId: row.folderId,
+    isPublic: row.isPublic,
     status: "ready",
     persisted: true,
     createdAt: Date.parse(row.createdAt) || Date.now(),
@@ -233,6 +238,7 @@ export function StudioAssetsPage() {
           mimeType: file.type || "image/png",
           size: file.size,
           folderId,
+          isPublic: false,
           status: "uploading",
           persisted: false,
           createdAt: Date.now(),
@@ -386,6 +392,37 @@ export function StudioAssetsPage() {
           <Star className="size-5 stroke-[1.5]" />
           {favorites.has(asset.id) ? t("unfavorite") : t("favorite")}
         </DropdownMenuItem>
+        {asset.persisted ? (
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
+            onSelect={() => {
+              void setMediaAssetPublic({
+                id: asset.id,
+                isPublic: !asset.isPublic,
+              }).then((result) => {
+                if (result.success === false) {
+                  toast.error(result.error);
+                  return;
+                }
+                setAssets((prev) =>
+                  prev.map((row) =>
+                    row.id === asset.id ? fromListItem(result.asset) : row,
+                  ),
+                );
+                toast.message(
+                  result.asset.isPublic ? t("madePublic") : t("madePrivate"),
+                );
+              });
+            }}
+          >
+            {asset.isPublic ? (
+              <Lock className="size-5 stroke-[1.5]" />
+            ) : (
+              <Globe className="size-5 stroke-[1.5]" />
+            )}
+            {asset.isPublic ? t("makePrivate") : t("makePublic")}
+          </DropdownMenuItem>
+        ) : null}
         {asset.persisted ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal">
