@@ -138,8 +138,8 @@
   "studio": {
     "makeCarousel": "Создать карусель",
     "makeCarouselSub": "Опишите тему. При желании сначала набросайте текст или цвета — затем соберите слайды.",
-    "homeHeadline": "Эй. Готов начать?",
-    "homeHeadlineNamed": "Эй, {name}. Готов начать?",
+    "homeHeadline": "Что создадим?",
+    "homeHeadlineNamed": "Что создадим, {name}?",
     "activationHint": "Enter → карусель · затем экспорт PNG/ZIP/PDF",
     "tour": {
       "next": "Далее",

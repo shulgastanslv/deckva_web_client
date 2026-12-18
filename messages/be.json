@@ -138,8 +138,8 @@
   "studio": {
     "makeCarousel": "Зрабіце карусель",
     "makeCarouselSub": "Апішыце тэму. Па жаданні спачатку накідайце тэкст ці колеры — потым сабярыце слайды.",
-    "homeHeadline": "Эй. Гатовы пачаць?",
-    "homeHeadlineNamed": "Эй, {name}. Гатовы пачаць?",
+    "homeHeadline": "Што створым?",
+    "homeHeadlineNamed": "Што створым, {name}?",
     "activationHint": "Enter → карусель · потым экспарт PNG/ZIP/PDF",
     "tour": {
       "next": "Далей",

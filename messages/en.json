@@ -138,8 +138,8 @@
   "studio": {
     "makeCarousel": "Make a carousel",
     "makeCarouselSub": "Describe the topic. Optionally draft caption or colors first — then generate the slides.",
-    "homeHeadline": "Hey. Ready to dive in?",
-    "homeHeadlineNamed": "Hey, {name}. Ready to dive in?",
+    "homeHeadline": "What should we make?",
+    "homeHeadlineNamed": "What should we make, {name}?",
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
       "next": "Next",
