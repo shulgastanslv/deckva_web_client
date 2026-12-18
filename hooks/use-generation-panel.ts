@@ -22,7 +22,7 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { formatBriefAnswer } from "@/lib/ai/chat-rules";
 import {
   normalizeStyleKey,
-  titleCaseStyleLabel,
+  displayStyleLabel,
 } from "@/lib/studio/ai-style-label";
 import {
   applyCommandToPrompt,
@@ -103,11 +103,11 @@ export function useGenerationPanel(props: {
   );
   const chatTitle = activeSession?.title?.trim() || t("title");
 
-  const localizeStyle = (name: string) => {
-    const key = normalizeStyleKey(name);
-    if (t.has(`styleLabels.${key}`)) return t(`styleLabels.${key}`);
-    return titleCaseStyleLabel(name);
-  };
+  const localizeStyle = (name: string, label?: string | null) =>
+    displayStyleLabel(name, {
+      label,
+      translate: (key) => (t.has(key) ? t(key) : undefined),
+    });
 
   const localizeStyleHint = (name: string, fallback: string | null) => {
     const key = normalizeStyleKey(name);
@@ -164,7 +164,7 @@ export function useGenerationPanel(props: {
       out.push({
         id: `style-${style.name}`,
         kind: ChatCommandKind.Style,
-        title: localizeStyle(style.name),
+        title: localizeStyle(style.name, style.label),
         description: localizeStyleHint(style.name, style.description),
         slash: style.name.replace(/^s_/, ""),
         styleName: style.name,
@@ -290,6 +290,7 @@ export function useGenerationPanel(props: {
       setBriefField,
       setAwaitingConsent,
       beginTrace,
+      setTraceSteps,
       endTrace,
       askConsent,
     });

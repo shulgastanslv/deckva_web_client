@@ -1069,6 +1069,10 @@
       "recentPhoto": "Недавнее фото",
       "assetAlreadyAdded": "Этот ассет уже прикреплён",
       "skills": "Навыки",
+      "applyBrandKit": "Применить brand kit",
+      "brandKitNone": "Без brand kit",
+      "noBrandKits": "Пока нет brand kit — создайте в Brand kit.",
+      "manageBrandKit": "Управлять brand kit",
       "tools": "Инструменты",
       "skillGroups": {
         "sell": "Продажи",

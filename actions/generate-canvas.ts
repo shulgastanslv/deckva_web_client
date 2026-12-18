@@ -1,9 +1,12 @@
 "use server";
 
+import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
+import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import { listAiStylesUpstream, type AiStyleInfo } from "@/lib/ai/styles";
+import type { GenerateCarouselResult } from "@/lib/ai/types";
 import { requireUserId } from "@/lib/auth/session";
 import {
   finishGenerateCanvasSchema,
@@ -24,7 +27,10 @@ import {
 } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-import { resolveBrandForUser } from "@/lib/studio/resolve-brand";
+import {
+  loadBrandKitPayload,
+  resolveBrandForUser,
+} from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 export type { GenerateFromPromptInput, FinishGenerateCanvasInput, AiStyleInfo };
@@ -114,27 +120,53 @@ async function buildDocumentFromGeneration(input: {
   slidesCount: number;
   styleName: string | null;
   brand: string | null;
+  brandKitId?: string | null;
+  userId: string;
+  assets?: string[];
   questions?: string[];
 }): Promise<{
   document: InfinityDocument;
   title: string;
   historyItem: GenerationHistoryItem;
 }> {
-  const result = await generateCarouselUpstream({
+  let result: GenerateCarouselResult = await generateCarouselUpstream({
     topic: input.topic,
     language: input.language,
     slidesCount: input.slidesCount,
     brand: input.brand,
     styleName: input.styleName,
     questions: input.questions,
+    assets: input.assets,
   });
+
+  const brandKit = await loadBrandKitPayload(input.userId, input.brandKitId);
+  if (brandKit) {
+    const applied = await applyBrandKitUpstream(
+      result.content as Record<string, unknown>,
+      brandKit,
+    );
+    const contentOut = asRecord(applied.content) ?? {};
+    const slidesRaw = Array.isArray(contentOut.slides)
+      ? contentOut.slides
+      : result.slidesContent;
+    result = {
+      ...result,
+      brand: applied.brand ?? brandKit.name,
+      content: contentOut as GenerateCarouselResult["content"],
+      slidesContent: slidesRaw as GenerateCarouselResult["slidesContent"],
+      fabricDoc: applied.fabric ?? result.fabricDoc,
+    };
+  }
 
   const fabric = await readFabricExport(result);
   let document = fabric ? infinityDocumentFromFabricExport(fabric) : null;
 
   const httpPreviews = result.slidesContent
     .map((slide) => slide.imageUrl?.trim() ?? "")
-    .filter((url) => /^https?:\/\//i.test(url))
+    .filter(
+      (url) =>
+        /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
+    )
     .slice(0, 8);
 
   if (!document) {
@@ -226,6 +258,20 @@ export async function finishGenerateCanvas(
       parsed.data.brandKitId,
     );
 
+    const assetIds = parsed.data.assetIds ?? [];
+    let assetUrls: string[] = [];
+    if (assetIds.length > 0) {
+      const rows = await prisma.mediaAsset.findMany({
+        where: { userId, id: { in: assetIds } },
+        select: { id: true, dataUrl: true },
+      });
+      const byId = new Map(rows.map((row) => [row.id, row.dataUrl]));
+      assetUrls = assetIds
+        .map((id) => byId.get(id))
+        .filter((url): url is string => Boolean(url?.trim()))
+        .slice(0, 8);
+    }
+
     let built;
     try {
       built = await buildDocumentFromGeneration({
@@ -234,6 +280,9 @@ export async function finishGenerateCanvas(
         slidesCount,
         styleName: styleName ?? null,
         brand: resolvedBrand,
+        brandKitId: parsed.data.brandKitId,
+        userId,
+        assets: assetUrls,
         questions,
       });
     } catch (error) {

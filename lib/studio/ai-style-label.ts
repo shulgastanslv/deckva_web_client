@@ -53,3 +53,19 @@ export function titleCaseStyleLabel(name: string): string {
     })
     .join(" ");
 }
+
+/** Prefer server `label`, then i18n, then title-case of `name`. */
+export function displayStyleLabel(
+  name: string,
+  options?: {
+    label?: string | null;
+    translate?: (key: string) => string | undefined;
+  },
+): string {
+  const fromServer = options?.label?.trim();
+  if (fromServer) return fromServer;
+  const key = normalizeStyleKey(name);
+  const translated = options?.translate?.(`styleLabels.${key}`)?.trim();
+  if (translated) return translated;
+  return titleCaseStyleLabel(name);
+}

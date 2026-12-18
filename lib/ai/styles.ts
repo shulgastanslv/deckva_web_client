@@ -2,7 +2,10 @@ import { fetchAiGet } from "@/lib/ai/client";
 import { asRecord } from "@/lib/ai/json";
 
 export type AiStyleInfo = {
+  /** Canonical id for `style_name` (`s_faq`). */
   name: string;
+  /** Human label for UI (`FAQ`). */
+  label: string | null;
   description: string | null;
 };
 
@@ -18,8 +21,13 @@ export async function listAiStylesUpstream(): Promise<AiStyleInfo[]> {
   for (const entry of styles) {
     const row = asRecord(entry);
     if (!row || typeof row.name !== "string" || !row.name.trim()) continue;
+    const name = row.name.trim();
     items.push({
-      name: row.name.trim(),
+      name,
+      label:
+        typeof row.label === "string" && row.label.trim()
+          ? row.label.trim()
+          : null,
       description:
         typeof row.description === "string" && row.description.trim()
           ? row.description.trim()

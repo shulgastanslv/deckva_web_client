@@ -146,6 +146,7 @@ export function GenerationChatThread({
           }
         >
           {chatMessages.map((item, index) => {
+            // Answer is already shown inside the expanded ClarifyingQuestion.
             if (item.kind === ChatMessageKind.ClarifyingAnswer) return null;
 
             if (
@@ -164,7 +165,7 @@ export function GenerationChatThread({
             if (item.role === ChatMessageRole.User) {
               return (
                 <li key={item.id} className="group ml-6 space-y-1 sm:ml-8">
-                  <div className="rounded-2xl bg-muted/50 px-3.5 py-2.5 dark:bg-muted/35">
+                  <div className="rounded-md bg-muted/50 px-3.5 py-2.5 dark:bg-muted/35">
                     <p className="text-[13px] leading-relaxed text-foreground">
                       {item.content}
                     </p>
@@ -301,6 +302,7 @@ export function GenerationChatThread({
                     : labels.thoughtThrough
                 }
                 variant="steps"
+                foldWhenDone={false}
               />
             </li>
           ) : null}

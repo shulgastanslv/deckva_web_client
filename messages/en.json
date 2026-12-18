@@ -1069,6 +1069,10 @@
       "recentPhoto": "Recent photo",
       "assetAlreadyAdded": "That asset is already attached",
       "skills": "Skills",
+      "applyBrandKit": "Apply brand kit",
+      "brandKitNone": "No brand kit",
+      "noBrandKits": "No brand kits yet — create one in Brand kit.",
+      "manageBrandKit": "Manage brand kits",
       "tools": "Tools",
       "skillGroups": {
         "sell": "Sell",

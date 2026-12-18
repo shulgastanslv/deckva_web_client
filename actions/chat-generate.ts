@@ -3,17 +3,20 @@
 import { z } from "zod";
 
 import { analyzeTopicUpstream } from "@/lib/ai/analyze";
+import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import {
   generateMediaUpstream,
   mediaResultUrls,
   pollMediaVideoUpstream,
 } from "@/lib/ai/media";
+import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import {
   readSlideImagesAsDataUrls,
   urlToDataUrl,
 } from "@/lib/ai/read-slide-images";
+import type { GenerateCarouselResult } from "@/lib/ai/types";
 import {
   MEDIA_ASSET_MAX_DATA_URL,
   MEDIA_ASSET_MAX_PER_USER,
@@ -36,7 +39,10 @@ import {
 } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-import { resolveBrandForUser } from "@/lib/studio/resolve-brand";
+import {
+  loadBrandKitPayload,
+  resolveBrandForUser,
+} from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 import type { ChatMessageDto } from "@/actions/chat";
@@ -232,8 +238,26 @@ export async function generateChatCarousel(
       parsed.data.brand,
       parsed.data.brandKitId,
     );
+    const brandKit = await loadBrandKitPayload(
+      userId,
+      parsed.data.brandKitId,
+    );
 
-    let result;
+    const assetIds = parsed.data.assetIds ?? [];
+    let assetUrls: string[] = [];
+    if (assetIds.length > 0) {
+      const rows = await prisma.mediaAsset.findMany({
+        where: { userId, id: { in: assetIds } },
+        select: { id: true, dataUrl: true },
+      });
+      const byId = new Map(rows.map((row) => [row.id, row.dataUrl]));
+      assetUrls = assetIds
+        .map((id) => byId.get(id))
+        .filter((url): url is string => Boolean(url?.trim()))
+        .slice(0, 8);
+    }
+
+    let result: GenerateCarouselResult;
     try {
       result = await generateCarouselUpstream({
         topic: parsed.data.topic,
@@ -243,7 +267,26 @@ export async function generateChatCarousel(
         brand: resolvedBrand,
         answers: parsed.data.answers,
         questions: parsed.data.questions,
+        assets: assetUrls,
       });
+
+      if (brandKit) {
+        const applied = await applyBrandKitUpstream(
+          result.content as Record<string, unknown>,
+          brandKit,
+        );
+        const contentOut = asRecord(applied.content) ?? {};
+        const slidesRaw = Array.isArray(contentOut.slides)
+          ? contentOut.slides
+          : result.slidesContent;
+        result = {
+          ...result,
+          brand: applied.brand ?? brandKit.name,
+          content: contentOut as GenerateCarouselResult["content"],
+          slidesContent: slidesRaw as GenerateCarouselResult["slidesContent"],
+          fabricDoc: applied.fabric ?? result.fabricDoc,
+        };
+      }
     } catch (err) {
       await clearSkeletonCanvas({
         canvasId: canvas.id,
@@ -258,7 +301,10 @@ export async function generateChatCarousel(
 
     const previewUrls = result.slidesContent
       .map((s) => s.imageUrl?.trim() ?? "")
-      .filter((url) => /^https?:\/\//i.test(url))
+      .filter(
+        (url) =>
+          /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
+      )
       .slice(0, 8);
 
     if (!generated) {

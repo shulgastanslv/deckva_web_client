@@ -57,6 +57,11 @@ export function InfinityGenerateBootstrap() {
       useInfinityStore.getState().setCanvasRevealed(
         intent.mode === "skill-creator",
       );
+      if (intent.brandKitId) {
+        useInfinityStore
+          .getState()
+          .setBrandKit(intent.brandKitId, intent.brand);
+      }
       useInfinityStore.getState().setStudioChatBootstrap({
         topic: intent.topic,
         title: intent.title,
@@ -79,6 +84,15 @@ export function InfinityGenerateBootstrap() {
 
     void (async () => {
       try {
+        const { takePendingAssetIds } = await import(
+          "@/lib/studio/pending-assets"
+        );
+        const assetIds = takePendingAssetIds(intent.canvasId);
+        if (intent.brandKitId) {
+          useInfinityStore
+            .getState()
+            .setBrandKit(intent.brandKitId, intent.brand);
+        }
         const [result] = await Promise.all([
           finishGenerateCanvas({
             canvasId: intent.canvasId,
@@ -88,6 +102,8 @@ export function InfinityGenerateBootstrap() {
             styleName: intent.styleName,
             language: intent.language,
             brand: intent.brand,
+            brandKitId: intent.brandKitId ?? null,
+            assetIds,
             questions: intent.questions ?? [],
           }),
           fontsWarm,
@@ -119,13 +135,6 @@ export function InfinityGenerateBootstrap() {
         useInfinityStore.getState().markClean();
         await preloadDocumentFonts(doc);
         await manager.loadDocument(doc);
-        try {
-          const { placePendingAssetsOnCanvas } =
-            await import("@/lib/studio/place-pending-assets");
-          await placePendingAssetsOnCanvas(manager, result.id, doc);
-        } catch {
-          /* stash miss / IDB — non-fatal */
-        }
       } catch (error) {
         toast.error(
           error instanceof Error

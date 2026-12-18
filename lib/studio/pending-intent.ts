@@ -10,6 +10,8 @@ export type StudioGenerateIntent = {
   styleName: string | null;
   language: string;
   brand: string | null;
+  /** Opt-in brand kit for POST /brand/apply after generate. */
+  brandKitId?: string | null;
   questions?: string[];
   /** chat = analyze/clarify first, reveal canvas after generate. */
   flow?: StudioGenerateFlow;
@@ -91,6 +93,10 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
       brand:
         typeof row.brand === "string" && row.brand.trim()
           ? row.brand.trim()
+          : null,
+      brandKitId:
+        typeof row.brandKitId === "string" && row.brandKitId.trim()
+          ? row.brandKitId.trim()
           : null,
       questions: Array.isArray(row.questions)
         ? row.questions

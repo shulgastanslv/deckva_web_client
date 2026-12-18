@@ -13,6 +13,11 @@ const slidesCountField = z.number().int().min(1).max(20).default(6);
 const styleNameField = z.string().trim().min(1).max(80).optional().nullable();
 const brandField = z.string().trim().max(240).optional().nullable();
 const brandKitIdField = z.string().trim().min(1).max(64).optional().nullable();
+const assetIdsField = z
+  .array(z.string().trim().min(1).max(64))
+  .max(8)
+  .optional()
+  .default([]);
 
 export const generateFromPromptSchema = z.object({
   topic: topicField,
@@ -38,6 +43,7 @@ export const finishGenerateCanvasSchema = z.object({
   styleName: styleNameField,
   brand: brandField,
   brandKitId: brandKitIdField,
+  assetIds: assetIdsField,
   questions: clarifyingAnswersField,
 });
 
@@ -69,6 +75,7 @@ export const generateChatCarouselSchema = z.object({
   styleName: styleNameField,
   brand: brandField,
   brandKitId: brandKitIdField,
+  assetIds: assetIdsField,
   slidesCount: slidesCountField,
   /** Structured brief answers for `/generate` (`field=value` or positional). */
   answers: clarifyingAnswersField,

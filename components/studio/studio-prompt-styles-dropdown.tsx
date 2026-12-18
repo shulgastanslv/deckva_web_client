@@ -10,8 +10,8 @@ import {
 } from "@/actions/personal-styles";
 import { ChatStylesBrowser } from "@/components/infinity/chat-styles-browser";
 import {
+  displayStyleLabel,
   normalizeStyleKey,
-  titleCaseStyleLabel,
 } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
@@ -72,11 +72,11 @@ export function StudioPromptStylesDropdown({
     };
   }, []);
 
-  const localizeStyle = (name: string) => {
-    const key = normalizeStyleKey(name);
-    if (t.has(`styleLabels.${key}`)) return t(`styleLabels.${key}`);
-    return titleCaseStyleLabel(name);
-  };
+  const localizeStyle = (name: string, label?: string | null) =>
+    displayStyleLabel(name, {
+      label,
+      translate: (key) => (t.has(key) ? t(key) : undefined),
+    });
 
   const localizeStyleHint = (name: string, fallback: string | null) => {
     const key = normalizeStyleKey(name);
@@ -98,7 +98,7 @@ export function StudioPromptStylesDropdown({
       out.push({
         id: `style-${style.name}`,
         kind: ChatCommandKind.Style,
-        title: localizeStyle(style.name),
+        title: localizeStyle(style.name, style.label),
         description: localizeStyleHint(style.name, style.description),
         slash: style.name.replace(/^s_/, ""),
         styleName: style.name,

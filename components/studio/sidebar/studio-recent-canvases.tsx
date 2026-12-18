@@ -24,6 +24,7 @@ import { EyeIcon as Eye } from "@/components/icons/eye";
 import { GripIcon as Grip } from "@/components/icons/grip";
 import { HomeIcon as Home } from "@/components/icons/home";
 import { ImagesIcon as Images } from "@/components/icons/images";
+import { MessagesIcon as Messages } from "@/components/icons/messages";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { PinIcon as Pin } from "@/components/icons/pin";
@@ -573,6 +574,8 @@ export function StudioRecentCanvases() {
   const brandKitActive =
     pathname === "/studio/brand-kit" ||
     pathname.startsWith("/studio/brand-kit/");
+  const chatsActive =
+    pathname === "/studio/chats" || pathname.startsWith("/studio/chats/");
   const assetsActive =
     pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
   const connectionsActive =
@@ -680,6 +683,10 @@ export function StudioRecentCanvases() {
         <Link href="/studio" className={navLinkClass(homeActive)}>
           <Home className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("home")}</span>
+        </Link>
+        <Link href="/studio/chats" className={navLinkClass(chatsActive)}>
+          <Messages className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("chats")}</span>
         </Link>
         <Link href="/studio/brand-kit" className={navLinkClass(brandKitActive)}>
           <SwatchBook className="size-5 shrink-0 stroke-[1.5]" />

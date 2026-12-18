@@ -1,5 +1,12 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { StudioChatsPage } from "@/components/studio/pages/studio-chats-page";
+import { StudioShell } from "@/components/studio/studio-shell";
 
 export default function StudioChatsRoute() {
-  redirect("/studio");
+  return (
+    <StudioShell>
+      <StudioChatsPage />
+    </StudioShell>
+  );
 }

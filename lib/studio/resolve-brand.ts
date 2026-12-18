@@ -1,34 +1,13 @@
 import { prisma } from "@/lib/prisma";
+import type { AiBrandKitPayload } from "@/lib/ai/brand";
 import {
   brandColorsSchema,
   brandFontsSchema,
 } from "@/lib/studio/brand-kit-schema";
 
-function formatBrandKitHint(kit: {
-  name: string;
-  colors: unknown;
-  fonts: unknown;
-}): string {
-  const name = kit.name.trim().slice(0, 80);
-  const colors = brandColorsSchema.safeParse(kit.colors);
-  const fonts = brandFontsSchema.safeParse(kit.fonts);
-  const parts: string[] = [name];
-  if (colors.success) {
-    parts.push(
-      `colors bg ${colors.data.bg}, text ${colors.data.text}, accent ${colors.data.accent}, surface ${colors.data.surface}`,
-    );
-  }
-  if (fonts.success) {
-    parts.push(
-      `fonts display ${fonts.data.display}, body ${fonts.data.body}`,
-    );
-  }
-  return parts.join(" — ").slice(0, 240);
-}
-
 /**
- * Prefer an explicit brand string; else the user's selected / latest brand kit
- * with palette + type hints for generation.
+ * Short handle only — never dump colors/fonts into the brand string
+ * (that was leaking onto every carousel slide).
  */
 export async function resolveBrandForUser(
   userId: string,
@@ -38,19 +17,38 @@ export async function resolveBrandForUser(
   if (brandKitId?.trim()) {
     const selected = await prisma.brandKit.findFirst({
       where: { id: brandKitId.trim(), userId },
-      select: { name: true, colors: true, fonts: true },
+      select: { name: true },
     });
-    if (selected?.name?.trim()) return formatBrandKitHint(selected);
+    if (selected?.name?.trim()) return selected.name.trim().slice(0, 80);
   }
 
   const explicit = brand?.trim();
-  if (explicit) return explicit.slice(0, 80);
+  if (!explicit) return null;
+  // Strip accidental kit dumps from older clients.
+  if (/colors\s+/i.test(explicit) || /fonts\s+/i.test(explicit)) {
+    const head = explicit.split(" — ")[0]?.trim();
+    return head && !/colors/i.test(head) ? head.slice(0, 80) : null;
+  }
+  return explicit.slice(0, 80);
+}
 
+/** Structured kit for `POST /brand/apply` — only when the user opted in. */
+export async function loadBrandKitPayload(
+  userId: string,
+  brandKitId?: string | null,
+): Promise<AiBrandKitPayload | null> {
+  if (!brandKitId?.trim()) return null;
   const kit = await prisma.brandKit.findFirst({
-    where: { userId },
-    orderBy: { updatedAt: "desc" },
+    where: { id: brandKitId.trim(), userId },
     select: { name: true, colors: true, fonts: true },
   });
   if (!kit?.name?.trim()) return null;
-  return formatBrandKitHint(kit);
+  const colors = brandColorsSchema.safeParse(kit.colors);
+  const fonts = brandFontsSchema.safeParse(kit.fonts);
+  if (!colors.success || !fonts.success) return null;
+  return {
+    name: kit.name.trim().slice(0, 80),
+    colors: colors.data,
+    fonts: fonts.data,
+  };
 }

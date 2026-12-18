@@ -11,6 +11,7 @@ import {
   listMediaAssets,
   type MediaAssetListItem,
 } from "@/actions/assets";
+import { listBrandKits, type BrandKitListItem } from "@/actions/brand-kit";
 import { createEmptyCanvas } from "@/actions/canvas";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
@@ -30,11 +31,13 @@ import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
 import { BrainIcon as Brain } from "@/components/icons/brain";
+import { CheckIcon as Check } from "@/components/icons/check";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
+import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
 import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
@@ -142,6 +145,11 @@ export function StudioPromptInput() {
   const [libraryAssets, setLibraryAssets] = useState<MediaAssetListItem[]>([]);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryLoaded, setLibraryLoaded] = useState(false);
+  const [brandKits, setBrandKits] = useState<BrandKitListItem[]>([]);
+  const [brandKitsLoading, setBrandKitsLoading] = useState(false);
+  const [brandKitsLoaded, setBrandKitsLoaded] = useState(false);
+  const brandKitId = useInfinityStore((s) => s.brandKitId);
+  const brandKitName = useInfinityStore((s) => s.brandKitName);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const assetsInputRef = useRef<HTMLInputElement>(null);
 
@@ -392,6 +400,30 @@ export function StudioPromptInput() {
     }
   };
 
+  const loadBrandKits = async () => {
+    if (status !== "authenticated") {
+      setAuthOpen(true);
+      return;
+    }
+    if (brandKitsLoading) return;
+    setBrandKitsLoading(true);
+    try {
+      const result = await listBrandKits();
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      setBrandKits(result.brands);
+      setBrandKitsLoaded(true);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : messages.errors.generic,
+      );
+    } finally {
+      setBrandKitsLoading(false);
+    }
+  };
+
   const attachLibraryAsset = (asset: MediaAssetListItem) => {
     if (status !== "authenticated") {
       setAuthOpen(true);
@@ -521,6 +553,7 @@ export function StudioPromptInput() {
         stashPendingAssetIds(result.id, readyIds);
       }
 
+      const brandState = useInfinityStore.getState();
       stashStudioIntent({
         type: "generate",
         canvasId: result.id,
@@ -529,7 +562,8 @@ export function StudioPromptInput() {
         slidesCount,
         styleName: commandIntent.styleName,
         language,
-        brand: useInfinityStore.getState().brandKitName,
+        brand: brandState.brandKitName,
+        brandKitId: brandState.brandKitId,
         flow: "chat",
         thinking: mediaOnly ? false : thinking,
         personalStyleId: commandIntent.personalStyleId,
@@ -751,6 +785,84 @@ export function StudioPromptInput() {
                         >
                           <Shapes className="size-5 stroke-[1.5] text-muted-foreground" />
                           {tPrompt("viewAllAssets")}
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    <DropdownMenuSub
+                      onOpenChange={(open) => {
+                        if (open && !brandKitsLoaded) void loadBrandKits();
+                      }}
+                    >
+                      <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
+                        <SwatchBook className="size-5 stroke-[1.5] text-muted-foreground" />
+                        <span className="min-w-0 flex-1 truncate">
+                          {tPrompt("applyBrandKit")}
+                        </span>
+                        {brandKitName ? (
+                          <span className="max-w-[5.5rem] truncate text-[11px] text-muted-foreground">
+                            {brandKitName}
+                          </span>
+                        ) : null}
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent
+                        sideOffset={6}
+                        className="w-56 overflow-hidden rounded-2xl p-1.5"
+                      >
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                          onSelect={() => {
+                            useInfinityStore.getState().setBrandKit(null, null);
+                          }}
+                        >
+                          <span className="flex size-4 shrink-0 items-center justify-center">
+                            {!brandKitId ? (
+                              <Check className="size-3.5 stroke-[1.5]" />
+                            ) : null}
+                          </span>
+                          {tPrompt("brandKitNone")}
+                        </DropdownMenuItem>
+                        {brandKitsLoading && !brandKitsLoaded ? (
+                          <div className="flex items-center justify-center gap-2 px-2.5 py-6 text-[13px] text-muted-foreground">
+                            <Loader2 className="size-4 animate-spin stroke-[1.5]" />
+                          </div>
+                        ) : brandKits.length === 0 ? (
+                          <p className="px-2.5 py-3 text-[13px] leading-relaxed text-muted-foreground">
+                            {tPrompt("noBrandKits")}
+                          </p>
+                        ) : (
+                          brandKits.map((brand) => {
+                            const selected = brandKitId === brand.id;
+                            return (
+                              <DropdownMenuItem
+                                key={brand.id}
+                                className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                                onSelect={() => {
+                                  useInfinityStore
+                                    .getState()
+                                    .setBrandKit(brand.id, brand.name);
+                                }}
+                              >
+                                <span className="flex size-4 shrink-0 items-center justify-center">
+                                  {selected ? (
+                                    <Check className="size-3.5 stroke-[1.5]" />
+                                  ) : null}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-[13px] font-normal">
+                                  {brand.name}
+                                </span>
+                              </DropdownMenuItem>
+                            );
+                          })
+                        )}
+                        <DropdownMenuSeparator className="my-1.5" />
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+                          onSelect={() => {
+                            router.push("/studio/brand-kit");
+                          }}
+                        >
+                          <SwatchBook className="size-5 stroke-[1.5] text-muted-foreground" />
+                          {tPrompt("manageBrandKit")}
                         </DropdownMenuItem>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>

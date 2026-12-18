@@ -87,6 +87,14 @@ export function isKnownAiStyleId(name: string | null | undefined): boolean {
 }
 
 /** Offline catalog rows matching `AiStyleInfo`. */
-export function fallbackAiStyles(): { name: string; description: string | null }[] {
-  return AI_STYLE_IDS.map((name) => ({ name, description: null }));
+export function fallbackAiStyles(): {
+  name: string;
+  label: string | null;
+  description: string | null;
+}[] {
+  return AI_STYLE_IDS.map((name) => ({
+    name,
+    label: null,
+    description: null,
+  }));
 }

@@ -14,6 +14,8 @@ export type GenerateCarouselInput = {
    * Prefer `answers` for the structured brief.
    */
   questions?: string[];
+  /** Image URLs / data-URLs baked into mode-A slides. */
+  assets?: string[];
 };
 
 export type GenerateSlideContent = {

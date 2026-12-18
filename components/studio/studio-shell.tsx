@@ -37,21 +37,16 @@ export function StudioShell({ children }: { children: ReactNode }) {
     setSidebarReady(true);
   }, []);
 
-  /** Prefetch active brand kit so studio home + editor generate use it. */
+  /** Validate selected brand kit still exists — never auto-pick one. */
   useEffect(() => {
     if (status !== "authenticated") return;
     let cancelled = false;
     void listBrandKits().then((result) => {
-      if (cancelled || !result.success || result.brands.length === 0) return;
+      if (cancelled || !result.success) return;
       const state = useInfinityStore.getState();
-      if (
-        state.brandKitId &&
-        result.brands.some((row) => row.id === state.brandKitId)
-      ) {
-        return;
-      }
-      const first = result.brands[0];
-      state.setBrandKit(first.id, first.name);
+      if (!state.brandKitId) return;
+      if (result.brands.some((row) => row.id === state.brandKitId)) return;
+      state.setBrandKit(null, null);
     });
     return () => {
       cancelled = true;

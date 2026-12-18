@@ -13,7 +13,7 @@ import {
   listPersonalStyles,
   type PersonalStyleDto,
 } from "@/actions/personal-styles";
-import { titleCaseStyleLabel } from "@/lib/studio/ai-style-label";
+import { displayStyleLabel } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
   localizeBuiltinCommands,
@@ -36,7 +36,7 @@ function styleNameToCommand(styleName: string): ChatCommand {
   return {
     id: `style-${styleName}`,
     kind: ChatCommandKind.Style,
-    title: titleCaseStyleLabel(styleName),
+    title: displayStyleLabel(styleName),
     slash: styleName.replace(/^s_/, ""),
     styleName,
     runKind: RunKind.Carousel,

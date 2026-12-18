@@ -38,15 +38,11 @@ export function InfinityBrandKitMenu({
         if (cancelled || !result.success) return;
         setBrands(result.brands);
         const state = useInfinityStore.getState();
-        if (!state.brandKitId && result.brands[0]) {
-          const first = result.brands[0];
-          state.setBrandKit(first.id, first.name);
-        } else if (
+        if (
           state.brandKitId &&
           !result.brands.some((row) => row.id === state.brandKitId)
         ) {
-          const first = result.brands[0];
-          state.setBrandKit(first?.id ?? null, first?.name ?? null);
+          state.setBrandKit(null, null);
         }
       })
       .finally(() => {

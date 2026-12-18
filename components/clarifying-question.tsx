@@ -40,7 +40,7 @@ export interface ClarifyingQuestionProps extends Omit<React.HTMLAttributes<HTMLD
   /** Offer "Something else" with a field. */
   allowOther?: boolean;
   otherLabel?: string;
-  /** The answer once given, e.g. the tool's output; shows the folded line. */
+  /** The answer once given, e.g. the tool's output. */
   answer?: QuestionAnswer | null;
   onAnswer: (answer: QuestionAnswer) => void;
   /** Shows Skip; the agent continues with its own choice. */
@@ -48,6 +48,8 @@ export interface ClarifyingQuestionProps extends Omit<React.HTMLAttributes<HTMLD
   skipped?: boolean;
   skippedText?: string;
   autoFocus?: boolean;
+  /** When false (default), keep the full question + options visible after answer. */
+  collapseOnAnswer?: boolean;
 }
 
 const OTHER = "__other__";
@@ -94,6 +96,7 @@ export function ClarifyingQuestion({
   skipped = false,
   skippedText = "the agent will decide",
   autoFocus = false,
+  collapseOnAnswer = false,
   className = "",
   ...props
 }: ClarifyingQuestionProps) {
@@ -215,6 +218,10 @@ export function ClarifyingQuestion({
   const count = picked.length + (otherOpen && otherText.trim() ? 1 : 0);
   const canContinue = count > 0;
 
+  const foldAway = done && collapseOnAnswer;
+  const answeredIds = new Set(final?.ids ?? []);
+  const answeredOther = final?.other?.trim() ?? "";
+
   return (
     <div
       ref={surfaceRef}
@@ -222,7 +229,7 @@ export function ClarifyingQuestion({
       className={`overflow-hidden rounded-md bg-muted/40 outline-none dark:bg-muted/30 ${className}`}
       {...props}
     >
-      {done ? (
+      {foldAway ? (
         <div className="flex min-w-0 items-center gap-2 px-3.5 py-3 text-[13px]">
           <span
             aria-hidden
@@ -245,15 +252,16 @@ export function ClarifyingQuestion({
         {done ? `${question}: ${receipt}` : ""}
       </span>
 
-      {/* Everything else folds shut once it's answered. */}
       <div
-        inert={done}
-        aria-hidden={done || undefined}
+        inert={foldAway || undefined}
+        aria-hidden={foldAway || undefined}
         className="grid"
         style={{
-          gridTemplateRows: done ? "0fr" : "1fr",
-          opacity: done ? 0 : 1,
-          transition: reduced ? "none" : `grid-template-rows 460ms ${MORPH}, opacity ${done ? "180ms" : "320ms"} ${MORPH}`,
+          gridTemplateRows: foldAway ? "0fr" : "1fr",
+          opacity: foldAway ? 0 : 1,
+          transition: reduced
+            ? "none"
+            : `grid-template-rows 460ms ${MORPH}, opacity ${foldAway ? "180ms" : "320ms"} ${MORPH}`,
         }}
       >
         <div className="min-h-0 overflow-hidden">
@@ -262,28 +270,73 @@ export function ClarifyingQuestion({
               <p id={`${id}-q`} className="text-[14px] font-normal leading-snug text-foreground">
                 {question}
               </p>
-              {detail && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{detail}</p>}
+              {detail && (
+                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                  {detail}
+                </p>
+              )}
+              {done && !foldAway ? (
+                <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+                  {isSkipped && !final ? (
+                    <>Skipped · {skippedText}</>
+                  ) : (
+                    <>
+                      Answer ·{" "}
+                      <span className="text-foreground">{receipt}</span>
+                    </>
+                  )}
+                </p>
+              ) : null}
             </div>
 
-            <div role={multiple ? "group" : "radiogroup"} aria-labelledby={`${id}-q`} onKeyDown={onListKey} className="relative">
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 rounded-md bg-background/80"
-                style={{
-                  height: highlight.height,
-                  transform: `translateY(${highlight.top}px)`,
-                  transition: highlight.ready && !reduced ? `transform 200ms ${EASE}, height 200ms ${EASE}` : "none",
-                }}
-              />
+            <div
+              role={multiple ? "group" : "radiogroup"}
+              aria-labelledby={`${id}-q`}
+              onKeyDown={done ? undefined : onListKey}
+              className="relative"
+            >
+              {!done ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 rounded-md bg-background/80"
+                  style={{
+                    height: highlight.height,
+                    transform: `translateY(${highlight.top}px)`,
+                    transition:
+                      highlight.ready && !reduced
+                        ? `transform 200ms ${EASE}, height 200ms ${EASE}`
+                        : "none",
+                  }}
+                />
+              ) : null}
               {rows.map((row, i) => {
                 const isOther = row.id === OTHER;
-                const checked = isOther ? otherOpen : picked.includes(row.id);
-                const description = "description" in row ? row.description : undefined;
+                const selected =
+                  done &&
+                  (isOther
+                    ? Boolean(answeredOther)
+                    : answeredIds.has(row.id) ||
+                      Boolean(
+                        final?.labels.some(
+                          (label) =>
+                            label.trim().toLowerCase() ===
+                            row.label.trim().toLowerCase(),
+                        ),
+                      ));
+                const checked = done
+                  ? selected
+                  : isOther
+                    ? otherOpen
+                    : picked.includes(row.id);
+                const description =
+                  "description" in row ? row.description : undefined;
                 const marker = multiple ? (
                   <span
                     aria-hidden="true"
                     className={`flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors duration-200 ${
-                      checked ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                      checked
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     <DrawnCheck drawn={checked} reduced={reduced} />
@@ -292,14 +345,24 @@ export function ClarifyingQuestion({
                   <kbd
                     aria-hidden="true"
                     className={`flex size-[18px] shrink-0 items-center justify-center rounded-md font-mono text-[10.5px] transition-colors ${
-                      i === active ? "bg-background text-foreground" : "bg-muted/60 text-muted-foreground"
+                      done
+                        ? checked
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted/40 text-muted-foreground/70"
+                        : i === active
+                          ? "bg-background text-foreground"
+                          : "bg-muted/60 text-muted-foreground"
                     }`}
                   >
-                    {i + 1}
+                    {done && checked ? (
+                      <DrawnCheck drawn reduced={reduced} className="size-2.5" />
+                    ) : (
+                      i + 1
+                    )}
                   </kbd>
                 );
 
-                if (isOther && otherOpen) {
+                if (isOther && otherOpen && !done) {
                   return (
                     <div
                       key={row.id}
@@ -322,7 +385,9 @@ export function ClarifyingQuestion({
                           } else if (e.key === "Escape") {
                             e.preventDefault();
                             setOtherOpen(false);
-                            requestAnimationFrame(() => (rowRefs.current[i] as HTMLElement | null)?.focus());
+                            requestAnimationFrame(() =>
+                              (rowRefs.current[i] as HTMLElement | null)?.focus(),
+                            );
                           }
                         }}
                         placeholder="Type your answer"
@@ -344,6 +409,35 @@ export function ClarifyingQuestion({
                   );
                 }
 
+                if (done) {
+                  return (
+                    <div
+                      key={row.id}
+                      className={`relative flex min-h-10 w-full items-center gap-3 rounded-md px-2.5 py-2 ${
+                        checked ? "bg-background/70" : "opacity-55"
+                      }`}
+                    >
+                      {marker}
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block text-[13px] font-normal ${
+                            checked ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          {isOther
+                            ? answeredOther || `${row.label}…`
+                            : row.label}
+                        </span>
+                        {description && (
+                          <span className="mt-px block text-[12px] leading-snug text-muted-foreground">
+                            {description}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                }
+
                 return (
                   <button
                     key={row.id}
@@ -361,15 +455,25 @@ export function ClarifyingQuestion({
                   >
                     {marker}
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-[13px] font-normal ${isOther ? "text-muted-foreground" : "text-foreground"}`}>{isOther ? `${row.label}…` : row.label}</span>
-                      {description && <span className="mt-px block text-[12px] leading-snug text-muted-foreground">{description}</span>}
+                      <span
+                        className={`block text-[13px] font-normal ${
+                          isOther ? "text-muted-foreground" : "text-foreground"
+                        }`}
+                      >
+                        {isOther ? `${row.label}…` : row.label}
+                      </span>
+                      {description && (
+                        <span className="mt-px block text-[12px] leading-snug text-muted-foreground">
+                          {description}
+                        </span>
+                      )}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            {(onSkip || multiple) && (
+            {!done && (onSkip || multiple) && (
               <div className="flex items-center justify-between gap-2 pt-2">
                 {onSkip ? (
                   <button
@@ -386,7 +490,14 @@ export function ClarifyingQuestion({
                   <button
                     type="button"
                     disabled={!canContinue}
-                    onClick={() => submit(picked, otherOpen && otherText.trim() ? otherText.trim() : undefined)}
+                    onClick={() =>
+                      submit(
+                        picked,
+                        otherOpen && otherText.trim()
+                          ? otherText.trim()
+                          : undefined,
+                      )
+                    }
                     className={`cursor-pointer disabled:cursor-default inline-flex h-8 items-center rounded-md bg-primary px-3.5 text-[13px] font-normal text-primary-foreground transition-[opacity,transform] duration-300 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
                   >
                     Continue
@@ -396,7 +507,9 @@ export function ClarifyingQuestion({
                       style={{
                         gridTemplateColumns: count > 0 ? "1fr" : "0fr",
                         opacity: count > 0 ? 1 : 0,
-                        transition: reduced ? "none" : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
+                        transition: reduced
+                          ? "none"
+                          : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
                       }}
                     >
                       <span className="flex min-w-0 items-baseline overflow-hidden whitespace-nowrap tabular-nums">
@@ -404,7 +517,9 @@ export function ClarifyingQuestion({
                         <NumberRoll value={Math.max(count, 1)} duration={500} />
                       </span>
                     </span>
-                    {count > 0 && <span className="sr-only">, {count} selected</span>}
+                    {count > 0 && (
+                      <span className="sr-only">, {count} selected</span>
+                    )}
                   </button>
                 )}
               </div>

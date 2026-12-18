@@ -65,6 +65,8 @@ export interface ThinkingTraceProps extends Omit<React.HTMLAttributes<HTMLDivEle
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** When false, keep the trace expanded after it finishes (default true). */
+  foldWhenDone?: boolean;
   /** Makes rows without an href clickable, e.g. to show a tool's output. */
   onStepClick?: (step: ThinkingStep, index: number) => void;
 }
@@ -187,6 +189,7 @@ export function ThinkingTrace({
   open,
   defaultOpen,
   onOpenChange,
+  foldWhenDone = true,
   onStepClick,
   className = "",
   ...props
@@ -234,12 +237,14 @@ export function ThinkingTrace({
   }, [running, startedAt, endedAt]);
 
   // Open while working; fold away after it settles, except on error so the failure stays visible.
-  if ((running || status === "error") && !autoOpen) setAutoOpen(true);
+  if ((running || status === "error" || !foldWhenDone) && !autoOpen) {
+    setAutoOpen(true);
+  }
   React.useEffect(() => {
-    if (running || status === "error") return;
+    if (running || status === "error" || !foldWhenDone) return;
     const timer = window.setTimeout(() => setAutoOpen(false), 900);
     return () => window.clearTimeout(timer);
-  }, [running, status]);
+  }, [running, status, foldWhenDone]);
 
   const toggle = () => {
     const next = !expanded;

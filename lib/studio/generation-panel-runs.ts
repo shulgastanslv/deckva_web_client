@@ -48,6 +48,7 @@ export type PanelRunHost = {
   setBriefField: Dispatch<SetStateAction<string | null>>;
   setAwaitingConsent: Dispatch<SetStateAction<boolean>>;
   beginTrace: (steps: ThinkingStep[]) => void;
+  setTraceSteps: Dispatch<SetStateAction<ThinkingStep[]>>;
   endTrace: (status: ThinkingStatus) => void;
   askConsent: () => void;
 };
@@ -125,6 +126,10 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       await flushBoardBeforeGenerate();
       if (isStale(token)) return;
       const brandState = useInfinityStore.getState();
+      const { takePendingAssetIds } = await import(
+        "@/lib/studio/pending-assets"
+      );
+      const assetIds = takePendingAssetIds(host.canvasId);
       const result = await generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
@@ -136,6 +141,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         styleName: host.styleName,
         brand: brandState.brandKitName,
         brandKitId: brandState.brandKitId,
+        assetIds,
       });
       if (isStale(token)) return;
       if (result.success === false) {
@@ -167,17 +173,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       host.setAnswers([]);
       const loaded = await listChatSessions({ canvasId: host.canvasId });
       if (!isStale(token) && loaded.success) host.setSessions(loaded.sessions);
-      const doc = await reloadBoard();
-      if (isStale(token)) return;
-      if (host.manager && host.canvasId && doc) {
-        try {
-          const { placePendingAssetsOnCanvas } =
-            await import("@/lib/studio/place-pending-assets");
-          await placePendingAssetsOnCanvas(host.manager, host.canvasId, doc);
-        } catch {
-          /* non-fatal */
-        }
-      }
+      await reloadBoard();
       host.endTrace("done");
       playSound("success", 0.55);
       if (useInfinityStore.getState().studioChatBootstrap) {
@@ -247,6 +243,17 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
           takenAnswers: nextAnswers,
         }),
       );
+      host.setTraceSteps([
+        {
+          label: host.t("traceClarify"),
+          status: "done",
+          detail: result.message.slice(0, 120),
+        },
+        {
+          label: host.t("traceGenerate"),
+          status: result.readyToGenerate ? "pending" : "pending",
+        },
+      ]);
       if (result.readyToGenerate) {
         host.askConsent();
         return;

@@ -38,7 +38,7 @@ export function StudioChatsPage() {
     }
     let cancelled = false;
     setLoading(true);
-    void listRecentChats({ take: 40 }).then((result) => {
+    void listRecentChats({ take: 60 }).then((result) => {
       if (cancelled) return;
       if (result.success === false) {
         toast.error(result.error);
@@ -82,28 +82,23 @@ export function StudioChatsPage() {
             }
           />
         ) : (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col">
             {sessions.map((session) => {
               const title = session.title.trim() || t("untitled");
               return (
                 <li key={session.id}>
                   <Link
                     href={chatHref(session)}
-                    className="flex items-center justify-between gap-4 rounded-md px-3 py-3 transition-colors hover:bg-muted/40"
+                    className="flex items-baseline justify-between gap-4 rounded-md px-2 py-3 transition-colors hover:bg-muted/40"
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] text-foreground">
-                        {title}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
-                        {t("canvas")}:{" "}
-                        {session.canvasTitle.trim() || tc("untitledCarousel")}
-                        {" · "}
-                        {new Date(session.updatedAt).toLocaleString(locale)}
-                      </span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">
+                      {title}
                     </span>
-                    <span className="shrink-0 text-[13px] text-muted-foreground">
-                      {t("open")}
+                    <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+                      {new Date(session.updatedAt).toLocaleDateString(locale, {
+                        month: "short",
+                        day: "numeric",
+                      })}
                     </span>
                   </Link>
                 </li>
