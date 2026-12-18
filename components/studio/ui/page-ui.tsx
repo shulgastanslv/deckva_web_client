@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
+import { OverlayScroll } from "@/components/ui/overlay-scroll";
+
 /** Shared studio content pages (Library, Assets, Connectors, Trash). */
 
 export const studioPageShell =
-  "flex h-full w-full min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-3.5 py-4 sm:gap-6 sm:px-8 sm:py-6";
+  "flex h-full w-full min-h-0 flex-1 flex-col gap-4 px-3.5 py-4 sm:gap-6 sm:px-8 sm:py-6";
 
 export const studioPageTitle =
   "text-[28px] font-semibold tracking-tight text-foreground";
@@ -36,7 +38,9 @@ export const studioListBody = "divide-y divide-border/40";
 export function StudioPageFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
-      <div className={studioPageShell}>{children}</div>
+      <OverlayScroll className="h-full min-h-0">
+        <div className={studioPageShell}>{children}</div>
+      </OverlayScroll>
     </div>
   );
 }

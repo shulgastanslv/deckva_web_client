@@ -3,15 +3,20 @@
 import { z } from "zod";
 
 import { requireUserId } from "@/lib/auth/session";
+import { MEDIA_ASSET_MAX_PER_USER } from "@/lib/assets/media-asset-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-import { PUBLIC_PREVIEW_MAX_CHARS } from "@/lib/studio/public-feed";
+import {
+  PUBLIC_PREVIEW_MAX_CHARS,
+  type PublicFeedKind,
+} from "@/lib/studio/public-feed";
+import { loadPublicWorkSource } from "@/lib/studio/public-work-source";
 
 type ActionResult<T extends object = object> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
-export type PublicFeedKind = "asset" | "frame" | "element" | "canvas";
+export type { PublicFeedKind };
 
 export type PublicFeedItem = {
   id: string;
@@ -20,7 +25,9 @@ export type PublicFeedItem = {
   previewSrc: string;
   width: number | null;
   height: number | null;
+  authorId: string;
   authorName: string | null;
+  authorImage: string | null;
   createdAt: string;
 };
 
@@ -48,6 +55,11 @@ const canvasItemKeySchema = z.object({
   objectId: z.string().trim().min(1).max(120),
 });
 
+const publicWorkKeySchema = z.object({
+  kind: z.enum(["asset", "frame", "element", "canvas"]),
+  id: z.string().trim().min(1).max(64),
+});
+
 export async function listPublicFeed(input?: {
   take?: number;
 }): Promise<ActionResult<{ items: PublicFeedItem[] }>> {
@@ -56,7 +68,7 @@ export async function listPublicFeed(input?: {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const take = Math.min(80, Math.max(1, input?.take ?? 48));
+    const take = Math.min(120, Math.max(1, input?.take ?? 48));
 
     const [assets, canvasItems, canvases] = await Promise.all([
       prisma.mediaAsset.findMany({
@@ -69,7 +81,8 @@ export async function listPublicFeed(input?: {
           width: true,
           height: true,
           updatedAt: true,
-          user: { select: { name: true } },
+          userId: true,
+          user: { select: { name: true, image: true } },
         },
       }),
       prisma.publicCanvasItem.findMany({
@@ -83,7 +96,8 @@ export async function listPublicFeed(input?: {
           width: true,
           height: true,
           updatedAt: true,
-          user: { select: { name: true } },
+          userId: true,
+          user: { select: { name: true, image: true } },
         },
       }),
       prisma.canvas.findMany({
@@ -94,7 +108,8 @@ export async function listPublicFeed(input?: {
           id: true,
           title: true,
           updatedAt: true,
-          user: { select: { name: true } },
+          userId: true,
+          user: { select: { name: true, image: true } },
         },
       }),
     ]);
@@ -107,7 +122,9 @@ export async function listPublicFeed(input?: {
         previewSrc: `/api/studio/public-feed/asset/${encodeURIComponent(row.id)}`,
         width: row.width,
         height: row.height,
+        authorId: row.userId,
         authorName: row.user.name,
+        authorImage: row.user.image,
         createdAt: row.updatedAt.toISOString(),
       })),
       ...canvasItems.map((row) => ({
@@ -117,7 +134,9 @@ export async function listPublicFeed(input?: {
         previewSrc: `/api/studio/public-feed/item/${encodeURIComponent(row.id)}`,
         width: row.width,
         height: row.height,
+        authorId: row.userId,
         authorName: row.user.name,
+        authorImage: row.user.image,
         createdAt: row.updatedAt.toISOString(),
       })),
       ...canvases.map((row) => ({
@@ -127,7 +146,9 @@ export async function listPublicFeed(input?: {
         previewSrc: `/api/studio/canvas/${encodeURIComponent(row.id)}/thumb`,
         width: null,
         height: null,
+        authorId: row.userId,
         authorName: row.user.name,
+        authorImage: row.user.image,
         createdAt: row.updatedAt.toISOString(),
       })),
     ]
@@ -248,6 +269,108 @@ export async function unpublishCanvasItem(
     return { success: true };
   } catch (err) {
     console.error("unpublishCanvasItem error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function getPublicFeedItem(
+  input: z.infer<typeof publicWorkKeySchema>,
+): Promise<
+  ActionResult<{
+    item: PublicFeedItem & {
+      canvasId: string | null;
+      ownedByViewer: boolean;
+    };
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = publicWorkKeySchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const source = await loadPublicWorkSource(
+      parsed.data.kind,
+      parsed.data.id,
+      userId,
+    );
+    if (!source) {
+      return { success: false, error: messages.errors.generic };
+    }
+    return {
+      success: true,
+      item: {
+        id: source.id,
+        kind: source.kind,
+        title: source.title,
+        previewSrc: source.previewSrc,
+        width: source.width,
+        height: source.height,
+        authorId: source.authorId,
+        authorName: source.authorName,
+        authorImage: source.authorImage,
+        createdAt: new Date().toISOString(),
+        canvasId: source.canvasId,
+        ownedByViewer: source.ownedByViewer,
+      },
+    };
+  } catch (err) {
+    console.error("getPublicFeedItem error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+/** Copy a public preview into the viewer's library so generate can use it. */
+export async function copyPublicWorkAsReference(
+  input: z.infer<typeof publicWorkKeySchema>,
+): Promise<ActionResult<{ assetId: string | null }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = publicWorkKeySchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const source = await loadPublicWorkSource(
+      parsed.data.kind,
+      parsed.data.id,
+      userId,
+    );
+    if (!source) {
+      return { success: false, error: messages.errors.generic };
+    }
+    if (!source.dataUrl) {
+      return { success: true, assetId: null };
+    }
+
+    const count = await prisma.mediaAsset.count({ where: { userId } });
+    if (count >= MEDIA_ASSET_MAX_PER_USER) {
+      return { success: true, assetId: null };
+    }
+
+    const mimeFromData =
+      source.dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
+      "image/jpeg";
+    const row = await prisma.mediaAsset.create({
+      data: {
+        userId,
+        name: `${source.title}`.slice(0, 240) || "Reference",
+        dataUrl: source.dataUrl,
+        mimeType: mimeFromData.toLowerCase(),
+        width: source.width,
+        height: source.height,
+        tags: ["reference"],
+      },
+      select: { id: true },
+    });
+
+    return { success: true, assetId: row.id };
+  } catch (err) {
+    console.error("copyPublicWorkAsReference error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

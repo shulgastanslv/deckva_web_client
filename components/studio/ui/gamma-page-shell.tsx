@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { cn } from "@/lib/utils";
 
 /**
@@ -57,14 +58,14 @@ export function GammaPageShell({
       ) : null}
 
       {sidebar ? (
-        <aside className="hidden h-full w-[15.5rem] shrink-0 overflow-y-auto overscroll-contain px-3 py-4 md:block">
-          {sidebar}
-        </aside>
+        <OverlayScroll className="hidden h-full w-[15.5rem] shrink-0 md:block">
+          <div className="px-3 py-4">{sidebar}</div>
+        </OverlayScroll>
       ) : null}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-        {children}
-      </div>
+      <OverlayScroll className="min-h-0 min-w-0 flex-1">
+        <div className="flex min-h-full min-w-0 flex-1 flex-col">{children}</div>
+      </OverlayScroll>
     </div>
   );
 }

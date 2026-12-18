@@ -10,6 +10,7 @@ import type { ComponentType } from "react";
 import { createEmptyCanvas } from "@/actions/canvas";
 import { HomeIcon as Home } from "@/components/icons/home";
 import { ImagesIcon as Images } from "@/components/icons/images";
+import { LayoutDashboardIcon as LayoutDashboard } from "@/components/icons/layout-dashboard";
 import { MessagesIcon as Messages } from "@/components/icons/messages";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import { PlugIcon as Plug } from "@/components/icons/plug";
@@ -56,12 +57,14 @@ export function StudioMobileTabBar() {
     pathname.startsWith("/studio/brand-kit/");
   const assetsActive =
     pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
+  const worksActive =
+    pathname === "/studio/works" || pathname.startsWith("/studio/works/");
   const connectorsActive =
     pathname === "/studio/connections" ||
     pathname.startsWith("/studio/connections/");
   const trashActive =
     pathname === "/studio/trash" || pathname.startsWith("/studio/trash/");
-  const moreActive = connectorsActive || trashActive;
+  const moreActive = connectorsActive || trashActive || worksActive;
 
   const tabs: TabItem[] = [
     { href: "/studio", label: tn("home"), icon: Home, active: homeActive },
@@ -150,6 +153,15 @@ export function StudioMobileTabBar() {
                 {creatingBlank ? tChrome("creatingBlank") : tChrome("addBlank")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+              <DropdownMenuItem asChild className="cursor-pointer rounded-md p-0">
+                <Link
+                  href="/studio/works"
+                  className="flex items-center gap-2.5 px-2.5 py-2.5 text-[13px] font-normal"
+                >
+                  <LayoutDashboard className="size-5 stroke-[1.5]" />
+                  {tn("works")}
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild className="cursor-pointer rounded-md p-0">
                 <Link
                   href="/studio/connections"

@@ -3,6 +3,7 @@
 import { StudioRecentCanvases } from "@/components/studio/sidebar/studio-recent-canvases";
 import { StudioSidebarChrome } from "@/components/studio/sidebar/studio-sidebar-chrome";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
+import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { cn } from "@/lib/utils";
 
 export function StudioSidebar({
@@ -22,9 +23,9 @@ export function StudioSidebar({
     >
       <div className="relative z-20 flex min-h-0 flex-1 flex-col pt-4">
         <StudioSidebarChrome onCollapse={onCollapse} />
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <OverlayScroll className="min-h-0 flex-1">
           <StudioRecentCanvases />
-        </div>
+        </OverlayScroll>
         <div className="shrink-0 px-2.5 pb-2 pt-2">
           <StudioUserNav variant="sidebar" />
         </div>
