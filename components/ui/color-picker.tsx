@@ -41,8 +41,8 @@ type ColorPickerProps = {
   className?: string;
   disabled?: boolean;
   title?: string;
-  /** Called when the popover closes after a change (e.g. commit history). */
-  onCommit?: () => void;
+  /** Called when the popover closes after a change (e.g. persist / history). */
+  onCommit?: (hex: string) => void;
 };
 
 function ColorPickerPopover({
@@ -54,7 +54,7 @@ function ColorPickerPopover({
 }: {
   value: string;
   onChange: (hex: string) => void;
-  onCommit?: () => void;
+  onCommit?: (hex: string) => void;
   disabled?: boolean;
   children: React.ReactNode;
 }) {
@@ -62,15 +62,21 @@ function ColorPickerPopover({
   const picker = toPickerHex(value || "#000000");
   const [draft, setDraft] = useState(picker);
   const dirty = React.useRef(false);
+  const lastHex = React.useRef(picker);
 
   useEffect(() => {
-    if (!open) setDraft(toPickerHex(value || "#000000"));
+    if (!open) {
+      const next = toPickerHex(value || "#000000");
+      setDraft(next);
+      lastHex.current = next;
+    }
   }, [value, open]);
 
   const apply = (hex: string) => {
     const next = normalizeHex(hex);
     if (!next) return;
     dirty.current = true;
+    lastHex.current = next;
     setDraft(next);
     onChange(next);
   };
@@ -80,7 +86,7 @@ function ColorPickerPopover({
     if (next) {
       apply(next);
     } else {
-      setDraft(picker);
+      setDraft(lastHex.current);
     }
   };
 
@@ -92,7 +98,7 @@ function ColorPickerPopover({
         setOpen(next);
         if (!next && dirty.current) {
           dirty.current = false;
-          onCommit?.();
+          onCommit?.(lastHex.current);
         }
       }}
     >
@@ -180,7 +186,7 @@ export function ColorPicker({
     if (next) {
       onChange(next);
       setHexDraft(next);
-      onCommit?.();
+      onCommit?.(next);
     } else {
       setHexDraft(display);
     }

@@ -29,6 +29,7 @@ import {
 import { FontSelect } from "@/components/studio/ui/font-select";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
+import { ColorPicker } from "@/components/ui/color-picker";
 import { controlH } from "@/components/ui/control";
 import { Input } from "@/components/ui/input";
 import {
@@ -393,33 +394,26 @@ export function StudioBrandKitPage() {
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {COLOR_SLOTS.map(({ key, labelKey }) => (
-                    <label
+                    <ColorPicker
                       key={key}
-                      className="flex cursor-pointer items-center gap-3 rounded-md bg-muted/30 px-3 py-2.5"
-                    >
-                      <span className="relative size-8 shrink-0 overflow-hidden rounded-full">
-                        <span
-                          className="absolute inset-0"
-                          style={{ backgroundColor: brand.colors[key] }}
-                        />
-                        <input
-                          type="color"
-                          value={brand.colors[key]}
-                          disabled={busy}
-                          onChange={(e) => updateColors(key, e.target.value)}
-                          className="absolute inset-0 cursor-pointer opacity-0"
-                          aria-label={t(labelKey)}
-                        />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13px] text-foreground">
-                          {t(labelKey)}
+                      compact
+                      value={brand.colors[key]}
+                      disabled={busy}
+                      title={t(labelKey)}
+                      onChange={(hex) => updateColors(key, hex, false)}
+                      onCommit={(hex) => updateColors(key, hex, true)}
+                      className="rounded-md bg-muted/30 px-3 py-2.5"
+                      caption={
+                        <span className="min-w-0">
+                          <span className="block text-[13px] text-foreground">
+                            {t(labelKey)}
+                          </span>
+                          <span className="block truncate text-[12px] uppercase text-muted-foreground">
+                            {brand.colors[key]}
+                          </span>
                         </span>
-                        <span className="block truncate text-[12px] text-muted-foreground">
-                          {brand.colors[key]}
-                        </span>
-                      </span>
-                    </label>
+                      }
+                    />
                   ))}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -441,35 +435,15 @@ export function StudioBrandKitPage() {
             ) : null}
 
             {section === "colors" ? (
-              <ul className="space-y-3">
+              <ul className="grid gap-3 sm:grid-cols-2">
                 {COLOR_SLOTS.map(({ key, labelKey }) => (
-                  <li
-                    key={key}
-                    className="flex flex-wrap items-center gap-3 rounded-md bg-muted/30 px-3 py-2.5"
-                  >
-                    <label className="relative size-9 shrink-0 overflow-hidden rounded-full">
-                      <span
-                        className="absolute inset-0"
-                        style={{ backgroundColor: brand.colors[key] }}
-                      />
-                      <input
-                        type="color"
-                        value={brand.colors[key]}
-                        disabled={busy}
-                        onChange={(e) => updateColors(key, e.target.value)}
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                        aria-label={t(labelKey)}
-                      />
-                    </label>
-                    <span className="min-w-24 flex-1 text-[13px] text-foreground">
-                      {t(labelKey)}
-                    </span>
-                    <Input
+                  <li key={key}>
+                    <ColorPicker
+                      label={t(labelKey)}
                       value={brand.colors[key]}
                       disabled={busy}
-                      onChange={(e) => updateColors(key, e.target.value, false)}
-                      onBlur={(e) => updateColors(key, e.target.value, true)}
-                      className="w-32"
+                      onChange={(hex) => updateColors(key, hex, false)}
+                      onCommit={(hex) => updateColors(key, hex, true)}
                     />
                   </li>
                 ))}
