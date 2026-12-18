@@ -604,11 +604,12 @@ export function StudioPromptInput() {
     dictate.status === "error";
   const hasTopic = topic.length >= 2;
   const showSend = topic.length > 0;
-  const styleChipRowSize = isPhone ? 5 : 6;
+  // Phone: 4 + 4. Desktop: 6 + 2 — keeps chip rows inset from screen edges.
+  const styleChipRowSize = isPhone ? 4 : 6;
 
   return (
     <>
-      <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center sm:px-4">
+      <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
         <h2 className="mb-3 px-1 text-center text-[20px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
           {headline}
         </h2>
@@ -1088,8 +1089,7 @@ export function StudioPromptInput() {
               }}
             />
           ) : (
-            <div className="flex w-full min-w-0 flex-col items-center gap-2 sm:gap-2.5">
-              {/* Phone: 4 + 4. Desktop: 6 + 2. */}
+            <div className="flex w-full min-w-0 flex-col items-center gap-2 px-0.5 sm:gap-2.5 sm:px-0">
               {[
                 styleChips.slice(0, styleChipRowSize),
                 styleChips.slice(styleChipRowSize),
@@ -1098,7 +1098,7 @@ export function StudioPromptInput() {
                     key={
                       rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"
                     }
-                    className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-2 sm:gap-2.5"
+                    className="flex w-full min-w-0 flex-wrap items-center justify-center gap-2 sm:flex-nowrap sm:gap-2.5"
                   >
                     {row.map((theme) => {
                       const Icon = styleIcon(theme.style);
@@ -1113,7 +1113,7 @@ export function StudioPromptInput() {
                           className={cn(
                             "relative inline-flex shrink-0 rounded-full text-[13px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50 sm:text-[14px]",
                             featured
-                              ? "p-[1.5px]"
+                              ? "p-px"
                               : cn(
                                   "border border-border/70 bg-background hover:bg-muted/40",
                                   "dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
@@ -1127,7 +1127,7 @@ export function StudioPromptInput() {
                               aria-hidden
                               className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
                             >
-                              <span className="absolute top-1/2 left-1/2 aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 animate-[spin_2.2s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0_52%,#93c5fd_68%,#3b82f6_82%,#60a5fa_90%,transparent_100%)] motion-reduce:animate-none motion-reduce:bg-sky-400/80" />
+                              <span className="absolute top-1/2 left-1/2 aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 animate-[spin_3.2s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0_58%,rgba(148,163,184,0.22)_72%,rgba(71,85,105,0.85)_86%,transparent_100%)] dark:bg-[conic-gradient(from_0deg,transparent_0_58%,rgba(255,255,255,0.08)_72%,rgba(255,255,255,0.22)_86%,transparent_100%)] motion-reduce:animate-none motion-reduce:bg-slate-500/50 dark:motion-reduce:bg-white/20" />
                             </span>
                           ) : null}
                           <span

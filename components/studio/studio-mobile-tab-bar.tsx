@@ -110,14 +110,14 @@ export function StudioMobileTabBar() {
     <>
       <nav
         aria-label={tn("studio")}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
       >
         <div
           className={cn(
-            "pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between gap-1 rounded-full p-1.5",
-            "border border-white/55 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),inset_0_-1px_0_rgba(255,255,255,0.12),0_12px_40px_rgba(0,0,0,0.14)]",
-            "backdrop-blur-[28px] backdrop-saturate-[1.8]",
-            "dark:border-white/15 dark:bg-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_14px_40px_rgba(0,0,0,0.45)]",
+            "pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between gap-1 rounded-full px-2.5 py-2",
+            "border border-black/10 bg-white/45 shadow-[0_8px_28px_rgba(0,0,0,0.12)]",
+            "backdrop-blur-[22px] backdrop-saturate-[1.35]",
+            "dark:border-white/[0.08] dark:bg-black/45 dark:shadow-[0_10px_32px_rgba(0,0,0,0.55)]",
           )}
         >
           {tabs.map((tab) => (
