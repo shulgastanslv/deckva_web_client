@@ -220,7 +220,11 @@ export async function finishGenerateCanvas(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
-    const resolvedBrand = await resolveBrandForUser(userId, brand);
+    const resolvedBrand = await resolveBrandForUser(
+      userId,
+      brand,
+      parsed.data.brandKitId,
+    );
 
     let built;
     try {

@@ -529,7 +529,7 @@ export function StudioPromptInput() {
         slidesCount,
         styleName: commandIntent.styleName,
         language,
-        brand: null,
+        brand: useInfinityStore.getState().brandKitName,
         flow: "chat",
         thinking: mediaOnly ? false : thinking,
         personalStyleId: commandIntent.personalStyleId,

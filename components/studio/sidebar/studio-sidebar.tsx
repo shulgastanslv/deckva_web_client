@@ -16,11 +16,11 @@ export function StudioSidebar({
     <aside
       data-tour="sidebar"
       className={cn(
-        "flex h-full w-full shrink-0 flex-col md:overflow-hidden md:rounded-2xl md:bg-studio-panel",
+        "flex h-full w-full shrink-0 flex-col md:overflow-hidden md:rounded-2xl",
         className,
       )}
     >
-      <div className="relative z-20 flex min-h-0 flex-1 flex-col pt-3">
+      <div className="relative z-20 flex min-h-0 flex-1 flex-col pt-4">
         <StudioSidebarChrome onCollapse={onCollapse} />
         <div className="min-h-0 flex-1 overflow-y-auto">
           <StudioRecentCanvases />

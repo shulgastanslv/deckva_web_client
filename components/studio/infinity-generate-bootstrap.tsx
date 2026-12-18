@@ -63,6 +63,7 @@ export function InfinityGenerateBootstrap() {
         slidesCount: intent.slidesCount,
         styleName: intent.styleName,
         language: intent.language,
+        brand: intent.brand,
         thinking: intent.thinking !== false,
         mode: intent.mode === "skill-creator" ? "skill-creator" : "generate",
         personalStyleId: intent.personalStyleId ?? null,

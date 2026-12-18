@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/contact",
+        destination: "/",
+        permanent: false,
+      },
+      {
         source: "/",
         has: [{ type: "host", value: "www.deckva.by" }],
         destination: "https://deckva.by/",

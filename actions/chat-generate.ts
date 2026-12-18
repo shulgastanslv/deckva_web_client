@@ -230,6 +230,7 @@ export async function generateChatCarousel(
     const resolvedBrand = await resolveBrandForUser(
       userId,
       parsed.data.brand,
+      parsed.data.brandKitId,
     );
 
     let result;

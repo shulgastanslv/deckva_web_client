@@ -252,7 +252,7 @@ export function UserSettingsDialog({
                   key={id}
                   type="button"
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] font-normal transition-colors md:gap-2.5",
+                    "flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-normal transition-colors md:gap-2.5",
                     tab === id
                       ? "bg-background text-foreground"
                       : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
@@ -371,7 +371,7 @@ export function UserSettingsDialog({
                   ).map((row) => (
                     <div
                       key={row.key}
-                      className="flex items-center justify-between gap-4 rounded-md bg-muted/30 px-3.5 py-2.5"
+                      className="flex items-center justify-between gap-4 rounded-xl bg-muted/30 px-3.5 py-2.5"
                     >
                       <div className="min-w-0">
                         <p className="text-[13px] font-normal text-foreground">
@@ -398,7 +398,7 @@ export function UserSettingsDialog({
                     {t("nav.preferences")}
                   </h3>
 
-                  <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
                     <div className="min-w-0">
                       <p className="text-[13px] font-normal text-foreground">
                         {t("appearance")}
@@ -429,7 +429,7 @@ export function UserSettingsDialog({
                     </div>
                   </div>
 
-                  <div className="space-y-3 rounded-2xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
+                  <div className="space-y-3 rounded-xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
                     <div className="flex items-start gap-2.5">
                       <Languages className="mt-0.5 size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
                       <div className="min-w-0">
@@ -465,7 +465,7 @@ export function UserSettingsDialog({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
                     <div className="min-w-0">
                       <p className="text-[13px] font-normal text-foreground">
                         {t("publicSuggest")}
@@ -489,7 +489,7 @@ export function UserSettingsDialog({
                     {t("nav.account")}
                   </h3>
 
-                  <div className="flex items-center justify-between gap-4 rounded-md bg-muted/30 px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-muted/30 px-3.5 py-3">
                     <div>
                       <p className="text-[13px] font-normal text-foreground">
                         {t("signOut")}
@@ -510,7 +510,7 @@ export function UserSettingsDialog({
                     </Button>
                   </div>
 
-                  <div className="space-y-2.5 rounded-md bg-muted/30 px-3.5 py-3">
+                  <div className="space-y-2.5 rounded-xl bg-muted/30 px-3.5 py-3">
                     <p className="text-[13px] font-normal text-foreground">
                       {t("deleteAccount")}
                     </p>

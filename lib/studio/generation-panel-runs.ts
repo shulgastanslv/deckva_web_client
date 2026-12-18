@@ -124,6 +124,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     try {
       await flushBoardBeforeGenerate();
       if (isStale(token)) return;
+      const brandState = useInfinityStore.getState();
       const result = await generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
@@ -133,7 +134,8 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         questions: [],
         slidesCount: host.slidesCountRef.current,
         styleName: host.styleName,
-        brand: useInfinityStore.getState().brandKitName,
+        brand: brandState.brandKitName,
+        brandKitId: brandState.brandKitId,
       });
       if (isStale(token)) return;
       if (result.success === false) {

@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import { locales, type AppLocale } from "@/lib/i18n/config";
-import { SOCIAL_LINKS } from "@/lib/social";
+import { CONTACT_MAILTO, SOCIAL_LINKS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import {
   InstagramIcon,
@@ -174,10 +174,10 @@ export function StudioUserNav({
         </DropdownMenuItem>
 
         <DropdownMenuItem className={itemClass} asChild>
-          <Link href="/contact">
+          <a href={CONTACT_MAILTO}>
             <Mail className="size-5 stroke-[1.5] text-muted-foreground" />
             {t("contactUs")}
-          </Link>
+          </a>
         </DropdownMenuItem>
 
         <DropdownMenuItem className={itemClass} asChild>

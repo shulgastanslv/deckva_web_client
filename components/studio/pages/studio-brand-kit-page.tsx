@@ -96,10 +96,12 @@ export function StudioBrandKitPage() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const imageryInputRef = useRef<HTMLInputElement>(null);
 
-  const brand = useMemo(
-    () => brands.find((row) => row.id === activeId) ?? null,
-    [brands, activeId],
-  );
+  const brand = useMemo(() => {
+    if (activeId) {
+      return brands.find((row) => row.id === activeId) ?? null;
+    }
+    return brands[0] ?? null;
+  }, [brands, activeId]);
   const hasBrand = Boolean(brand);
 
   useEffect(() => {
@@ -247,31 +249,37 @@ export function StudioBrandKitPage() {
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("sideTitle")}</h1>
-          <div className="mt-3 px-0.5">
-            <Select
-              value={activeId ?? "none"}
-              onValueChange={(value) => {
-                if (value === "none") {
-                  setActiveId(null);
+          <div className="mt-3 space-y-2 px-0.5">
+            {brands.length > 0 ? (
+              <Select
+                value={activeId ?? brands[0]?.id}
+                onValueChange={(value) => {
+                  setActiveId(value);
                   setSection("overview");
-                  return;
-                }
-                setActiveId(value);
-              }}
+                }}
+                disabled={!signedIn || loading || busy}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={t("selectBrand")} />
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl">
+                  {brands.map((row) => (
+                    <SelectItem key={row.id} value={row.id}>
+                      {row.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
               disabled={!signedIn || loading || busy}
+              onClick={() => void addBrand()}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("selectBrand")} />
-              </SelectTrigger>
-              <SelectContent className="rounded-2xl">
-                <SelectItem value="none">{t("selectBrand")}</SelectItem>
-                {brands.map((row) => (
-                  <SelectItem key={row.id} value={row.id}>
-                    {row.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              {t("addBrand")}
+            </Button>
           </div>
           <nav className={gammaSideNav}>
             {SECTIONS.map(({ id, icon: Icon, labelKey }) => {

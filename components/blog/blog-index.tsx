@@ -68,6 +68,7 @@ function FeaturedPost({
           alt={post.coverAlt}
           fill
           priority
+          quality={90}
           sizes="(max-width: 1100px) 100vw, 1100px"
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
         />
@@ -108,6 +109,7 @@ function PostCard({
           src={post.coverImage}
           alt={post.coverAlt}
           fill
+          quality={90}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />

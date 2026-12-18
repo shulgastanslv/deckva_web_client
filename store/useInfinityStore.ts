@@ -31,6 +31,8 @@ export type StudioChatBootstrap = {
   slidesCount: number;
   styleName: string | null;
   language: string;
+  /** Brand kit name hint for generation (optional). */
+  brand?: string | null;
   /** false = no clarifying questions. */
   thinking?: boolean;
   /** skill-creator = chat creates a personal style, not a carousel. */

@@ -73,6 +73,29 @@ export function FontSelect({
   }, [open, families.length, loadingList, t]);
 
   useEffect(() => {
+    if (!open || brandFonts.length > 0) return;
+    let cancelled = false;
+    void import("@/actions/brand-kit").then(({ listBrandKits }) =>
+      listBrandKits().then((result) => {
+        if (cancelled || !result.success) return;
+        const fonts = Array.from(
+          new Set(
+            result.brands.flatMap((row) =>
+              [row.fonts.display, row.fonts.body]
+                .map((f) => f.trim())
+                .filter(Boolean),
+            ),
+          ),
+        );
+        setBrandFonts(fonts);
+      }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [open, brandFonts.length]);
+
+  useEffect(() => {
     if (!open) return;
     const warm = [
       ...getPopularGoogleFonts().slice(0, 12),

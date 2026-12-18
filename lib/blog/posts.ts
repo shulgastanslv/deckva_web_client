@@ -20,8 +20,9 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     slug: "new-image-models",
     date: "2026-05-06",
     dateLabel: "MAY 6, 2026",
-    coverImage: "https://images.unsplash.com/photo-1704813118761-f47d521b7e10?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
-    coverAlt: "Editorial fashion shoot on concrete stairs",
+    coverImage:
+      "https://images.unsplash.com/photo-1704813118761-f47d521b7e10?w=2400&auto=format&fit=crop&q=85&ixlib=rb-4.1.0",
+    coverAlt: "Abstract brushstroke painting in red, yellow, and green",
   },
   {
     slug: "brand-kit",

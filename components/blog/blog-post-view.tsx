@@ -36,6 +36,7 @@ export async function BlogPostView({ post }: { post: BlogPostMeta }) {
             alt={post.coverAlt}
             fill
             priority
+            quality={90}
             sizes="(max-width: 720px) 100vw, 720px"
             className="object-cover"
           />
