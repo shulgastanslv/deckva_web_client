@@ -5,22 +5,26 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Nested studio page: side rail on desktop, stacked header on mobile.
- * Avoids a second bottom-sheet on top of StudioShell’s mobile nav.
+ * Nested studio page: side rail on desktop.
+ * On phone, only a compact `mobileBar` (title + selects) — never the tall
+ * vertical sidebar stacked above content (that ate ~half the viewport).
  */
 export function GammaPageShell({
   sidebar,
+  mobileBar,
   children,
   className,
-  mobileNavLabel: _mobileNavLabel,
+  mobileNavLabel,
 }: {
   sidebar?: ReactNode;
+  /** Compact phone chrome. Prefer this over stacking `sidebar`. */
+  mobileBar?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** Kept for call-site compatibility; title lives in `sidebar` / page. */
+  /** Fallback title when `mobileBar` is omitted but `sidebar` exists. */
   mobileNavLabel?: string;
 }) {
-  if (!sidebar) {
+  if (!sidebar && !mobileBar) {
     return (
       <div
         className={cn(
@@ -34,6 +38,12 @@ export function GammaPageShell({
     );
   }
 
+  const phoneChrome =
+    mobileBar ??
+    (mobileNavLabel ? (
+      <h1 className={gammaMobileTitle}>{mobileNavLabel}</h1>
+    ) : null);
+
   return (
     <div
       className={cn(
@@ -42,20 +52,29 @@ export function GammaPageShell({
         className,
       )}
     >
-      {/* Mobile: page context stacked above content (no extra sheet). */}
-      <div className="shrink-0 border-b border-border/40 px-3.5 py-3 md:hidden">
-        {sidebar}
-      </div>
+      {phoneChrome ? (
+        <div className="shrink-0 px-3.5 pb-2 pt-1 md:hidden">{phoneChrome}</div>
+      ) : null}
 
-      <aside className="hidden h-full w-[15.5rem] shrink-0 overflow-y-auto overscroll-contain px-3 py-4 md:block">
-        {sidebar}
-      </aside>
+      {sidebar ? (
+        <aside className="hidden h-full w-[15.5rem] shrink-0 overflow-y-auto overscroll-contain px-3 py-4 md:block">
+          {sidebar}
+        </aside>
+      ) : null}
+
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {children}
       </div>
     </div>
   );
 }
+
+/** Phone page title — one line, not a desktop side-rail headline. */
+export const gammaMobileTitle =
+  "text-[17px] font-semibold tracking-tight text-foreground";
+
+/** Row under the phone title for selects / actions. */
+export const gammaMobileControls = "mt-2 flex items-center gap-2";
 
 export const gammaSideTitle =
   "text-[18px] font-semibold tracking-tight text-foreground";
@@ -64,7 +83,7 @@ export const gammaSideNav = "mt-2 flex flex-col gap-0.5 md:mt-3";
 
 export function gammaSideNavItem(active: boolean, disabled = false) {
   return cn(
-    "flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[14px] font-normal transition-colors md:h-9 md:min-h-0 md:text-[13px]",
+    "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-normal transition-colors",
     disabled && "pointer-events-none opacity-40",
     active
       ? "bg-muted/60 text-foreground"

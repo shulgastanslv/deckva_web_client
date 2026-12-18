@@ -22,6 +22,8 @@ import { UploadIcon as Upload } from "@/components/icons/upload";
 import {
   GammaPageShell,
   gammaMainPad,
+  gammaMobileControls,
+  gammaMobileTitle,
   gammaSideNav,
   gammaSideNavItem,
   gammaSideTitle,
@@ -244,34 +246,63 @@ export function StudioBrandKitPage() {
     await persist({ id: brand.id, [kind]: next });
   };
 
+  const renderBrandSelect = (triggerClassName: string) =>
+    brands.length > 0 ? (
+      <Select
+        value={activeId ?? brands[0]?.id}
+        onValueChange={(value) => {
+          setActiveId(value);
+          setSection("overview");
+        }}
+        disabled={!signedIn || loading || busy}
+      >
+        <SelectTrigger className={triggerClassName}>
+          <SelectValue placeholder={t("selectBrand")} />
+        </SelectTrigger>
+        <SelectContent className="rounded-2xl">
+          {brands.map((row) => (
+            <SelectItem key={row.id} value={row.id}>
+              {row.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : null;
+
   return (
     <GammaPageShell
       mobileNavLabel={t("sideTitle")}
-      sidebar={
-        <>
-          <h1 className={gammaSideTitle}>{t("sideTitle")}</h1>
-          <div className="mt-3 space-y-2 px-0.5">
-            {brands.length > 0 ? (
+      mobileBar={
+        <div>
+          <h1 className={gammaMobileTitle}>{t("sideTitle")}</h1>
+          {brands.length > 0 ? (
+            <div className={gammaMobileControls}>
+              {renderBrandSelect("min-w-0 flex-1")}
               <Select
-                value={activeId ?? brands[0]?.id}
-                onValueChange={(value) => {
-                  setActiveId(value);
-                  setSection("overview");
-                }}
-                disabled={!signedIn || loading || busy}
+                value={section}
+                onValueChange={(value) => setSection(value as BrandSection)}
+                disabled={!hasBrand || busy}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t("selectBrand")} />
+                <SelectTrigger className="w-[9.5rem] shrink-0">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl">
-                  {brands.map((row) => (
-                    <SelectItem key={row.id} value={row.id}>
-                      {row.name}
+                  {SECTIONS.map(({ id, labelKey }) => (
+                    <SelectItem key={id} value={id}>
+                      {t(labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            ) : null}
+            </div>
+          ) : null}
+        </div>
+      }
+      sidebar={
+        <>
+          <h1 className={gammaSideTitle}>{t("sideTitle")}</h1>
+          <div className="mt-3 space-y-2 px-0.5">
+            {renderBrandSelect("w-full")}
             <Button
               type="button"
               variant="secondary"

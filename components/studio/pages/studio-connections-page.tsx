@@ -17,12 +17,21 @@ import { PlugIcon as Plug } from "@/components/icons/plug";
 import {
   GammaPageShell,
   gammaMainPad,
+  gammaMobileControls,
+  gammaMobileTitle,
   gammaSideNav,
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CONNECTOR_CATALOG } from "@/lib/connectors/catalog";
 import type {
   ConnectorAnalytics,
@@ -112,6 +121,25 @@ export function StudioConnectionsPage() {
   return (
     <GammaPageShell
       mobileNavLabel={t("sideTitle")}
+      mobileBar={
+        <div>
+          <h1 className={gammaMobileTitle}>{t("sideTitle")}</h1>
+          <div className={gammaMobileControls}>
+            <Select
+              value={nav}
+              onValueChange={(value) => setNav(value as ConnNav)}
+            >
+              <SelectTrigger className="w-full min-w-0 flex-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl">
+                <SelectItem value="available">{t("available")}</SelectItem>
+                <SelectItem value="analytics">{t("analyticsTitle")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      }
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("sideTitle")}</h1>

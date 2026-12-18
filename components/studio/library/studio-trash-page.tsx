@@ -24,6 +24,8 @@ import {
 import {
   GammaPageShell,
   gammaMainPad,
+  gammaMobileControls,
+  gammaMobileTitle,
   gammaSideNav,
   gammaSideNavItem,
   gammaSideTitle,
@@ -42,6 +44,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { messages } from "@/lib/messages";
 import { formatLibraryDate } from "@/lib/studio/library-format";
 import {
@@ -154,6 +163,28 @@ export function StudioTrashPage() {
   return (
     <GammaPageShell
       mobileNavLabel={tn("trash")}
+      mobileBar={
+        <div>
+          <h1 className={gammaMobileTitle}>{tn("trash")}</h1>
+          <div className={gammaMobileControls}>
+            <Select
+              value={nav}
+              onValueChange={(value) => setNav(value as TrashNav)}
+            >
+              <SelectTrigger className="w-full min-w-0 flex-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl">
+                {navItems.map(({ id, label }) => (
+                  <SelectItem key={id} value={id}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      }
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{tn("trash")}</h1>

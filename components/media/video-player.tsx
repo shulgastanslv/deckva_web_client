@@ -860,8 +860,12 @@ export function VideoPlayer({
   const handleRailPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!scrubbingRef.current) return;
     scrubbingRef.current = false;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      /* Safari: Invalid pointer id race */
     }
     const startT = prevSeekStartRef.current;
     const endT = videoRef.current?.currentTime ?? currentTimeRef.current;

@@ -13,6 +13,7 @@ import {
 import {
   GammaPageShell,
   gammaMainPad,
+  gammaMobileTitle,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
@@ -61,6 +62,7 @@ export function StudioChatsPage() {
   return (
     <GammaPageShell
       mobileNavLabel={t("title")}
+      mobileBar={<h1 className={gammaMobileTitle}>{t("title")}</h1>}
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("title")}</h1>

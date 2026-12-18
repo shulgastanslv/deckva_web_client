@@ -30,6 +30,8 @@ import { UserIcon as User } from "@/components/icons/user";
 import {
   GammaPageShell,
   gammaMainPad,
+  gammaMobileControls,
+  gammaMobileTitle,
   gammaSectionLabel,
   gammaSideNav,
   gammaSideNavItem,
@@ -54,6 +56,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
 import { messages } from "@/lib/messages";
 import {
@@ -417,6 +426,46 @@ export function StudioAssetsPage() {
   return (
     <GammaPageShell
       mobileNavLabel={t("libraryTitle")}
+      mobileBar={
+        <div>
+          <h1 className={gammaMobileTitle}>{t("libraryTitle")}</h1>
+          <div className={gammaMobileControls}>
+            <Select
+              value={nav}
+              onValueChange={(value) => setNav(value as MediaNav)}
+            >
+              <SelectTrigger className="min-w-0 flex-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl">
+                {navItems.map(({ id, label }) => (
+                  <SelectItem key={id} value={id}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={folderId ?? "__all__"}
+              onValueChange={(value) =>
+                setFolderId(value === "__all__" ? null : value)
+              }
+            >
+              <SelectTrigger className="w-[9.5rem] shrink-0">
+                <SelectValue placeholder={t("folders")} />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl">
+                <SelectItem value="__all__">{t("allFolders")}</SelectItem>
+                {folders.map((folder) => (
+                  <SelectItem key={folder.id} value={folder.id}>
+                    {folder.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      }
       sidebar={
         <>
           <h1 className={gammaSideTitle}>{t("libraryTitle")}</h1>
