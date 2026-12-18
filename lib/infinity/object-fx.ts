@@ -8,6 +8,10 @@ import {
   type ImageFxState,
 } from "@/lib/infinity/image-fx";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import {
+  applyFrameBackground,
+  type FrameBgMeta,
+} from "@/lib/infinity/frame-bg";
 
 export type ObjectFxState = ImageFxState;
 
@@ -191,6 +195,20 @@ export async function applyObjectFx(
 
   if (isFabricImage(obj)) {
     return applyImageFx(obj, state);
+  }
+
+  const frame = obj as FrameBgMeta;
+  if (
+    isInfinityFrame(obj) &&
+    typeof frame.infinityFrameBgSrc === "string" &&
+    frame.infinityFrameBgSrc.trim()
+  ) {
+    (obj as FxMeta).infinityImageFx = { ...state };
+    obj.set("shadow", null);
+    obj.set("opacity", 1);
+    await applyFrameBackground(frame);
+    obj.setCoords();
+    return state;
   }
 
   applyShapeFx(obj, state);

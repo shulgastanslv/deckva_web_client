@@ -72,6 +72,8 @@ import { VolumeXIcon as VolumeX } from "@/components/icons/volume-x";
 import { XIcon as X } from "@/components/icons/x";
 import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { ImageCropPanel } from "@/components/infinity/image-crop-panel";
+import { ReplaceIcon as Replace } from "@/components/icons/replace";
+import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { PillSlider } from "@/components/ui/pill-slider";
 import {
   DEFAULT_IMAGE_FX,
@@ -1637,6 +1639,15 @@ function ImageBar() {
         <button
           type="button"
           className={chipIcon}
+          aria-label={t("replacePhoto")}
+          disabled={busy !== null}
+          onClick={() => requestReplacePhoto()}
+        >
+          <Replace className={menuIconClass} />
+        </button>
+        <button
+          type="button"
+          className={chipIcon}
           aria-label={t("export")}
           disabled={busy !== null}
           onClick={() => manager?.exportActiveObject("image.png")}
@@ -1818,7 +1829,9 @@ function ImageBar() {
           initialHeight={height}
           onApply={async ({ dataUrl, width: nextW, height: nextH }) => {
             if (!manager) return;
-            const ok = await manager.replaceActiveImageFromUrl(dataUrl);
+            const ok = await manager.replaceActiveImageFromUrl(dataUrl, {
+              fit: "stretch",
+            });
             if (!ok) {
               toast.error(t("toolFailed"));
               return;

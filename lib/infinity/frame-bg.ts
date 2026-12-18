@@ -6,12 +6,38 @@ import {
 } from "fabric";
 
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import {
+  applyImageFx,
+  readImageFx,
+  type ImageFxState,
+} from "@/lib/infinity/image-fx";
 import { FRAME_H, FRAME_W } from "@/lib/infinity/types";
 
 export type FrameBgMeta = FabricObject & {
   infinityFrameBgSrc?: string;
   infinityFrameBgColor?: string;
+  infinityImageFx?: Partial<ImageFxState>;
+  infinityBaseFill?: string;
 };
+
+function fxIsActive(state: ImageFxState) {
+  return (
+    state.preset !== "none" ||
+    state.blur > 0 ||
+    state.vignette > 0 ||
+    state.brightness !== 0 ||
+    state.contrast !== 0 ||
+    state.saturation !== 0
+  );
+}
+
+function patternSource(img: FabricImage): CanvasImageSource | null {
+  const filtered = (img as FabricImage & { _filteredEl?: HTMLCanvasElement })
+    ._filteredEl;
+  if (filtered) return filtered;
+  const el = img.getElement();
+  return el ?? null;
+}
 
 function frameBox(frame: FabricObject): { width: number; height: number } {
   return {
@@ -42,7 +68,11 @@ export async function applyFrameBackground(frame: FrameBgMeta): Promise<void> {
     const img = await FabricImage.fromURL(src, {
       crossOrigin: "anonymous",
     });
-    const el = img.getElement();
+    const fx = readImageFx(frame);
+    if (fxIsActive(fx)) {
+      await applyImageFx(img, fx);
+    }
+    const el = patternSource(img);
     if (!el) return;
 
     const naturalW = Math.max(1, img.width ?? 1);
@@ -52,7 +82,9 @@ export async function applyFrameBackground(frame: FrameBgMeta): Promise<void> {
     const offsetX = (box.width - naturalW * scale) / 2;
     const offsetY = (box.height - naturalH * scale) / 2;
 
-    if (typeof frame.fill === "string" && frame.fill) {
+    if (typeof frame.infinityBaseFill === "string" && frame.infinityBaseFill) {
+      frame.infinityFrameBgColor = frame.infinityBaseFill;
+    } else if (typeof frame.fill === "string" && frame.fill) {
       frame.infinityFrameBgColor = frame.fill;
     } else if (!frame.infinityFrameBgColor) {
       frame.infinityFrameBgColor = "#ffffff";

@@ -880,17 +880,6 @@ export function useGenerationPanel(props: {
     setSlidesCount(count);
   }, [studioChatBootstrap]);
 
-  useEffect(() => {
-    if (!awaitingConsent) return;
-    if (activeCommand?.kind === ChatCommandKind.Personal) return;
-    const id = readGenerationPrefs().defaultSkillId;
-    if (!id) return;
-    const found = personalStyles.find((row) => row.id === id);
-    if (found) pickCommand(personalStyleToCommand(found), true);
-    // Apply the saved skill once when the generation data panel opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awaitingConsent, personalStyles]);
-
   useGenerationPanelEffects({
     canvasId,
     studioChatBootstrap,

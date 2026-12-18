@@ -14,6 +14,7 @@ import {
   useSelectedObject,
 } from "@/hooks/use-selected-object";
 import { toggleSelectionPublic } from "@/lib/studio/publish-selection";
+import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
@@ -46,6 +47,7 @@ export function InfinityGenerationPanel({
   const t = panel.t;
   const manager = useInfinityManager();
   const selected = useSelectedObject();
+  const canvasPublic = useInfinityStore((s) => s.isPublic);
   const selectedRoleKey = selected?.role
     ? `selectionRole.${selected.role}`
     : null;
@@ -62,7 +64,7 @@ export function InfinityGenerationPanel({
         : selectedKindLabel
     : null;
   const selectionActions = selected
-    ? selectedObjectActions(selected).map((id) => ({
+    ? selectedObjectActions(selected, { canvasPublic }).map((id) => ({
         id,
         label: t(`selectionAction.${id}`),
       }))
@@ -75,6 +77,22 @@ export function InfinityGenerationPanel({
     }
     if (id === SelectedObjectActionId.ApplyAcross) {
       void manager.applyActiveAcrossSlides();
+      return;
+    }
+    if (id === SelectedObjectActionId.ReplaceImage) {
+      requestReplacePhoto();
+      return;
+    }
+    if (
+      id === SelectedObjectActionId.MakePublicCarousel ||
+      id === SelectedObjectActionId.MakePrivateCarousel
+    ) {
+      const next = id === SelectedObjectActionId.MakePublicCarousel;
+      useInfinityStore.getState().setPublic(next);
+      window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+      toast.message(
+        next ? t("selectionCarouselPublic") : t("selectionCarouselPrivate"),
+      );
       return;
     }
     if (
@@ -188,11 +206,13 @@ export function InfinityGenerationPanel({
           emptyCommands={panel.emptyCommands}
           activeCommandId={panel.activeCommand?.id ?? null}
           activeStyleName={panel.styleName}
+          styles={panel.styles}
           skills={panel.personalStyles}
           skillId={panel.activeCommand?.personalId ?? null}
           slidesCount={panel.slidesCount}
           brandHandle={panel.sessionBrand}
           onSkillChange={panel.applyPanelSkill}
+          onStyleChange={panel.pickStyle}
           onSlidesChange={panel.updateSlidesPref}
           onBrandChange={panel.updateBrandPref}
           styleFallback={
@@ -247,6 +267,14 @@ export function InfinityGenerationPanel({
             dataBrandPlaceholder: t.has("styleDialogBrandPlaceholder")
               ? t("styleDialogBrandPlaceholder")
               : t("defaultsBrand"),
+            askUseStyle: t("askUseStyle"),
+            askStyle: t("askStyle"),
+            askSlides: t("askSlides"),
+            askBrand: t("askBrand"),
+            useStyleYes: t("useStyleYes"),
+            useStyleAuto: t("useStyleAuto"),
+            useStyleKeep: t("useStyleKeep"),
+            styleAuto: t("styleAuto"),
             tryCommands: t.has("tryStyles") ? t("tryStyles") : t("styles"),
             allStyles: t.has("allStyles") ? t("allStyles") : t("styles"),
             openCanvas: t.has("openCanvas") ? t("openCanvas") : t("generate"),
@@ -297,6 +325,8 @@ export function InfinityGenerationPanel({
           compact={pageMode}
           selectedLabel={selectedLabel}
           selectedPreview={selected?.text ?? null}
+          selected={selected}
+          canvasPublic={canvasPublic}
           selectionActions={selectionActions}
           onClearSelection={() => manager?.clearSelection()}
           onSelectionAction={runSelectionAction}
@@ -311,6 +341,14 @@ export function InfinityGenerationPanel({
             generate: t("generate"),
             selected: t("selectionSelected"),
             clearSelection: t("selectionClear"),
+            publicSuggestTitle: t("publicSuggestTitle"),
+            publicAsImage: t("selectionAction.makePublicImage"),
+            publicAsSlide: t("selectionAction.makePublicSlide"),
+            publicAsElement: t("selectionAction.makePublic"),
+            publicAsCarousel: t("selectionAction.makePublicCarousel"),
+            makePrivate: t("selectionAction.makePrivate"),
+            makeCarouselPrivate: t("selectionAction.makePrivateCarousel"),
+            notNow: t("publicSuggestNotNow"),
           }}
         />
       </aside>

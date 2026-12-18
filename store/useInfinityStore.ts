@@ -182,7 +182,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
     })),
 
   setTitle: (canvasTitle) => set({ canvasTitle, isDirty: true }),
-  setPublic: (isPublic) => set({ isPublic }),
+  setPublic: (isPublic) => set({ isPublic, isDirty: true }),
   setLoading: (isLoading) => set({ isLoading }),
   setGenerating: (isGenerating) => set({ isGenerating }),
   setCanvasRevealed: (canvasRevealed) => set({ canvasRevealed }),

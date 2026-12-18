@@ -20,6 +20,7 @@ import {
   type ThinkingStatus,
   type ThinkingStep,
 } from "@/components/thinking-trace";
+import type { AiStyleInfo } from "@/actions/generate-canvas";
 import type { PersonalStyleDto } from "@/actions/personal-styles";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import {
@@ -45,11 +46,13 @@ export function GenerationChatThread({
   emptyCommands,
   activeCommandId,
   activeStyleName,
+  styles,
   skills,
   skillId,
   slidesCount,
   brandHandle,
   onSkillChange,
+  onStyleChange,
   onSlidesChange,
   onBrandChange,
   styleFallback,
@@ -82,11 +85,13 @@ export function GenerationChatThread({
   emptyCommands: ChatCommand[];
   activeCommandId?: string | null;
   activeStyleName?: string | null;
+  styles: AiStyleInfo[];
   skills: PersonalStyleDto[];
   skillId: string | null;
   slidesCount: number;
   brandHandle: string | null;
   onSkillChange: (skillId: string | null) => void;
+  onStyleChange: (styleName: string | null) => void;
   onSlidesChange: (count: number) => void;
   onBrandChange: (handle: string | null) => void;
   styleFallback: string;
@@ -132,6 +137,14 @@ export function GenerationChatThread({
     dataBrand: string;
     dataBrandNone: string;
     dataBrandPlaceholder: string;
+    askUseStyle: string;
+    askStyle: string;
+    askSlides: string;
+    askBrand: string;
+    useStyleYes: string;
+    useStyleAuto: string;
+    useStyleKeep: string;
+    styleAuto: string;
     tryCommands: string;
     allStyles: string;
     openCanvas: string;
@@ -371,12 +384,16 @@ export function GenerationChatThread({
           {awaitingConsent && !working ? (
             <li>
               <GenerationDataPanel
+                styles={styles}
                 skills={skills}
                 skillId={skillId}
+                styleName={activeStyleName ?? null}
                 slidesCount={slidesCount}
                 brandHandle={brandHandle}
                 canConfirm={canConfirmGenerate}
+                localizeStyle={localizeStyle}
                 onSkillChange={onSkillChange}
+                onStyleChange={onStyleChange}
                 onSlidesChange={onSlidesChange}
                 onBrandChange={onBrandChange}
                 onConfirm={onConfirmGenerate}
@@ -393,6 +410,16 @@ export function GenerationChatThread({
                   confirm: labels.consentYes,
                   dismiss: labels.consentNo,
                   saveAsSkill: labels.saveAsSkill,
+                  askUseStyle: labels.askUseStyle,
+                  askStyle: labels.askStyle,
+                  askSlides: labels.askSlides,
+                  askBrand: labels.askBrand,
+                  useStyleYes: labels.useStyleYes,
+                  useStyleAuto: labels.useStyleAuto,
+                  useStyleKeep: labels.useStyleKeep,
+                  styleAuto: labels.styleAuto,
+                  somethingElse: labels.somethingElse,
+                  agentWillDecide: labels.agentWillDecide,
                 }}
               />
             </li>

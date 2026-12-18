@@ -1,13 +1,32 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { CornerDownRightIcon as CornerDownRight } from "@/components/icons/corner-down-right";
 import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
-import type { SelectedObjectActionId } from "@/lib/studio/selected-object-actions";
+import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
+import {
+  publicSaveKindLabel,
+  type SelectedObjectActionId,
+} from "@/lib/studio/selected-object-actions";
+
+const PUBLIC_SUGGEST_KEY = "deckva_public_suggest";
+
+function publicSuggestEnabled() {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(PUBLIC_SUGGEST_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
 
 export function GenerationSelectionBar({
   label,
   preview,
+  selected,
+  canvasPublic,
   actions,
   disabled,
   onClear,
@@ -16,6 +35,8 @@ export function GenerationSelectionBar({
 }: {
   label: string;
   preview: string | null;
+  selected: SelectedCanvasObject | null;
+  canvasPublic: boolean;
   actions: { id: SelectedObjectActionId; label: string }[];
   disabled?: boolean;
   onClear: () => void;
@@ -23,8 +44,42 @@ export function GenerationSelectionBar({
   labels: {
     selected: string;
     clearSelection: string;
+    publicSuggestTitle: string;
+    publicAsImage: string;
+    publicAsSlide: string;
+    publicAsElement: string;
+    publicAsCarousel: string;
+    makePrivate: string;
+    makeCarouselPrivate: string;
+    notNow: string;
   };
 }) {
+  const [suggestOn, setSuggestOn] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    setSuggestOn(publicSuggestEnabled());
+    setDismissed(false);
+  }, [selected?.id, selected?.kind]);
+
+  const saveKind = selected ? publicSaveKindLabel(selected.kind) : "element";
+  const asLabel =
+    saveKind === "image"
+      ? labels.publicAsImage
+      : saveKind === "slide"
+        ? labels.publicAsSlide
+        : labels.publicAsElement;
+  const showSuggest = Boolean(selected) && suggestOn && !dismissed;
+  const listed = showSuggest
+    ? actions.filter(
+        (action) =>
+          action.id !== "makePublic" &&
+          action.id !== "makePrivate" &&
+          action.id !== "makePublicCarousel" &&
+          action.id !== "makePrivateCarousel",
+      )
+    : actions;
+
   return (
     <div className="mb-2 space-y-1.5">
       <div className="flex items-center gap-1 px-0.5">
@@ -46,9 +101,55 @@ export function GenerationSelectionBar({
           <X className="size-3.5 stroke-[1.5]" />
         </Button>
       </div>
-      {actions.length > 0 ? (
+      {showSuggest ? (
+        <div className="rounded-md bg-muted/40 px-2.5 py-2">
+          <p className="text-[12px] font-normal text-muted-foreground">
+            {labels.publicSuggestTitle}
+          </p>
+          <div className="mt-1.5 flex flex-col items-start gap-1">
+            <button
+              type="button"
+              disabled={disabled}
+              className="inline-flex max-w-full items-center gap-2 rounded-md bg-muted/50 px-3 py-1.5 text-left text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70 disabled:opacity-50 dark:bg-muted/35"
+              onClick={() =>
+                onAction(selected?.isPublic ? "makePrivate" : "makePublic")
+              }
+            >
+              <CornerDownRight className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+              <span className="truncate">
+                {selected?.isPublic ? labels.makePrivate : asLabel}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              className="inline-flex max-w-full items-center gap-2 rounded-md bg-muted/50 px-3 py-1.5 text-left text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70 disabled:opacity-50 dark:bg-muted/35"
+              onClick={() =>
+                onAction(
+                  canvasPublic ? "makePrivateCarousel" : "makePublicCarousel",
+                )
+              }
+            >
+              <CornerDownRight className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+              <span className="truncate">
+                {canvasPublic
+                  ? labels.makeCarouselPrivate
+                  : labels.publicAsCarousel}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="px-1 py-0.5 text-[12px] font-normal text-muted-foreground hover:text-foreground"
+              onClick={() => setDismissed(true)}
+            >
+              {labels.notNow}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {listed.length > 0 ? (
         <div className="flex flex-col items-start gap-1 px-0.5">
-          {actions.map((action) => (
+          {listed.map((action) => (
             <button
               key={action.id}
               type="button"

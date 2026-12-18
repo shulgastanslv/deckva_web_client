@@ -9,6 +9,8 @@ export const SelectedObjectActionId = {
   ApplyAcross: "applyAcross",
   MakePublic: "makePublic",
   MakePrivate: "makePrivate",
+  MakePublicCarousel: "makePublicCarousel",
+  MakePrivateCarousel: "makePrivateCarousel",
   Delete: "delete",
 } as const;
 
@@ -17,6 +19,7 @@ export type SelectedObjectActionId =
 
 export function selectedObjectActions(
   selected: SelectedCanvasObject,
+  options?: { canvasPublic?: boolean },
 ): SelectedObjectActionId[] {
   const actions: SelectedObjectActionId[] = [];
   if (selected.kind === "text") {
@@ -24,6 +27,9 @@ export function selectedObjectActions(
   } else if (selected.kind === "image") {
     actions.push(SelectedObjectActionId.ReplaceImage);
   } else if (selected.kind === "frame") {
+    if (selected.hasBgPhoto) {
+      actions.push(SelectedObjectActionId.ReplaceImage);
+    }
     actions.push(SelectedObjectActionId.RestyleSlide);
   } else if (selected.kind === "shape" || selected.kind === "path") {
     actions.push(SelectedObjectActionId.Recolor);
@@ -36,6 +42,19 @@ export function selectedObjectActions(
       ? SelectedObjectActionId.MakePrivate
       : SelectedObjectActionId.MakePublic,
   );
+  actions.push(
+    options?.canvasPublic
+      ? SelectedObjectActionId.MakePrivateCarousel
+      : SelectedObjectActionId.MakePublicCarousel,
+  );
   actions.push(SelectedObjectActionId.Delete);
   return actions;
+}
+
+export function publicSaveKindLabel(
+  kind: SelectedCanvasObject["kind"],
+): "image" | "slide" | "element" {
+  if (kind === "image") return "image";
+  if (kind === "frame") return "slide";
+  return "element";
 }

@@ -1,29 +1,35 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import type { AiStyleInfo } from "@/actions/generate-canvas";
 import type { PersonalStyleDto } from "@/actions/personal-styles";
+import {
+  ClarifyingQuestion,
+  type QuestionAnswer,
+} from "@/components/clarifying-question";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { controlH } from "@/components/ui/control";
-import { cn } from "@/lib/utils";
 
-const SKILL_NONE = "__none__";
 const SLIDE_OPTIONS = [4, 5, 6, 7, 8, 9, 10, 12];
+const STYLE_AUTO = "__auto__";
+const STYLE_YES = "__yes__";
+const STYLE_KEEP = "__keep__";
+const BRAND_NONE = "__none__";
+
+type Step = "useStyle" | "pickStyle" | "slides" | "brand" | "confirm";
 
 export function GenerationDataPanel({
+  styles,
   skills,
   skillId,
+  styleName,
   slidesCount,
   brandHandle,
   canConfirm,
+  localizeStyle,
   onSkillChange,
+  onStyleChange,
   onSlidesChange,
   onBrandChange,
   onConfirm,
@@ -31,12 +37,16 @@ export function GenerationDataPanel({
   onSaveAsSkill,
   labels,
 }: {
+  styles: AiStyleInfo[];
   skills: PersonalStyleDto[];
   skillId: string | null;
+  styleName: string | null;
   slidesCount: number;
   brandHandle: string | null;
   canConfirm: boolean;
+  localizeStyle: (name: string) => string;
   onSkillChange: (skillId: string | null) => void;
+  onStyleChange: (styleName: string | null) => void;
   onSlidesChange: (count: number) => void;
   onBrandChange: (handle: string | null) => void;
   onConfirm: () => void;
@@ -53,100 +63,180 @@ export function GenerationDataPanel({
     confirm: string;
     dismiss: string;
     saveAsSkill: string;
+    askUseStyle: string;
+    askStyle: string;
+    askSlides: string;
+    askBrand: string;
+    useStyleYes: string;
+    useStyleAuto: string;
+    useStyleKeep: string;
+    styleAuto: string;
+    somethingElse: string;
+    agentWillDecide: string;
   };
 }) {
+  const [step, setStep] = useState<Step>("useStyle");
   const carouselSkills = skills.filter((item) => item.kind === "CAROUSEL");
   const slideChoices = SLIDE_OPTIONS.includes(slidesCount)
     ? SLIDE_OPTIONS
     : [...SLIDE_OPTIONS, slidesCount].sort((a, b) => a - b);
-  const noBrand = !brandHandle?.trim();
+  const currentStyleLabel = styleName
+    ? localizeStyle(styleName)
+    : skillId
+      ? (carouselSkills.find((row) => row.id === skillId)?.name ?? labels.styleAuto)
+      : labels.styleAuto;
+
+  useEffect(() => {
+    setStep("useStyle");
+  }, []);
+
+  const styleOptions = [
+    { id: STYLE_AUTO, label: labels.styleAuto },
+    ...carouselSkills.slice(0, 6).map((item) => ({
+      id: `skill:${item.id}`,
+      label: item.name,
+    })),
+    ...styles.slice(0, 8).map((item) => ({
+      id: `style:${item.name}`,
+      label: localizeStyle(item.name),
+    })),
+  ];
+
+  const onUseStyle = (answer: QuestionAnswer) => {
+    const id = answer.ids[0];
+    if (id === STYLE_AUTO) {
+      onSkillChange(null);
+      onStyleChange(null);
+      setStep("slides");
+      return;
+    }
+    if (id === STYLE_KEEP) {
+      setStep("slides");
+      return;
+    }
+    setStep("pickStyle");
+  };
+
+  const onPickStyle = (answer: QuestionAnswer) => {
+    const id = answer.ids[0];
+    if (!id || id === STYLE_AUTO) {
+      onSkillChange(null);
+      onStyleChange(null);
+      setStep("slides");
+      return;
+    }
+    if (id.startsWith("skill:")) {
+      onSkillChange(id.slice("skill:".length));
+      setStep("slides");
+      return;
+    }
+    if (id.startsWith("style:")) {
+      onSkillChange(null);
+      onStyleChange(id.slice("style:".length));
+    }
+    setStep("slides");
+  };
+
+  const onPickSlides = (answer: QuestionAnswer) => {
+    const count = Number(answer.ids[0]);
+    if (Number.isFinite(count) && count > 0) onSlidesChange(count);
+    setStep("brand");
+  };
+
+  const onPickBrand = (answer: QuestionAnswer) => {
+    if (answer.other?.trim()) {
+      onBrandChange(answer.other.trim());
+    } else if (answer.ids[0] === BRAND_NONE || !answer.ids[0]) {
+      onBrandChange(null);
+    }
+    setStep("confirm");
+  };
+
+  if (step === "useStyle") {
+    const hasChoice = Boolean(styleName || skillId);
+    return (
+      <ClarifyingQuestion
+        question={labels.askUseStyle}
+        options={
+          hasChoice
+            ? [
+                {
+                  id: STYLE_KEEP,
+                  label: labels.useStyleKeep.replace("{style}", currentStyleLabel),
+                },
+                { id: STYLE_YES, label: labels.useStyleYes },
+                { id: STYLE_AUTO, label: labels.useStyleAuto },
+              ]
+            : [
+                { id: STYLE_YES, label: labels.useStyleYes },
+                { id: STYLE_AUTO, label: labels.useStyleAuto },
+              ]
+        }
+        allowOther={false}
+        onAnswer={onUseStyle}
+      />
+    );
+  }
+
+  if (step === "pickStyle") {
+    return (
+      <ClarifyingQuestion
+        question={labels.askStyle}
+        options={styleOptions}
+        allowOther={false}
+        onAnswer={onPickStyle}
+      />
+    );
+  }
+
+  if (step === "slides") {
+    return (
+      <ClarifyingQuestion
+        question={labels.askSlides}
+        options={slideChoices.map((count) => ({
+          id: String(count),
+          label: String(count),
+        }))}
+        allowOther={false}
+        onAnswer={onPickSlides}
+      />
+    );
+  }
+
+  if (step === "brand") {
+    return (
+      <ClarifyingQuestion
+        question={labels.askBrand}
+        options={[{ id: BRAND_NONE, label: labels.brandNone }]}
+        allowOther
+        otherLabel={labels.brandPlaceholder}
+        onAnswer={onPickBrand}
+      />
+    );
+  }
 
   return (
-    <div className="rounded-md p-4 dark:bg-muted/40 bg-muted/40">
+    <div className="rounded-md bg-muted/40 p-4 dark:bg-muted/40">
       <p className="text-[13px] font-normal text-muted-foreground">
         {labels.title}
       </p>
-
-      <div className="mt-2.5 flex flex-col gap-2.5">
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] font-normal text-muted-foreground">
-            {labels.skill}
-          </span>
-          <Select
-            value={skillId ?? SKILL_NONE}
-            onValueChange={(value) =>
-              onSkillChange(value === SKILL_NONE ? null : value)
-            }
-          >
-            <SelectTrigger className="w-full bg-muted/30 hover:bg-muted/45">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl p-1.5">
-              <SelectItem value={SKILL_NONE}>{labels.skillNone}</SelectItem>
-              {carouselSkills.map((skill) => (
-                <SelectItem key={skill.id} value={skill.id}>
-                  {skill.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-
-        <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-normal text-muted-foreground">
-            {labels.slides}
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {slideChoices.map((count) => {
-              const selected = count === slidesCount;
-              return (
-                <button
-                  key={count}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onSlidesChange(count)}
-                  className={cn(
-                    "inline-flex min-w-8 items-center justify-center rounded-md px-2 py-1.5 text-[12px] font-normal transition-colors",
-                    selected
-                      ? "bg-muted/60 text-foreground"
-                      : "bg-muted/25 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-                  )}
-                >
-                  {count}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-normal text-muted-foreground">
-            {labels.brand}
-          </span>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              className={cn(
-                controlH,
-                "shrink-0 rounded-md px-3 text-[13px] font-normal transition-colors",
-                noBrand
-                  ? "bg-muted/50 text-foreground"
-                  : "bg-muted/25 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-              )}
-              onClick={() => onBrandChange(null)}
-            >
-              {labels.brandNone}
-            </button>
-            <Input
-              value={brandHandle ?? ""}
-              placeholder={labels.brandPlaceholder}
-              className="bg-muted/30"
-              onChange={(e) => onBrandChange(e.target.value || null)}
-            />
-          </div>
-        </div>
-      </div>
-
+      <dl className="mt-2.5 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
+        <dt className="font-normal text-muted-foreground">{labels.skill}</dt>
+        <dd className="truncate font-normal text-foreground">
+          {skillId
+            ? (carouselSkills.find((row) => row.id === skillId)?.name ??
+              labels.skillNone)
+            : labels.skillNone}
+        </dd>
+        <dt className="font-normal text-muted-foreground">{labels.styleAuto}</dt>
+        <dd className="truncate font-normal text-foreground">{currentStyleLabel}</dd>
+        <dt className="font-normal text-muted-foreground">{labels.slides}</dt>
+        <dd className="font-normal text-foreground">{slidesCount}</dd>
+        <dt className="font-normal text-muted-foreground">{labels.brand}</dt>
+        <dd className="truncate font-normal text-foreground">
+          {brandHandle?.trim() || labels.brandNone}
+        </dd>
+      </dl>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <Button
           type="button"

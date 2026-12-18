@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { markCanvasViewed } from "@/lib/studio/recently-viewed";
 
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
+import { InfinityReplacePhotoHost } from "@/components/infinity/replace-photo-host";
 import { InfinityCanvasView } from "@/components/infinity/canvas-view";
 import { InfinityCanvasContextMenu } from "@/components/infinity/canvas-context-menu";
 import { InfinityContextToolbar } from "@/components/infinity/context-toolbar";
@@ -124,6 +125,7 @@ function EditorShell() {
           />
         ) : null}
         <GeneratingBanner />
+        <InfinityReplacePhotoHost />
 
         {/* Canvas stays mounted so generation / reveal keep the same board. */}
         <div

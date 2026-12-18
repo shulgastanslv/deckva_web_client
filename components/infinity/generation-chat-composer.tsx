@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
+import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import type { SelectedObjectActionId } from "@/lib/studio/selected-object-actions";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,8 @@ export function GenerationChatComposer({
   compact = false,
   selectedLabel = null,
   selectedPreview = null,
+  selected = null,
+  canvasPublic = false,
   selectionActions = [],
   onClearSelection,
   onSelectionAction,
@@ -82,6 +85,8 @@ export function GenerationChatComposer({
   compact?: boolean;
   selectedLabel?: string | null;
   selectedPreview?: string | null;
+  selected?: SelectedCanvasObject | null;
+  canvasPublic?: boolean;
   selectionActions?: { id: SelectedObjectActionId; label: string }[];
   onClearSelection?: () => void;
   onSelectionAction?: (id: SelectedObjectActionId) => void;
@@ -96,6 +101,14 @@ export function GenerationChatComposer({
     generate: string;
     selected?: string;
     clearSelection?: string;
+    publicSuggestTitle?: string;
+    publicAsImage?: string;
+    publicAsSlide?: string;
+    publicAsElement?: string;
+    publicAsCarousel?: string;
+    makePrivate?: string;
+    makeCarouselPrivate?: string;
+    notNow?: string;
   };
 }) {
   return (
@@ -127,6 +140,8 @@ export function GenerationChatComposer({
           <GenerationSelectionBar
             label={selectedLabel}
             preview={selectedPreview}
+            selected={selected}
+            canvasPublic={canvasPublic}
             actions={selectionActions}
             disabled={working}
             onClear={() => onClearSelection?.()}
@@ -134,6 +149,14 @@ export function GenerationChatComposer({
             labels={{
               selected: labels.selected ?? "",
               clearSelection: labels.clearSelection ?? "",
+              publicSuggestTitle: labels.publicSuggestTitle ?? "",
+              publicAsImage: labels.publicAsImage ?? "",
+              publicAsSlide: labels.publicAsSlide ?? "",
+              publicAsElement: labels.publicAsElement ?? "",
+              publicAsCarousel: labels.publicAsCarousel ?? "",
+              makePrivate: labels.makePrivate ?? "",
+              makeCarouselPrivate: labels.makeCarouselPrivate ?? "",
+              notNow: labels.notNow ?? "",
             }}
           />
         ) : null}

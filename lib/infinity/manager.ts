@@ -122,6 +122,14 @@ type InfinityMeta = FabricObject & {
   name?: string;
   infinityObjectId?: string;
   infinityFrameId?: string;
+  infinityLayerRole?: string;
+  infinityTargetWidth?: number;
+  infinityTargetHeight?: number;
+  infinityFitMode?: string;
+  infinityImageFx?: unknown;
+  infinityLocked?: boolean;
+  infinityMediaKind?: string;
+  infinityFrameBgSrc?: string;
 };
 
 type FrameDragState = {
@@ -381,6 +389,12 @@ export class InfinityManager {
         }
         if (typeof source.infinityFrameBgSrc === "string" && source.infinityFrameBgSrc) {
           dest.infinityFrameBgSrc = source.infinityFrameBgSrc;
+          const fx = (source as FrameBgMeta & { infinityImageFx?: unknown })
+            .infinityImageFx;
+          if (fx) {
+            (dest as FrameBgMeta & { infinityImageFx?: unknown }).infinityImageFx =
+              fx;
+          }
           bgJobs.push(applyFrameBackground(dest));
         } else {
           clearFrameBackgroundImage(dest);
@@ -570,6 +584,56 @@ export class InfinityManager {
 
   getObjects() {
     return this.canvas.getObjects();
+  }
+
+  listCanvasImages(): Array<{
+    index: number;
+    name: string;
+    previewUrl?: string;
+    kind: "image" | "frame";
+  }> {
+    const items: Array<{
+      index: number;
+      name: string;
+      previewUrl?: string;
+      kind: "image" | "frame";
+    }> = [];
+    this.canvas.getObjects().forEach((obj, index) => {
+      const meta = obj as InfinityMeta & { getSrc?: () => string };
+      if (isMediaObject(obj)) return;
+      if (obj.type === "image" || obj.type === "Image") {
+        const previewUrl =
+          typeof meta.getSrc === "function" ? meta.getSrc() : undefined;
+        items.push({
+          index,
+          name:
+            typeof meta.name === "string" && meta.name.trim()
+              ? meta.name.trim()
+              : `Image ${items.length + 1}`,
+          previewUrl,
+          kind: "image",
+        });
+        return;
+      }
+      if (
+        isInfinityFrame(obj) &&
+        typeof meta.infinityFrameBgSrc === "string" &&
+        meta.infinityFrameBgSrc.trim()
+      ) {
+        items.push({
+          index,
+          name:
+            typeof meta.name === "string" &&
+            meta.name.trim() &&
+            meta.name !== "frame"
+              ? meta.name.trim()
+              : `Slide ${items.length + 1}`,
+          previewUrl: meta.infinityFrameBgSrc,
+          kind: "frame",
+        });
+      }
+    });
+    return items;
   }
 
   clearSelection() {
@@ -1035,9 +1099,14 @@ export class InfinityManager {
     return true;
   }
 
-  async replaceActiveImageFromUrl(url: string): Promise<boolean> {
+  async replaceActiveImageFromUrl(
+    url: string,
+    options?: { fit?: "stretch" | "cover" },
+  ): Promise<boolean> {
     const obj = this.canvas.getActiveObject() as InfinityMeta | null;
     if (!obj || (obj.type !== "image" && obj.type !== "Image")) return false;
+    if (isMediaObject(obj)) return false;
+    if (isObjectLocked(obj)) return false;
 
     const left = obj.left ?? 0;
     const top = obj.top ?? 0;
@@ -1047,30 +1116,90 @@ export class InfinityManager {
     const frameId = obj.infinityFrameId;
     const objectId = obj.infinityObjectId;
     const name = obj.name;
+    const angle = obj.angle ?? 0;
+    const opacity = obj.opacity ?? 1;
+    const flipX = Boolean(obj.flipX);
+    const flipY = Boolean(obj.flipY);
+    const originX = obj.originX;
+    const originY = obj.originY;
+    const visible = obj.visible !== false;
+    const layerRole = obj.infinityLayerRole;
+    const targetW = obj.infinityTargetWidth;
+    const targetH = obj.infinityTargetHeight;
+    const fitMode = obj.infinityFitMode;
+    const fx = readObjectFx(obj);
+    const clipPath = obj.clipPath;
+    const fit = options?.fit ?? "cover";
 
     this.silent = true;
     try {
       const img = await FabricImage.fromURL(url, { crossOrigin: "anonymous" });
       const nativeW = Math.max(1, img.width ?? 1);
       const nativeH = Math.max(1, img.height ?? 1);
-      img.set({
-        left,
-        top,
-        scaleX: displayW / nativeW,
-        scaleY: displayH / nativeH,
-        selectable: true,
-        name,
-      });
+      if (fit === "cover") {
+        const scale = Math.max(displayW / nativeW, displayH / nativeH);
+        const cropW = displayW / scale;
+        const cropH = displayH / scale;
+        img.set({
+          left,
+          top,
+          angle,
+          opacity,
+          flipX,
+          flipY,
+          originX,
+          originY,
+          visible,
+          scaleX: scale,
+          scaleY: scale,
+          width: cropW,
+          height: cropH,
+          cropX: Math.max(0, (nativeW - cropW) / 2),
+          cropY: Math.max(0, (nativeH - cropH) / 2),
+          selectable: true,
+          name,
+        });
+      } else {
+        img.set({
+          left,
+          top,
+          angle,
+          opacity,
+          flipX,
+          flipY,
+          originX,
+          originY,
+          visible,
+          scaleX: displayW / nativeW,
+          scaleY: displayH / nativeH,
+          selectable: true,
+          name,
+        });
+      }
       const meta = img as InfinityMeta;
       if (typeof frameId === "string" && frameId) meta.infinityFrameId = frameId;
       if (typeof objectId === "string" && objectId) {
         meta.infinityObjectId = objectId;
       }
+      if (typeof layerRole === "string" && layerRole) {
+        meta.infinityLayerRole = layerRole;
+      }
+      if (typeof targetW === "number") meta.infinityTargetWidth = targetW;
+      if (typeof targetH === "number") meta.infinityTargetHeight = targetH;
+      else {
+        meta.infinityTargetWidth = displayW;
+        meta.infinityTargetHeight = displayH;
+      }
+      if (typeof fitMode === "string" && fitMode) meta.infinityFitMode = fitMode;
+      else meta.infinityFitMode = fit === "cover" ? "cover" : "contain";
+      if (clipPath) img.clipPath = clipPath;
 
       this.canvas.remove(obj);
       if (index >= 0) this.canvas.insertAt(index, img);
       else this.canvas.add(img);
+      await applyObjectFx(img, fx);
       this.canvas.setActiveObject(img);
+      hydrateFrameClipsOnCanvas(this.canvas);
       this.emitSelection();
     } finally {
       this.silent = false;
@@ -1384,12 +1513,15 @@ export class InfinityManager {
     const bg = frame as FrameBgMeta;
     if (!src || !src.trim()) {
       clearFrameBackgroundImage(bg);
+      await applyObjectFx(bg, readObjectFx(bg));
       this.canvas.requestRenderAll();
       this.commit();
       this.maybeOfferApplyAcrossSlides(bg);
       return true;
     }
-    if (typeof bg.fill === "string" && bg.fill.trim()) {
+    if (typeof bg.infinityBaseFill === "string" && bg.infinityBaseFill.trim()) {
+      bg.infinityFrameBgColor = bg.infinityBaseFill.trim();
+    } else if (typeof bg.fill === "string" && bg.fill.trim()) {
       bg.infinityFrameBgColor = bg.fill.trim();
     } else if (!bg.infinityFrameBgColor) {
       bg.infinityFrameBgColor = "#ffffff";

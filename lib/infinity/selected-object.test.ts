@@ -17,6 +17,8 @@ const heading: SelectedCanvasObject = {
   frameId: "frame_1",
   count: 1,
   canApplyAcross: true,
+  isPublic: false,
+  hasBgPhoto: false,
 };
 
 describe("selected object helpers", () => {
@@ -37,6 +39,8 @@ describe("selected object helpers", () => {
       "shorter",
       "rewrite",
       "applyAcross",
+      "makePublic",
+      "makePublicCarousel",
       "delete",
     ]);
   });

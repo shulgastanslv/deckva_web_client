@@ -16,14 +16,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
+import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { PUBLIC_FEED_EVENT } from "@/hooks/use-selected-object";
 import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
+import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
 import {
   readSelectionPublicState,
   toggleSelectionPublic,
 } from "@/lib/studio/publish-selection";
+import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +52,7 @@ export function InfinityCanvasContextMenu() {
   );
   const [selectionPublic, setSelectionPublic] = useState(false);
   const canvasId = useInfinityStore((s) => s.canvasId);
+  const canvasIsPublic = useInfinityStore((s) => s.isPublic);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
@@ -95,15 +99,7 @@ export function InfinityCanvasContextMenu() {
 
   const onUpload = async (files: FileList | null) => {
     if (!manager || !files?.length) return;
-    const file = files[0];
-    if (!file || !file.type.startsWith("image/")) return;
-    const url = URL.createObjectURL(file);
-    try {
-      const { left, top } = placePoint();
-      await manager.addImageFromUrl(url, left, top);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    await placeImageFilesOnCanvas(manager, files, placePoint());
   };
 
   const onUploadVideo = async (files: FileList | null) => {
@@ -136,6 +132,7 @@ export function InfinityCanvasContextMenu() {
         ref={fileRef}
         type="file"
         accept="image/*"
+        multiple
         className="hidden"
         onChange={(e) => {
           void onUpload(e.target.files);
@@ -286,32 +283,80 @@ export function InfinityCanvasContextMenu() {
 
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem
-                className={itemClass}
-                onSelect={() => {
-                  if (!manager) return;
-                  const snap = snapshotSelectedObject(manager);
-                  if (!snap) return;
-                  void toggleSelectionPublic({
-                    manager,
-                    canvasId,
-                    selected: snap,
-                    title: snap.name ?? snap.text ?? snap.kind,
-                    makePublic: !selectionPublic,
-                  }).then((result) => {
-                    if (!result.success) {
-                      toast.error(t("publicFailed"));
-                      return;
-                    }
-                    window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
-                    toast.message(
-                      selectionPublic ? t("madePrivate") : t("madePublic"),
-                    );
-                  });
-                }}
-              >
-                {selectionPublic ? t("makePrivate") : t("makePublic")}
-              </DropdownMenuItem>
+              {manager?.getSelectionKind() === "image" ||
+              (manager?.getSelectionKind() === "frame" &&
+                typeof (
+                  manager.getActiveObject() as {
+                    infinityFrameBgSrc?: string;
+                  } | null
+                )?.infinityFrameBgSrc === "string") ? (
+                <DropdownMenuItem
+                  className={itemClass}
+                  onSelect={() => requestReplacePhoto()}
+                >
+                  {t("replacePhoto")}
+                </DropdownMenuItem>
+              ) : null}
+
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className={itemClass}>
+                  {t("savePublic")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent
+                  sideOffset={8}
+                  className={cn(menuPanel, "min-w-44")}
+                >
+                  <DropdownMenuItem
+                    className={itemClass}
+                    onSelect={() => {
+                      if (!manager) return;
+                      const snap = snapshotSelectedObject(manager);
+                      if (!snap) return;
+                      void toggleSelectionPublic({
+                        manager,
+                        canvasId,
+                        selected: snap,
+                        title: snap.name ?? snap.text ?? snap.kind,
+                        makePublic: !selectionPublic,
+                      }).then((result) => {
+                        if (!result.success) {
+                          toast.error(t("publicFailed"));
+                          return;
+                        }
+                        window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+                        toast.message(
+                          selectionPublic ? t("madePrivate") : t("madePublic"),
+                        );
+                      });
+                    }}
+                  >
+                    {selectionPublic
+                      ? t("makePrivate")
+                      : manager?.getSelectionKind() === "image"
+                        ? t("publicAsImage")
+                        : manager?.getSelectionKind() === "frame"
+                          ? t("publicAsSlide")
+                          : t("publicAsElement")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className={itemClass}
+                    onSelect={() => {
+                      const store = useInfinityStore.getState();
+                      store.setPublic(!canvasIsPublic);
+                      window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+                      toast.message(
+                        canvasIsPublic
+                          ? t("carouselPrivate")
+                          : t("carouselPublic"),
+                      );
+                    }}
+                  >
+                    {canvasIsPublic
+                      ? t("makeCarouselPrivate")
+                      : t("publicAsCarousel")}
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
 
               <DropdownMenuSeparator />
 
@@ -332,6 +377,7 @@ export function InfinityCanvasContextMenu() {
               >
                 {t("uploadImage")}
               </DropdownMenuItem>
+              <CanvasImagesMenuItems placePoint={placePoint} />
               <DropdownMenuItem
                 className={itemClass}
                 onSelect={() => videoRef.current?.click()}

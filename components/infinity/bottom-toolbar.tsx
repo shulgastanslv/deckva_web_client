@@ -9,8 +9,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
+import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { Kbd } from "@/components/ui/kbd";
 import {
   Tooltip,
@@ -109,13 +112,9 @@ export function InfinityBottomToolbar() {
 
   const placeImage = async (files: FileList | null) => {
     if (!files?.length || !manager) return;
-    const file = files[0];
-    if (!file || !file.type.startsWith("image/")) return;
-    const url = URL.createObjectURL(file);
     try {
-      const { left, top } = placePoint();
-      await manager.addImageFromUrl(url, left, top);
-      setTool("select");
+      const placed = await placeImageFilesOnCanvas(manager, files, placePoint());
+      if (placed > 0) setTool("select");
     } finally {
       if (imageRef.current) imageRef.current.value = "";
     }
@@ -171,6 +170,7 @@ export function InfinityBottomToolbar() {
             ref={imageRef}
             type="file"
             accept="image/*"
+            multiple
             className="hidden"
             onChange={(e) => void placeImage(e.target.files)}
           />
@@ -273,6 +273,11 @@ export function InfinityBottomToolbar() {
               >
                 <ImageUp className={menuIconClass} />
               </MenuItem>
+              <CanvasImagesMenuItems
+                placePoint={placePoint}
+                onPlaced={() => setTool("select")}
+              />
+              <DropdownMenuSeparator />
               <MenuItem
                 label={t("uploadVideo")}
                 onSelect={() => videoRef.current?.click()}

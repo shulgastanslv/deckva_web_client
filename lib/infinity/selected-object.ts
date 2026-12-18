@@ -18,6 +18,7 @@ export type SelectedCanvasObject = {
   count: number;
   canApplyAcross: boolean;
   isPublic: boolean;
+  hasBgPhoto: boolean;
 };
 
 function objectText(obj: FabricObject | null): string | null {
@@ -26,6 +27,13 @@ function objectText(obj: FabricObject | null): string | null {
   if (typeof raw !== "string") return null;
   const text = raw.replace(/\s+/g, " ").trim();
   return text ? text.slice(0, 80) : null;
+}
+
+function hasBgPhoto(obj: FabricObject | null): boolean {
+  if (!obj) return false;
+  const src = (obj as SlideObjectMeta & { infinityFrameBgSrc?: string })
+    .infinityFrameBgSrc;
+  return typeof src === "string" && Boolean(src.trim());
 }
 
 function objectId(obj: FabricObject | null): string | null {
@@ -57,6 +65,7 @@ export function snapshotSelectedObject(
     count: Math.max(1, objects.length),
     canApplyAcross: manager.canApplyActiveAcrossSlides(),
     isPublic: false,
+    hasBgPhoto: kind === "frame" ? hasBgPhoto(primary) : false,
   };
 }
 
