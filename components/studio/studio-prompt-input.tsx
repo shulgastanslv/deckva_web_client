@@ -54,7 +54,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useDictate } from "@/hooks/use-dictate";
 import { useIsPhone } from "@/hooks/use-is-phone";
-import { toAiStyleName } from "@/lib/studio/ai-style-label";
+import {
+  displayStyleLabel,
+  toAiStyleName,
+} from "@/lib/studio/ai-style-label";
 import {
   applyCommandToPrompt,
   ChatCommandKind,
@@ -116,6 +119,11 @@ export function StudioPromptInput() {
   const tCommands = useTranslations("infinity.generate.commands");
   const tGen = useTranslations("infinity.generate");
   const tAi = useTranslations("editor.ai");
+
+  const localizeMoodStyle = (styleName: string) =>
+    displayStyleLabel(styleName, {
+      translate: (key) => (tGen.has(key) ? tGen(key) : undefined),
+    });
 
   const firstName =
     session?.user?.name?.trim().split(/\s+/)[0] ||
@@ -242,12 +250,12 @@ export function StudioPromptInput() {
   }, [placeholderIndex, t]);
 
   useEffect(() => {
-    if (value.trim() || shellFocused || busy) return;
+    if (value.trim() || busy) return;
     const timer = window.setInterval(() => {
       setPlaceholderIndex((prev) => (prev + 1) % PLACEHOLDER_KEYS.length);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [value, shellFocused, busy]);
+  }, [value, busy]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -301,7 +309,7 @@ export function StudioPromptInput() {
         ? {
             id: `style-${aiStyle}`,
             kind: ChatCommandKind.Style,
-            title: theme.style,
+            title: localizeMoodStyle(theme.style),
             slash: aiStyle.replace(/^s_/, ""),
             styleName: aiStyle,
             runKind: RunKind.Carousel,
@@ -604,8 +612,7 @@ export function StudioPromptInput() {
     dictate.status === "error";
   const hasTopic = topic.length >= 2;
   const showSend = topic.length > 0;
-  const showPlaceholder =
-    !value.trim() && !shellFocused && !busy && !voiceExpanded;
+  const showPlaceholder = !value.trim() && !busy && !voiceExpanded;
   // Phone: 4 + 3 (two rows only). Desktop: 6 + 2.
   const styleChipRows = isPhone
     ? [styleChips.slice(0, 4), styleChips.slice(4, 7)]
@@ -626,7 +633,7 @@ export function StudioPromptInput() {
             setShellFocused(false);
           }}
           className={cn(
-            "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl bg-muted/30 px-3 py-3.5 sm:px-3.5 sm:py-4",
+            "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl bg-muted/20 px-3 py-3.5 sm:px-3.5 sm:py-4",
             "border border-border/70 transition-[box-shadow] duration-200",
             "dark:border-border/50 dark:bg-muted/40",
             "focus-within:shadow-[0_8px_28px_-12px_color-mix(in_oklab,var(--foreground)_18%,transparent)]",
@@ -721,10 +728,18 @@ export function StudioPromptInput() {
                   <span
                     key={placeholderIndex}
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0.5 top-0 truncate text-[15px] leading-6 text-muted-foreground animate-[ui-fade-up_0.35s_ease-out] motion-reduce:animate-none sm:top-1"
+                    className="pointer-events-none absolute inset-x-0.5 top-0 truncate pr-14 text-[15px] leading-6 text-muted-foreground animate-[ui-fade-up_0.35s_ease-out] motion-reduce:animate-none sm:top-1 sm:pr-16"
                   >
                     {rotatingPlaceholder}
                   </span>
+                ) : null}
+                {showPlaceholder ? (
+                  <kbd
+                    className="pointer-events-none absolute top-1/2 right-0.5 hidden h-7 -translate-y-1/2 items-center rounded-md border border-border/50 bg-background/80 px-2.5 text-[12px] font-normal text-muted-foreground sm:inline-flex"
+                    title={tPrompt("tabAcceptHint")}
+                  >
+                    {tPrompt("tabAccept")}
+                  </kbd>
                 ) : null}
                 <textarea
                   ref={textareaRef}
@@ -741,7 +756,7 @@ export function StudioPromptInput() {
                     "relative z-[1] block w-full min-w-0 resize-none border-none bg-transparent py-0 text-[15px] leading-6 text-foreground shadow-none outline-none disabled:opacity-60",
                     isPhone
                       ? "h-6 max-h-6 overflow-x-auto overflow-y-hidden"
-                      : "min-h-6 max-h-36 overflow-y-auto",
+                      : "min-h-6 max-h-36 overflow-y-auto sm:pr-16",
                   )}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -1164,7 +1179,9 @@ export function StudioPromptInput() {
                           )}
                         >
                           <Icon className="size-4 shrink-0 stroke-[1.5] text-muted-foreground sm:size-[1.125rem]" />
-                          <span className="min-w-0 truncate">{theme.style}</span>
+                          <span className="min-w-0 truncate">
+                            {localizeMoodStyle(theme.style)}
+                          </span>
                         </span>
                       </button>
                     );

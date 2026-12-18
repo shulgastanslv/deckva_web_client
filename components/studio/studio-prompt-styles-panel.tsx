@@ -37,6 +37,7 @@ import { TypeIcon as Type } from "@/components/icons/type";
 import { UserIcon as User } from "@/components/icons/user";
 import { ZapIcon as Zap } from "@/components/icons/zap";
 import { XIcon as X } from "@/components/icons/x";
+import { displayStyleLabel } from "@/lib/studio/ai-style-label";
 import {
   STYLE_THEME_CATEGORIES,
   getStyleThemeCategory,
@@ -205,7 +206,12 @@ export function StudioPromptStylesPanel({
 }) {
   const locale = useLocale();
   const tPrompt = useTranslations("studio.prompt");
+  const tGen = useTranslations("infinity.generate");
   const tc = useTranslations("common");
+  const localizeMoodStyle = (styleName: string) =>
+    displayStyleLabel(styleName, {
+      translate: (key) => (tGen.has(key) ? tGen(key) : undefined),
+    });
   const suggestions = useMemo(() => {
     const themes = getStyleThemeCategory(category).themes;
     const seed = seedThemeId
@@ -271,7 +277,7 @@ export function StudioPromptStylesPanel({
               </span>
               <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-1 text-[12px] font-normal text-foreground">
                 <ScrollText className="size-3.5 stroke-[1.5] text-muted-foreground" />
-                {item.style}
+                {localizeMoodStyle(item.style)}
               </span>
             </button>
           );
