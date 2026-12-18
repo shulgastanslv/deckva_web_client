@@ -156,6 +156,7 @@ export function GenerationDataPanel({
     const hasChoice = Boolean(styleName || skillId);
     return (
       <ClarifyingQuestion
+        key="useStyle"
         question={labels.askUseStyle}
         options={
           hasChoice
@@ -181,6 +182,7 @@ export function GenerationDataPanel({
   if (step === "pickStyle") {
     return (
       <ClarifyingQuestion
+        key="pickStyle"
         question={labels.askStyle}
         options={styleOptions}
         allowOther={false}
@@ -192,6 +194,7 @@ export function GenerationDataPanel({
   if (step === "slides") {
     return (
       <ClarifyingQuestion
+        key="slides"
         question={labels.askSlides}
         options={slideChoices.map((count) => ({
           id: String(count),
@@ -206,6 +209,7 @@ export function GenerationDataPanel({
   if (step === "brand") {
     return (
       <ClarifyingQuestion
+        key="brand"
         question={labels.askBrand}
         options={[{ id: BRAND_NONE, label: labels.brandNone }]}
         allowOther

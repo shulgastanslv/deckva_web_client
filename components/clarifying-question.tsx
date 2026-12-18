@@ -116,8 +116,21 @@ export function ClarifyingQuestion({
   const rowRefs = React.useRef<(HTMLButtonElement | HTMLDivElement | null)[]>([]);
   const otherRef = React.useRef<HTMLInputElement>(null);
 
-  const final = answer ?? own;
-  const isSkipped = skipped || ownSkipped;
+  const [seenQuestion, setSeenQuestion] = React.useState(question);
+  const questionChanged = question !== seenQuestion;
+  if (questionChanged) {
+    setSeenQuestion(question);
+    setOwn(null);
+    setOwnSkipped(false);
+    setPicked([]);
+    setOtherOpen(false);
+    setOtherText("");
+    setActive(0);
+    setHighlight({ top: 0, height: 0, ready: false });
+  }
+
+  const final = answer ?? (questionChanged ? null : own);
+  const isSkipped = skipped || (!questionChanged && ownSkipped);
   const done = Boolean(final) || isSkipped;
   const rows = allowOther ? [...options, { id: OTHER, label: otherLabel }] : options;
 
