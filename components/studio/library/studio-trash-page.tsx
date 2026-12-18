@@ -227,7 +227,7 @@ export function StudioTrashPage() {
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : filtered.length === 0 ? (
           <StudioEmptyState
-            illustration="spark"
+            illustration="trash"
             title={query.trim() ? t("nothingMatches") : t("noTrash")}
             description={
               query.trim() ? t("tryAnotherSearch") : t("trashHint")

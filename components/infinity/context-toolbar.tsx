@@ -79,6 +79,7 @@ import {
 } from "@/lib/infinity/image-fx";
 import { DEFAULT_OBJECT_FX, type ObjectFxState } from "@/lib/infinity/object-fx";
 import {
+  infinityChromeGap,
   infinityChromeH,
   infinityChromeIcon,
   infinityChromeShellPad,
@@ -93,11 +94,12 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 
 /** Floating object chrome — compact Lovart-like density. */
 const shell = cn(
-  "pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
+  "pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center overflow-x-auto overscroll-x-contain rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
+  infinityChromeGap,
   infinityChromeShellPad,
 );
 
-const divider = "mx-0.5 h-5 w-px shrink-0 bg-border";
+const divider = "mx-0.5 h-5 w-px shrink-0 self-center bg-border";
 
 const chip = cn(
   "inline-flex items-center gap-1 rounded-md bg-muted/40 px-2 font-normal text-foreground transition-colors hover:bg-muted/60 data-[state=open]:bg-muted/60",
@@ -317,7 +319,7 @@ function PenBar() {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-16 z-20 flex justify-center px-4">
+    <div className="pointer-events-none absolute inset-x-0 bottom-16 z-20 flex justify-center px-3 max-md:bottom-[5.5rem] sm:px-4">
       <div className={shell}>
         <ColorPicker
           compact

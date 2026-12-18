@@ -178,7 +178,7 @@ export function Header({
     <>
       <header
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-2 z-20 flex h-11 items-center justify-between gap-2 bg-transparent px-3 select-none",
+          "pointer-events-none absolute inset-x-0 top-2 z-20 flex h-11 items-center justify-between gap-1.5 bg-transparent px-2 select-none sm:gap-2 sm:px-3",
           className,
         )}
       >
@@ -316,7 +316,7 @@ export function Header({
             className={cn(
               headerControlH,
               infinityChromeText,
-              "min-w-0 max-w-[9rem] truncate rounded-md border-none hover:bg-muted/50 px-2.5 font-normal text-foreground shadow-none outline-none transition-[background-color,opacity] duration-200 delay-75 placeholder:text-muted-foreground sm:max-w-[14rem]",
+              "min-w-0 max-w-[5.5rem] truncate rounded-md border-none px-2 font-normal text-foreground shadow-none outline-none transition-[background-color,opacity] duration-200 delay-75 placeholder:text-muted-foreground hover:bg-muted/50 sm:max-w-[14rem] sm:px-2.5",
             )}
             placeholder={t("untitled")}
             aria-label={t("untitled")}
@@ -349,15 +349,12 @@ export function Header({
           />
         </div>
 
-        <div
-          className={cn(
-            chromeCluster,
-            "gap-2",
-          )}
-        >
-          <InfinityKeyboardShortcutsMenu
-            triggerClassName={cn(headerControlSize, ghostBtn)}
-          />
+        <div className={cn(chromeCluster, "gap-1 sm:gap-2")}>
+          <div className="hidden sm:contents">
+            <InfinityKeyboardShortcutsMenu
+              triggerClassName={cn(headerControlSize, ghostBtn)}
+            />
+          </div>
 
           {signedIn ? (
             <StudioUserNav variant="header" />
@@ -386,7 +383,7 @@ export function Header({
                 headerControlH,
                 infinityChromeText,
                 ghostBtn,
-                "gap-1.5 px-2.5 transition-[background-color,opacity] duration-200 delay-75",
+                "gap-1.5 px-2 transition-[background-color,opacity] duration-200 delay-75 sm:px-2.5",
               )}
               aria-label={t("toggleChat")}
               aria-pressed={chatOpen}
@@ -397,7 +394,7 @@ export function Header({
               ) : (
                 <PanelRight className={headerIconClass} />
               )}
-              <span>{t("toggleChat")}</span>
+              <span className="hidden sm:inline">{t("toggleChat")}</span>
             </Button>
           ) : null}
         </div>

@@ -42,7 +42,7 @@ const canvasIdSchema = z.object({
 });
 
 const listRecentChatsSchema = z.object({
-  take: z.number().int().min(1).max(50).default(24),
+  take: z.number().int().min(1).max(80).default(24),
 });
 
 /** Recent chat sessions across all of the user's canvases. */

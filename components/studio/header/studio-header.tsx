@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import { StudioHomeHeaderActions } from "@/components/studio/header/studio-home-header-actions";
+import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import Logo from "@/components/logo/logo";
 import {
   Tooltip,
@@ -34,7 +35,7 @@ export function StudioHeader({
   return (
     <header
       className={cn(
-        "flex h-14 shrink-0 items-center gap-2 bg-transparent px-3.5 pt-[max(0rem,env(safe-area-inset-top))] md:px-4",
+        "flex h-12 shrink-0 items-center gap-2 bg-transparent px-3 pt-[max(0.25rem,env(safe-area-inset-top))] sm:h-14 sm:px-3.5 md:px-4",
         !showOnDesktop && "md:hidden",
       )}
     >
@@ -87,8 +88,11 @@ export function StudioHeader({
       </div>
 
       {isHome ? (
-        <div className="ml-auto flex min-w-0 items-center justify-end">
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
           <StudioHomeHeaderActions />
+          <div className="md:hidden">
+            <StudioUserNav variant="header" />
+          </div>
         </div>
       ) : (
         <div className="ml-auto" />

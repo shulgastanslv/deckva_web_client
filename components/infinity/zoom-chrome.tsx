@@ -24,13 +24,14 @@ import { LayersIcon as Layers } from "@/components/icons/layers";
 import { SquareDashedIcon as SquareDashed } from "@/components/icons/square-dashed";
 import { XIcon as X } from "@/components/icons/x";
 import {
-  infinityChromeH,
+  infinityChromeGap,
   infinityChromeIcon,
   infinityChromeShellPad,
   infinityChromeSize,
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { useInfinityManager } from "@/context/infinity-canvas";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { normalizeHex, toPickerHex } from "@/lib/color/palette";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -48,18 +49,18 @@ const BG_PRESETS = [
 
 const ZOOM_PRESETS = [0.25, 0.5, 1, 2] as const;
 
-/** Always-dark chrome bar (matches zoom menu reference). */
+/** Always-dark chrome bar — vertical on phone, horizontal from md up. */
 const shell = cn(
-  "pointer-events-auto flex items-center gap-0.5 rounded-md bg-foreground text-background shadow-sm",
+  "pointer-events-auto flex items-center rounded-md bg-foreground text-background shadow-sm",
+  "max-md:flex-col md:flex-row",
+  infinityChromeGap,
   infinityChromeShellPad,
 );
 
 const iconBtn = cn(
-  "rounded-md text-background/80 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12 data-[state=open]:text-background",
+  "shrink-0 rounded-md text-background/80 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12 data-[state=open]:text-background",
   infinityChromeSize,
 );
-
-const divider = "mx-0.5 h-4 w-px shrink-0 bg-background/20";
 
 export function InfinityZoomChrome() {
   const t = useTranslations("infinity.zoom");
@@ -71,9 +72,17 @@ export function InfinityZoomChrome() {
 
   const [bgOpen, setBgOpen] = useState(false);
   const [minimapOpen, setMinimapOpen] = useState(false);
+  const isPhone = useIsPhone();
+  const menuSide = isPhone ? "right" : "top";
 
   return (
-    <div className="pointer-events-none absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-2 z-20 flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 sm:left-3">
+    <div
+      className={cn(
+        "pointer-events-none absolute left-3 z-20 flex flex-col items-start gap-2",
+        // Phone: vertical rail above the tools bar. Desktop: bottom-left strip.
+        "bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+3.75rem)] md:bottom-[max(1.25rem,env(safe-area-inset-bottom))]",
+      )}
+    >
       {minimapOpen ? <InfinityMinimap /> : null}
 
       <div className={shell}>
@@ -91,8 +100,8 @@ export function InfinityZoomChrome() {
             </Button>
           </PopoverTrigger>
           <PopoverContent
-            side="top"
-            align="start"
+            side={menuSide}
+            align={isPhone ? "end" : "start"}
             sideOffset={10}
             className="w-[240px] rounded-md p-0"
             onOpenAutoFocus={(e) => e.preventDefault()}
@@ -159,9 +168,9 @@ export function InfinityZoomChrome() {
               variant="ghost"
               aria-label={t("reset")}
               className={cn(
-                infinityChromeH,
+                infinityChromeSize,
                 infinityChromeText,
-                "min-w-10 rounded-md px-2 font-normal tabular-nums text-background/90 transition-[opacity,background-color] duration-200 delay-75 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12",
+                "shrink-0 rounded-md px-0 font-normal tabular-nums text-background/90 transition-[opacity,background-color] duration-200 delay-75 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12 md:h-10 md:min-w-10 md:px-2",
               )}
             >
               <span
@@ -173,7 +182,7 @@ export function InfinityZoomChrome() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            side="top"
+            side={menuSide}
             align="end"
             sideOffset={10}
             className="min-w-36 rounded-2xl p-1.5"

@@ -50,7 +50,7 @@ export function FeedbackMenu({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  trigger: ReactNode;
+  trigger?: ReactNode;
 }) {
   const t = useTranslations("dialogs.feedback");
   const tc = useTranslations("common");

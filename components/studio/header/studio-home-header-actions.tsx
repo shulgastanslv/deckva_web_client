@@ -42,7 +42,8 @@ export function StudioHomeHeaderActions() {
 
   return (
     <>
-      <div className="flex shrink-0 flex-nowrap items-center justify-end gap-2">
+      {/* Desktop only — mobile: feedback → UserNav, add blank → tab More. */}
+      <div className="hidden shrink-0 flex-nowrap items-center justify-end gap-2 md:flex">
         <FeedbackMenu
           open={feedbackOpen}
           onOpenChange={setFeedbackOpen}

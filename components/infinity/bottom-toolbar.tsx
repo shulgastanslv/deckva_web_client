@@ -38,6 +38,7 @@ import { TriangleIcon as Triangle } from "@/components/icons/triangle";
 import { TypeIcon as Type } from "@/components/icons/type";
 import { UnlockIcon as Unlock } from "@/components/icons/unlock";
 import {
+  infinityChromeGap,
   infinityChromeIcon,
   infinityChromeShellPad,
   infinityChromeSize,
@@ -49,12 +50,13 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 const menuIconClass = infinityChromeIcon;
 
 const shell = cn(
-  "pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
+  "pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center overflow-x-auto overscroll-x-contain rounded-md border-0 bg-background text-foreground shadow-sm dark:shadow-none",
+  infinityChromeGap,
   infinityChromeShellPad,
 );
 
 const toolBtn = cn(
-  "rounded-md text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/50 [&[aria-pressed=true]]:hover:bg-foreground [&[aria-pressed=true]]:data-[state=open]:bg-foreground [&[aria-pressed=true]]:data-[state=open]:text-background",
+  "shrink-0 rounded-md text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/50 [&[aria-pressed=true]]:hover:bg-foreground [&[aria-pressed=true]]:data-[state=open]:bg-foreground [&[aria-pressed=true]]:data-[state=open]:text-background",
   infinityChromeSize,
 );
 
@@ -163,7 +165,7 @@ export function InfinityBottomToolbar() {
 
   return (
     <TooltipProvider>
-      <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-3 sm:px-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-3">
         <div className={shell}>
           <input
             ref={imageRef}
@@ -288,7 +290,7 @@ export function InfinityBottomToolbar() {
 
           <span
             aria-hidden
-            className="mx-0.5 h-5 w-px shrink-0 bg-border/60"
+            className="mx-0.5 h-5 w-px shrink-0 self-center bg-border/60"
           />
 
           <ToolButton

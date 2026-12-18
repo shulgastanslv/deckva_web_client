@@ -300,7 +300,7 @@ export function StudioLibraryPage() {
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : filtered.length === 0 ? (
           <StudioEmptyState
-            illustration="spark"
+            illustration="chats"
             title={
               query.trim()
                 ? t("nothingMatches")

@@ -314,7 +314,7 @@ export function StudioBrandKitPage() {
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
         ) : !hasBrand ? (
           <StudioEmptyState
-            illustration="deck"
+            illustration="brand"
             title={t("emptyTitle")}
             description={t("emptyHint")}
             action={
@@ -522,7 +522,7 @@ export function StudioBrandKitPage() {
                 {(section === "logos" ? brand.logos : brand.imagery).length ===
                 0 ? (
                   <StudioEmptyState
-                    illustration="spark"
+                    illustration="brand"
                     title={
                       section === "logos" ? t("logosEmpty") : t("imageryEmpty")
                     }

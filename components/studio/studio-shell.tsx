@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { listBrandKits } from "@/actions/brand-kit";
 import { StudioHeader } from "@/components/studio/header/studio-header";
+import { StudioMobileTabBar } from "@/components/studio/studio-mobile-tab-bar";
 import { StudioSidebar } from "@/components/studio/sidebar/studio-sidebar";
 import {
   Sheet,
@@ -92,31 +93,32 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
           <SheetContent
-            side="bottom"
+            side="left"
             showCloseButton
-            className="flex max-h-[min(88dvh,40rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:hidden"
+            className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0 md:hidden"
           >
             <SheetHeader className="shrink-0 px-3.5 py-2.5">
               <SheetTitle className="text-[13px] font-normal text-muted-foreground">
                 {tn("studio")}
               </SheetTitle>
             </SheetHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
               <StudioSidebar className="min-h-0 w-full bg-transparent pt-1" />
             </div>
           </SheetContent>
         </Sheet>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-2xl md:bg-studio-panel p-2">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background p-0 md:rounded-2xl md:bg-studio-panel md:p-2">
             <StudioHeader
               onMenu={() => setNavOpen(true)}
               sidebarCollapsed={sidebarCollapsed}
               onToggleSidebar={toggleSidebar}
             />
-            <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+            <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
               {children}
             </div>
+            <StudioMobileTabBar />
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { ContrastIcon as Contrast } from "@/components/icons/contrast";
 import { LanguagesIcon as Languages } from "@/components/icons/languages";
 import { LifeBuoyIcon as LifeBuoy } from "@/components/icons/life-buoy";
 import { MailIcon as Mail } from "@/components/icons/mail";
+import { MessageSquareTextIcon as MessageSquareText } from "@/components/icons/message-square-text";
 import { NewspaperIcon as Newspaper } from "@/components/icons/newspaper";
 import { ShieldIcon as Shield } from "@/components/icons/shield";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
@@ -18,6 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 import { AuthModal } from "@/components/auth/auth-modal";
+import { FeedbackMenu } from "@/components/studio/feedback-menu";
 import { UserSettingsDialog } from "@/components/studio/settings/user-settings-dialog";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 import { Button } from "@/components/ui/button";
@@ -64,6 +66,7 @@ export function StudioUserNav({
   const { theme, setTheme } = useTheme();
   const [authOpen, setAuthOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [localePending, startLocaleTransition] = useTransition();
 
@@ -178,6 +181,17 @@ export function StudioUserNav({
             <Mail className="size-5 stroke-[1.5] text-muted-foreground" />
             {t("contactUs")}
           </a>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          className={cn(itemClass, "md:hidden")}
+          onSelect={(event) => {
+            event.preventDefault();
+            setFeedbackOpen(true);
+          }}
+        >
+          <MessageSquareText className="size-5 stroke-[1.5] text-muted-foreground" />
+          {t("feedback")}
         </DropdownMenuItem>
 
         <DropdownMenuItem className={itemClass} asChild>
@@ -341,6 +355,7 @@ export function StudioUserNav({
         </DropdownMenuItem>
       </DropdownMenuContent>
       <UserSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <FeedbackMenu open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </DropdownMenu>
   );
 }

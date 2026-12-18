@@ -53,6 +53,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDictate } from "@/hooks/use-dictate";
+import { useIsPhone } from "@/hooks/use-is-phone";
 import { toAiStyleName } from "@/lib/studio/ai-style-label";
 import {
   applyCommandToPrompt,
@@ -152,6 +153,7 @@ export function StudioPromptInput() {
   const brandKitName = useInfinityStore((s) => s.brandKitName);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const assetsInputRef = useRef<HTMLInputElement>(null);
+  const isPhone = useIsPhone();
 
   useEffect(() => {
     return () => {
@@ -250,10 +252,14 @@ export function StudioPromptInput() {
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
+    if (isPhone) {
+      el.style.height = "24px";
+      return;
+    }
     el.style.height = "0px";
     const next = Math.min(Math.max(el.scrollHeight, 24), 144);
     el.style.height = `${next}px`;
-  }, [value, rotatingPlaceholder]);
+  }, [value, rotatingPlaceholder, isPhone]);
 
   const removeAttached = (localId: string) => {
     setAttached((prev) => {
@@ -598,6 +604,7 @@ export function StudioPromptInput() {
     dictate.status === "error";
   const hasTopic = topic.length >= 2;
   const showSend = topic.length > 0;
+  const styleChipRowSize = isPhone ? 5 : 6;
 
   return (
     <>
@@ -936,14 +943,22 @@ export function StudioPromptInput() {
                 <textarea
                   ref={textareaRef}
                   value={value}
-                  onChange={(e) => setValue(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setValue(isPhone ? next.replace(/\n/g, " ") : next);
+                  }}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
                   disabled={busy}
                   rows={1}
                   placeholder={rotatingPlaceholder}
                   aria-label={tPrompt("topic")}
-                  className="block w-full max-h-36 min-w-0 resize-none overflow-y-auto border-none bg-transparent py-0 text-[15px] leading-6 text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                  className={cn(
+                    "block w-full min-w-0 resize-none border-none bg-transparent py-0 text-[15px] leading-6 text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60",
+                    isPhone
+                      ? "h-6 max-h-6 overflow-x-auto overflow-y-hidden"
+                      : "max-h-36 overflow-y-auto",
+                  )}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -952,6 +967,9 @@ export function StudioPromptInput() {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                       e.preventDefault();
                       void startGenerate();
+                    }
+                    if (isPhone && e.key === "Enter" && e.shiftKey) {
+                      e.preventDefault();
                     }
                     if (
                       e.key === "Tab" &&
@@ -1070,14 +1088,17 @@ export function StudioPromptInput() {
               }}
             />
           ) : (
-            <div className="flex w-full min-w-0 flex-col items-center gap-2">
-              {[styleChips.slice(0, 6), styleChips.slice(6)].map(
-                (row, rowIndex) => (
+            <div className="flex w-full min-w-0 flex-col items-center gap-2 sm:gap-2.5">
+              {/* Phone: 4 + 4. Desktop: 6 + 2. */}
+              {[
+                styleChips.slice(0, styleChipRowSize),
+                styleChips.slice(styleChipRowSize),
+              ].map((row, rowIndex) => (
                   <div
                     key={
                       rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"
                     }
-                    className="flex w-full min-w-0 flex-wrap items-center justify-center gap-2"
+                    className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-2 sm:gap-2.5"
                   >
                     {row.map((theme) => {
                       const Icon = styleIcon(theme.style);
@@ -1090,7 +1111,7 @@ export function StudioPromptInput() {
                           disabled={busy || voiceBusy}
                           onClick={() => onStyleChipClick(theme)}
                           className={cn(
-                            "relative inline-flex rounded-full text-[13px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50",
+                            "relative inline-flex shrink-0 rounded-full text-[13px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50 sm:text-[14px]",
                             featured
                               ? "p-[1.5px]"
                               : cn(
@@ -1111,22 +1132,21 @@ export function StudioPromptInput() {
                           ) : null}
                           <span
                             className={cn(
-                              "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 sm:gap-2 sm:px-4 sm:py-2",
+                              "relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5",
                               featured ? "bg-background dark:bg-card" : null,
                               featured && active
                                 ? "bg-muted/50 dark:bg-muted/45"
                                 : null,
                             )}
                           >
-                            <Icon className="size-4 stroke-[1.5] text-muted-foreground" />
+                            <Icon className="size-4 shrink-0 stroke-[1.5] text-muted-foreground sm:size-[1.125rem]" />
                             {theme.style}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                ),
-              )}
+                ))}
             </div>
           )}
         </div>

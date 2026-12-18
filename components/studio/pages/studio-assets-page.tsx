@@ -643,7 +643,7 @@ export function StudioAssetsPage() {
               <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
             ) : visible.length === 0 ? (
               <StudioEmptyState
-                illustration="spark"
+                illustration="assets"
                 title={
                   nav === "favorites" || nav === "graphics"
                     ? t("sectionEmpty")

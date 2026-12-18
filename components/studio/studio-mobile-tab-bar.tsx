@@ -1,0 +1,206 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import type { ComponentType } from "react";
+
+import { createEmptyCanvas } from "@/actions/canvas";
+import { HomeIcon as Home } from "@/components/icons/home";
+import { ImagesIcon as Images } from "@/components/icons/images";
+import { MessagesIcon as Messages } from "@/components/icons/messages";
+import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { PlugIcon as Plug } from "@/components/icons/plug";
+import { SquarePlusIcon as SquarePlus } from "@/components/icons/square-plus";
+import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
+import { TrashIcon as Trash } from "@/components/icons/trash";
+import { CreateCanvasNameDialog } from "@/components/studio/create-canvas-name-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+type TabIcon = ComponentType<{ className?: string }>;
+
+type TabItem = {
+  href: string;
+  label: string;
+  icon: TabIcon;
+  active: boolean;
+};
+
+/**
+ * Floating Apple Liquid Glass page toolbar — phone only (`md:hidden`).
+ * Sits as a sibling of the scroll region so backdrop-filter can sample content.
+ */
+export function StudioMobileTabBar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const tn = useTranslations("studio.nav");
+  const tChrome = useTranslations("studio.homeChrome");
+  const tErrors = useTranslations("errors");
+  const [nameOpen, setNameOpen] = useState(false);
+  const [creatingBlank, setCreatingBlank] = useState(false);
+
+  const homeActive = pathname === "/studio" || pathname === "/studio/";
+  const chatsActive =
+    pathname === "/studio/chats" || pathname.startsWith("/studio/chats/");
+  const brandActive =
+    pathname === "/studio/brand-kit" ||
+    pathname.startsWith("/studio/brand-kit/");
+  const assetsActive =
+    pathname === "/studio/assets" || pathname.startsWith("/studio/assets/");
+  const connectorsActive =
+    pathname === "/studio/connections" ||
+    pathname.startsWith("/studio/connections/");
+  const trashActive =
+    pathname === "/studio/trash" || pathname.startsWith("/studio/trash/");
+  const moreActive = connectorsActive || trashActive;
+
+  const tabs: TabItem[] = [
+    { href: "/studio", label: tn("home"), icon: Home, active: homeActive },
+    {
+      href: "/studio/chats",
+      label: tChrome("chats"),
+      icon: Messages,
+      active: chatsActive,
+    },
+    {
+      href: "/studio/brand-kit",
+      label: tn("brand"),
+      icon: SwatchBook,
+      active: brandActive,
+    },
+    {
+      href: "/studio/assets",
+      label: tn("assets"),
+      icon: Images,
+      active: assetsActive,
+    },
+  ];
+
+  const onConfirmBlank = async (title: string) => {
+    if (creatingBlank) return;
+    setCreatingBlank(true);
+    try {
+      const result = await createEmptyCanvas({
+        title,
+        isPublic: false,
+      });
+      if (!result.success) {
+        toast.error(tErrors("createCanvas"));
+        return;
+      }
+      setNameOpen(false);
+      router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
+    } catch {
+      toast.error(tErrors("createCanvas"));
+    } finally {
+      setCreatingBlank(false);
+    }
+  };
+
+  return (
+    <>
+      <nav
+        aria-label={tn("studio")}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      >
+        <div
+          className={cn(
+            "pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between gap-1 rounded-full p-1.5",
+            "border border-white/55 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),inset_0_-1px_0_rgba(255,255,255,0.12),0_12px_40px_rgba(0,0,0,0.14)]",
+            "backdrop-blur-[28px] backdrop-saturate-[1.8]",
+            "dark:border-white/15 dark:bg-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_14px_40px_rgba(0,0,0,0.45)]",
+          )}
+        >
+          {tabs.map((tab) => (
+            <TabLink key={tab.href} {...tab} />
+          ))}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={tChrome("moreTools")}
+                aria-current={moreActive ? "page" : undefined}
+                className={tabClass(moreActive)}
+              >
+                <MoreHorizontal className="size-6 stroke-[1.5]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="top"
+              align="end"
+              sideOffset={10}
+              className="min-w-44 rounded-2xl p-1.5"
+            >
+              <DropdownMenuItem
+                className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 text-[13px] font-normal"
+                disabled={creatingBlank}
+                onSelect={() => setNameOpen(true)}
+              >
+                <SquarePlus className="size-5 stroke-[1.5]" />
+                {creatingBlank ? tChrome("creatingBlank") : tChrome("addBlank")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild className="cursor-pointer rounded-md p-0">
+                <Link
+                  href="/studio/connections"
+                  className="flex items-center gap-2.5 px-2.5 py-2.5 text-[13px] font-normal"
+                >
+                  <Plug className="size-5 stroke-[1.5]" />
+                  {tn("connectors")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="cursor-pointer rounded-md p-0">
+                <Link
+                  href="/studio/trash"
+                  className="flex items-center gap-2.5 px-2.5 py-2.5 text-[13px] font-normal"
+                >
+                  <Trash className="size-5 stroke-[1.5]" />
+                  {tn("trash")}
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </nav>
+
+      <CreateCanvasNameDialog
+        open={nameOpen}
+        onOpenChange={setNameOpen}
+        busy={creatingBlank}
+        onConfirm={onConfirmBlank}
+      />
+    </>
+  );
+}
+
+function TabLink({ href, label, icon: Icon, active }: TabItem) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={tabClass(active)}
+    >
+      <Icon className="size-6 stroke-[1.5]" />
+    </Link>
+  );
+}
+
+function tabClass(active: boolean) {
+  return cn(
+    "flex size-12 shrink-0 items-center justify-center rounded-full transition-colors",
+    active
+      ? "bg-foreground/10 text-foreground"
+      : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+  );
+}

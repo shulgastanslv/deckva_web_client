@@ -671,7 +671,7 @@ export function StudioRecentCanvases() {
 
   const navLinkClass = (active: boolean) =>
     cn(
-      "flex h-10 items-center gap-2.5 rounded-md px-3 text-[14px] font-normal transition-colors",
+      "flex min-h-11 items-center gap-2.5 rounded-md px-3 text-[14px] font-normal transition-colors md:h-10 md:min-h-0",
       active
         ? "bg-muted/60 text-foreground"
         : "text-muted-foreground hover:bg-background/70 hover:text-foreground dark:hover:bg-muted/50",

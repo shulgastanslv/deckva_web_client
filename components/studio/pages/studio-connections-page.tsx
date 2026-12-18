@@ -157,7 +157,7 @@ export function StudioConnectionsPage() {
             </div>
             {(analytics?.recent.length ?? 0) === 0 ? (
               <StudioEmptyState
-                illustration="spark"
+                illustration="assets"
                 title={t("emptyActivity")}
                 description={t("availableHint")}
                 className="py-12"
