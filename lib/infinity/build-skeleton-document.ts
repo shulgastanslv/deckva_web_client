@@ -10,6 +10,10 @@ function isSkeletonObject(obj: Record<string, unknown>): boolean {
   return obj.infinitySkeleton === true;
 }
 
+export function documentHasSkeletons(doc: InfinityDocument): boolean {
+  return doc.objects.some((obj) => isSkeletonObject(obj));
+}
+
 /** Placeholder frames shown while carousel generation runs. */
 export function buildSkeletonDocument(
   slideCount: number,
@@ -62,4 +66,16 @@ export function documentHasOnlySkeletons(doc: InfinityDocument): boolean {
   return (
     doc.objects.length > 0 && doc.objects.every((obj) => isSkeletonObject(obj))
   );
+}
+
+/** Strip placeholders; empty boards keep viewport + generation history. */
+export function documentWithoutSkeletons(
+  doc: InfinityDocument,
+): InfinityDocument {
+  const cleaned = stripSkeletonFrames(doc);
+  if (cleaned.objects.length > 0) return cleaned;
+  return {
+    ...emptyInfinityDocument(cleaned.viewport),
+    generationHistory: cleaned.generationHistory ?? [],
+  };
 }

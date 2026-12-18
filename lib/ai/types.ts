@@ -4,15 +4,9 @@ export type GenerateCarouselInput = {
   slidesCount?: number;
   language?: string;
   brand?: string | null;
-  /**
-   * Brief answers from `/analyze` (positional or `field=value`).
-   * Server merges these into the carousel brief.
-   */
+  /** Answers from `/analyze` (`field=value` or free text). */
   answers?: string[];
-  /**
-   * Extra free-text rules mixed into the generate prompt.
-   * Prefer `answers` for the structured brief.
-   */
+  /** Extra free-text rules mixed into the generate prompt. */
   questions?: string[];
   /** Image URLs / data-URLs baked into mode-A slides. */
   assets?: string[];

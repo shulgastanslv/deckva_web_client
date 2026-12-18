@@ -33,7 +33,10 @@ export type PanelRunHost = {
   manager: InfinityManager | null;
   language: "ru" | "en" | "be";
   styleName: string | null;
+  styleNameRef: MutableRefObject<string | null>;
   slidesCountRef: MutableRefObject<number>;
+  sessionBrand: string | null;
+  sessionBrandRef: MutableRefObject<string | null>;
   workTokenRef: MutableRefObject<number>;
   busy: boolean;
   isGenerating: boolean;
@@ -126,10 +129,14 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       await flushBoardBeforeGenerate();
       if (isStale(token)) return;
       const brandState = useInfinityStore.getState();
-      const { takePendingAssetIds } = await import(
+      const brandHandle =
+        host.sessionBrandRef.current?.trim() ||
+        brandState.brandKitName ||
+        null;
+      const { peekPendingAssetIds } = await import(
         "@/lib/studio/pending-assets"
       );
-      const assetIds = takePendingAssetIds(host.canvasId);
+      const assetIds = peekPendingAssetIds(host.canvasId);
       const result = await generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
@@ -138,12 +145,15 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         answers: normalizeBriefAnswers(nextAnswers),
         questions: [],
         slidesCount: host.slidesCountRef.current,
-        styleName: host.styleName,
-        brand: brandState.brandKitName,
+        styleName: host.styleNameRef.current,
+        brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
       });
-      if (isStale(token)) return;
+      if (isStale(token)) {
+        await reloadBoard();
+        return;
+      }
       if (result.success === false) {
         host.endTrace("error");
         toast.error(result.error);
@@ -159,21 +169,23 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
           role: ChatMessageRole.Generation,
           content: result.title,
           previewUrls: result.historyItem.previewUrls,
-        },
-        {
-          id: `finish-${result.historyItem.id}`,
-          role: ChatMessageRole.System,
-          kind: ChatMessageKind.Finish,
-          content: host.t("ready", {
-            title: result.title,
-            count: result.frameCount,
-          }),
+          createdAt: result.historyItem.createdAt,
+          styleName:
+            result.historyItem.style || host.styleNameRef.current || undefined,
+          topic: result.historyItem.topic,
+          frameCount: result.frameCount,
         },
       ]);
       host.setAnswers([]);
       const loaded = await listChatSessions({ canvasId: host.canvasId });
       if (!isStale(token) && loaded.success) host.setSessions(loaded.sessions);
       await reloadBoard();
+      if (host.manager && host.canvasId) {
+        const { applyPendingAssetsAsBackgrounds } = await import(
+          "@/lib/studio/apply-asset-backgrounds"
+        );
+        await applyPendingAssetsAsBackgrounds(host.manager, host.canvasId);
+      }
       host.endTrace("done");
       playSound("success", 0.55);
       if (useInfinityStore.getState().studioChatBootstrap) {
@@ -182,7 +194,10 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       // Stay on chat page — user opens the canvas via CTA.
       host.onStudioGenerateComplete?.();
     } catch (error) {
-      if (isStale(token)) return;
+      if (isStale(token)) {
+        await reloadBoard();
+        return;
+      }
       host.endTrace("error");
       toast.error(error instanceof Error ? error.message : host.t("failed"));
       await reloadBoard();
@@ -225,6 +240,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         topic: text.trim(),
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
+        styleName: host.styleNameRef.current,
         userContent: opts?.userContent,
         clarifyingAnswer: opts?.clarifyingAnswer ?? false,
       });
@@ -342,6 +358,9 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
               ? host.t("mediaVideoDone")
               : host.t("mediaReady", { kind: result.kind }),
           previewUrls,
+          createdAt: new Date().toISOString(),
+          topic: text,
+          frameCount: previewUrls.length,
         },
       ]);
       if (previewUrls.length > 0) {

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-/** ~2.5 MB binary → ~3.4M base64 chars; keep headroom for data: prefix. */
-export const MEDIA_ASSET_MAX_DATA_URL = 3_600_000;
-export const MEDIA_ASSET_MAX_BYTES = 2_500_000;
+/** 10 MB binary → ~13.4M base64 chars; keep headroom for the data: prefix. */
+export const MEDIA_ASSET_MAX_BYTES = 10 * 1024 * 1024;
+export const MEDIA_ASSET_MAX_DATA_URL = 14_200_000;
 export const MEDIA_ASSET_MAX_PER_USER = 200;
 
 export const createMediaAssetSchema = z.object({

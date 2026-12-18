@@ -19,6 +19,10 @@ export type LocalChatMessage = {
   kind?: ChatMessageKindT;
   answer?: QuestionAnswer | null;
   mediaKind?: MediaKind;
+  createdAt?: string;
+  styleName?: string;
+  topic?: string;
+  frameCount?: number;
 };
 
 export function freshSuggestions(
@@ -40,9 +44,21 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
       : {};
   const historyItem =
     meta.historyItem && typeof meta.historyItem === "object"
-      ? (meta.historyItem as { previewUrls?: unknown })
+      ? (meta.historyItem as {
+          previewUrls?: unknown;
+          style?: unknown;
+          topic?: unknown;
+          frameCount?: unknown;
+          createdAt?: unknown;
+        })
       : null;
   const kind = isChatMessageKind(meta.kind) ? meta.kind : undefined;
+  const frameCount =
+    typeof historyItem?.frameCount === "number"
+      ? historyItem.frameCount
+      : typeof meta.frameCount === "number"
+        ? meta.frameCount
+        : undefined;
 
   return {
     id: row.id,
@@ -52,6 +68,18 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
     content: row.content,
     kind,
     mediaKind: isMediaKind(meta.mediaKind) ? meta.mediaKind : undefined,
+    createdAt: row.createdAt,
+    styleName:
+      typeof historyItem?.style === "string" && historyItem.style.trim()
+        ? historyItem.style
+        : typeof meta.style === "string" && meta.style.trim()
+          ? meta.style
+          : undefined,
+    topic:
+      typeof historyItem?.topic === "string" && historyItem.topic.trim()
+        ? historyItem.topic
+        : undefined,
+    frameCount,
     suggestions: Array.isArray(meta.suggestions)
       ? meta.suggestions.filter((s): s is string => typeof s === "string")
       : undefined,
@@ -145,15 +173,17 @@ export function mergeAnalyzeMessages(params: {
       m.kind !== ChatMessageKind.ClarifyingAnswer,
   );
   const rest = incoming.filter((m) => m.id !== serverUser?.id);
-  const deduped = serverUser
-    ? withoutLocal.filter(
-        (m) =>
-          !(
-            m.role === ChatMessageRole.User &&
-            m.kind !== ChatMessageKind.ClarifyingAnswer &&
-            m.content === serverUser.content
-          ),
-      )
-    : withoutLocal;
-  return [...deduped, ...(serverUser ? [serverUser] : []), ...rest];
+  const kept = params.prev.flatMap((message) => {
+    if (message.id.startsWith("local-user-")) {
+      return serverUser ? [serverUser] : [];
+    }
+    if (message.id.startsWith("local-answer-")) return [];
+    return [message];
+  });
+  const seen = new Set(kept.map((message) => message.id));
+  const extra = rest.filter((message) => !seen.has(message.id));
+  if (serverUser && !seen.has(serverUser.id)) {
+    return [...kept, serverUser, ...extra];
+  }
+  return [...kept, ...extra];
 }

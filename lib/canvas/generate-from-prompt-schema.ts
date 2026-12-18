@@ -58,6 +58,7 @@ export const analyzeChatTopicSchema = z.object({
   topic: topicField,
   language: languageField,
   answers: clarifyingAnswersField,
+  styleName: styleNameField,
   /** Chat bubble text; defaults to topic. Use for clarifying answers so topic isn't duplicated. */
   userContent: z.string().trim().min(1).max(2000).optional(),
   /** When true, stores user row as a clarifying answer (hidden bubble in UI). */
@@ -77,9 +78,9 @@ export const generateChatCarouselSchema = z.object({
   brandKitId: brandKitIdField,
   assetIds: assetIdsField,
   slidesCount: slidesCountField,
-  /** Structured brief answers for `/generate` (`field=value` or positional). */
+  /** Answers for `/generate` (`field=value` or free text). */
   answers: clarifyingAnswersField,
-  /** Extra free-text rules — prefer `answers` for the brief. */
+  /** Extra free-text rules mixed into the generate prompt. */
   questions: clarifyingAnswersField,
 });
 

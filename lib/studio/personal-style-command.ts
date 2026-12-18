@@ -30,5 +30,7 @@ export function personalStyleToCommand(
     styleName: style.styleName,
     runKind: personalKindToRun(style.kind),
     favorite: style.favorite,
+    slidesCount: style.slidesCount,
+    brandHandle: style.brandHandle,
   };
 }

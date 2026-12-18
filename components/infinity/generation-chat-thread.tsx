@@ -1,19 +1,26 @@
 "use client";
 
+import { useLocale } from "next-intl";
+
 import {
   ClarifyingQuestion,
   type QuestionAnswer,
 } from "@/components/clarifying-question";
+import {
+  ChatMessageBody,
+  chatDateKey,
+  formatChatDate,
+} from "@/components/infinity/chat-message-body";
+import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
+import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
-import { PencilIcon as Pencil } from "@/components/icons/pencil";
-import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
-import { TrashIcon as Trash } from "@/components/icons/trash";
+import { GenerationResultCard } from "@/components/infinity/generation-result-card";
 import {
   ThinkingTrace,
   type ThinkingStatus,
   type ThinkingStep,
 } from "@/components/thinking-trace";
-import { Button } from "@/components/ui/button";
+import type { PersonalStyleDto } from "@/actions/personal-styles";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import {
   answerFromFollowUp,
@@ -38,15 +45,27 @@ export function GenerationChatThread({
   emptyCommands,
   activeCommandId,
   activeStyleName,
+  skills,
+  skillId,
+  slidesCount,
+  brandHandle,
+  onSkillChange,
+  onSlidesChange,
+  onBrandChange,
+  styleFallback,
+  localizeStyle,
+  followUps,
   onPickCommand,
   onOpenAllStyles,
   onEditMessage,
-  onRemoveMessage,
+  onRegenerateMessage,
+  onFollowUp,
   onOpenGallery,
   onAnswerClarifying,
   onSkipToConsent,
   onConfirmGenerate,
   onDismissConsent,
+  onSaveAsSkill,
   canConfirmGenerate,
   onOpenCanvas,
   seamless = false,
@@ -63,15 +82,27 @@ export function GenerationChatThread({
   emptyCommands: ChatCommand[];
   activeCommandId?: string | null;
   activeStyleName?: string | null;
+  skills: PersonalStyleDto[];
+  skillId: string | null;
+  slidesCount: number;
+  brandHandle: string | null;
+  onSkillChange: (skillId: string | null) => void;
+  onSlidesChange: (count: number) => void;
+  onBrandChange: (handle: string | null) => void;
+  styleFallback: string;
+  localizeStyle: (name: string) => string;
+  followUps: string[];
   onPickCommand: (command: ChatCommand) => void;
   onOpenAllStyles: () => void;
   onEditMessage: (item: LocalChatMessage) => void;
-  onRemoveMessage: (messageId: string, andAfter: boolean) => void;
+  onRegenerateMessage: (item: LocalChatMessage) => void;
+  onFollowUp: (text: string) => void;
   onOpenGallery: (urls: string[], index: number, title: string) => void;
   onAnswerClarifying: (answer: QuestionAnswer) => void;
   onSkipToConsent: () => void;
   onConfirmGenerate: () => void;
   onDismissConsent: () => void;
+  onSaveAsSkill?: () => void;
   canConfirmGenerate: boolean;
   onOpenCanvas?: () => void;
   /** Fullscreen chat: stick messages to the bottom, softer padding. */
@@ -83,19 +114,36 @@ export function GenerationChatThread({
     thoughtThrough: string;
     traceGenerate: string;
     editMessage: string;
-    deleteMessage: string;
+    regenerateMessage: string;
+    thumbsUp: string;
+    thumbsDown: string;
     somethingElse: string;
     agentWillDecide: string;
+    skipGenerate: string;
     consentTitle: string;
     consentBody: string;
     consentYes: string;
     consentNo: string;
+    saveAsSkill: string;
+    dataTitle: string;
+    dataSkill: string;
+    dataSkillNone: string;
+    dataSlides: string;
+    dataBrand: string;
+    dataBrandNone: string;
+    dataBrandPlaceholder: string;
     tryCommands: string;
     allStyles: string;
     openCanvas: string;
-    openCanvasHint: string;
+    resultIntroCarousel: string;
+    resultIntroImage: string;
+    resultIntroVideo: string;
+    resultBodyCarousel: string;
+    resultBodyImage: string;
+    resultBodyVideo: string;
   };
 }) {
+  const locale = useLocale();
   const empty =
     chatMessages.length === 0 && !working && traceSteps.length === 0;
   const liveQuestionIndex = lastLiveQuestionIndex(chatMessages);
@@ -109,12 +157,19 @@ export function GenerationChatThread({
   const showOpenCanvas =
     Boolean(onOpenCanvas) && !working && !awaitingConsent && hasGeneratedOutput;
 
+  const toolbarLabels = {
+    edit: labels.editMessage,
+    regenerate: labels.regenerateMessage,
+    thumbsUp: labels.thumbsUp,
+    thumbsDown: labels.thumbsDown,
+  };
+
   return (
     <div
       className={
         seamless
-          ? "scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3.5 pb-2 pt-10"
-          : "scrollbar-none min-h-0 flex-1 overflow-y-auto px-3.5 pb-2"
+          ? "scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-3 pt-10"
+          : "scrollbar-none min-h-0 flex-1 overflow-y-auto px-4 pb-3"
       }
     >
       {empty ? (
@@ -141,97 +196,106 @@ export function GenerationChatThread({
         <ul
           className={
             seamless
-              ? "mt-auto flex flex-col gap-3 pt-4"
-              : "flex flex-col gap-3 pt-1"
+              ? "mt-auto flex flex-col gap-6 pt-4"
+              : "flex flex-col gap-6 pt-2"
           }
         >
           {chatMessages.map((item, index) => {
             // Answer is already shown inside the expanded ClarifyingQuestion.
             if (item.kind === ChatMessageKind.ClarifyingAnswer) return null;
+            if (item.kind === ChatMessageKind.Finish) return null;
+
+            const dateKey = chatDateKey(item.createdAt);
+            const prevVisible = chatMessages
+              .slice(0, index)
+              .reverse()
+              .find(
+                (msg) =>
+                  msg.kind !== ChatMessageKind.ClarifyingAnswer &&
+                  msg.kind !== ChatMessageKind.Finish,
+              );
+            const showDate =
+              !prevVisible || chatDateKey(prevVisible.createdAt) !== dateKey;
+            const date = showDate
+              ? formatChatDate(item.createdAt, locale)
+              : "";
 
             if (
-              item.kind === ChatMessageKind.Finish ||
-              item.role === ChatMessageRole.System
+              item.role === ChatMessageRole.Generation ||
+              item.kind === ChatMessageKind.Media
             ) {
               return (
                 <li key={item.id}>
-                  <p className="rounded-md bg-emerald-500/10 px-3 py-2 text-[13px] leading-relaxed text-emerald-700 dark:text-emerald-300">
+                  <GenerationResultCard
+                    item={item}
+                    locale={locale}
+                    showDate={showDate}
+                    styleLabel={
+                      item.styleName
+                        ? localizeStyle(item.styleName)
+                        : styleFallback
+                    }
+                    followUps={followUps}
+                    working={working}
+                    onOpenGallery={onOpenGallery}
+                    onFollowUp={onFollowUp}
+                    onOpenCanvas={showOpenCanvas ? onOpenCanvas : undefined}
+                    labels={{
+                      introCarousel: labels.resultIntroCarousel,
+                      introImage: labels.resultIntroImage,
+                      introVideo: labels.resultIntroVideo,
+                      bodyCarousel: labels.resultBodyCarousel,
+                      bodyImage: labels.resultBodyImage,
+                      bodyVideo: labels.resultBodyVideo,
+                      openCanvas: labels.openCanvas,
+                      edit: labels.editMessage,
+                      regenerate: labels.regenerateMessage,
+                      thumbsUp: labels.thumbsUp,
+                      thumbsDown: labels.thumbsDown,
+                    }}
+                  />
+                </li>
+              );
+            }
+
+            if (item.role === ChatMessageRole.System) {
+              return (
+                <li key={item.id}>
+                  {date ? (
+                    <p className="mb-2 text-[12px] leading-none text-muted-foreground">
+                      {date}
+                    </p>
+                  ) : null}
+                  <p className="text-[16px] leading-[1.55] text-foreground">
                     {item.content}
                   </p>
+                  <ChatMessageToolbar
+                    disabled={working}
+                    onEdit={() => onEditMessage(item)}
+                    onRefresh={() => onRegenerateMessage(item)}
+                    labels={toolbarLabels}
+                  />
                 </li>
               );
             }
 
             if (item.role === ChatMessageRole.User) {
               return (
-                <li key={item.id} className="group ml-6 space-y-1 sm:ml-8">
-                  <div className="rounded-md bg-muted/50 px-3.5 py-2.5 dark:bg-muted/35">
-                    <p className="text-[13px] leading-relaxed text-foreground">
-                      {item.content}
+                <li key={item.id}>
+                  {date ? (
+                    <p className="mb-2 text-[12px] leading-none text-muted-foreground">
+                      {date}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-7 rounded-md text-muted-foreground"
-                      aria-label={labels.editMessage}
-                      disabled={working}
-                      onClick={() => void onEditMessage(item)}
-                    >
-                      <Pencil className="size-3.5 stroke-[1.5]" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-7 rounded-md text-muted-foreground hover:text-destructive"
-                      aria-label={labels.deleteMessage}
-                      disabled={working}
-                      onClick={() => void onRemoveMessage(item.id, true)}
-                    >
-                      <Trash className="size-3.5 stroke-[1.5]" />
-                    </Button>
-                  </div>
-                </li>
-              );
-            }
-
-            if (item.role === ChatMessageRole.Generation) {
-              const urls = item.previewUrls ?? [];
-              return (
-                <li key={item.id} className="space-y-2">
-                  <p className="text-[13px] leading-relaxed text-foreground">
+                  ) : null}
+                  <p className="whitespace-pre-wrap text-[16px] leading-[1.55] text-foreground">
                     {item.content}
                   </p>
-                  {urls.length > 0 ? (
-                    <div
-                      className={
-                        urls.length === 1
-                          ? "w-full max-w-[16rem]"
-                          : "grid grid-cols-2 gap-2"
-                      }
-                    >
-                      {urls.slice(0, 4).map((url, imageIndex) => (
-                        <button
-                          key={`${url}-${imageIndex}`}
-                          type="button"
-                          className="overflow-hidden rounded-md bg-muted/30 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/20"
-                          onClick={() =>
-                            onOpenGallery(urls, imageIndex, item.content)
-                          }
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={url}
-                            alt=""
-                            className="aspect-[4/5] w-full object-cover"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
+                  <ChatMessageToolbar
+                    disabled={working}
+                    onEdit={() => onEditMessage(item)}
+                    onRefresh={() => onRegenerateMessage(item)}
+                    labels={toolbarLabels}
+                  />
                 </li>
               );
             }
@@ -251,7 +315,12 @@ export function GenerationChatThread({
               index === liveQuestionIndex;
 
             return (
-              <li key={item.id} className="group space-y-1 pr-1">
+              <li key={item.id} className="space-y-2">
+                {date ? (
+                  <p className="text-[12px] leading-none text-muted-foreground">
+                    {date}
+                  </p>
+                ) : null}
                 {options.length > 0 ? (
                   <ClarifyingQuestion
                     question={item.content}
@@ -260,29 +329,21 @@ export function GenerationChatThread({
                     allowOther
                     otherLabel={labels.somethingElse}
                     skippedText={labels.agentWillDecide}
+                    skipLabel={labels.skipGenerate}
                     onAnswer={
                       isLiveQuestion ? onAnswerClarifying : () => undefined
                     }
                     onSkip={isLiveQuestion ? onSkipToConsent : undefined}
                   />
                 ) : (
-                  <p className="text-[13px] leading-relaxed text-foreground">
-                    {item.content}
-                  </p>
+                  <ChatMessageBody content={item.content} />
                 )}
-                <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-7 rounded-md text-muted-foreground hover:text-destructive"
-                    aria-label={labels.deleteMessage}
-                    disabled={working}
-                    onClick={() => void onRemoveMessage(item.id, true)}
-                  >
-                    <Trash className="size-3.5 stroke-[1.5]" />
-                  </Button>
-                </div>
+                <ChatMessageToolbar
+                  disabled={working}
+                  onEdit={() => onEditMessage(item)}
+                  onRefresh={() => onRegenerateMessage(item)}
+                  labels={toolbarLabels}
+                />
               </li>
             );
           })}
@@ -309,53 +370,31 @@ export function GenerationChatThread({
 
           {awaitingConsent && !working ? (
             <li>
-              <div className="rounded-md bg-muted/40 p-3.5 dark:bg-muted/30">
-                <p className="text-[14px] font-normal text-foreground">
-                  {labels.consentTitle}
-                </p>
-                <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-                  {labels.consentBody}
-                </p>
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="min-w-0 flex-1 gap-1.5"
-                    disabled={!canConfirmGenerate}
-                    onClick={onConfirmGenerate}
-                  >
-                    <Sparkles className="size-4 stroke-[1.5]" />
-                    {labels.consentYes}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="min-w-0 flex-1"
-                    onClick={onDismissConsent}
-                  >
-                    {labels.consentNo}
-                  </Button>
-                </div>
-              </div>
-            </li>
-          ) : null}
-
-          {showOpenCanvas ? (
-            <li>
-              <div className="flex flex-col gap-2 rounded-md bg-muted/40 p-3.5 dark:bg-muted/30">
-                <p className="text-[13px] leading-snug text-muted-foreground">
-                  {labels.openCanvasHint}
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="w-full rounded-md"
-                  onClick={onOpenCanvas}
-                >
-                  {labels.openCanvas}
-                </Button>
-              </div>
+              <GenerationDataPanel
+                skills={skills}
+                skillId={skillId}
+                slidesCount={slidesCount}
+                brandHandle={brandHandle}
+                canConfirm={canConfirmGenerate}
+                onSkillChange={onSkillChange}
+                onSlidesChange={onSlidesChange}
+                onBrandChange={onBrandChange}
+                onConfirm={onConfirmGenerate}
+                onDismiss={onDismissConsent}
+                onSaveAsSkill={onSaveAsSkill}
+                labels={{
+                  title: labels.dataTitle,
+                  skill: labels.dataSkill,
+                  skillNone: labels.dataSkillNone,
+                  slides: labels.dataSlides,
+                  brand: labels.dataBrand,
+                  brandNone: labels.dataBrandNone,
+                  brandPlaceholder: labels.dataBrandPlaceholder,
+                  confirm: labels.consentYes,
+                  dismiss: labels.consentNo,
+                  saveAsSkill: labels.saveAsSkill,
+                }}
+              />
             </li>
           ) : null}
         </ul>

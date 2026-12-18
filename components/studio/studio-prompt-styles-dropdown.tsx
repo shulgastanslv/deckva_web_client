@@ -14,13 +14,12 @@ import {
   normalizeStyleKey,
 } from "@/lib/studio/ai-style-label";
 import {
-  ChatCommandKind,
   localizeBuiltinCommands,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import { RunKind } from "@/lib/studio/chat-types";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { aiStylesToCommands } from "@/lib/studio/ai-style-command";
 import { cn } from "@/lib/utils";
 
 function fallbackCatalogStyles(): AiStyleInfo[] {
@@ -89,24 +88,16 @@ export function StudioPromptStylesDropdown({
     [tCommands],
   );
 
-  const styleCommands = useMemo<ChatCommand[]>(() => {
-    const seen = new Set<string>();
-    const out: ChatCommand[] = [];
-    for (const style of styles) {
-      if (seen.has(style.name)) continue;
-      seen.add(style.name);
-      out.push({
-        id: `style-${style.name}`,
-        kind: ChatCommandKind.Style,
-        title: localizeStyle(style.name, style.label),
-        description: localizeStyleHint(style.name, style.description),
-        slash: style.name.replace(/^s_/, ""),
-        styleName: style.name,
-        runKind: RunKind.Carousel,
-      });
-    }
-    return out;
-  }, [styles, t]);
+  const styleCommands = useMemo<ChatCommand[]>(
+    () =>
+      aiStylesToCommands(styles, {
+        localizeStyle,
+        localizeHint: localizeStyleHint,
+      }),
+    // localize helpers close over `t`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [styles, t],
+  );
 
   const personalCommands = useMemo(
     () => personalStyles.map(personalStyleToCommand),

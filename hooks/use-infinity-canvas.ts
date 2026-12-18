@@ -12,10 +12,15 @@ import {
 } from "@/actions/canvas";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import {
+  documentHasSkeletons,
+  documentWithoutSkeletons,
+} from "@/lib/infinity/build-skeleton-document";
+import {
   emptyInfinityDocument,
   isInfinityDocument,
   type InfinityDocument,
 } from "@/lib/infinity/types";
+import { peekStudioIntent } from "@/lib/studio/pending-intent";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -60,7 +65,19 @@ export function useInfinityCanvas() {
         return { missing: true as const };
       }
 
-      const doc = documentFromCanvasPayload(result);
+      let doc = documentFromCanvasPayload(result);
+      const intent = peekStudioIntent();
+      const keepSkeletons =
+        intent?.type === "generate" && intent.canvasId === result.id;
+      if (!keepSkeletons && documentHasSkeletons(doc)) {
+        doc = documentWithoutSkeletons(doc);
+        void saveCanvas({
+          id: result.id,
+          canvasJSON: doc,
+          title: result.title,
+          isPublic: result.isPublic,
+        });
+      }
       // Prefer setState so Turbopack HMR can't leave a stale store
       // without the renamed setCanvasMeta action.
       useInfinityStore.setState({

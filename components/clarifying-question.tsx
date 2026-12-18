@@ -45,6 +45,7 @@ export interface ClarifyingQuestionProps extends Omit<React.HTMLAttributes<HTMLD
   onAnswer: (answer: QuestionAnswer) => void;
   /** Shows Skip; the agent continues with its own choice. */
   onSkip?: () => void;
+  skipLabel?: string;
   skipped?: boolean;
   skippedText?: string;
   autoFocus?: boolean;
@@ -93,6 +94,7 @@ export function ClarifyingQuestion({
   answer,
   onAnswer,
   onSkip,
+  skipLabel = "Skip",
   skipped = false,
   skippedText = "the agent will decide",
   autoFocus = false,
@@ -267,7 +269,7 @@ export function ClarifyingQuestion({
         <div className="min-h-0 overflow-hidden">
           <div className="p-3.5">
             <div className="pb-2.5">
-              <p id={`${id}-q`} className="text-[14px] font-normal leading-snug text-foreground">
+              <p id={`${id}-q`} className="text-[16px] font-normal leading-snug text-foreground">
                 {question}
               </p>
               {detail && (
@@ -481,7 +483,7 @@ export function ClarifyingQuestion({
                     onClick={skip}
                     className={`cursor-pointer h-8 rounded-md px-2.5 text-[13px] font-normal text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground ${FOCUS}`}
                   >
-                    Skip
+                    {skipLabel}
                   </button>
                 ) : (
                   <span />

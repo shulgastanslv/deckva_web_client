@@ -4,6 +4,8 @@ import { describe, it } from "node:test";
 import {
   buildSkeletonDocument,
   documentHasOnlySkeletons,
+  documentHasSkeletons,
+  documentWithoutSkeletons,
   stripSkeletonFrames,
 } from "./build-skeleton-document";
 import { SLIDE_GAP } from "./from-slides";
@@ -41,5 +43,7 @@ describe("buildSkeletonDocument", () => {
     assert.equal(cleaned.objects[0]?.infinityObjectId, "real");
     assert.equal(documentHasOnlySkeletons(buildSkeletonDocument(2)), true);
     assert.equal(documentHasOnlySkeletons(emptyInfinityDocument()), false);
+    assert.equal(documentHasSkeletons(mixed), true);
+    assert.equal(documentWithoutSkeletons(buildSkeletonDocument(2)).objects.length, 0);
   });
 });

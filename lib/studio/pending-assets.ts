@@ -40,6 +40,24 @@ export function stashPendingAssetIds(
   }
 }
 
+export function peekPendingAssetIds(canvasId: string): string[] {
+  if (typeof window === "undefined") return [];
+  const id = canvasId.trim();
+  if (!id) return [];
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Partial<StoreRow>;
+    if (parsed.canvasId !== id || !Array.isArray(parsed.assetIds)) return [];
+    return parsed.assetIds
+      .filter((row): row is string => typeof row === "string" && Boolean(row.trim()))
+      .map((row) => row.trim())
+      .slice(0, MAX_ASSETS);
+  } catch {
+    return [];
+  }
+}
+
 export function takePendingAssetIds(canvasId: string): string[] {
   if (typeof window === "undefined") return [];
   const id = canvasId.trim();

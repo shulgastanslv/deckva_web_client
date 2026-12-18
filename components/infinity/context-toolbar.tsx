@@ -70,6 +70,7 @@ import { UnlinkIcon as Unlink } from "@/components/icons/unlink";
 import { VolumeIcon as Volume } from "@/components/icons/volume";
 import { VolumeXIcon as VolumeX } from "@/components/icons/volume-x";
 import { XIcon as X } from "@/components/icons/x";
+import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { ImageCropPanel } from "@/components/infinity/image-crop-panel";
 import { PillSlider } from "@/components/ui/pill-slider";
 import {
@@ -415,7 +416,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
     setFill(color);
     setNoFill(false);
     setHasBgImage(false);
-    manager?.updateAllFramesStyle({
+    manager?.updateActiveFrameStyle({
       fill: color,
       stroke,
       strokeWidth: 1,
@@ -424,7 +425,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
 
   const applyStroke = (color: string) => {
     setStroke(color);
-    manager?.updateAllFramesStyle({
+    manager?.updateActiveFrameStyle({
       stroke: color,
       strokeWidth: 1,
     });
@@ -434,7 +435,7 @@ function FrameBar({ onExport }: { onExport: () => void }) {
     const next = !noFill;
     setNoFill(next);
     setHasBgImage(false);
-    manager?.updateAllFramesStyle({
+    manager?.updateActiveFrameStyle({
       fill: next ? "transparent" : fill,
       stroke: next ? stroke || "#171717" : stroke,
       strokeWidth: 1,
@@ -603,6 +604,11 @@ function FrameBar({ onExport }: { onExport: () => void }) {
 
         <span className={divider} aria-hidden />
 
+        <ApplyAcrossSlidesButton
+          className={chipIcon}
+          iconClassName={menuIconClass}
+        />
+
         <button
           type="button"
           className={cn(chip, "gap-1.5")}
@@ -764,7 +770,7 @@ function TextBar() {
   const applyText = (partial: Parameters<
     NonNullable<ReturnType<typeof useInfinityManager>>["updateActiveText"]
   >[0]) => {
-    manager?.updateAllText(partial);
+    manager?.updateActiveText(partial);
   };
 
   const AlignIcon =
@@ -1156,6 +1162,11 @@ function TextBar() {
 
         <span className={divider} aria-hidden />
 
+        <ApplyAcrossSlidesButton
+          className={chipIcon}
+          iconClassName={menuIconClass}
+        />
+
         <button
           type="button"
           className={chipIcon}
@@ -1407,13 +1418,17 @@ function MediaBar() {
             aria-label={t("downloadMedia")}
             onClick={() => manager?.downloadActiveMedia()}
           >
-            <Download className={menuIconClass} />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className={cn(chipIcon, muted && chipIconActive)}
+          <Download className={menuIconClass} />
+        </Button>
+        <ApplyAcrossSlidesButton
+          className={chipIcon}
+          iconClassName={menuIconClass}
+        />
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className={cn(chipIcon, muted && chipIconActive)}
             aria-label={muted ? t("unmuteMedia") : t("muteMedia")}
             onClick={() => {
               const next = !muted;
@@ -1615,6 +1630,10 @@ function ImageBar() {
           {t("magicLayer")}
         </button>
         <span className={divider} aria-hidden />
+        <ApplyAcrossSlidesButton
+          className={chipIcon}
+          iconClassName={menuIconClass}
+        />
         <button
           type="button"
           className={chipIcon}
@@ -1943,6 +1962,11 @@ function ShapeBar() {
         ) : null}
 
         <span className={divider} aria-hidden />
+
+        <ApplyAcrossSlidesButton
+          className={chipIcon}
+          iconClassName={menuIconClass}
+        />
 
         <button
           type="button"

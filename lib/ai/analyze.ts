@@ -5,30 +5,25 @@ export type AnalyzeTopicInput = {
   topic: string;
   language?: string;
   answers?: string[];
+  styleName?: string | null;
 };
 
 export type AnalyzeBrief = {
-  slides_count?: number | null;
-  show_brand?: boolean | null;
-  brand?: string | null;
-  show_counter?: boolean | null;
-  show_arrow?: boolean | null;
-  arrow?: string | null;
-  tone?: string | null;
+  answers?: string[];
 };
 
 export type AnalyzeTopicResult = {
   message: string;
   suggestions: string[];
-  /** Remaining brief step ids from the server. */
+  /** Remaining question ids from `/analyze`. */
   questions: string[];
-  /** Current brief field id (slides_count | brand | counter | next | tone). */
+  /** Current question id from the model. */
   field: string | null;
   brief: AnalyzeBrief | null;
   readyToGenerate: boolean;
 };
 
-/** Call deckva_ai `POST /analyze` — server owns the brief queue. */
+/** Call deckva_ai `POST /analyze` — server owns the clarifying queue. */
 export async function analyzeTopicUpstream(
   input: AnalyzeTopicInput,
 ): Promise<AnalyzeTopicResult> {
@@ -37,12 +32,14 @@ export async function analyzeTopicUpstream(
     throw new Error("Describe what you want to make");
   }
 
+  const styleName = input.styleName?.trim() || null;
   const payload = await fetchAiJson(
     "/analyze",
     {
       topic,
       language: input.language?.trim() || "ru",
       answers: (input.answers ?? []).map((a) => a.trim()).filter(Boolean),
+      ...(styleName ? { style_name: styleName } : {}),
     },
     { timeoutMs: 90_000, label: "Topic analysis" },
   );

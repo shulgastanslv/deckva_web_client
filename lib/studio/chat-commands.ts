@@ -22,6 +22,8 @@ export type ChatCommand = {
   promptTemplate?: string | null;
   runKind?: RunKindT;
   favorite?: boolean;
+  slidesCount?: number | null;
+  brandHandle?: string | null;
 };
 
 /** Builtin skills — titles/descriptions come from i18n, not here. */

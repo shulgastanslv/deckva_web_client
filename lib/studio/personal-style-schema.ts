@@ -22,6 +22,8 @@ export const createPersonalStyleSchema = z.object({
   prompt: z.string().trim().min(2).max(4000),
   kind: personalStyleKindSchema.default(PersonalStyleKind.Carousel),
   styleName: z.string().trim().min(1).max(80).optional().nullable(),
+  slidesCount: z.number().int().min(1).max(20).optional().default(6),
+  brandHandle: z.string().trim().max(80).optional().nullable(),
   command: commandAliasSchema,
   favorite: z.boolean().optional().default(false),
 });
@@ -33,6 +35,8 @@ export const updatePersonalStyleSchema = z.object({
   prompt: z.string().trim().min(2).max(4000).optional(),
   kind: personalStyleKindSchema.optional(),
   styleName: z.string().trim().min(1).max(80).optional().nullable(),
+  slidesCount: z.number().int().min(1).max(20).optional(),
+  brandHandle: z.string().trim().max(80).optional().nullable(),
   command: commandAliasSchema,
   favorite: z.boolean().optional(),
 });

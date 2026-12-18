@@ -13,20 +13,26 @@ import {
 } from "@/actions/assets";
 import { listBrandKits, type BrandKitListItem } from "@/actions/brand-kit";
 import { createEmptyCanvas } from "@/actions/canvas";
-import { startGenerateCanvas } from "@/actions/generate-canvas";
+import {
+  listAiStyles,
+  startGenerateCanvas,
+  type AiStyleInfo,
+} from "@/actions/generate-canvas";
+import {
+  listPersonalStyles,
+  type PersonalStyleDto,
+} from "@/actions/personal-styles";
 import {
   AttachmentChip,
   type AttachmentStatus,
 } from "@/components/attachment-chip";
 import { AuthModal } from "@/components/auth/auth-modal";
-import {
-  StudioPromptStylesPanel,
-  styleIcon,
-  type PromptCategoryId,
-} from "@/components/studio/studio-prompt-styles-panel";
+import { PromptStyleChips } from "@/components/studio/prompt-style-chips";
 import { StudioPromptStylesDropdown } from "@/components/studio/studio-prompt-styles-dropdown";
+import { ChatStylesBrowser } from "@/components/infinity/chat-styles-browser";
 import { VoiceInput } from "@/components/voice-input";
 import { BrandIcon } from "@/components/studio/brand-icon";
+import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { AudioLinesIcon as AudioLines } from "@/components/icons/audio-lines";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
@@ -56,29 +62,29 @@ import { useDictate } from "@/hooks/use-dictate";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import {
   displayStyleLabel,
-  toAiStyleName,
+  normalizeStyleKey,
 } from "@/lib/studio/ai-style-label";
+import {
+  aiStylesToCommands,
+  pickRandomCommands,
+} from "@/lib/studio/ai-style-command";
+import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { localizeBuiltinCommands } from "@/lib/studio/chat-commands";
+import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
   applyCommandToPrompt,
   ChatCommandKind,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import { RunKind } from "@/lib/studio/chat-types";
 import {
   fileToDataUrl,
   filterImageFiles,
   MAX_ASSETS,
+  MAX_BYTES,
   stashPendingAssetIds,
 } from "@/lib/studio/pending-assets";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { startSkillCreatorChat } from "@/lib/studio/start-skill-creator";
-import {
-  allStyleThemes,
-  categoryIdForTheme,
-  localizeStyleText,
-  pickRandomStyles,
-  type StyleTheme,
-} from "@/lib/studio/styles";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 import { messages } from "@/lib/messages";
@@ -120,10 +126,17 @@ export function StudioPromptInput() {
   const tGen = useTranslations("infinity.generate");
   const tAi = useTranslations("editor.ai");
 
-  const localizeMoodStyle = (styleName: string) =>
-    displayStyleLabel(styleName, {
+  const localizeStyle = (name: string, label?: string | null) =>
+    displayStyleLabel(name, {
+      label,
       translate: (key) => (tGen.has(key) ? tGen(key) : undefined),
     });
+
+  const localizeStyleHint = (name: string, fallback: string | null) => {
+    const key = normalizeStyleKey(name);
+    if (tGen.has(`styleHints.${key}`)) return tGen(`styleHints.${key}`);
+    return fallback;
+  };
 
   const firstName =
     session?.user?.name?.trim().split(/\s+/)[0] ||
@@ -141,11 +154,11 @@ export function StudioPromptInput() {
   const [shellFocused, setShellFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [stylesOpen, setStylesOpen] = useState(false);
-  const [activeCategory, setActiveCategory] =
-    useState<PromptCategoryId>("education");
-  const [styleChips, setStyleChips] = useState<StyleTheme[]>([]);
-  const [featuredSkillId, setFeaturedSkillId] = useState<string | null>(null);
-  const [seedThemeId, setSeedThemeId] = useState<string | null>(null);
+  const [stylesQuery, setStylesQuery] = useState("");
+  const [catalogStyles, setCatalogStyles] = useState<AiStyleInfo[]>([]);
+  const [personalStyles, setPersonalStyles] = useState<PersonalStyleDto[]>([]);
+  const [chipIds, setChipIds] = useState<string[]>([]);
+  const [featuredChipId, setFeaturedChipId] = useState<string | null>(null);
   const [selectedStyleName, setSelectedStyleName] = useState<string | null>(
     null,
   );
@@ -176,13 +189,21 @@ export function StudioPromptInput() {
   }, []);
 
   useEffect(() => {
-    const chips = pickRandomStyles(allStyleThemes(), 8, 8);
-    setStyleChips(chips);
-    const featured =
-      chips.length > 0
-        ? chips[Math.floor(Math.random() * chips.length)]!.id
-        : null;
-    setFeaturedSkillId(featured);
+    let cancelled = false;
+    void Promise.all([listAiStyles(), listPersonalStyles()])
+      .then(([ai, personal]) => {
+        if (cancelled) return;
+        const styles =
+          ai.success && ai.styles.length > 0 ? ai.styles : fallbackAiStyles();
+        setCatalogStyles(styles);
+        if (personal.success) setPersonalStyles(personal.styles);
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogStyles(fallbackAiStyles());
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const patchAttached = (
@@ -279,52 +300,9 @@ export function StudioPromptInput() {
     });
   };
 
-  const openCategory = (
-    id: PromptCategoryId,
-    seedId: string | null = null,
-  ) => {
-    if (stylesOpen && activeCategory === id && seedThemeId === seedId) {
-      setStylesOpen(false);
-      setSeedThemeId(null);
-      return;
-    }
-    setActiveCategory(id);
-    setSeedThemeId(seedId);
-    setStylesOpen(true);
-  };
-
   const clearActiveCommand = () => {
     setActiveCommand(null);
     setSelectedStyleName(null);
-  };
-
-  const pickSuggestion = (theme: StyleTheme) => {
-    setValue(localizeStyleText(theme.text, locale));
-    // Mood labels (Minimal / Bold / …) are not deckva_ai style ids — leave
-    // style null so the server auto-picks, unless the mood maps to a real s_*.
-    const aiStyle = toAiStyleName(theme.style);
-    setSelectedStyleName(aiStyle);
-    setActiveCommand(
-      aiStyle
-        ? {
-            id: `style-${aiStyle}`,
-            kind: ChatCommandKind.Style,
-            title: localizeMoodStyle(theme.style),
-            slash: aiStyle.replace(/^s_/, ""),
-            styleName: aiStyle,
-            runKind: RunKind.Carousel,
-          }
-        : null,
-    );
-    setActiveCategory(categoryIdForTheme(theme.id));
-    setSeedThemeId(null);
-    setStylesOpen(false);
-    setPlusOpen(false);
-    textareaRef.current?.focus();
-  };
-
-  const onStyleChipClick = (theme: StyleTheme) => {
-    openCategory(categoryIdForTheme(theme.id), theme.id);
   };
 
   const pickStyleCommand = (command: ChatCommand) => {
@@ -334,6 +312,8 @@ export function StudioPromptInput() {
     const template = command.promptTemplate?.trim();
     setValue(template && !cleared.trim() ? template : cleared);
     setPlusOpen(false);
+    setStylesOpen(false);
+    setStylesQuery("");
     textareaRef.current?.focus();
   };
 
@@ -469,59 +449,37 @@ export function StudioPromptInput() {
     setPlusOpen(false);
   };
 
-  /** Upload picked files → blank canvas → drop images on the board. */
-  const createCanvasFromFiles = async (files: FileList | File[]) => {
+  /** Attach photos to the prompt — generate uses them as carousel backgrounds. */
+  const attachPromptFiles = (files: FileList | File[]) => {
     if (status !== "authenticated") {
       setAuthOpen(true);
       return;
     }
-    const nextFiles = filterImageFiles(files);
-    if (nextFiles.length === 0) {
+    const images = Array.from(files).filter((file) =>
+      file.type.startsWith("image/"),
+    );
+    if (images.some((file) => file.size > MAX_BYTES)) {
       toast.error(messages.errors.assetTooLarge);
+    }
+    const nextFiles = filterImageFiles(images);
+    if (nextFiles.length === 0) return;
+    const room = Math.max(0, MAX_ASSETS - attached.length);
+    if (room === 0) {
+      toast.message(tPrompt("tooManyFiles", { max: MAX_ASSETS }));
       return;
     }
-
-    setBusy(true);
-    try {
-      const assetIds: string[] = [];
-      for (const file of nextFiles) {
-        const dataUrl = await fileToDataUrl(file);
-        const uploaded = await createMediaAsset({
-          name: file.name,
-          dataUrl,
-          mimeType: file.type.startsWith("image/") ? file.type : undefined,
-          bytes: file.size,
-        });
-        if (uploaded.success === false) {
-          toast.error(uploaded.error);
-          continue;
-        }
-        assetIds.push(uploaded.asset.id);
-      }
-      if (assetIds.length === 0) {
-        toast.error(messages.errors.generic);
-        return;
-      }
-
-      const baseName = nextFiles[0]!.name.replace(/\.[^.]+$/, "").trim();
-      const title = (baseName || t("homeChrome.addBlank")).slice(0, 120);
-      const created = await createEmptyCanvas({ title, isPublic: false });
-      if (!created.success) {
-        toast.error(messages.errors.createCanvas);
-        return;
-      }
-
-      stashPendingAssetIds(created.id, assetIds);
-      useInfinityStore.getState().setCanvasRevealed(true);
-      useInfinityStore.getState().setGenerating(false);
-      router.push(`/studio/editor?canvas=${encodeURIComponent(created.id)}`);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : tPrompt("creatingCanvas"),
-      );
-    } finally {
-      setBusy(false);
-    }
+    const rows: AttachedAsset[] = nextFiles.slice(0, room).map((file) => ({
+      localId: `file-${crypto.randomUUID()}`,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      file,
+      previewUrl: URL.createObjectURL(file),
+      status: "uploading",
+      progress: 0,
+    }));
+    setAttached((prev) => [...prev, ...rows]);
+    for (const row of rows) void uploadAttached(row);
   };
 
   const uploadsBusy = attached.some(
@@ -613,10 +571,50 @@ export function StudioPromptInput() {
   const hasTopic = topic.length >= 2;
   const showSend = topic.length > 0;
   const showPlaceholder = !value.trim() && !busy && !voiceExpanded;
-  // Phone: 4 + 3 (two rows only). Desktop: 6 + 2.
-  const styleChipRows = isPhone
-    ? [styleChips.slice(0, 4), styleChips.slice(4, 7)]
-    : [styleChips.slice(0, 6), styleChips.slice(6, 8)];
+  const styleCommands = useMemo(
+    () =>
+      aiStylesToCommands(catalogStyles, {
+        localizeStyle,
+        localizeHint: localizeStyleHint,
+      }),
+    // localize helpers close over translations.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catalogStyles, tGen],
+  );
+  const personalCommands = useMemo(
+    () => personalStyles.map(personalStyleToCommand),
+    [personalStyles],
+  );
+  const builtinCommands = useMemo(
+    () => localizeBuiltinCommands((key) => tCommands(key)),
+    [tCommands],
+  );
+  const chipCommands = useMemo(() => {
+    if (styleCommands.length === 0) return [];
+    if (
+      chipIds.length === 0 ||
+      chipIds.some((id) => !styleCommands.some((cmd) => cmd.id === id))
+    ) {
+      return pickRandomCommands(styleCommands, 8);
+    }
+    return chipIds
+      .map((id) => styleCommands.find((cmd) => cmd.id === id))
+      .filter((cmd): cmd is ChatCommand => Boolean(cmd));
+  }, [chipIds, styleCommands]);
+
+  useEffect(() => {
+    if (chipCommands.length === 0) return;
+    const ids = chipCommands.map((cmd) => cmd.id);
+    if (ids.join() !== chipIds.join()) setChipIds(ids);
+    if (
+      !featuredChipId ||
+      !chipCommands.some((cmd) => cmd.id === featuredChipId)
+    ) {
+      setFeaturedChipId(
+        chipCommands[Math.floor(Math.random() * chipCommands.length)]!.id,
+      );
+    }
+  }, [chipCommands, chipIds, featuredChipId]);
 
   return (
     <>
@@ -634,13 +632,8 @@ export function StudioPromptInput() {
           }}
           className={cn(
             "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl bg-muted/20 px-3 py-3.5 sm:px-3.5 sm:py-4",
-            "border border-border/70 transition-[box-shadow] duration-200",
+            "border border-border/50",
             "dark:border-border/50 dark:bg-muted/40",
-            "focus-within:shadow-[0_8px_28px_-12px_color-mix(in_oklab,var(--foreground)_18%,transparent)]",
-            shellFocused &&
-              "shadow-[0_8px_28px_-12px_color-mix(in_oklab,var(--foreground)_18%,transparent)]",
-            "motion-reduce:transition-none motion-reduce:focus-within:shadow-none",
-            shellFocused && "motion-reduce:shadow-none",
           )}
         >
           {attached.length > 0 && !voiceBusy ? (
@@ -677,7 +670,7 @@ export function StudioPromptInput() {
             className="hidden"
             onChange={(e) => {
               if (e.target.files?.length) {
-                void createCanvasFromFiles(e.target.files);
+                attachPromptFiles(e.target.files);
               }
               e.target.value = "";
             }}
@@ -1113,82 +1106,38 @@ export function StudioPromptInput() {
 
         <div className="mt-3 flex w-full min-w-0 flex-col items-center gap-2 sm:mt-5">
           {stylesOpen ? (
-            <StudioPromptStylesPanel
-              category={activeCategory}
-              seedThemeId={seedThemeId}
-              onCategoryChange={(id) => {
-                setSeedThemeId(null);
-                setActiveCategory(id);
-              }}
-              onPick={pickSuggestion}
-              onClose={() => {
-                setStylesOpen(false);
-                setSeedThemeId(null);
+            <div className="w-full max-w-[22rem] overflow-hidden rounded-2xl bg-popover shadow-sm dark:border dark:border-border/50">
+              <ChatStylesBrowser
+                explore={[...builtinCommands, ...styleCommands]}
+                favorites={personalCommands.filter((cmd) => cmd.favorite)}
+                personal={personalCommands}
+                query={stylesQuery}
+                onQueryChange={setStylesQuery}
+                showSearch
+                showStar={false}
+                activeCommandId={activeCommand?.id ?? null}
+                activeStyleName={selectedStyleName}
+                onSelect={pickStyleCommand}
+                onCreate={() => {
+                  void openSkillCreator();
+                }}
+              />
+            </div>
+          ) : (
+            <PromptStyleChips
+              variant="home"
+              isPhone={isPhone}
+              commands={chipCommands}
+              activeCommandId={activeCommand?.id ?? null}
+              activeStyleName={selectedStyleName}
+              featuredCommandId={featuredChipId}
+              disabled={busy || voiceBusy}
+              onPick={pickStyleCommand}
+              onOpenStyles={() => setStylesOpen(true)}
+              labels={{
+                allStyles: tGen.has("allStyles") ? tGen("allStyles") : tGen("styles"),
               }}
             />
-          ) : (
-            <div className="flex w-full min-w-0 flex-col items-center gap-2 px-0.5 sm:gap-2.5 sm:px-0">
-              {styleChipRows.map((row, rowIndex) => (
-                <div
-                  key={
-                    rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"
-                  }
-                  className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-2 sm:gap-2.5"
-                >
-                  {row.map((theme) => {
-                    const Icon = styleIcon(theme.style);
-                    const active = seedThemeId === theme.id;
-                    const featured = featuredSkillId === theme.id;
-                    return (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        disabled={busy || voiceBusy}
-                        onClick={() => onStyleChipClick(theme)}
-                        className={cn(
-                          "relative inline-flex min-w-0 rounded-full text-[13px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50 sm:shrink-0 sm:text-[14px]",
-                          // Phone: equal width from a 4-col row so 4+3 never wrap.
-                          isPhone
-                            ? "w-[calc((100%-1.5rem)/4)] shrink"
-                            : "shrink-0",
-                          featured
-                            ? "p-px"
-                            : cn(
-                                "border border-border/70 bg-background hover:bg-muted/40",
-                                "dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
-                                active &&
-                                  "border-border bg-muted/50 dark:bg-muted/45",
-                              ),
-                        )}
-                      >
-                        {featured ? (
-                          <span
-                            aria-hidden
-                            className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
-                          >
-                            <span className="absolute top-1/2 left-1/2 aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 animate-[spin_3.2s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0_58%,rgba(148,163,184,0.22)_72%,rgba(71,85,105,0.85)_86%,transparent_100%)] dark:bg-[conic-gradient(from_0deg,transparent_0_58%,rgba(255,255,255,0.08)_72%,rgba(255,255,255,0.22)_86%,transparent_100%)] motion-reduce:animate-none motion-reduce:bg-slate-500/50 dark:motion-reduce:bg-white/20" />
-                          </span>
-                        ) : null}
-                        <span
-                          className={cn(
-                            "relative inline-flex w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 py-2 sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5",
-                            featured ? "bg-background dark:bg-card" : null,
-                            featured && active
-                              ? "bg-muted/50 dark:bg-muted/45"
-                              : null,
-                          )}
-                        >
-                          <Icon className="size-4 shrink-0 stroke-[1.5] text-muted-foreground sm:size-[1.125rem]" />
-                          <span className="min-w-0 truncate">
-                            {localizeMoodStyle(theme.style)}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
           )}
         </div>
       </div>

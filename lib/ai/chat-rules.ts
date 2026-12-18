@@ -1,6 +1,6 @@
 /**
- * Brief answers for `/analyze` and `/generate`.
- * Prefer `field=value` when the server gave a field id — server owns parsing.
+ * Answers for `/analyze` and `/generate`.
+ * Prefer `field=value` when the server gave a field id.
  */
 
 export function formatBriefAnswer(

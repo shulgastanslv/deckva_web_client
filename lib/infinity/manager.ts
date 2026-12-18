@@ -21,6 +21,13 @@ import {
 } from "@/lib/infinity/align-guides";
 import { HistoryStack } from "@/lib/infinity/history";
 import {
+  frameIdOf,
+  matchingObjectsAcrossSlides,
+  shouldCopyTextAcrossSlides,
+  slideRoleKey,
+  type SlideObjectMeta,
+} from "@/lib/infinity/apply-across-slides";
+import {
   applyFrameChrome,
   hydrateFrameChrome,
   isInfinityFrame,
@@ -100,6 +107,11 @@ export type InfinityContextMenuPayload = {
 };
 
 type ContextMenuListener = (payload: InfinityContextMenuPayload) => void;
+export type ApplyAcrossSlidesOfferPayload = { role: string };
+
+type ApplyOfferListener = (
+  payload: ApplyAcrossSlidesOfferPayload | null,
+) => void;
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
@@ -211,6 +223,7 @@ export class InfinityManager {
   private toolListeners = new Set<ToolListener>();
   private selectionListeners = new Set<SelectionListener>();
   private contextMenuListeners = new Set<ContextMenuListener>();
+  private applyOfferListeners = new Set<ApplyOfferListener>();
   private clipboard: FabricObject[] = [];
   private alignGuides: AlignGuide[] = [];
   private frameDrag: FrameDragState | null = null;
@@ -286,6 +299,7 @@ export class InfinityManager {
     this.viewportListeners.clear();
     this.toolListeners.clear();
     this.selectionListeners.clear();
+    this.applyOfferListeners.clear();
     void this.canvas.dispose();
   }
 
@@ -294,9 +308,178 @@ export class InfinityManager {
     return () => this.changeListeners.delete(listener);
   }
 
+  onApplyAcrossSlidesOffer(listener: ApplyOfferListener) {
+    this.applyOfferListeners.add(listener);
+    return () => {
+      this.applyOfferListeners.delete(listener);
+    };
+  }
+
+  private emitApplyOffer(role: string | null) {
+    const payload = role ? { role } : null;
+    for (const listener of this.applyOfferListeners) listener(payload);
+  }
+
+  private findSlideFrame(frameId: string): FabricObject | null {
+    return (
+      this.canvas.getObjects().find((obj) => {
+        if (!isInfinityFrame(obj)) return false;
+        return (obj as InfinityMeta).infinityObjectId === frameId;
+      }) ?? null
+    );
+  }
+
+  canApplyActiveAcrossSlides(): boolean {
+    const obj = this.canvas.getActiveObject();
+    if (!obj || !slideRoleKey(obj)) return false;
+    const frames = this.canvas.getObjects().filter(isInfinityFrame);
+    if (frames.length < 2) return false;
+    return matchingObjectsAcrossSlides(this.canvas.getObjects(), obj).length > 0;
+  }
+
+  private maybeOfferApplyAcrossSlides(target?: FabricObject | null) {
+    if (this.silent || this.disposed) return;
+    const obj = target ?? this.canvas.getActiveObject();
+    const role = slideRoleKey(obj);
+    if (!obj || !role) {
+      this.emitApplyOffer(null);
+      return;
+    }
+    const frames = this.canvas.getObjects().filter(isInfinityFrame);
+    if (frames.length < 2) {
+      this.emitApplyOffer(null);
+      return;
+    }
+    const siblings = matchingObjectsAcrossSlides(this.canvas.getObjects(), obj);
+    this.emitApplyOffer(siblings.length > 0 ? role : null);
+  }
+
+  /** Copy the active slide object (style / shared text) onto matching objects on other frames. */
+  async applyActiveAcrossSlides(): Promise<number> {
+    const obj = this.canvas.getActiveObject() as SlideObjectMeta | null;
+    const role = slideRoleKey(obj);
+    if (!obj || !role) return 0;
+    const siblings = matchingObjectsAcrossSlides(this.canvas.getObjects(), obj);
+    if (siblings.length === 0) return 0;
+
+    if (role === "frame" && isInfinityFrame(obj)) {
+      const source = obj as FrameBgMeta;
+      const bgJobs: Promise<void>[] = [];
+      for (const frame of siblings) {
+        const dest = frame as FrameBgMeta;
+        dest.set({
+          width: obj.width,
+          height: obj.height,
+          scaleX: 1,
+          scaleY: 1,
+          fill: obj.fill,
+          stroke: obj.stroke,
+          strokeWidth: obj.strokeWidth,
+        });
+        if (typeof source.infinityFrameBgColor === "string") {
+          dest.infinityFrameBgColor = source.infinityFrameBgColor;
+        }
+        if (typeof source.infinityFrameBgSrc === "string" && source.infinityFrameBgSrc) {
+          dest.infinityFrameBgSrc = source.infinityFrameBgSrc;
+          bgJobs.push(applyFrameBackground(dest));
+        } else {
+          clearFrameBackgroundImage(dest);
+        }
+      }
+      if (bgJobs.length > 0) await Promise.all(bgJobs);
+      hydrateFrameClipsOnCanvas(this.canvas);
+      this.canvas.requestRenderAll();
+      this.commit();
+      this.emitApplyOffer(null);
+      return siblings.length;
+    }
+
+    const sourceFrameId = frameIdOf(obj);
+    if (!sourceFrameId) return 0;
+    const sourceFrame = this.findSlideFrame(sourceFrameId);
+    if (!sourceFrame) return 0;
+    const relLeft = (obj.left ?? 0) - (sourceFrame.left ?? 0);
+    const relTop = (obj.top ?? 0) - (sourceFrame.top ?? 0);
+    const copyText = shouldCopyTextAcrossSlides(role);
+    const isText =
+      obj.type === "textbox" || obj.type === "i-text" || obj.type === "text";
+    const sourceText = obj as SlideObjectMeta & {
+      fontFamily?: string;
+      fontWeight?: string | number;
+      fontSize?: number;
+      textAlign?: string;
+      lineHeight?: number;
+      charSpacing?: number;
+      underline?: boolean;
+      linethrough?: boolean;
+      rx?: number;
+      ry?: number;
+    };
+    const updated: FabricObject[] = [];
+
+    for (const item of siblings) {
+      const destFrameId = frameIdOf(item);
+      if (!destFrameId) continue;
+      const destFrame = this.findSlideFrame(destFrameId);
+      if (!destFrame) continue;
+      const dest = item as SlideObjectMeta;
+      const patch: Record<string, unknown> = {
+        left: (destFrame.left ?? 0) + relLeft,
+        top: (destFrame.top ?? 0) + relTop,
+        scaleX: obj.scaleX,
+        scaleY: obj.scaleY,
+        angle: obj.angle,
+        opacity: obj.opacity,
+        fill: obj.fill,
+        stroke: obj.stroke,
+        strokeWidth: obj.strokeWidth,
+      };
+      if (typeof obj.width === "number") patch.width = obj.width;
+      if (typeof obj.height === "number") patch.height = obj.height;
+      if (typeof sourceText.rx === "number") patch.rx = sourceText.rx;
+      if (typeof sourceText.ry === "number") patch.ry = sourceText.ry;
+      if (isText) {
+        if (sourceText.fontFamily != null) patch.fontFamily = sourceText.fontFamily;
+        if (sourceText.fontWeight != null) patch.fontWeight = sourceText.fontWeight;
+        if (sourceText.fontSize != null) patch.fontSize = sourceText.fontSize;
+        if (sourceText.textAlign != null) patch.textAlign = sourceText.textAlign;
+        if (sourceText.lineHeight != null) patch.lineHeight = sourceText.lineHeight;
+        if (sourceText.charSpacing != null) {
+          patch.charSpacing = sourceText.charSpacing;
+        }
+        if (sourceText.underline != null) patch.underline = sourceText.underline;
+        if (sourceText.linethrough != null) {
+          patch.linethrough = sourceText.linethrough;
+        }
+        if (copyText && typeof obj.text === "string") patch.text = obj.text;
+      }
+      dest.set(patch);
+      dest.setCoords();
+      updated.push(dest);
+    }
+
+    if (updated.length > 0) {
+      remeasureTextObjects(
+        updated.filter(
+          (item) =>
+            item.type === "textbox" ||
+            item.type === "i-text" ||
+            item.type === "text",
+        ),
+      );
+    }
+    hydrateFrameClipsOnCanvas(this.canvas);
+    this.canvas.requestRenderAll();
+    this.commit();
+    this.emitApplyOffer(null);
+    return updated.length;
+  }
+
   onViewport(listener: ViewportListener) {
     this.viewportListeners.add(listener);
-    return () => this.viewportListeners.delete(listener);
+    return () => {
+      this.viewportListeners.delete(listener);
+    };
   }
 
   onTool(listener: ToolListener) {
@@ -366,6 +549,21 @@ export class InfinityManager {
 
   getActiveObject() {
     return this.canvas.getActiveObject() ?? null;
+  }
+
+  getActiveObjects() {
+    return this.canvas.getActiveObjects();
+  }
+
+  getObjects() {
+    return this.canvas.getObjects();
+  }
+
+  clearSelection() {
+    if (this.disposed) return;
+    this.canvas.discardActiveObject();
+    this.canvas.requestRenderAll();
+    this.emitSelection();
   }
 
   selectObject(obj: FabricObject) {
@@ -820,6 +1018,7 @@ export class InfinityManager {
       this.silent = false;
     }
     this.scheduleCommit();
+    this.maybeOfferApplyAcrossSlides(obj);
     return true;
   }
 
@@ -864,6 +1063,7 @@ export class InfinityManager {
       this.silent = false;
     }
     this.commit();
+    this.maybeOfferApplyAcrossSlides(this.canvas.getActiveObject());
     return true;
   }
 
@@ -945,6 +1145,7 @@ export class InfinityManager {
       this.silent = false;
     }
     this.commit();
+    this.maybeOfferApplyAcrossSlides(this.canvas.getActiveObject());
     return true;
   }
 
@@ -1060,6 +1261,7 @@ export class InfinityManager {
     remeasureTextObjects([obj]);
     this.canvas.requestRenderAll();
     this.scheduleCommit();
+    this.maybeOfferApplyAcrossSlides(obj);
   }
 
   /** Apply text style to every text object on the canvas (all slides). */
@@ -1100,11 +1302,13 @@ export class InfinityManager {
       void applyFrameBackground(frame).then(() => {
         this.canvas.requestRenderAll();
         this.commit();
+        this.maybeOfferApplyAcrossSlides(obj);
       });
       return;
     }
     this.canvas.requestRenderAll();
     this.commit();
+    this.maybeOfferApplyAcrossSlides(obj);
   }
 
   updateActiveFrameStyle(partial: {
@@ -1128,6 +1332,7 @@ export class InfinityManager {
     }
     this.canvas.requestRenderAll();
     this.scheduleCommit();
+    this.maybeOfferApplyAcrossSlides(frame);
   }
 
   /** Apply frame fill/stroke to every slide frame. */
@@ -1157,27 +1362,38 @@ export class InfinityManager {
     this.scheduleCommit();
   }
 
-  /** Full-bleed photo fill on the active frame (`infinityFrameBgSrc`). */
-  async setActiveFrameBackgroundImage(src: string | null): Promise<boolean> {
-    const obj = this.canvas.getActiveObject() as InfinityMeta | undefined;
-    if (!isInfinityFrame(obj)) return false;
-    const frame = obj as FrameBgMeta;
+  /** Full-bleed photo fill on a frame (`infinityFrameBgSrc`). */
+  async setFrameBackgroundImage(
+    frame: FabricObject,
+    src: string | null,
+  ): Promise<boolean> {
+    if (!isInfinityFrame(frame)) return false;
+    const bg = frame as FrameBgMeta;
     if (!src || !src.trim()) {
-      clearFrameBackgroundImage(frame);
+      clearFrameBackgroundImage(bg);
       this.canvas.requestRenderAll();
       this.commit();
+      this.maybeOfferApplyAcrossSlides(bg);
       return true;
     }
-    if (typeof frame.fill === "string" && frame.fill.trim()) {
-      frame.infinityFrameBgColor = frame.fill.trim();
-    } else if (!frame.infinityFrameBgColor) {
-      frame.infinityFrameBgColor = "#ffffff";
+    if (typeof bg.fill === "string" && bg.fill.trim()) {
+      bg.infinityFrameBgColor = bg.fill.trim();
+    } else if (!bg.infinityFrameBgColor) {
+      bg.infinityFrameBgColor = "#ffffff";
     }
-    frame.infinityFrameBgSrc = src.trim();
-    await applyFrameBackground(frame);
+    bg.infinityFrameBgSrc = src.trim();
+    await applyFrameBackground(bg);
     this.canvas.requestRenderAll();
     this.commit();
+    this.maybeOfferApplyAcrossSlides(bg);
     return true;
+  }
+
+  /** Full-bleed photo fill on the active frame (`infinityFrameBgSrc`). */
+  async setActiveFrameBackgroundImage(src: string | null): Promise<boolean> {
+    const obj = this.canvas.getActiveObject();
+    if (!obj) return false;
+    return this.setFrameBackgroundImage(obj, src);
   }
 
   updateActiveObjectSize(width: number, height: number) {
@@ -1195,6 +1411,7 @@ export class InfinityManager {
     obj.setCoords();
     this.canvas.requestRenderAll();
     this.commit();
+    this.maybeOfferApplyAcrossSlides(obj);
   }
 
   updateActiveShapeStyle(partial: {
@@ -1211,6 +1428,7 @@ export class InfinityManager {
     obj.setCoords();
     this.canvas.requestRenderAll();
     this.scheduleCommit();
+    this.maybeOfferApplyAcrossSlides(obj);
   }
 
   exportActiveObject(filename = "object.png") {
@@ -1593,11 +1811,25 @@ export class InfinityManager {
       }
       this.frameDrag = null;
       this.commit();
+      this.maybeOfferApplyAcrossSlides(opt.target ?? null);
+    });
+    this.canvas.on("text:editing:exited", (opt) => {
+      this.commit();
+      this.maybeOfferApplyAcrossSlides(opt.target ?? null);
     });
     this.canvas.on("path:created", () => this.commit());
-    this.canvas.on("selection:created", () => this.emitSelection());
-    this.canvas.on("selection:updated", () => this.emitSelection());
-    this.canvas.on("selection:cleared", () => this.emitSelection());
+    this.canvas.on("selection:created", () => {
+      this.emitSelection();
+      this.emitApplyOffer(null);
+    });
+    this.canvas.on("selection:updated", () => {
+      this.emitSelection();
+      this.emitApplyOffer(null);
+    });
+    this.canvas.on("selection:cleared", () => {
+      this.emitSelection();
+      this.emitApplyOffer(null);
+    });
     this.canvas.on("mouse:dblclick", (opt) => {
       const target = opt.target;
       if (!isMediaObject(target)) return;

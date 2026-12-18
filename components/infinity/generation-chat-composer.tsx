@@ -1,6 +1,7 @@
 "use client";
 
 import { ChatCommandsMenu } from "@/components/infinity/chat-commands-menu";
+import { GenerationSelectionBar } from "@/components/infinity/generation-selection-bar";
 import { GenerationStylePopover } from "@/components/infinity/generation-style-popover";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
@@ -14,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
+import type { SelectedObjectActionId } from "@/lib/studio/selected-object-actions";
 import { cn } from "@/lib/utils";
 
 export function GenerationChatComposer({
@@ -44,6 +46,11 @@ export function GenerationChatComposer({
   selectedStyleLabel,
   onPickAuto,
   compact = false,
+  selectedLabel = null,
+  selectedPreview = null,
+  selectionActions = [],
+  onClearSelection,
+  onSelectionAction,
   labels,
 }: {
   slashMenuOpen: boolean;
@@ -73,6 +80,11 @@ export function GenerationChatComposer({
   selectedStyleLabel: string | null;
   onPickAuto: () => void;
   compact?: boolean;
+  selectedLabel?: string | null;
+  selectedPreview?: string | null;
+  selectionActions?: { id: SelectedObjectActionId; label: string }[];
+  onClearSelection?: () => void;
+  onSelectionAction?: (id: SelectedObjectActionId) => void;
   labels: {
     clearCommand: string;
     styles: string;
@@ -82,6 +94,8 @@ export function GenerationChatComposer({
     thinkingOff: string;
     cancelGenerate: string;
     generate: string;
+    selected?: string;
+    clearSelection?: string;
   };
 }) {
   return (
@@ -109,6 +123,20 @@ export function GenerationChatComposer({
           compact ? "p-3" : "rounded-md p-2",
         )}
       >
+        {selectedLabel ? (
+          <GenerationSelectionBar
+            label={selectedLabel}
+            preview={selectedPreview}
+            actions={selectionActions}
+            disabled={working}
+            onClear={() => onClearSelection?.()}
+            onAction={(id) => onSelectionAction?.(id)}
+            labels={{
+              selected: labels.selected ?? "",
+              clearSelection: labels.clearSelection ?? "",
+            }}
+          />
+        ) : null}
         {activeCommand ? (
           <div className="mb-1.5 flex items-center gap-1 px-0.5">
             <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-background/80 px-2.5 py-1.5 text-[12px] font-normal text-foreground">

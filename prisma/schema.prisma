@@ -53,6 +53,10 @@ model PersonalStyle {
   kind        PersonalStyleKind @default(CAROUSEL)
   /// Optional deckva_ai style folder name (e.g. s_base).
   styleName   String?
+  /// Slide count stored with this generation style.
+  slidesCount Int               @default(6)
+  /// Brand/handle on slides. Null = no brand.
+  brandHandle String?
   /// Optional slash alias without leading slash.
   command     String?
   favorite    Boolean           @default(false)

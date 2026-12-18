@@ -72,6 +72,7 @@ export function useGenerationPanelEffects(params: {
   setPersonalStyles: Dispatch<SetStateAction<PersonalStyleDto[]>>;
   setStylesLoading: Dispatch<SetStateAction<boolean>>;
   runAnalyze: (text: string) => void;
+  runGenerate: (text: string, sessionId: string) => void;
   runMedia: (text: string, kind: MediaKindT) => void;
 }) {
   const {
@@ -97,6 +98,7 @@ export function useGenerationPanelEffects(params: {
     setPersonalStyles,
     setStylesLoading,
     runAnalyze,
+    runGenerate,
     runMedia,
     skillCreatorTitle,
     skillCreatorHint,
@@ -270,7 +272,7 @@ export function useGenerationPanelEffects(params: {
     const thinkingOn = studioChatBootstrap.thinking !== false;
     setThinking(thinkingOn);
     if (!thinkingOn) {
-      setAwaitingConsent(true);
+      if (activeSessionId) runGenerate(text, activeSessionId);
       return;
     }
     runAnalyze(text);

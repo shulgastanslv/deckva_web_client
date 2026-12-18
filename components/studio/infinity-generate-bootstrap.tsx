@@ -84,10 +84,10 @@ export function InfinityGenerateBootstrap() {
 
     void (async () => {
       try {
-        const { takePendingAssetIds } = await import(
+        const { peekPendingAssetIds } = await import(
           "@/lib/studio/pending-assets"
         );
-        const assetIds = takePendingAssetIds(intent.canvasId);
+        const assetIds = peekPendingAssetIds(intent.canvasId);
         if (intent.brandKitId) {
           useInfinityStore
             .getState()
@@ -135,6 +135,10 @@ export function InfinityGenerateBootstrap() {
         useInfinityStore.getState().markClean();
         await preloadDocumentFonts(doc);
         await manager.loadDocument(doc);
+        const { applyPendingAssetsAsBackgrounds } = await import(
+          "@/lib/studio/apply-asset-backgrounds"
+        );
+        await applyPendingAssetsAsBackgrounds(manager, result.id);
       } catch (error) {
         toast.error(
           error instanceof Error

@@ -9,6 +9,8 @@ import {
   createPersonalStyleSchema,
   personalStyleIdSchema,
   updatePersonalStyleSchema,
+  type CreatePersonalStyleInput,
+  type UpdatePersonalStyleInput,
 } from "@/lib/studio/personal-style-schema";
 
 export type PersonalStyleDto = {
@@ -18,6 +20,8 @@ export type PersonalStyleDto = {
   prompt: string;
   kind: "CAROUSEL" | "IMAGE" | "VIDEO";
   styleName: string | null;
+  slidesCount: number;
+  brandHandle: string | null;
   command: string | null;
   favorite: boolean;
   updatedAt: string;
@@ -34,6 +38,8 @@ function toDto(row: {
   prompt: string;
   kind: "CAROUSEL" | "IMAGE" | "VIDEO";
   styleName: string | null;
+  slidesCount: number;
+  brandHandle: string | null;
   command: string | null;
   favorite: boolean;
   updatedAt: Date;
@@ -45,6 +51,8 @@ function toDto(row: {
     prompt: row.prompt,
     kind: row.kind,
     styleName: row.styleName,
+    slidesCount: row.slidesCount,
+    brandHandle: row.brandHandle,
     command: row.command,
     favorite: row.favorite,
     updatedAt: row.updatedAt.toISOString(),
@@ -71,7 +79,7 @@ export async function listPersonalStyles(): Promise<
 }
 
 export async function createPersonalStyle(
-  input: z.infer<typeof createPersonalStyleSchema>,
+  input: CreatePersonalStyleInput,
 ): Promise<ActionResult<{ style: PersonalStyleDto }>> {
   const messages = await getMessages();
   try {
@@ -92,6 +100,8 @@ export async function createPersonalStyle(
         prompt: parsed.data.prompt,
         kind: parsed.data.kind,
         styleName: parsed.data.styleName?.trim() || null,
+        slidesCount: parsed.data.slidesCount ?? 6,
+        brandHandle: parsed.data.brandHandle?.trim() || null,
         command,
         favorite: parsed.data.favorite ?? false,
       },
@@ -104,7 +114,7 @@ export async function createPersonalStyle(
 }
 
 export async function updatePersonalStyle(
-  input: z.infer<typeof updatePersonalStyleSchema>,
+  input: UpdatePersonalStyleInput,
 ): Promise<ActionResult<{ style: PersonalStyleDto }>> {
   const messages = await getMessages();
   try {
@@ -130,6 +140,8 @@ export async function updatePersonalStyle(
       prompt?: string;
       kind?: "CAROUSEL" | "IMAGE" | "VIDEO";
       styleName?: string | null;
+      slidesCount?: number;
+      brandHandle?: string | null;
       command?: string | null;
       favorite?: boolean;
     } = {};
@@ -141,6 +153,10 @@ export async function updatePersonalStyle(
     if (parsed.data.kind != null) data.kind = parsed.data.kind;
     if (parsed.data.styleName !== undefined) {
       data.styleName = parsed.data.styleName?.trim() || null;
+    }
+    if (parsed.data.slidesCount != null) data.slidesCount = parsed.data.slidesCount;
+    if (parsed.data.brandHandle !== undefined) {
+      data.brandHandle = parsed.data.brandHandle?.trim() || null;
     }
     if (parsed.data.command !== undefined) {
       data.command = parsed.data.command?.trim() || null;

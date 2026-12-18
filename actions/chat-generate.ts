@@ -118,6 +118,7 @@ export async function analyzeChatTopic(
       topic: parsed.data.topic,
       language: parsed.data.language,
       answers: parsed.data.answers,
+      styleName: parsed.data.styleName ?? null,
     });
 
     const assistantContent =

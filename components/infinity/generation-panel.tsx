@@ -5,8 +5,14 @@ import { GenerationChatHeader } from "@/components/infinity/generation-chat-head
 import { GenerationChatThread } from "@/components/infinity/generation-chat-thread";
 import { ImageGalleryPreview } from "@/components/export/image-gallery-preview";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
+import { useSelectedObject } from "@/hooks/use-selected-object";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
+import {
+  SelectedObjectActionId,
+  selectedObjectActions,
+} from "@/lib/studio/selected-object-actions";
 import {
   PanelVariant,
   type PanelVariant as PanelVariantT,
@@ -31,9 +37,45 @@ export function InfinityGenerationPanel({
 }) {
   const panel = useGenerationPanel({ onStudioGenerateComplete });
   const t = panel.t;
+  const manager = useInfinityManager();
+  const selected = useSelectedObject();
+  const selectedRoleKey = selected?.role
+    ? `selectionRole.${selected.role}`
+    : null;
+  const selectedKindLabel = selected
+    ? t.has(`selectionKind.${selected.kind}`)
+      ? t(`selectionKind.${selected.kind}`)
+      : selected.kind
+    : null;
+  const selectedLabel = selected
+    ? selected.kind === "multi"
+      ? t("selectionMulti", { count: selected.count })
+      : selectedRoleKey && t.has(selectedRoleKey)
+        ? t(selectedRoleKey)
+        : selectedKindLabel
+    : null;
+  const selectionActions = selected
+    ? selectedObjectActions(selected).map((id) => ({
+        id,
+        label: t(`selectionAction.${id}`),
+      }))
+    : [];
+  const runSelectionAction = (id: SelectedObjectActionId) => {
+    if (!manager) return;
+    if (id === SelectedObjectActionId.Delete) {
+      manager.deleteSelection();
+      return;
+    }
+    if (id === SelectedObjectActionId.ApplyAcross) {
+      void manager.applyActiveAcrossSlides();
+      return;
+    }
+    panel.sendFollowUp(t(`selectionPrompt.${id}`));
+  };
   const pageMode = variant === PanelVariant.Fullscreen;
-  const commandPlaceholder =
-    panel.activeCommand?.kind === ChatCommandKind.Image
+  const commandPlaceholder = selectedLabel
+    ? t("placeholderSelected", { name: selectedLabel })
+    : panel.activeCommand?.kind === ChatCommandKind.Image
       ? t("placeholderImage")
       : panel.activeCommand?.kind === ChatCommandKind.Video
         ? t("placeholderVideo")
@@ -113,15 +155,35 @@ export function InfinityGenerationPanel({
           emptyCommands={panel.emptyCommands}
           activeCommandId={panel.activeCommand?.id ?? null}
           activeStyleName={panel.styleName}
+          skills={panel.personalStyles}
+          skillId={panel.activeCommand?.personalId ?? null}
+          slidesCount={panel.slidesCount}
+          brandHandle={panel.sessionBrand}
+          onSkillChange={panel.applyPanelSkill}
+          onSlidesChange={panel.updateSlidesPref}
+          onBrandChange={panel.updateBrandPref}
+          styleFallback={
+            panel.styleName
+              ? panel.localizeStyle(panel.styleName)
+              : t("styleAuto")
+          }
+          localizeStyle={panel.localizeStyle}
+          followUps={[
+            t("followUpEmotion"),
+            t("followUpMinimal"),
+            t("followUpLighter"),
+          ]}
           onPickCommand={panel.pickCommand}
           onOpenAllStyles={() => panel.setStylesOpen(true)}
           onEditMessage={(item) => void panel.editMessage(item)}
-          onRemoveMessage={(id, andAfter) => void panel.removeMessage(id, andAfter)}
+          onRegenerateMessage={panel.regenerateMessage}
+          onFollowUp={panel.sendFollowUp}
           onOpenGallery={panel.openGallery}
           onAnswerClarifying={panel.answerClarifying}
-          onSkipToConsent={panel.askConsent}
+          onSkipToConsent={panel.skipClarifying}
           onConfirmGenerate={panel.confirmGenerate}
           onDismissConsent={panel.dismissConsent}
+          onSaveAsSkill={() => void panel.saveBriefAsSkill()}
           canConfirmGenerate={Boolean(panel.activeSessionId)}
           onOpenCanvas={pageMode ? onOpenCanvas : undefined}
           seamless={pageMode}
@@ -132,19 +194,35 @@ export function InfinityGenerationPanel({
             thoughtThrough: t("thoughtThrough"),
             traceGenerate: t("traceGenerate"),
             editMessage: t("editMessage"),
-            deleteMessage: t("deleteMessage"),
+            regenerateMessage: t("regenerateMessage"),
+            thumbsUp: t("thumbsUp"),
+            thumbsDown: t("thumbsDown"),
             somethingElse: t("somethingElse"),
             agentWillDecide: t("agentWillDecide"),
+            skipGenerate: t("skipGenerate"),
             consentTitle: t("consentTitle"),
             consentBody: t("consentBody"),
             consentYes: t("consentYes"),
             consentNo: t("consentNo"),
+            saveAsSkill: t("saveAsSkill"),
+            dataTitle: t("defaultsTitle"),
+            dataSkill: t("defaultsSkill"),
+            dataSkillNone: t("defaultsSkillNone"),
+            dataSlides: t("defaultsSlides"),
+            dataBrand: t("defaultsBrand"),
+            dataBrandNone: t("defaultsBrandNone"),
+            dataBrandPlaceholder: t.has("styleDialogBrandPlaceholder")
+              ? t("styleDialogBrandPlaceholder")
+              : t("defaultsBrand"),
             tryCommands: t.has("tryStyles") ? t("tryStyles") : t("styles"),
             allStyles: t.has("allStyles") ? t("allStyles") : t("styles"),
             openCanvas: t.has("openCanvas") ? t("openCanvas") : t("generate"),
-            openCanvasHint: t.has("openCanvasHint")
-              ? t("openCanvasHint")
-              : t("empty"),
+            resultIntroCarousel: t("resultIntroCarousel"),
+            resultIntroImage: t("resultIntroImage"),
+            resultIntroVideo: t("resultIntroVideo"),
+            resultBodyCarousel: t("resultBodyCarousel"),
+            resultBodyImage: t("resultBodyImage"),
+            resultBodyVideo: t("resultBodyVideo"),
           }}
         />
 
@@ -184,6 +262,11 @@ export function InfinityGenerationPanel({
           }
           onPickAuto={() => panel.pickStyle(null)}
           compact={pageMode}
+          selectedLabel={selectedLabel}
+          selectedPreview={selected?.text ?? null}
+          selectionActions={selectionActions}
+          onClearSelection={() => manager?.clearSelection()}
+          onSelectionAction={runSelectionAction}
           labels={{
             clearCommand: t("clearCommand"),
             styles: t("styles"),
@@ -193,6 +276,8 @@ export function InfinityGenerationPanel({
             thinkingOff: t("thinkingOff"),
             cancelGenerate: t("cancelGenerate"),
             generate: t("generate"),
+            selected: t("selectionSelected"),
+            clearSelection: t("selectionClear"),
           }}
         />
       </aside>

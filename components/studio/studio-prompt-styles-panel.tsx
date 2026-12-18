@@ -37,7 +37,10 @@ import { TypeIcon as Type } from "@/components/icons/type";
 import { UserIcon as User } from "@/components/icons/user";
 import { ZapIcon as Zap } from "@/components/icons/zap";
 import { XIcon as X } from "@/components/icons/x";
-import { displayStyleLabel } from "@/lib/studio/ai-style-label";
+import {
+  displayStyleLabel,
+  normalizeStyleKey,
+} from "@/lib/studio/ai-style-label";
 import {
   STYLE_THEME_CATEGORIES,
   getStyleThemeCategory,
@@ -113,9 +116,19 @@ export function categoryIcon(id: StyleThemeCategoryId) {
   );
 }
 
-/** Icon for a carousel style chip (Mint, Film, …), not the prompt category. */
+function titledStyleKey(styleName: string): string {
+  return normalizeStyleKey(styleName)
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join("");
+}
+
+/** Icon for a carousel style chip (Mint, Film, s_quiz, …), not the prompt category. */
 export function styleIcon(styleName: string): StyleIcon {
-  return STYLE_ICONS[styleName] ?? Palette;
+  return (
+    STYLE_ICONS[styleName] ?? STYLE_ICONS[titledStyleKey(styleName)] ?? Palette
+  );
 }
 
 /** Lovart-like tint per style — keeps chips colorful, not all muted. */
@@ -181,7 +194,8 @@ const STYLE_ICON_TONE_FALLBACK = [
 
 /** Tailwind text color class for a style chip icon. */
 export function styleIconTone(styleName: string): string {
-  const known = STYLE_ICON_TONES[styleName];
+  const known =
+    STYLE_ICON_TONES[styleName] ?? STYLE_ICON_TONES[titledStyleKey(styleName)];
   if (known) return known;
   let hash = 0;
   for (let i = 0; i < styleName.length; i += 1) {
