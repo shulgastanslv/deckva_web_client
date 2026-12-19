@@ -1,20 +1,40 @@
 import {
   getCanvasItemPublicState,
-  publishCanvasItem,
-  setCanvasPublic,
-  unpublishCanvasItem,
+  publishPublicWork,
+  unpublishCanvasObjects,
 } from "@/actions/public-feed";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import { shrinkPublicPreview } from "@/lib/studio/public-preview";
+import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
+
+export type PublishDraftItem = {
+  objectId: string;
+  title: string;
+  previewDataUrl: string;
+  width: number | null;
+  height: number | null;
+  kind: "frame" | "element";
+};
+
+export type PublishDraft = {
+  canvasId: string;
+  layout: PublicWorkLayout;
+  kind: PublicFeedKind;
+  defaultTitle: string;
+  items: PublishDraftItem[];
+};
 
 export async function readSelectionPublicState(
   canvasId: string | null,
   objectId: string | null,
 ): Promise<boolean> {
   if (!canvasId || !objectId) return false;
-  const result = await getCanvasItemPublicState({ canvasId, objectId });
+  const result = await getCanvasItemPublicState({
+    canvasId,
+    objectIds: [objectId],
+  });
   return result.success ? result.isPublic : false;
 }
 
@@ -23,35 +43,177 @@ export async function readObjectsPublicState(
   objectIds: string[],
 ): Promise<boolean> {
   if (!canvasId || objectIds.length === 0) return false;
-  const states = await Promise.all(
-    objectIds.map((objectId) => readSelectionPublicState(canvasId, objectId)),
-  );
-  return states.every(Boolean);
+  const result = await getCanvasItemPublicState({ canvasId, objectIds });
+  return result.success ? result.isPublic : false;
 }
 
-async function publishOne(options: {
+function selectedObjects(
+  manager: InfinityManager,
+  selected: SelectedCanvasObject,
+) {
+  return (
+    selected.kind === "multi"
+      ? manager.getActiveObjects()
+      : [manager.getActiveObject()]
+  )
+    .filter((object): object is NonNullable<typeof object> => Boolean(object))
+    .slice()
+    .sort((a, b) => {
+      const top = (a.top ?? 0) - (b.top ?? 0);
+      if (Math.abs(top) > 8) return top;
+      return (a.left ?? 0) - (b.left ?? 0);
+    });
+}
+
+async function captureItems(
+  manager: InfinityManager,
+  objects: ReturnType<InfinityManager["getActiveObjects"]>,
+  title: string,
+): Promise<PublishDraftItem[] | { error: string }> {
+  const items: PublishDraftItem[] = [];
+  for (const [index, object] of objects.entries()) {
+    const objectId = manager.ensureObjectId(object);
+    if (!objectId) return { error: "selection" };
+    const raw = manager.captureObjectDataUrl(object, "jpeg", 0.86);
+    if (!raw) return { error: "preview" };
+    const preview = await shrinkPublicPreview(raw);
+    const kind = isInfinityFrame(object) ? "frame" : "element";
+    items.push({
+      objectId,
+      title:
+        objects.length > 1
+          ? `${String(index + 1).padStart(2, "0")} · ${title}`
+          : title,
+      previewDataUrl: preview.dataUrl,
+      width: preview.width,
+      height: preview.height,
+      kind,
+    });
+  }
+  return items;
+}
+
+export async function buildSelectionPublishDraft(options: {
   manager: InfinityManager;
-  canvasId: string;
-  object: ReturnType<InfinityManager["getActiveObjects"]>[number];
+  canvasId: string | null;
+  selected: SelectedCanvasObject;
   title: string;
-}): Promise<{ success: true } | { success: false; error: string }> {
-  const { manager, canvasId, object, title } = options;
-  const objectId = manager.ensureObjectId(object);
-  if (!objectId) return { success: false, error: "selection" };
-  const raw = manager.captureObjectDataUrl(object, "jpeg", 0.86);
-  if (!raw) return { success: false, error: "preview" };
-  const preview = await shrinkPublicPreview(raw);
-  const kind = isInfinityFrame(object) ? "frame" : "element";
-  const result = await publishCanvasItem({
+}): Promise<PublishDraft | { error: string }> {
+  const { manager, canvasId, selected, title } = options;
+  if (!canvasId) return { error: "canvas" };
+  const objects = selectedObjects(manager, selected);
+  if (objects.length === 0) return { error: "selection" };
+  const items = await captureItems(manager, objects, title);
+  if ("error" in items) return items;
+  const framesOnly = items.every((item) => item.kind === "frame");
+  const layout: PublicWorkLayout =
+    items.length === 1 ? "single" : framesOnly ? "carousel" : "elements";
+  const kind: PublicFeedKind =
+    layout === "carousel"
+      ? "canvas"
+      : items[0]?.kind === "frame"
+        ? "frame"
+        : "element";
+  return {
     canvasId,
-    objectId,
+    layout,
     kind,
-    title: title.trim() || kind,
-    previewDataUrl: preview.dataUrl,
-    width: preview.width,
-    height: preview.height,
+    defaultTitle: title.trim() || kind,
+    items,
+  };
+}
+
+export async function buildCarouselPublishDraft(options: {
+  manager: InfinityManager;
+  canvasId: string | null;
+  title: string;
+}): Promise<PublishDraft | { error: string }> {
+  const { manager, canvasId, title } = options;
+  if (!canvasId) return { error: "canvas" };
+  const frames = manager
+    .getObjects()
+    .filter((obj) => isInfinityFrame(obj))
+    .slice()
+    .sort((a, b) => {
+      const top = (a.top ?? 0) - (b.top ?? 0);
+      if (Math.abs(top) > 8) return top;
+      return (a.left ?? 0) - (b.left ?? 0);
+    });
+  if (frames.length === 0) return { error: "selection" };
+  const items = await captureItems(manager, frames, title);
+  if ("error" in items) return items;
+  return {
+    canvasId,
+    layout: "carousel",
+    kind: "canvas",
+    defaultTitle: title.trim() || "carousel",
+    items,
+  };
+}
+
+export async function publishDraftWork(
+  draft: PublishDraft,
+  meta: { title: string; description: string; details: string },
+): Promise<{ success: true; id: string } | { success: false; error: string }> {
+  const result = await publishPublicWork({
+    canvasId: draft.canvasId,
+    layout: draft.layout,
+    kind: draft.kind,
+    title: meta.title.trim() || draft.defaultTitle,
+    description: meta.description.trim() || null,
+    details: meta.details.trim() || null,
+    items: draft.items.map((item) => ({
+      objectId: item.objectId,
+      title: item.title,
+      previewDataUrl: item.previewDataUrl,
+      width: item.width,
+      height: item.height,
+    })),
   });
   if (!result.success) return result;
+  return { success: true, id: result.id };
+}
+
+export async function unpublishSelection(options: {
+  canvasId: string | null;
+  objectIds: string[];
+}): Promise<{ success: true } | { success: false; error: string }> {
+  if (!options.canvasId) return { success: false, error: "canvas" };
+  const result = await unpublishCanvasObjects({
+    canvasId: options.canvasId,
+    objectIds: options.objectIds,
+  });
+
+  if (!result.success) return result;
+  return { success: true };
+}
+
+export async function beginSelectionPublish(options: {
+  manager: InfinityManager;
+  canvasId: string | null;
+  selected: SelectedCanvasObject;
+  title: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const draft = await buildSelectionPublishDraft(options);
+  if ("error" in draft) return { success: false, error: draft.error };
+  const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
+  stashPendingPublish(draft);
+  const { useInfinityStore } = await import("@/store/useInfinityStore");
+  useInfinityStore.getState().requestChatOpen();
+  return { success: true };
+}
+
+export async function beginCarouselPublish(options: {
+  manager: InfinityManager;
+  canvasId: string | null;
+  title: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const draft = await buildCarouselPublishDraft(options);
+  if ("error" in draft) return { success: false, error: draft.error };
+  const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
+  stashPendingPublish(draft);
+  const { useInfinityStore } = await import("@/store/useInfinityStore");
+  useInfinityStore.getState().requestChatOpen();
   return { success: true };
 }
 
@@ -65,61 +227,19 @@ export async function toggleSelectionPublic(options: {
   | { success: true; published: number; canvasPublic?: boolean }
   | { success: false; error: string }
 > {
-  const { manager, canvasId, selected, title, makePublic } = options;
-  if (!canvasId) {
-    return { success: false, error: "canvas" };
-  }
-
-  const objects = (
-    selected.kind === "multi"
-      ? manager.getActiveObjects()
-      : [manager.getActiveObject()]
-  )
-    .filter((object): object is NonNullable<typeof object> => Boolean(object))
-    .slice()
-    .sort((a, b) => {
-      const top = (a.top ?? 0) - (b.top ?? 0);
-      if (Math.abs(top) > 8) return top;
-      return (a.left ?? 0) - (b.left ?? 0);
-    });
-
-  if (!makePublic) {
-    let lastError: string | null = null;
-    for (const object of objects) {
-      const objectId = manager.ensureObjectId(object);
-      if (!objectId) continue;
-      const result = await unpublishCanvasItem({ canvasId, objectId });
-      if (result.success === false) lastError = result.error;
-    }
-    if (lastError) return { success: false, error: lastError };
-    return { success: true, published: 0 };
-  }
-
-  if (objects.length === 0) {
-    return { success: false, error: "selection" };
-  }
-
-  let published = 0;
-  for (const [index, object] of objects.entries()) {
-    const result = await publishOne({
-      manager,
-      canvasId,
-      object,
-      title:
-        objects.length > 1
-          ? `${String(index + 1).padStart(2, "0")} · ${title}`
-          : title,
+  const objects = selectedObjects(options.manager, options.selected);
+  const objectIds = objects
+    .map((object) => options.manager.ensureObjectId(object))
+    .filter((id): id is string => Boolean(id));
+  if (!options.makePublic) {
+    const result = await unpublishSelection({
+      canvasId: options.canvasId,
+      objectIds,
     });
     if (result.success === false) return result;
-    published += 1;
+    return { success: true, published: 0 };
   }
-
-  if (objects.length >= 2) {
-    const canvasResult = await setCanvasPublic({ canvasId, isPublic: true });
-    if (canvasResult.success === false) return canvasResult;
-    return { success: true, published, canvasPublic: true };
-  }
-  return { success: true, published };
+  return { success: false, error: "publish-chat" };
 }
 
 export async function publishCarouselFrames(options: {
@@ -131,49 +251,23 @@ export async function publishCarouselFrames(options: {
   | { success: true; published: number }
   | { success: false; error: string }
 > {
-  const { manager, canvasId, title, makePublic } = options;
-  if (!canvasId) return { success: false, error: "canvas" };
-
-  const frames = manager
-    .getObjects()
-    .filter((obj) => isInfinityFrame(obj))
-    .slice()
-    .sort((a, b) => {
-      const top = (a.top ?? 0) - (b.top ?? 0);
-      if (Math.abs(top) > 8) return top;
-      return (a.left ?? 0) - (b.left ?? 0);
+  if (!options.canvasId) return { success: false, error: "canvas" };
+  if (!options.makePublic) {
+    const frames = options.manager
+      .getObjects()
+      .filter((obj) => isInfinityFrame(obj));
+    const objectIds = frames
+      .map((frame) => options.manager.ensureObjectId(frame))
+      .filter((id): id is string => Boolean(id));
+    const result = await unpublishCanvasObjects({
+      canvasId: options.canvasId,
+      objectIds,
+      carousel: true,
     });
-
-  if (frames.length === 0) {
-    return { success: false, error: "selection" };
-  }
-
-  if (!makePublic) {
-    for (const frame of frames) {
-      const objectId = manager.ensureObjectId(frame);
-      if (!objectId) continue;
-      const result = await unpublishCanvasItem({ canvasId, objectId });
-      if (result.success === false) {
-        return { success: false, error: result.error };
-      }
+    if (result.success === false) {
+      return { success: false, error: result.error };
     }
-    const canvasResult = await setCanvasPublic({ canvasId, isPublic: false });
-    if (canvasResult.success === false) return canvasResult;
     return { success: true, published: 0 };
   }
-
-  let published = 0;
-  for (const [index, frame] of frames.entries()) {
-    const result = await publishOne({
-      manager,
-      canvasId,
-      object: frame,
-      title: `${String(index + 1).padStart(2, "0")} · ${title}`,
-    });
-    if (result.success === false) return result;
-    published += 1;
-  }
-  const canvasResult = await setCanvasPublic({ canvasId, isPublic: true });
-  if (canvasResult.success === false) return canvasResult;
-  return { success: true, published };
+  return { success: false, error: "publish-chat" };
 }

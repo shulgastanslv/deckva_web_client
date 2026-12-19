@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { ChatCommandsMenu } from "@/components/infinity/chat-commands-menu";
 import { GenerationSelectionBar } from "@/components/infinity/generation-selection-bar";
 import { GenerationStylePopover } from "@/components/infinity/generation-style-popover";
@@ -9,13 +11,6 @@ import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
@@ -53,10 +48,11 @@ export function GenerationChatComposer({
   styleName,
   selectedStyleLabel,
   onPickAuto,
-  themeId = null,
-  themes = [],
-  onThemeChange,
   compact = false,
+  submitMinLength = 2,
+  submitOnEnter = false,
+  focusNonce = null,
+  publishHint = null,
   selectedLabel = null,
   selectedPreview = null,
   selected = null,
@@ -92,10 +88,11 @@ export function GenerationChatComposer({
   styleName: string | null;
   selectedStyleLabel: string | null;
   onPickAuto: () => void;
-  themeId?: string | null;
-  themes?: { id: string; label: string }[];
-  onThemeChange?: (themeId: string) => void;
   compact?: boolean;
+  submitMinLength?: number;
+  submitOnEnter?: boolean;
+  focusNonce?: string | null;
+  publishHint?: string | null;
   selectedLabel?: string | null;
   selectedPreview?: string | null;
   selected?: SelectedCanvasObject | null;
@@ -106,7 +103,6 @@ export function GenerationChatComposer({
   labels: {
     clearCommand: string;
     styles: string;
-    theme?: string;
     thinking: string;
     thinkingHint: string;
     thinkingOn: string;
@@ -125,6 +121,19 @@ export function GenerationChatComposer({
     notNow?: string;
   };
 }) {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!focusNonce) return;
+    const timer = window.setTimeout(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.select();
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [focusNonce]);
+
   return (
     <div
       className={cn(
@@ -148,8 +157,14 @@ export function GenerationChatComposer({
         className={cn(
           "rounded-2xl bg-muted/40 dark:bg-muted/30",
           compact ? "p-3" : "rounded-md p-2",
+          publishHint && "bg-muted/70 dark:bg-muted/50",
         )}
       >
+        {publishHint ? (
+          <p className="mb-1.5 px-1 text-[12px] font-normal text-foreground">
+            {publishHint}
+          </p>
+        ) : null}
         {selectedLabel ? (
           <GenerationSelectionBar
             label={selectedLabel}
@@ -193,9 +208,12 @@ export function GenerationChatComposer({
           </div>
         ) : null}
         <textarea
+          ref={inputRef}
           value={topic}
           onChange={(e) => onTopicChange(e.target.value)}
-          placeholder={activeCommand ? placeholder : placeholderWithSlash}
+          placeholder={
+            publishHint || activeCommand ? placeholder : placeholderWithSlash
+          }
           rows={compact ? 2 : 3}
           className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground"
           onKeyDown={(e) => {
@@ -204,7 +222,10 @@ export function GenerationChatComposer({
               onTopicChange("");
               return;
             }
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            if (
+              e.key === "Enter" &&
+              (submitOnEnter ? !e.shiftKey : e.metaKey || e.ctrlKey)
+            ) {
               e.preventDefault();
               if (working) return;
               void onSubmit();
@@ -229,26 +250,6 @@ export function GenerationChatComposer({
             onFavorite={onFavorite}
             labels={{ styles: labels.styles }}
           />
-          {styleName && themes.length > 0 ? (
-            <Select
-              value={themeId ?? undefined}
-              onValueChange={(value) => onThemeChange?.(value)}
-            >
-              <SelectTrigger
-                className="w-[9.5rem] shrink-0"
-                aria-label={labels.theme ?? "Theme"}
-              >
-                <SelectValue placeholder={labels.theme ?? "Theme"} />
-              </SelectTrigger>
-              <SelectContent>
-                {themes.map((theme) => (
-                  <SelectItem key={theme.id} value={theme.id}>
-                    {theme.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
 
           <Tooltip>
             <TooltipTrigger asChild>
@@ -306,7 +307,7 @@ export function GenerationChatComposer({
                 controlSize,
                 "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
               )}
-              disabled={topic.trim().length < 2 || slashMenuOpen}
+              disabled={topic.trim().length < submitMinLength || slashMenuOpen}
               aria-label={labels.generate}
               onClick={() => void onSubmit()}
             >

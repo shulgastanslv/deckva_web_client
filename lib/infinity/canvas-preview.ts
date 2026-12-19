@@ -180,19 +180,23 @@ export function parseDataUrl(dataUrl: string): {
   mimeType: string;
   bytes: Buffer;
 } | null {
-  const base64 = /^data:([^;,]+)?(?:;charset=[^;,]+)?;base64,(.+)$/i.exec(
-    dataUrl,
+  const trimmed = dataUrl.trim();
+  const base64 = /^data:([^;,]+)?(?:;charset=[^;,]+)?;base64,([\s\S]+)$/i.exec(
+    trimmed,
   );
   if (base64) {
     const mimeType = (base64[1] || "application/octet-stream").trim();
     try {
-      return { mimeType, bytes: Buffer.from(base64[2]!, "base64") };
+      return {
+        mimeType,
+        bytes: Buffer.from(base64[2]!.replace(/\s+/g, ""), "base64"),
+      };
     } catch {
       return null;
     }
   }
 
-  const svg = /^data:image\/svg\+xml(?:;charset=utf-8)?,(.+)$/i.exec(dataUrl);
+  const svg = /^data:image\/svg\+xml(?:;charset=utf-8)?,(.+)$/i.exec(trimmed);
   if (!svg?.[1]) return null;
   return {
     mimeType: "image/svg+xml",

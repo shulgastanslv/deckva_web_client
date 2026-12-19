@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   parseAsBoolean,
@@ -19,6 +20,7 @@ import {
   deleteMediaFolder,
   moveMediaAsset,
   renameMediaFolder,
+  type MediaAssetListItem,
   type MediaFolderListItem,
 } from "@/actions/assets";
 import {
@@ -36,7 +38,7 @@ import type {
   StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
-import { assetLocalId, studioAssetsPath, UrlParam } from "@/lib/keys";
+import { assetLocalId, queryKeys, studioAssetsPath, UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import { fileToDataUrl } from "@/lib/studio/pending-assets";
 
@@ -109,7 +111,26 @@ export function StudioAssetsPage() {
   const toggleFavoriteId = useAssetsStore((s) => s.toggleFavorite);
   const assetsQuery = useMediaAssetsQuery(signedIn, 100);
   const foldersQuery = useMediaFoldersQuery(signedIn);
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateStudioQueries();
+
+  const patchAssetsCache = (
+    updater: (rows: MediaAssetListItem[]) => MediaAssetListItem[],
+  ) => {
+    queryClient.setQueriesData<MediaAssetListItem[]>(
+      { queryKey: queryKeys.assets.all },
+      (prev) => (prev ? updater(prev) : prev),
+    );
+  };
+
+  const patchFoldersCache = (
+    updater: (rows: MediaFolderListItem[]) => MediaFolderListItem[],
+  ) => {
+    queryClient.setQueryData<MediaFolderListItem[]>(
+      queryKeys.assets.folders(),
+      (prev) => (prev ? updater(prev) : prev),
+    );
+  };
 
   useEffect(() => {
     hydrateFavorites();
@@ -136,7 +157,11 @@ export function StudioAssetsPage() {
     }
     if (assetsQuery.data) {
       setLoadError(false);
-      setAssets(assetsQuery.data.map(fromListItem));
+      const persisted = assetsQuery.data.map(fromListItem);
+      setAssets((prev) => {
+        const uploading = prev.filter((row) => !row.persisted);
+        return [...uploading, ...persisted];
+      });
     }
     if (foldersQuery.data) setFolders(foldersQuery.data);
   }, [
@@ -242,6 +267,11 @@ export function StudioAssetsPage() {
               row.id === localId ? fromListItem(result.asset) : row,
             ),
           );
+          patchAssetsCache((prev) => [
+            result.asset,
+            ...prev.filter((row) => row.id !== result.asset.id),
+          ]);
+          void invalidate.publicFeed();
         } catch {
           URL.revokeObjectURL(previewUrl);
           setAssets((prev) => prev.filter((row) => row.id !== localId));
@@ -265,6 +295,8 @@ export function StudioAssetsPage() {
       return;
     }
     setAssets((prev) => prev.filter((asset) => asset.id !== id));
+    patchAssetsCache((prev) => prev.filter((asset) => asset.id !== id));
+    void invalidate.publicFeed();
   };
 
   const toggleFavorite = (id: string) => {
@@ -284,6 +316,7 @@ export function StudioAssetsPage() {
       return;
     }
     setFolders((prev) => [result.folder, ...prev]);
+    patchFoldersCache((prev) => [result.folder, ...prev]);
     setFolderId(result.folder.id);
     setFolderDraft("");
     setCreatingFolder(false);
@@ -303,6 +336,9 @@ export function StudioAssetsPage() {
     setFolders((prev) =>
       prev.map((folder) => (folder.id === id ? result.folder : folder)),
     );
+    patchFoldersCache((prev) =>
+      prev.map((folder) => (folder.id === id ? result.folder : folder)),
+    );
   };
 
   const removeFolder = async (id: string) => {
@@ -312,7 +348,13 @@ export function StudioAssetsPage() {
       return;
     }
     setFolders((prev) => prev.filter((folder) => folder.id !== id));
+    patchFoldersCache((prev) => prev.filter((folder) => folder.id !== id));
     setAssets((prev) =>
+      prev.map((asset) =>
+        asset.folderId === id ? { ...asset, folderId: null } : asset,
+      ),
+    );
+    patchAssetsCache((prev) =>
       prev.map((asset) =>
         asset.folderId === id ? { ...asset, folderId: null } : asset,
       ),

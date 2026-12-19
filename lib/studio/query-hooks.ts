@@ -20,6 +20,7 @@ import {
   listConnectors,
 } from "@/actions/connectors";
 import { listAiStyles } from "@/actions/generate-canvas";
+import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { listPersonalStyles } from "@/actions/personal-styles";
 import { fetchGoogleFontFamilies } from "@/lib/fonts/google-fonts";
 import {
@@ -33,11 +34,33 @@ import { queryKeys } from "@/lib/keys";
 import type { ConnectorPeriod } from "@/lib/connectors/types";
 import type { PublicFeedKind } from "@/lib/studio/public-feed";
 
-export function usePublicFeedQuery(take: number, enabled = true) {
+export function usePublicFeedQuery(
+  take: number,
+  enabled = true,
+  kind?: PublicFeedKind,
+) {
   return useQuery({
-    queryKey: queryKeys.publicFeed.list({ take }),
+    queryKey: queryKeys.publicFeed.list({ take, kind }),
     enabled,
-    queryFn: async () => unwrapAction(await listPublicFeed({ take })).items,
+    queryFn: async () =>
+      unwrapAction(await listPublicFeed({ take, kind })).items,
+  });
+}
+
+export function usePublicFeedInfiniteQuery(
+  take: number,
+  enabled = true,
+  kind?: PublicFeedKind,
+) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.publicFeed.infinite({ take, kind }),
+    enabled,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrapAction(
+        await listPublicFeed({ take, kind, cursor: pageParam }),
+      ),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 }
 
@@ -108,7 +131,8 @@ export function useAiStylesQuery(enabled = true) {
     queryKey: queryKeys.styles.ai(),
     enabled,
     staleTime: 5 * 60_000,
-    queryFn: async () => unwrapAction(await listAiStyles()).styles,
+    queryFn: async () =>
+      resolveCatalogStyles(unwrapAction(await listAiStyles()).styles),
   });
 }
 

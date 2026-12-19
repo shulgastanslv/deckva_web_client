@@ -28,6 +28,7 @@ function markCulled(obj: FabricObject, culled: boolean) {
  * Active selection always stays visible. Safe to call every pan/zoom frame.
  */
 export function cullOffscreenObjects(canvas: Canvas): number {
+  canvas.calcViewportBoundaries();
   const keep = new Set<FabricObject>(canvas.getActiveObjects());
   let changed = 0;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ import { MissingPage } from "@/components/status/missing-page";
 import { Button } from "@/components/ui/button";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
+import { useInfinityManager } from "@/context/infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { useUiStore } from "@/store/ui";
 import { messages } from "@/lib/messages";
@@ -43,22 +44,31 @@ function CanvasBootstrap({
   const canvasId =
     searchParams.get(UrlParam.canvas) ?? searchParams.get(UrlParam.project);
   const { loadCanvas, persist } = useInfinityCanvas();
+  const manager = useInfinityManager();
+  const loadedManagerRef = useRef<typeof manager>(null);
   useInfinityAutoSave(persist);
 
   useLayoutEffect(() => {
     if (!canvasId) {
       onMissingChange(false);
+      loadedManagerRef.current = null;
       useInfinityStore.getState().reset();
       return;
     }
+    if (!manager) return;
     markCanvasViewed(canvasId);
     const store = useInfinityStore.getState();
-    if (store.canvasId === canvasId && !store.isLoading) return;
+    const alreadyOnThisManager =
+      loadedManagerRef.current === manager &&
+      store.canvasId === canvasId &&
+      !store.isLoading;
+    if (alreadyOnThisManager) return;
 
+    loadedManagerRef.current = manager;
     void loadCanvas(canvasId).then((result) => {
       onMissingChange(Boolean(result.missing));
     });
-  }, [canvasId, loadCanvas, onMissingChange]);
+  }, [canvasId, loadCanvas, manager, onMissingChange]);
 
   return null;
 }
@@ -242,7 +252,6 @@ function EditorShell() {
           <Header
             chatOpen={chatOpen}
             onToggleChat={() => setChatOpen((open) => !open)}
-            onExpandCanvas={() => setChatOpen(false)}
           />
         ) : null}
         <GeneratingBanner />

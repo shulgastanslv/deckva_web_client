@@ -14,12 +14,9 @@ import {
   skillCreatorCommand,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import {
-  readGenerationPrefs,
-  writeGenerationPrefs,
-} from "@/lib/studio/generation-prefs";
+import { writeGenerationPrefs } from "@/lib/studio/generation-prefs";
+import { extractSkillFacts } from "@/lib/studio/skill-facts";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
-import { themesForStyleChip } from "@/lib/studio/style-chip-themes";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 export type GenerationPanelCommandsHost = {
@@ -27,13 +24,11 @@ export type GenerationPanelCommandsHost = {
   personalStyles: PersonalStyleDto[];
   personalCommands: ChatCommand[];
   styleNameRef: MutableRefObject<string | null>;
-  themeIdRef: MutableRefObject<string | null>;
   slidesCountRef: MutableRefObject<number>;
   sessionBrandRef: MutableRefObject<string | null>;
   tCommands: (key: string) => string;
   setActiveCommand: Dispatch<SetStateAction<ChatCommand | null>>;
   setStyleName: Dispatch<SetStateAction<string | null>>;
-  setThemeId: Dispatch<SetStateAction<string | null>>;
   setTopic: Dispatch<SetStateAction<string>>;
   setStylesOpen: (open: boolean) => void;
   setStylesQuery: (query: string) => void;
@@ -47,7 +42,6 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   const slidesCountRef = host.slidesCountRef;
   const sessionBrandRef = host.sessionBrandRef;
   const styleNameRef = host.styleNameRef;
-  const themeIdRef = host.themeIdRef;
   const updateSlidesPref = (count: number) => {
     slidesCountRef.current = count;
     host.setSlidesCount(count);
@@ -64,25 +58,15 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   const pickCommand = (command: ChatCommand, asDefault = false) => {
     host.setActiveCommand(command);
     if (command.styleName) {
-      // Keep exact server id (`s_quiz`); never send mood/display labels.
+      // Keep exact catalog id (`s_faq`); never send mood/display labels.
       const nextStyle = command.styleName.trim() || null;
       styleNameRef.current = nextStyle;
       host.setStyleName(nextStyle);
-      const nextThemes = themesForStyleChip(nextStyle);
-      const prefs = readGenerationPrefs();
-      const keep =
-        prefs.themeId && nextThemes.some((theme) => theme.id === prefs.themeId)
-          ? prefs.themeId
-          : (nextThemes[0]?.id ?? null);
-      themeIdRef.current = keep;
-      host.setThemeId(keep);
-      writeGenerationPrefs({ themeId: keep, styleName: nextStyle });
+      writeGenerationPrefs({ styleName: nextStyle });
     }
     if (command.kind === ChatCommandKind.Carousel && !command.styleName) {
       styleNameRef.current = null;
       host.setStyleName(null);
-      themeIdRef.current = null;
-      host.setThemeId(null);
     }
     host.setTopic(applyCommandToPrompt(host.topic));
     host.setStylesOpen(false);
@@ -90,11 +74,19 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
     if (asDefault && command.personalId) {
       writeGenerationPrefs({ defaultSkillId: command.personalId });
     }
+    const facts = extractSkillFacts(command.promptTemplate);
     if (typeof command.slidesCount === "number") {
       updateSlidesPref(command.slidesCount);
+    } else if (facts.slidesCount != null) {
+      updateSlidesPref(facts.slidesCount);
     }
     if (command.personalId) {
-      updateBrandPref(command.brandHandle ?? null);
+      updateBrandPref(command.brandHandle ?? facts.brandHandle);
+    }
+    if (!command.styleName && facts.styleName) {
+      const nextStyle = facts.styleName.trim() || null;
+      styleNameRef.current = nextStyle;
+      host.setStyleName(nextStyle);
     }
   };
 

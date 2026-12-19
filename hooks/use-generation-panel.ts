@@ -24,7 +24,15 @@ import { endTraceSteps, isOutputtingTrace } from "@/lib/studio/generation-panel-
 import { useGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
 import { useGenerationPanelSessionActions } from "@/lib/studio/generation-panel-session-actions";
 import { useGenerationPanelSubmit } from "@/lib/studio/generation-panel-submit";
-import { readGenerationPrefs, writeGenerationPrefs } from "@/lib/studio/generation-prefs";
+import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { readGenerationPrefs } from "@/lib/studio/generation-prefs";
+import {
+  markPublishChatStarted,
+  peekPublishChat,
+  subscribePendingPublish,
+} from "@/lib/studio/pending-publish";
+import { chatLocalAssistantSkillId } from "@/lib/keys";
+import { ChatMessageRole } from "@/lib/studio/chat-types";
 import { useGenerationStore } from "@/store/generation";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -72,15 +80,10 @@ export function useGenerationPanel(props: {
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [thinking, setThinking] = useState(true);
-  const [styles, setStyles] = useState<AiStyleInfo[]>([]);
+  const [styles, setStyles] = useState<AiStyleInfo[]>(() => fallbackAiStyles());
   const [personalStyles, setPersonalStyles] = useState<PersonalStyleDto[]>([]);
   const [stylesLoading, setStylesLoading] = useState(false);
   const [styleName, setStyleName] = useState<string | null>(null);
-  const [themeId, setThemeId] = useState<string | null>(null);
-  const themeIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    themeIdRef.current = themeId;
-  }, [themeId]);
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const [traceStatus, setTraceStatus] = useState<ThinkingStatus>("done");
   const [traceSteps, setTraceSteps] = useState<ThinkingStep[]>([]);
@@ -239,13 +242,11 @@ export function useGenerationPanel(props: {
     personalStyles,
     personalCommands,
     styleNameRef,
-    themeIdRef,
     slidesCountRef,
     sessionBrandRef,
     tCommands,
     setActiveCommand,
     setStyleName,
-    setThemeId,
     setTopic,
     setStylesOpen,
     setStylesQuery,
@@ -286,7 +287,6 @@ export function useGenerationPanel(props: {
     slidesCountRef,
     sessionBrandRef,
     styleNameRef,
-    themeIdRef,
     pendingBriefTextRef,
     skipQuestionsOnceRef,
     pendingGenerateRef,
@@ -354,10 +354,35 @@ export function useGenerationPanel(props: {
 
   useEffect(() => {
     const count = studioChatBootstrap?.slidesCount;
-    if (!count) return;
-    slidesCountRef.current = count;
-    setSlidesCount(count);
+    if (count) {
+      slidesCountRef.current = count;
+      setSlidesCount(count);
+    }
+    const brand = studioChatBootstrap?.brand?.trim();
+    if (brand) {
+      sessionBrandRef.current = brand;
+      setSessionBrand(brand);
+    }
   }, [studioChatBootstrap]);
+
+  useEffect(() => {
+    const startPublishQuestions = () => {
+      const pending = peekPublishChat();
+      if (!pending || pending.started) return;
+      markPublishChatStarted();
+      setTopic(pending.draft.defaultTitle);
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: chatLocalAssistantSkillId(),
+          role: ChatMessageRole.Assistant,
+          content: t("publishAskTitle", { title: pending.draft.defaultTitle }),
+        },
+      ]);
+    };
+    startPublishQuestions();
+    return subscribePendingPublish(startPublishQuestions);
+  }, [setChatMessages, setTopic, t]);
 
   useGenerationPanelEffects({
     canvasId,
@@ -427,12 +452,6 @@ export function useGenerationPanel(props: {
     styles,
     styleName,
     setStyleName,
-    themeId,
-    setThemeId: (next: string | null) => {
-      themeIdRef.current = next;
-      setThemeId(next);
-      writeGenerationPrefs({ themeId: next, styleName });
-    },
     localizeStyle,
     localizeStyleHint,
     filteredStyles,

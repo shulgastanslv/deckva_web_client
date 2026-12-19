@@ -4,9 +4,11 @@ import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import { type ChatCommand } from "@/lib/studio/chat-commands";
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { topicSeed } from "@/lib/studio/chat-message";
+import { applySkillToTopic } from "@/lib/studio/skill-facts";
 import {
-  findChipTheme,
   localizeChipTheme,
+  pickRandomChipTheme,
+  topicHasChipTheme,
 } from "@/lib/studio/style-chip-themes";
 import {
   ChatMessageKind,
@@ -71,18 +73,13 @@ export function composePanelPrompt(
   raw: string,
   activeCommand: ChatCommand | null,
   styleName: string | null,
-  themeId: string | null,
   language: "ru" | "en" | "be",
 ) {
-  const text = raw.trim();
-  const template = activeCommand?.promptTemplate?.trim();
-  const withTemplate = !template
-    ? text
-    : !text
-      ? template
-      : `${template}\n\n${text}`;
-  const theme = findChipTheme(styleName, themeId);
-  if (!theme) return withTemplate;
+  const withTemplate = applySkillToTopic(raw, activeCommand);
+  const theme = pickRandomChipTheme(styleName);
+  if (!theme || topicHasChipTheme(withTemplate, styleName, language)) {
+    return withTemplate;
+  }
   return `${withTemplate}\n\n${localizeChipTheme(theme, language, "prompt")}`;
 }
 

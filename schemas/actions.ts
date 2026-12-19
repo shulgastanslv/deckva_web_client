@@ -10,6 +10,8 @@ export const canvasIdStringSchema = z.string().trim().min(1);
 
 export const publicFeedListSchema = z.object({
   take: z.number().int().min(1).max(120).optional().default(48),
+  cursor: z.string().trim().min(1).max(80).optional(),
+  kind: z.enum(["asset", "frame", "element", "canvas"]).optional(),
 });
 
 export const updateProfileSchema = z.object({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
@@ -55,7 +55,7 @@ export function useInfinityCanvas() {
   const manager = useInfinityManager();
   const queryClient = useQueryClient();
   const managerRef = useRef(manager);
-  useEffect(() => {
+  useLayoutEffect(() => {
     managerRef.current = manager;
   }, [manager]);
   const savingRef = useRef(false);
@@ -108,9 +108,13 @@ export function useInfinityCanvas() {
       });
       useInfinityStore.getState().setDocument(doc, false);
       useInfinityStore.getState().markClean();
-      const live = managerRef.current;
+      const live = managerRef.current ?? manager;
       if (live) {
-        await live.loadDocument(doc);
+        try {
+          await live.loadDocument(doc);
+        } catch (err) {
+          reportError(err, messages.errors.loadCanvas);
+        }
         // Defer when a generate intent still owns this canvas — bootstrap /
         // generation panel places assets after slides land.
         try {
@@ -139,7 +143,7 @@ export function useInfinityCanvas() {
     } finally {
       useInfinityStore.getState().setLoading(false);
     }
-  }, [queryClient]);
+  }, [manager, queryClient]);
 
   const persist = useCallback(async () => {
     if (status !== "authenticated") {

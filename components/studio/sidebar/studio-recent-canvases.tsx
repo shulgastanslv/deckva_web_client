@@ -214,7 +214,7 @@ export function StudioRecentCanvases() {
             <div className="flex flex-col gap-0.5">
               {scope === "all" && showMode === "all" ? (
                 <div className="mb-1 px-2.5">
-                  <p className="text-[12px] font-medium text-muted-foreground">
+                  <p className="text-[13px] font-normal text-muted-foreground">
                     {t("pinnedCanvases")}
                   </p>
                 </div>
@@ -232,7 +232,7 @@ export function StudioRecentCanvases() {
             >
               {scope === "all" && showMode === "all" ? (
                 <div className="mb-1 px-2.5">
-                  <p className="text-[12px] font-medium text-muted-foreground">
+                  <p className="text-[13px] font-normal text-muted-foreground">
                     {t("recentCanvases")}
                   </p>
                 </div>

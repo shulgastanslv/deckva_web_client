@@ -18,7 +18,6 @@ const DEFAULTS: GenerationPrefs = {
   slidesCount: 6,
   brandHandle: null,
   askChangeEachGen: true,
-  themeId: null,
   styleName: null,
 };
 
@@ -37,7 +36,6 @@ function normalizePrefs(raw: GenerationPrefs): GenerationPrefs {
     slidesCount: clampSlides(raw.slidesCount),
     brandHandle: brand,
     askChangeEachGen: raw.askChangeEachGen,
-    themeId: raw.themeId?.trim() ? raw.themeId.trim() : null,
     styleName: raw.styleName?.trim() ? raw.styleName.trim() : null,
   };
 }

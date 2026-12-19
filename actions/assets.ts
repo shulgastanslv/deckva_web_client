@@ -111,7 +111,13 @@ export async function setMediaAssetPublic(
 
     const existing = await prisma.mediaAsset.findFirst({
       where: { id: parsed.data.id, userId },
-      select: { id: true },
+      select: {
+        id: true,
+        name: true,
+        dataUrl: true,
+        width: true,
+        height: true,
+      },
     });
     if (!existing) {
       return { success: false, error: messages.errors.generic };
@@ -121,6 +127,17 @@ export async function setMediaAssetPublic(
       where: { id: parsed.data.id },
       data: { isPublic: parsed.data.isPublic },
       select: assetSelect,
+    });
+
+    const { syncAssetPublicWork } = await import("@/actions/public-feed");
+    await syncAssetPublicWork({
+      userId,
+      assetId: existing.id,
+      isPublic: parsed.data.isPublic,
+      title: existing.name,
+      dataUrl: existing.dataUrl,
+      width: existing.width,
+      height: existing.height,
     });
 
     touchStudioCache(CacheTag.assets, CacheTag.publicFeed);

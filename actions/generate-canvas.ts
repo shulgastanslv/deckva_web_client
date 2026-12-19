@@ -8,6 +8,7 @@ import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import { listAiStylesUpstream, type AiStyleInfo } from "@/lib/ai/styles";
+import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import type { GenerateCarouselResult } from "@/lib/ai/types";
 import { requireUserId } from "@/lib/auth/session";
 import {
@@ -53,7 +54,7 @@ export async function listAiStyles(): Promise<
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const styles = await listAiStylesUpstream();
+    const styles = resolveCatalogStyles(await listAiStylesUpstream());
     return { success: true, styles };
   } catch (error) {
     return {

@@ -5,13 +5,15 @@ import { startGenerateCanvas } from "@/actions/generate-canvas";
 import { stashPendingAssetIds } from "@/lib/studio/pending-assets";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import {
-  findChipTheme,
   localizeChipTheme,
+  pickRandomChipTheme,
+  topicHasChipTheme,
 } from "@/lib/studio/style-chip-themes";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
+import { applySkillToTopic, extractSkillFacts } from "@/lib/studio/skill-facts";
 
 import { intentFromCommand } from "./helpers";
 import type { AttachedAsset } from "./types";
@@ -23,7 +25,6 @@ export async function startPromptGenerate(host: {
   status: string;
   attached: AttachedAsset[];
   selectedStyleName: string | null;
-  themeId: string | null;
   locale: string;
   language: "ru" | "en" | "be";
   activeCommand: ChatCommand | null;
@@ -57,16 +58,22 @@ export async function startPromptGenerate(host: {
     .filter((row) => row.status === "ready" && row.assetId)
     .map((row) => row.assetId!);
 
-  const theme = findChipTheme(host.selectedStyleName, host.themeId);
-  const topicWithTheme = theme
-    ? `${host.topic}\n\n${localizeChipTheme(theme, host.locale, "prompt")}`
-    : host.topic;
+  const facts = extractSkillFacts(host.activeCommand?.promptTemplate);
+  const themeStyle = host.selectedStyleName ?? facts.styleName;
+  const theme = pickRandomChipTheme(themeStyle);
+  const topicWithTheme =
+    theme && !topicHasChipTheme(host.topic, themeStyle, host.locale)
+      ? `${host.topic}\n\n${localizeChipTheme(theme, host.locale, "prompt")}`
+      : host.topic;
+  const topicWithSkill = applySkillToTopic(topicWithTheme, host.activeCommand);
   const title = host.topic.slice(0, 120);
-  const slidesCount = 6;
+  const slidesCount =
+    host.activeCommand?.slidesCount ?? facts.slidesCount ?? 6;
   const commandIntent = intentFromCommand(
     host.activeCommand,
     host.selectedStyleName,
   );
+  const styleName = commandIntent.styleName ?? facts.styleName;
   const mediaOnly =
     commandIntent.builtinSlash === "image" ||
     commandIntent.builtinSlash === "video";
@@ -76,11 +83,11 @@ export async function startPromptGenerate(host: {
     const result = mediaOnly
       ? await createEmptyCanvas({ title, isPublic: false })
       : await startGenerateCanvas({
-          topic: topicWithTheme,
+          topic: topicWithSkill,
           title,
           language: host.language,
           slidesCount,
-          styleName: commandIntent.styleName,
+          styleName,
           isPublic: false,
         });
     if (!result.success) {
@@ -93,15 +100,19 @@ export async function startPromptGenerate(host: {
     }
 
     const brandState = useInfinityStore.getState();
+    const brand =
+      host.activeCommand?.brandHandle?.trim() ||
+      facts.brandHandle ||
+      brandState.brandKitName;
     stashStudioIntent({
       type: "generate",
       canvasId: result.id,
-      topic: topicWithTheme,
+      topic: topicWithSkill,
       title: result.title,
       slidesCount,
-      styleName: commandIntent.styleName,
+      styleName,
       language: host.language,
-      brand: brandState.brandKitName,
+      brand,
       brandKitId: brandState.brandKitId,
       flow: "chat",
       thinking: mediaOnly ? false : host.thinking,

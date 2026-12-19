@@ -7,7 +7,6 @@ export const generationPrefsSchema = z.object({
   slidesCount: z.coerce.number().int().min(1).max(20).optional().default(6),
   brandHandle: z.string().trim().max(80).nullable().optional().default(null),
   askChangeEachGen: z.boolean().optional().default(true),
-  themeId: z.string().trim().min(1).nullable().optional().default(null),
   styleName: z.string().trim().min(1).nullable().optional().default(null),
 });
 

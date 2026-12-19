@@ -1,4 +1,5 @@
 import type { InfinityManager } from "@/lib/infinity/manager";
+import { readImageFileAsDataUrl } from "@/lib/studio/replace-photo";
 
 /** Place every selected image onto the canvas, stepping down-right. */
 export async function placeImageFilesOnCanvas(
@@ -11,15 +12,11 @@ export async function placeImageFilesOnCanvas(
   let top = start.top;
   for (const file of Array.from(files)) {
     if (!file.type.startsWith("image/")) continue;
-    const url = URL.createObjectURL(file);
-    try {
-      await manager.addImageFromUrl(url, left, top);
-      placed += 1;
-      left += 40;
-      top += 40;
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const dataUrl = await readImageFileAsDataUrl(file);
+    await manager.addImageFromUrl(dataUrl, left, top);
+    placed += 1;
+    left += 40;
+    top += 40;
   }
   return placed;
 }

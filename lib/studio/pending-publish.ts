@@ -1,0 +1,73 @@
+import type { PublishDraft } from "@/lib/studio/publish-selection";
+
+export type PublishChatStep = "title" | "description" | "details";
+
+export type PublishChatState = {
+  draft: PublishDraft;
+  step: PublishChatStep;
+  title: string;
+  description: string;
+  details: string;
+  started: boolean;
+};
+
+type Listener = () => void;
+
+let chat: PublishChatState | null = null;
+const listeners = new Set<Listener>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+export function subscribePendingPublish(listener: Listener) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function peekPublishChat(): PublishChatState | null {
+  return chat;
+}
+
+export function stashPendingPublish(draft: PublishDraft) {
+  chat = {
+    draft,
+    step: "title",
+    title: draft.defaultTitle,
+    description: "",
+    details: "",
+    started: false,
+  };
+  emit();
+}
+
+export function markPublishChatStarted() {
+  if (!chat) return;
+  chat = { ...chat, started: true };
+}
+
+export function updatePublishChat(patch: Partial<PublishChatState>) {
+  if (!chat) return;
+  chat = { ...chat, ...patch };
+  emit();
+}
+
+export function clearPendingPublish() {
+  chat = null;
+  emit();
+}
+
+export function isPublishSkip(value: string) {
+  const next = value.trim().toLowerCase();
+  return (
+    next === "-" ||
+    next === "нет" ||
+    next === "не" ||
+    next === "no" ||
+    next === "skip" ||
+    next === "пропустить" ||
+    next === "прапусціць"
+  );
+}

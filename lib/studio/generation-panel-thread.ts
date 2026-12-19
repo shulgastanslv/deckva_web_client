@@ -10,6 +10,9 @@ import { topicSeed, type LocalChatMessage } from "@/lib/studio/chat-message";
 import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
 import { lastUserPrompt } from "@/lib/studio/generation-panel-helpers";
 import type { GenerationPanelSubmitHost } from "@/lib/studio/generation-panel-submit-host";
+import { isSkillCreatorCommand } from "@/lib/studio/chat-commands";
+import { applySkillToTopic } from "@/lib/studio/skill-facts";
+import { ChatIdPrefix } from "@/lib/keys";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
   ChatMessageRole,
@@ -26,6 +29,7 @@ export function createGenerationPanelThread(
     selectedNow: () => SelectedCanvasObject | null;
     panelGenerationAnswers: (base: string[]) => string[];
     submit: (override?: string) => Promise<void>;
+    runSkillCreator: (text: string) => Promise<void>;
   },
 ) {
   const removeMessage = async (messageId: string, andAfter: boolean) => {
@@ -63,6 +67,14 @@ export function createGenerationPanelThread(
   const regenerateMessage = (item: LocalChatMessage) => {
     const prompt = lastUserPrompt(item, host.chatMessages);
     if (prompt.trim().length < 2 || host.busy || host.isGenerating) return;
+    const skillMessage =
+      item.id.startsWith(ChatIdPrefix.localSkill) ||
+      item.id.startsWith(ChatIdPrefix.localAssistantSkill) ||
+      isSkillCreatorCommand(host.activeCommand);
+    if (skillMessage) {
+      void helpers.runSkillCreator(prompt);
+      return;
+    }
     const sessionId = host.activeSession?.id;
     if (!sessionId) {
       void helpers.submit(prompt);
@@ -80,7 +92,7 @@ export function createGenerationPanelThread(
       ]);
       const token = ++host.workTokenRef.current;
       void host.runGenerate(
-        clipPipelineTopic(prompt),
+        clipPipelineTopic(applySkillToTopic(prompt, host.activeCommand)),
         helpers.panelGenerationAnswers(host.answers),
         sessionId,
         token,
@@ -120,7 +132,7 @@ export function createGenerationPanelThread(
       ]);
       const token = ++host.workTokenRef.current;
       void host.runGenerate(
-        clipPipelineTopic(seed),
+        clipPipelineTopic(applySkillToTopic(seed, host.activeCommand)),
         helpers.panelGenerationAnswers(nextAnswers),
         sessionId,
         token,

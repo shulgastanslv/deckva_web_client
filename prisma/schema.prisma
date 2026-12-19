@@ -28,7 +28,7 @@ model User {
   canvases           Canvas[]
   mediaAssets        MediaAsset[]
   mediaFolders       MediaFolder[]
-  publicCanvasItems  PublicCanvasItem[]
+  publicWorks        PublicWork[]
   brandKits        BrandKit[]
   feedbacks        Feedback[]
   connectors       ConnectorAccount[]
@@ -209,6 +209,7 @@ model MediaAsset {
 
   folderId String?
   folder   MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  publicWorks PublicWork[]
 
   @@index([userId])
   @@index([userId, updatedAt])
@@ -227,7 +228,7 @@ model Canvas {
   canvasJSON  Json
   revisions   CanvasRevision[]
   chatSessions CanvasChatSession[]
-  publicItems PublicCanvasItem[]
+  publicWorks PublicWork[]
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -266,27 +267,40 @@ model CanvasChatMessage {
   @@index([sessionId, createdAt])
 }
 
-/// Snapshot of a published frame or canvas object for the studio home feed.
-model PublicCanvasItem {
-  id             String   @id @default(cuid())
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  kind           String
-  title          String
-  previewDataUrl String   @db.Text
-  width          Int?
-  height         Int?
-  objectId       String
+/// One published work: a single object, a set of elements, a carousel, or an asset.
+model PublicWork {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  /// single | elements | carousel | asset
+  layout       String
+  /// asset | frame | element | canvas — feed filter
+  kind         String
+  title        String
+  description  String?  @db.Text
+  details      String?  @db.Text
+  coverDataUrl String   @db.Text
+  width        Int?
+  height       Int?
+  itemCount    Int      @default(1)
+  objectIds    String[] @default([])
+  /// [{ objectId, title, previewDataUrl, width, height }]
+  items        Json
 
-  canvasId String
-  canvas   Canvas @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+  canvasId String?
+  canvas   Canvas? @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+
+  assetId String?
+  asset   MediaAsset? @relation(fields: [assetId], references: [id], onDelete: Cascade)
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, canvasId, objectId])
   @@index([createdAt])
   @@index([canvasId])
+  @@index([assetId])
+  @@index([userId, canvasId])
+  @@index([layout, createdAt])
 }
 
 model CanvasRevision {

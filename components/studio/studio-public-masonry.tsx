@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -9,7 +9,8 @@ import {
 } from "@/actions/public-feed";
 import { PublicWorkViewer } from "@/components/studio/public-work-viewer";
 import { PublicWorksMasonry } from "@/components/studio/public-works-masonry";
-import { usePublicFeedQuery } from "@/lib/studio/query-hooks";
+import { StudioHomeMasonrySkeleton } from "@/components/studio/studio-home-skeleton";
+import { usePublicFeedInfiniteQuery } from "@/lib/studio/query-hooks";
 import { cn } from "@/lib/utils";
 
 const FILTERS: Array<"all" | PublicFeedKind> = [
@@ -20,18 +21,45 @@ const FILTERS: Array<"all" | PublicFeedKind> = [
   "asset",
 ];
 
-export function StudioPublicMasonry() {
+const HOME_FEED_PAGE = 18;
+
+export function StudioPublicMasonry({
+  scrollRoot,
+}: {
+  scrollRoot?: HTMLDivElement | null;
+}) {
   const t = useTranslations("studio.home");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [active, setActive] = useState<PublicFeedItem | null>(null);
-  const feedQuery = usePublicFeedQuery(60);
-  const items = feedQuery.data ?? [];
-
-  const visible = useMemo(
-    () =>
-      filter === "all" ? items : items.filter((item) => item.kind === filter),
-    [filter, items],
+  const kind = filter === "all" ? undefined : filter;
+  const feedQuery = usePublicFeedInfiniteQuery(HOME_FEED_PAGE, true, kind);
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = feedQuery;
+  const items = useMemo(
+    () => feedQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [feedQuery.data],
   );
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { root: scrollRoot ?? null, rootMargin: "240px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    items.length,
+    scrollRoot,
+  ]);
 
   return (
     <section className="mt-10 w-full max-w-[88rem] sm:mt-12">
@@ -57,21 +85,34 @@ export function StudioPublicMasonry() {
         })}
       </div>
 
-      {visible.length === 0 ? (
+      {feedQuery.isPending ? (
+        <StudioHomeMasonrySkeleton />
+      ) : items.length === 0 ? (
         <p className="py-10 text-[13px] font-normal text-muted-foreground">
           {t("publicFeedEmpty")}
         </p>
       ) : (
         <PublicWorksMasonry
-          items={visible}
-          kindLabel={(kind) => t(`feedKind.${kind}`)}
+          items={items}
+          kindLabel={(kindLabel) => t(`feedKind.${kindLabel}`)}
           onOpen={setActive}
         />
       )}
 
+      {feedQuery.isFetchingNextPage ? (
+        <div className="mt-4">
+          <StudioHomeMasonrySkeleton />
+        </div>
+      ) : null}
+
+      <div ref={sentinelRef} className="h-8 w-full" aria-hidden />
+      {feedQuery.isFetchingNextPage ? (
+        <p className="sr-only">{t("loadingMore")}</p>
+      ) : null}
+
       <PublicWorkViewer
         item={active}
-        items={visible}
+        items={items}
         open={Boolean(active)}
         onOpenChange={(open) => {
           if (!open) setActive(null);

@@ -23,6 +23,8 @@ import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
 import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
 import {
+  beginCarouselPublish,
+  beginSelectionPublish,
   publishCarouselFrames,
   readObjectsPublicState,
   readSelectionPublicState,
@@ -46,6 +48,7 @@ function isMac() {
 export function InfinityCanvasContextMenu() {
   const manager = useInfinityManager();
   const t = useTranslations("infinity.contextMenu");
+  const tGenerate = useTranslations("infinity.generate");
   const tz = useTranslations("infinity.zoom");
   const tt = useTranslations("infinity.toolbar");
   const [open, setOpen] = useState(false);
@@ -329,24 +332,31 @@ export function InfinityCanvasContextMenu() {
                       if (!manager) return;
                       const snap = snapshotSelectedObject(manager);
                       if (!snap) return;
+                      if (!selectionPublic) {
+                        toast.message(tGenerate("publishChatStarted"));
+                        void beginSelectionPublish({
+                          manager,
+                          canvasId,
+                          selected: snap,
+                          title: snap.name ?? snap.text ?? snap.kind,
+                        }).then((result) => {
+                          if (!result.success) toast.error(t("publicFailed"));
+                        });
+                        return;
+                      }
                       void toggleSelectionPublic({
                         manager,
                         canvasId,
                         selected: snap,
                         title: snap.name ?? snap.text ?? snap.kind,
-                        makePublic: !selectionPublic,
+                        makePublic: false,
                       }).then((result) => {
                         if (!result.success) {
                           toast.error(t("publicFailed"));
                           return;
                         }
-                        if (result.canvasPublic) {
-                          useInfinityStore.getState().setPublic(true);
-                        }
                         emitPublicFeed();
-                        toast.message(
-                          selectionPublic ? t("madePrivate") : t("madePublic"),
-                        );
+                        toast.message(t("madePrivate"));
                       });
                     }}
                   >
@@ -363,21 +373,30 @@ export function InfinityCanvasContextMenu() {
                     onSelect={() => {
                       if (!manager) return;
                       const next = !canvasIsPublic;
+                      if (next) {
+                        toast.message(tGenerate("publishChatStarted"));
+                        void beginCarouselPublish({
+                          manager,
+                          canvasId,
+                          title: useInfinityStore.getState().canvasTitle,
+                        }).then((result) => {
+                          if (!result.success) toast.error(t("publicFailed"));
+                        });
+                        return;
+                      }
                       void publishCarouselFrames({
                         manager,
                         canvasId,
                         title: useInfinityStore.getState().canvasTitle,
-                        makePublic: next,
+                        makePublic: false,
                       }).then((result) => {
                         if (!result.success) {
                           toast.error(t("publicFailed"));
                           return;
                         }
-                        useInfinityStore.getState().setPublic(next);
+                        useInfinityStore.getState().setPublic(false);
                         emitPublicFeed();
-                        toast.message(
-                          next ? t("carouselPublic") : t("carouselPrivate"),
-                        );
+                        toast.message(t("carouselPrivate"));
                       });
                     }}
                   >

@@ -14,6 +14,7 @@ import {
 } from "@/lib/studio/chat-commands";
 import {
   chatLocalAnswerId,
+  chatLocalAssistantSkillId,
   chatLocalSkillId,
   chatLocalUserId,
   isLocalUserChatMessageId,
@@ -28,7 +29,15 @@ import {
 import type { GenerationPanelSubmitHost } from "@/lib/studio/generation-panel-submit-host";
 import { createGenerationPanelThread } from "@/lib/studio/generation-panel-thread";
 import { parseSkillFromChat } from "@/lib/studio/parse-skill-from-chat";
-import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
+import {
+  clearPendingPublish,
+  isPublishSkip,
+  peekPublishChat,
+  updatePublishChat,
+} from "@/lib/studio/pending-publish";
+import { publishDraftWork } from "@/lib/studio/publish-selection";
+import { applySkillToTopic } from "@/lib/studio/skill-facts";
+import { emitPublicFeed } from "@/store/events";
 import {
   isNoBrandAnswer,
   parseSlidesCountAnswer,
@@ -47,7 +56,6 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
   const slidesCountRef = host.slidesCountRef;
   const sessionBrandRef = host.sessionBrandRef;
   const styleNameRef = host.styleNameRef;
-  const themeIdRef = host.themeIdRef;
   const pendingBriefTextRef = host.pendingBriefTextRef;
   const skipQuestionsOnceRef = host.skipQuestionsOnceRef;
   const pendingGenerateRef = host.pendingGenerateRef;
@@ -119,7 +127,6 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
           content: host.t("skillCreated", { name: result.style.name }),
         },
       ]);
-      host.pickCommand(personalStyleToCommand(result.style));
       host.endTrace("done");
       toast.success(host.tCommands("created"));
     } catch (error) {
@@ -178,10 +185,88 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
 
   let sendFollowUp: (text: string) => void = () => {};
 
+  const askPublish = (content: string) => {
+    host.setChatMessages((prev) => [
+      ...prev,
+      {
+        id: chatLocalAssistantSkillId(),
+        role: ChatMessageRole.Assistant,
+        content,
+      },
+    ]);
+  };
+
+  const finishPublish = async (
+    title: string,
+    description: string,
+    details: string,
+  ) => {
+    const pending = peekPublishChat();
+    if (!pending) return;
+    host.setBusy(true);
+    try {
+      const result = await publishDraftWork(pending.draft, {
+        title: title.trim() || pending.draft.defaultTitle,
+        description,
+        details,
+      });
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      if (pending.draft.layout === "carousel") {
+        const { useInfinityStore } = await import("@/store/useInfinityStore");
+        useInfinityStore.getState().setPublic(true);
+      }
+      emitPublicFeed();
+      askPublish(host.t("publishDone", { title: title.trim() || pending.draft.defaultTitle }));
+      toast.success(host.t("publishDone", { title: title.trim() || pending.draft.defaultTitle }));
+      clearPendingPublish();
+    } finally {
+      host.setBusy(false);
+    }
+  };
+
+  const consumePublishAnswer = async (raw: string) => {
+    const pending = peekPublishChat();
+    if (!pending) return false;
+    host.setChatMessages((prev) => [
+      ...prev.filter((m) => !isLocalUserChatMessageId(m.id)),
+      {
+        id: chatLocalUserId(),
+        role: ChatMessageRole.User,
+        content: raw,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    host.setTopic("");
+    if (pending.step === "title") {
+      const title = raw.trim() || pending.draft.defaultTitle;
+      updatePublishChat({ title, step: "description" });
+      askPublish(host.t("publishAskDescription"));
+      return true;
+    }
+    if (pending.step === "description") {
+      const description = isPublishSkip(raw) ? "" : raw.trim();
+      updatePublishChat({ description, step: "details" });
+      askPublish(host.t("publishAskDetails"));
+      return true;
+    }
+    const details = isPublishSkip(raw) ? "" : raw.trim();
+    updatePublishChat({ details });
+    await finishPublish(pending.title, pending.description, details);
+    return true;
+  };
+
   const submit = async (override?: string) => {
     if (host.slashMenuOpen && override == null) return;
     const raw = (override ?? host.topic).trim();
     if (host.busy || host.isGenerating) return;
+    if (peekPublishChat()) {
+      if (raw.length < 1) return;
+      await consumePublishAnswer(raw);
+      return;
+    }
     if (raw.length < 2) {
       const existing = clipPipelineTopic(
         topicSeed(pendingBriefTextRef.current, host.chatMessages, ""),
@@ -197,7 +282,6 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
         raw,
         host.activeCommand,
         styleNameRef.current,
-        themeIdRef.current,
         host.language,
       ),
       selectedNow(),
@@ -238,9 +322,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     );
     const sessionId = pending?.sessionId ?? host.activeSession?.id;
     if (!sessionId || seed.length < 2) return;
-    const template = host.activeCommand?.promptTemplate?.trim();
-    const withTemplate =
-      template && !seed.startsWith(template) ? `${template}\n\n${seed}` : seed;
+    const withTemplate = applySkillToTopic(seed, host.activeCommand);
     const text = withSelectedObjectPrompt(withTemplate, selectedNow());
     host.setAwaitingConsent(false);
     pendingGenerateRef.current = null;
@@ -269,7 +351,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     host.setAwaitingConsent(false);
     const token = ++workTokenRef.current;
     void host.runGenerate(
-      seed,
+      applySkillToTopic(seed, host.activeCommand),
       panelGenerationAnswers(nextAnswers),
       sessionId,
       token,
@@ -320,6 +402,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     selectedNow,
     panelGenerationAnswers,
     submit,
+    runSkillCreator,
   });
   sendFollowUp = thread.sendFollowUp;
 

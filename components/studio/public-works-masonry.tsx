@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { PublicFeedItem, PublicFeedKind } from "@/actions/public-feed";
-import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
+import { PublicWorkImage } from "@/components/studio/public-work-image";
 
 const CAPTION_H = 72;
 const GAP = 12;
@@ -29,40 +29,6 @@ function ratioOf(item: PublicFeedItem, measured?: { w: number; h: number }) {
   if (item.kind === "canvas" || item.kind === "frame") return 3 / 4;
   if (item.kind === "asset") return 1;
   return 4 / 5;
-}
-
-function FeedPreview({
-  src,
-  ratio,
-  onRatio,
-}: {
-  src: string;
-  ratio: number;
-  onRatio: (width: number, height: number) => void;
-}) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <div
-      className="overflow-hidden rounded-xl bg-muted/40"
-      style={{ aspectRatio: String(ratio) }}
-    >
-      {failed ? null : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt=""
-          className="size-full object-cover"
-          onLoad={(event) => {
-            const img = event.currentTarget;
-            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-              onRatio(img.naturalWidth, img.naturalHeight);
-            }
-          }}
-          onError={() => setFailed(true)}
-        />
-      )}
-    </div>
-  );
 }
 
 export function PublicWorksMasonry({
@@ -121,25 +87,29 @@ export function PublicWorksMasonry({
                 key={key}
                 type="button"
                 onClick={() => onOpen(item)}
-                className="block w-full rounded-3xl text-left outline-none border border-border/50 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
+                aria-label={`${item.title} · ${kindLabel(item.kind)}`}
+                className="block w-full rounded-xl text-left outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
               >
-                <FeedPreview
-                  src={item.previewSrc}
-                  ratio={ratio}
-                  onRatio={(width, height) => {
-                    setRatios((prev) => {
-                      const current = prev[key];
-                      if (
-                        current &&
-                        current.w === width &&
-                        current.h === height
-                      ) {
-                        return prev;
-                      }
-                      return { ...prev, [key]: { w: width, h: height } };
-                    });
-                  }}
-                />
+                <div className="w-full" style={{ aspectRatio: String(ratio) }}>
+                  <PublicWorkImage
+                    src={item.previewSrc}
+                    className="size-full rounded-xl"
+                    imgClassName="absolute inset-0"
+                    onRatio={(width, height) => {
+                      setRatios((prev) => {
+                        const current = prev[key];
+                        if (
+                          current &&
+                          current.w === width &&
+                          current.h === height
+                        ) {
+                          return prev;
+                        }
+                        return { ...prev, [key]: { w: width, h: height } };
+                      });
+                    }}
+                  />
+                </div>
               </button>
             );
           })}

@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
 import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
-import { MaximizeIcon as Maximize } from "@/components/icons/maximize";
 import { PanelLeftCloseIcon as PanelLeftClose } from "@/components/icons/panel-left-close";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import Logo from "@/components/logo/logo";
@@ -56,12 +55,10 @@ export function Header({
   className,
   chatOpen,
   onToggleChat,
-  onExpandCanvas,
 }: {
   className?: string;
   chatOpen?: boolean;
   onToggleChat?: () => void;
-  onExpandCanvas?: () => void;
 }) {
   const router = useRouter();
   const manager = useInfinityManager();
@@ -160,19 +157,12 @@ export function Header({
   const importImages = async (files: FileList | null) => {
     if (!files?.length || !manager) return;
     const vp = manager.getViewport();
-    let left = (-vp.panX + 160) / vp.zoom;
-    let top = (-vp.panY + 160) / vp.zoom;
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith("image/")) continue;
-      const url = URL.createObjectURL(file);
-      try {
-        await manager.addImageFromUrl(url, left, top);
-        left += 40;
-        top += 40;
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    }
+    const left = (-vp.panX + 160) / vp.zoom;
+    const top = (-vp.panY + 160) / vp.zoom;
+    const { placeImageFilesOnCanvas } = await import(
+      "@/lib/infinity/place-image-files"
+    );
+    await placeImageFilesOnCanvas(manager, files, { left, top });
     if (importRef.current) importRef.current.value = "";
   };
 
@@ -199,6 +189,30 @@ export function Header({
             className="hidden"
             onChange={(e) => void importImages(e.target.files)}
           />
+
+          {onToggleChat ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn(
+                headerControlH,
+                infinityChromeText,
+                ghostBtn,
+                "gap-1.5 px-2 transition-[background-color,opacity] duration-200 delay-75 sm:px-2.5",
+              )}
+              aria-label={t("toggleChat")}
+              aria-pressed={chatOpen}
+              onClick={onToggleChat}
+            >
+              {chatOpen ? (
+                <PanelLeftClose className={headerIconClass} />
+              ) : (
+                <PanelLeftOpen className={headerIconClass} />
+              )}
+              <span className="hidden sm:inline">{t("toggleChat")}</span>
+            </Button>
+          ) : null}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -345,10 +359,6 @@ export function Header({
               <Cloud className={headerIconClass} />
             )}
           </Button>
-
-          <InfinityBrandKitMenu
-            triggerClassName={cn(headerControlH, ghostBtn)}
-          />
         </div>
 
         <div className={cn(chromeCluster, "gap-1 sm:gap-2")}>
@@ -376,48 +386,9 @@ export function Header({
             </Button>
           )}
 
-          {chatOpen && onExpandCanvas ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={cn(
-                headerControlH,
-                infinityChromeText,
-                ghostBtn,
-                "gap-1.5 px-2 transition-[background-color,opacity] duration-200 delay-75 sm:px-2.5",
-              )}
-              aria-label={t("expandCanvas")}
-              onClick={onExpandCanvas}
-            >
-              <Maximize className={headerIconClass} />
-              <span className="hidden sm:inline">{t("expandCanvas")}</span>
-            </Button>
-          ) : null}
-
-          {onToggleChat ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={cn(
-                headerControlH,
-                infinityChromeText,
-                ghostBtn,
-                "gap-1.5 px-2 transition-[background-color,opacity] duration-200 delay-75 sm:px-2.5",
-              )}
-              aria-label={t("toggleChat")}
-              aria-pressed={chatOpen}
-              onClick={onToggleChat}
-            >
-              {chatOpen ? (
-                <PanelLeftClose className={headerIconClass} />
-              ) : (
-                <PanelLeftOpen className={headerIconClass} />
-              )}
-              <span className="hidden sm:inline">{t("toggleChat")}</span>
-            </Button>
-          ) : null}
+          <InfinityBrandKitMenu
+            triggerClassName={cn(headerControlH, ghostBtn)}
+          />
         </div>
       </header>
 

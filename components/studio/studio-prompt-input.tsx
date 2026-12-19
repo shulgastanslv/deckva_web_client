@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,6 +13,7 @@ import {
 import { type BrandKitListItem } from "@/actions/brand-kit";
 import { type AiStyleInfo } from "@/actions/generate-canvas";
 import { type PersonalStyleDto } from "@/actions/personal-styles";
+import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import {
   useAiStylesQuery,
   useBrandKitsQuery,
@@ -22,7 +24,7 @@ import { AuthModal } from "@/components/auth/auth-modal";
 import { ActiveCommandChip } from "@/components/studio/prompt-input/active-command-chip";
 import { AttachedAssetsList } from "@/components/studio/prompt-input/attached-assets-list";
 import { ComposerToolbar } from "@/components/studio/prompt-input/composer-toolbar";
-import { ACCEPT_IMAGES, PLACEHOLDER_KEYS } from "@/components/studio/prompt-input/constants";
+import { ACCEPT_IMAGES } from "@/components/studio/prompt-input/constants";
 import { PromptTextarea } from "@/components/studio/prompt-input/prompt-textarea";
 import { startPromptGenerate } from "@/components/studio/prompt-input/start-generate";
 import { PromptStylesFooter } from "@/components/studio/prompt-input/styles-footer";
@@ -38,28 +40,38 @@ import {
   aiStylesToCommands,
   pickRandomCommands,
 } from "@/lib/studio/ai-style-command";
-import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { localizeBuiltinCommands } from "@/lib/studio/chat-commands";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
   applyCommandToPrompt,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import { themesForStyleChip } from "@/lib/studio/style-chip-themes";
 import {
-  readGenerationPrefs,
-  writeGenerationPrefs,
-} from "@/lib/studio/generation-prefs";
+  localizeChipTheme,
+  pickRandomChipTheme,
+  placeholderTitlesForStyle,
+  shufflePlaceholderTitles,
+} from "@/lib/studio/style-chip-themes";
+import { writeGenerationPrefs } from "@/lib/studio/generation-prefs";
+import { extractSkillFacts } from "@/lib/studio/skill-facts";
 import { startSkillCreatorChat } from "@/lib/studio/start-skill-creator";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
-export function StudioPromptInput() {
+export function StudioPromptInput({
+  docked = false,
+  dockHost = null,
+}: {
+  docked?: boolean;
+  dockHost?: HTMLElement | null;
+}) {
   const router = useRouter();
   const locale = useLocale();
   const { data: session, status } = useSession();
   const t = useTranslations("studio");
+  const tHome = useTranslations("studio.home");
   const tPrompt = useTranslations("studio.prompt");
   const tConnectors = useTranslations("studio.connectors");
   const tCommands = useTranslations("infinity.generate.commands");
@@ -97,10 +109,7 @@ export function StudioPromptInput() {
   const [stylesQuery, setStylesQuery] = useState("");
   const aiStylesQuery = useAiStylesQuery();
   const personalStylesQuery = usePersonalStylesQuery();
-  const catalogStyles: AiStyleInfo[] =
-    aiStylesQuery.data && aiStylesQuery.data.length > 0
-      ? aiStylesQuery.data
-      : fallbackAiStyles();
+  const catalogStyles: AiStyleInfo[] = resolveCatalogStyles(aiStylesQuery.data);
   const personalStyles: PersonalStyleDto[] = personalStylesQuery.data ?? [];
   const assetsQuery = useMediaAssetsQuery(status === "authenticated", 24);
   const brandKitsQuery = useBrandKitsQuery(status === "authenticated");
@@ -109,7 +118,9 @@ export function StudioPromptInput() {
   const [selectedStyleName, setSelectedStyleName] = useState<string | null>(
     null,
   );
-  const [themeId, setThemeId] = useState<string | null>(null);
+  const [placeholderTitles, setPlaceholderTitles] = useState<string[]>(() =>
+    placeholderTitlesForStyle(null, locale),
+  );
   const [chipHoverId, setChipHoverId] = useState<string | null>(null);
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const {
@@ -149,18 +160,25 @@ export function StudioPromptInput() {
     },
   });
 
-  const rotatingPlaceholder = useMemo(() => {
-    const key = PLACEHOLDER_KEYS[placeholderIndex] ?? PLACEHOLDER_KEYS[0]!;
-    return t(`placeholderCarouselVariants.${key}`);
-  }, [placeholderIndex, t]);
+  const rotatingPlaceholder =
+    placeholderTitles[placeholderIndex % Math.max(placeholderTitles.length, 1)] ??
+    placeholderTitles[0] ??
+    "";
 
   useEffect(() => {
-    if (value.trim() || busy) return;
+    setPlaceholderTitles(
+      shufflePlaceholderTitles(placeholderTitlesForStyle(selectedStyleName, locale)),
+    );
+    setPlaceholderIndex(0);
+  }, [selectedStyleName, locale]);
+
+  useEffect(() => {
+    if (value.trim() || busy || placeholderTitles.length === 0) return;
     const timer = window.setInterval(() => {
-      setPlaceholderIndex((prev) => (prev + 1) % PLACEHOLDER_KEYS.length);
+      setPlaceholderIndex((prev) => (prev + 1) % placeholderTitles.length);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [value, busy]);
+  }, [value, busy, placeholderTitles.length]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -177,26 +195,27 @@ export function StudioPromptInput() {
   const clearActiveCommand = () => {
     setActiveCommand(null);
     setSelectedStyleName(null);
-    setThemeId(null);
   };
 
   const pickStyleCommand = (command: ChatCommand) => {
     setActiveCommand(command);
-    setSelectedStyleName(command.styleName ?? null);
-    const nextThemes = themesForStyleChip(command.styleName ?? command.slash);
-    const prefs = readGenerationPrefs();
-    const keep =
-      prefs.themeId && nextThemes.some((theme) => theme.id === prefs.themeId)
-        ? prefs.themeId
-        : (nextThemes[0]?.id ?? null);
-    setThemeId(keep);
+    const facts = extractSkillFacts(command.promptTemplate);
+    setSelectedStyleName(command.styleName ?? facts.styleName ?? null);
     writeGenerationPrefs({
-      themeId: keep,
-      styleName: command.styleName ?? null,
+      styleName: command.styleName ?? facts.styleName ?? null,
     });
     const cleared = applyCommandToPrompt(value);
-    const template = command.promptTemplate?.trim();
-    setValue(template && !cleared.trim() ? template : cleared);
+    const styleName = command.styleName ?? facts.styleName ?? null;
+    const theme = pickRandomChipTheme(styleName);
+    const fullTheme = theme ? localizeChipTheme(theme, locale, "prompt") : "";
+    const template = command.promptTemplate?.trim() || fullTheme;
+    if (!cleared.trim()) {
+      setValue(template);
+    } else if (template && !cleared.includes(template)) {
+      setValue(`${cleared.trim()}\n\n${template}`);
+    } else {
+      setValue(cleared);
+    }
     setPlusOpen(false);
     setStylesOpen(false);
     setStylesQuery("");
@@ -255,7 +274,6 @@ export function StudioPromptInput() {
       status,
       attached,
       selectedStyleName,
-      themeId,
       locale,
       language,
       activeCommand,
@@ -330,153 +348,182 @@ export function StudioPromptInput() {
     }
   }, [chipCommands, featuredChipId]);
 
+  const composer = (fieldRef: typeof textareaRef): ReactNode => (
+    <>
+      <div
+        onFocus={() => setShellFocused(true)}
+        onBlur={(e) => {
+          const next = e.relatedTarget;
+          if (next instanceof Node && e.currentTarget.contains(next)) return;
+          setShellFocused(false);
+        }}
+        className={cn(
+          "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl px-3 py-3.5 sm:px-3.5 sm:py-4",
+          "border border-border/50 bg-muted/20 dark:border-border/50 dark:bg-muted/40",
+        )}
+      >
+        {attached.length > 0 && !voiceBusy ? (
+          <AttachedAssetsList
+            attached={attached}
+            busy={busy}
+            onRemove={removeAttached}
+            onRetry={(asset) => void uploadAttached(asset)}
+          />
+        ) : null}
+
+        {activeCommand && !voiceExpanded ? (
+          <ActiveCommandChip
+            command={activeCommand}
+            busy={busy}
+            clearLabel={tGen("clearCommand")}
+            onClear={clearActiveCommand}
+          />
+        ) : null}
+
+        {voiceExpanded ? (
+          <PromptVoiceExpanded
+            dictate={dictate}
+            busy={busy}
+            blockedHint={tAi("micBlockedHint")}
+            missedHint={tAi("micMissedHint")}
+          />
+        ) : (
+          <>
+            <PromptTextarea
+              textareaRef={fieldRef}
+              value={value}
+              busy={busy}
+              isPhone={isPhone}
+              showPlaceholder={showPlaceholder}
+              placeholderIndex={placeholderIndex}
+              rotatingPlaceholder={rotatingPlaceholder}
+              topicLabel={tPrompt("topic")}
+              tabAcceptHint={tPrompt("tabAcceptHint")}
+              tabAccept={tPrompt("tabAccept")}
+              onChange={setValue}
+              onSubmit={() => void startGenerate()}
+              onAcceptPlaceholder={() => setValue(rotatingPlaceholder)}
+            />
+
+            <ComposerToolbar
+              plusOpen={plusOpen}
+              onPlusOpenChange={setPlusOpen}
+              busy={busy}
+              tPrompt={tPrompt}
+              tConnectors={tConnectors}
+              tAi={tAi}
+              openAttachFiles={openAttachFiles}
+              libraryLoaded={libraryLoaded}
+              libraryLoading={libraryLoading}
+              libraryAssets={libraryAssets}
+              attached={attached}
+              loadLibraryAssets={() => void loadLibraryAssets()}
+              attachLibraryAsset={(asset) => {
+                if (attachLibraryAsset(asset)) setPlusOpen(false);
+              }}
+              brandKitsLoaded={brandKitsLoaded}
+              brandKitsLoading={brandKitsLoading}
+              brandKits={brandKits}
+              brandKitId={brandKitId}
+              brandKitName={brandKitName}
+              loadBrandKits={() => void loadBrandKits()}
+              activeCommandId={activeCommand?.id ?? null}
+              selectedStyleName={selectedStyleName}
+              pickStyleCommand={pickStyleCommand}
+              openSkillCreator={() => {
+                void openSkillCreator();
+              }}
+              thinking={thinking}
+              onToggleThinking={() => setThinking((prev) => !prev)}
+              dictate={dictate}
+              showSend={showSend}
+              uploadsBusy={uploadsBusy}
+              hasTopic={hasTopic}
+              onGenerate={() => void startGenerate()}
+            />
+          </>
+        )}
+      </div>
+
+      <PromptStylesFooter
+        stylesOpen={stylesOpen}
+        stylesQuery={stylesQuery}
+        onStylesQueryChange={setStylesQuery}
+        builtinCommands={builtinCommands}
+        styleCommands={styleCommands}
+        personalCommands={personalCommands}
+        activeCommandId={activeCommand?.id ?? null}
+        selectedStyleName={selectedStyleName}
+        chipCommands={chipCommands}
+        featuredChipId={featuredChipId}
+        busy={busy}
+        voiceBusy={voiceBusy}
+        chipHoverId={chipHoverId}
+        onChipHoverId={setChipHoverId}
+        isPhone={isPhone}
+        pickStyleCommand={pickStyleCommand}
+        openSkillCreator={() => {
+          void openSkillCreator();
+        }}
+        onOpenStyles={() => setStylesOpen(true)}
+        allStylesLabel={
+          tGen.has("allStyles") ? tGen("allStyles") : tGen("styles")
+        }
+      />
+    </>
+  );
+
   return (
     <>
       <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
         <h2 className="mb-3 px-1 text-center text-[20px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
           {headline}
         </h2>
-
-        <div
-          onFocus={() => setShellFocused(true)}
-          onBlur={(e) => {
-            const next = e.relatedTarget;
-            if (next instanceof Node && e.currentTarget.contains(next)) return;
-            setShellFocused(false);
+        <input
+          ref={assetsInputRef}
+          type="file"
+          accept={ACCEPT_IMAGES}
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.length) {
+              attachPromptFiles(e.target.files);
+            }
+            e.target.value = "";
           }}
-          className={cn(
-            "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl bg-muted/20 px-3 py-3.5 sm:px-3.5 sm:py-4",
-            "border border-border/50",
-            "dark:border-border/50 dark:bg-muted/40",
-          )}
-        >
-          {attached.length > 0 && !voiceBusy ? (
-            <AttachedAssetsList
-              attached={attached}
-              busy={busy}
-              onRemove={removeAttached}
-              onRetry={(asset) => void uploadAttached(asset)}
-            />
-          ) : null}
-
-          <input
-            ref={assetsInputRef}
-            type="file"
-            accept={ACCEPT_IMAGES}
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length) {
-                attachPromptFiles(e.target.files);
-              }
-              e.target.value = "";
-            }}
-          />
-
-          {activeCommand && !voiceExpanded ? (
-            <ActiveCommandChip
-              command={activeCommand}
-              busy={busy}
-              clearLabel={tGen("clearCommand")}
-              onClear={clearActiveCommand}
-            />
-          ) : null}
-
-          {voiceExpanded ? (
-            <PromptVoiceExpanded
-              dictate={dictate}
-              busy={busy}
-              blockedHint={tAi("micBlockedHint")}
-              missedHint={tAi("micMissedHint")}
-            />
-          ) : (
-            <>
-              <PromptTextarea
-                textareaRef={textareaRef}
-                value={value}
-                busy={busy}
-                isPhone={isPhone}
-                showPlaceholder={showPlaceholder}
-                placeholderIndex={placeholderIndex}
-                rotatingPlaceholder={rotatingPlaceholder}
-                topicLabel={tPrompt("topic")}
-                tabAcceptHint={tPrompt("tabAcceptHint")}
-                tabAccept={tPrompt("tabAccept")}
-                onChange={setValue}
-                onSubmit={() => void startGenerate()}
-                onAcceptPlaceholder={() => setValue(rotatingPlaceholder)}
-              />
-
-              <ComposerToolbar
-                plusOpen={plusOpen}
-                onPlusOpenChange={setPlusOpen}
-                busy={busy}
-                tPrompt={tPrompt}
-                tConnectors={tConnectors}
-                tAi={tAi}
-                openAttachFiles={openAttachFiles}
-                libraryLoaded={libraryLoaded}
-                libraryLoading={libraryLoading}
-                libraryAssets={libraryAssets}
-                attached={attached}
-                loadLibraryAssets={() => void loadLibraryAssets()}
-                attachLibraryAsset={(asset) => {
-                  if (attachLibraryAsset(asset)) setPlusOpen(false);
-                }}
-                brandKitsLoaded={brandKitsLoaded}
-                brandKitsLoading={brandKitsLoading}
-                brandKits={brandKits}
-                brandKitId={brandKitId}
-                brandKitName={brandKitName}
-                loadBrandKits={() => void loadBrandKits()}
-                activeCommandId={activeCommand?.id ?? null}
-                selectedStyleName={selectedStyleName}
-                pickStyleCommand={pickStyleCommand}
-                openSkillCreator={() => {
-                  void openSkillCreator();
-                }}
-                thinking={thinking}
-                onToggleThinking={() => setThinking((prev) => !prev)}
-                dictate={dictate}
-                showSend={showSend}
-                uploadsBusy={uploadsBusy}
-                hasTopic={hasTopic}
-                onGenerate={() => void startGenerate()}
-              />
-            </>
-          )}
-        </div>
-
-        <PromptStylesFooter
-          stylesOpen={stylesOpen}
-          stylesQuery={stylesQuery}
-          onStylesQueryChange={setStylesQuery}
-          builtinCommands={builtinCommands}
-          styleCommands={styleCommands}
-          personalCommands={personalCommands}
-          activeCommandId={activeCommand?.id ?? null}
-          selectedStyleName={selectedStyleName}
-          chipCommands={chipCommands}
-          featuredChipId={featuredChipId}
-          busy={busy}
-          voiceBusy={voiceBusy}
-          chipHoverId={chipHoverId}
-          onChipHoverId={setChipHoverId}
-          isPhone={isPhone}
-          locale={locale}
-          themeId={themeId}
-          onThemeIdChange={setThemeId}
-          pickStyleCommand={pickStyleCommand}
-          openSkillCreator={() => {
-            void openSkillCreator();
-          }}
-          onOpenStyles={() => setStylesOpen(true)}
-          allStylesLabel={
-            tGen.has("allStyles") ? tGen("allStyles") : tGen("styles")
-          }
-          themeLabel={tPrompt.has("theme") ? tPrompt("theme") : "Theme"}
         />
+        {composer(textareaRef)}
       </div>
+
+      {docked && dockHost
+        ? createPortal(
+            <form
+              className="pointer-events-auto flex h-12 w-full max-w-[25rem] items-center gap-2 rounded-full bg-foreground py-1.5 pl-5 pr-1.5 dark:bg-muted"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void startGenerate();
+              }}
+            >
+              <input
+                value={value}
+                disabled={busy}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder={tHome("dockPlaceholder")}
+                aria-label={tPrompt("topic")}
+                className="min-w-0 flex-1 bg-transparent text-[15px] font-normal text-background outline-none placeholder:text-background/55 disabled:opacity-60 dark:text-foreground dark:placeholder:text-muted-foreground"
+              />
+              <button
+                type="submit"
+                disabled={busy || !hasTopic}
+                aria-label={tPrompt("topic")}
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-foreground disabled:opacity-40 dark:bg-foreground dark:text-background"
+              >
+                <ArrowUp className="size-4 stroke-[1.5]" />
+              </button>
+            </form>,
+            dockHost,
+          )
+        : null}
 
       <AuthModal isOpen={authOpen} onOpenChange={setAuthOpen} />
     </>

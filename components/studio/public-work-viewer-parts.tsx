@@ -6,11 +6,20 @@ import { PlusIcon as Plus } from "@/components/icons/plus";
 import { XIcon as X } from "@/components/icons/x";
 import { cn } from "@/lib/utils";
 
-export const GOALS = ["educate", "sell", "announce", "inspire", "other"] as const;
+export const ASSET_NEEDS = [
+  "carousel",
+  "cover",
+  "slides",
+  "posts",
+  "stories",
+  "images",
+  "elements",
+  "other",
+] as const;
 export const SLIDE_COUNTS = [4, 6, 8, 10] as const;
 export const ACCEPT_IMAGES = "image/png,image/jpeg,image/jpg,image/webp,image/gif";
 
-export type GoalId = (typeof GOALS)[number];
+export type AssetNeedId = (typeof ASSET_NEEDS)[number];
 
 export type LocalUpload = {
   localId: string;
@@ -45,7 +54,7 @@ export function HeaderAction({
         "inline-flex size-8 items-center justify-center rounded-md transition-colors",
         pressed
           ? "bg-muted/70 text-foreground"
-          : "bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+          : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
       )}
     >
       {children}
@@ -69,7 +78,7 @@ export function UploadBucket({
   onRemove: (localId: string) => void;
 }) {
   return (
-    <div className="mt-4">
+    <div className="mt-5">
       <p className="text-[13px] font-normal text-foreground">{label}</p>
       <input
         ref={inputRef}
@@ -94,7 +103,7 @@ export function UploadBucket({
             onPick(event.dataTransfer.files);
           }
         }}
-        className="mt-1.5 flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl bg-muted/40 px-3 py-4 text-center transition-colors hover:bg-muted/60"
+        className="mt-1.5 flex min-h-[5.5rem] w-full flex-col items-center justify-center gap-1 rounded-md bg-muted/50 px-3 py-4 text-center transition-colors hover:bg-muted/60"
       >
         <Plus className="size-5 stroke-[1.5] text-muted-foreground" />
         <span className="text-[13px] font-normal text-muted-foreground">

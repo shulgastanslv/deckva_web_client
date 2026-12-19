@@ -18,6 +18,8 @@ import {
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
+import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { XIcon as X } from "@/components/icons/x";
 import { publicWorkKey } from "@/components/studio/public-works-masonry";
 import {
@@ -27,7 +29,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { studioEditorPath } from "@/lib/keys";
-import { usePublicCanvasSlidesQuery } from "@/lib/studio/query-hooks";
 import { messages } from "@/lib/messages";
 import {
   fileToDataUrl,
@@ -46,11 +47,12 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
 import { PublicWorkCompose } from "@/components/studio/public-work-viewer-compose";
+import { PublicWorkLightbox } from "@/components/studio/public-work-viewer-lightbox";
 import { PublicWorkPreview } from "@/components/studio/public-work-viewer-preview";
 import {
   clipAnswer,
   SLIDE_COUNTS,
-  type GoalId,
+  type AssetNeedId,
   type LocalUpload,
 } from "@/components/studio/public-work-viewer-parts";
 
@@ -73,50 +75,51 @@ export function PublicWorkViewer({
   const tHome = useTranslations("studio.home");
   const tErrors = useTranslations("errors");
   const productInputRef = useRef<HTMLInputElement>(null);
-  const brandInputRef = useRef<HTMLInputElement>(null);
+  const referenceInputRef = useRef<HTMLInputElement>(null);
 
   const [brief, setBrief] = useState("");
   const [details, setDetails] = useState("");
-  const [goal, setGoal] = useState<GoalId>("educate");
+  const [assets, setAssets] = useState<AssetNeedId[]>(["carousel"]);
   const [slidesCount, setSlidesCount] = useState<(typeof SLIDE_COUNTS)[number]>(6);
   const [products, setProducts] = useState<LocalUpload[]>([]);
-  const [brands, setBrands] = useState<LocalUpload[]>([]);
+  const [references, setReferences] = useState<LocalUpload[]>([]);
   const [busy, setBusy] = useState(false);
-  const [panel, setPanel] = useState<"info" | null>(null);
   const [favorite, setFavorite] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
-  const slidesCanvasId =
-    item &&
-    (item.kind === "canvas" || item.kind === "frame" || item.kind === "element")
-      ? item.kind === "canvas"
-        ? item.id
-        : item.canvasId?.trim() || null
-      : null;
-  const slidesQuery = usePublicCanvasSlidesQuery(
-    slidesCanvasId,
-    open && Boolean(slidesCanvasId),
-  );
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const slides = useMemo(() => {
-    const rows = slidesQuery.data ?? [];
     if (!item) return [];
-    const frames = rows.filter((slide) => slide.kind === "frame");
-    if (item.kind === "element") {
-      return rows.filter((slide) => slide.kind === "element");
-    }
-    return frames.length > 0 ? frames : rows;
-  }, [item, slidesQuery.data]);
+    const srcs =
+      item.itemPreviewSrcs?.length > 0
+        ? item.itemPreviewSrcs
+        : [item.previewSrc];
+    return srcs.map((previewSrc, index) => ({
+      id: `${item.id}:${index}`,
+      kind: item.kind,
+      title: `${item.title} ${index + 1}`,
+      previewSrc,
+      width: item.width,
+      height: item.height,
+    }));
+  }, [item]);
 
   const language = locale === "en" || locale === "be" ? locale : "ru";
   const kindLabel = (kind: PublicFeedKind) => tHome(`feedKind.${kind}`);
 
-  const related = useMemo(() => {
+  const templates = useMemo(() => {
     if (!item) return [];
-    return items
-      .filter(
-        (row) =>
-          publicWorkKey(row) !== publicWorkKey(item) && row.kind === item.kind,
-      )
-      .slice(0, 6);
+    const sameAuthor = items.filter(
+      (row) =>
+        publicWorkKey(row) !== publicWorkKey(item) &&
+        row.authorId === item.authorId,
+    );
+    const sameKind = items.filter(
+      (row) =>
+        publicWorkKey(row) !== publicWorkKey(item) &&
+        row.authorId !== item.authorId &&
+        row.kind === item.kind,
+    );
+    return [...sameAuthor, ...sameKind].slice(0, 7);
   }, [item, items]);
 
   const index = item
@@ -133,36 +136,32 @@ export function PublicWorkViewer({
     if (!open) return;
     setBrief("");
     setDetails("");
-    setGoal("educate");
+    setAssets(["carousel"]);
     setSlidesCount(6);
     setBusy(false);
-    setPanel(null);
     setFavorite(item ? isPublicWorkFavorite(publicWorkKey(item)) : false);
     setSlideIndex(0);
+    setLightboxOpen(false);
     setProducts((prev) => {
       revokeUploads(prev);
       return [];
     });
-    setBrands((prev) => {
+    setReferences((prev) => {
       revokeUploads(prev);
       return [];
     });
   }, [open, item]);
 
   useEffect(() => {
-    if (!open || !item) return;
-    if (item.kind === "frame" || item.kind === "element") {
-      const index = slides.findIndex((slide) => slide.id === item.id);
-      setSlideIndex(index >= 0 ? index : 0);
-      return;
-    }
+    if (!open) return;
     setSlideIndex(0);
-  }, [open, item, slides]);
+    setLightboxOpen(false);
+  }, [open, item]);
 
   useEffect(() => {
     return () => {
       revokeUploads(products);
-      revokeUploads(brands);
+      revokeUploads(references);
     };
     // Revoke only on unmount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,7 +169,7 @@ export function PublicWorkViewer({
 
   const addFiles = (
     files: FileList | File[],
-    bucket: "product" | "brand",
+    bucket: "product" | "reference",
   ) => {
     const images = Array.from(files).filter((file) =>
       file.type.startsWith("image/"),
@@ -180,7 +179,7 @@ export function PublicWorkViewer({
     }
     const nextFiles = filterImageFiles(images);
     if (nextFiles.length === 0) return;
-    const used = products.length + brands.length;
+    const used = products.length + references.length;
     const room = Math.max(0, MAX_ASSETS - 1 - used);
     if (room === 0) {
       toast.message(t("tooManyFiles", { max: MAX_ASSETS - 1 }));
@@ -193,11 +192,11 @@ export function PublicWorkViewer({
       file,
     }));
     if (bucket === "product") setProducts((prev) => [...prev, ...rows]);
-    else setBrands((prev) => [...prev, ...rows]);
+    else setReferences((prev) => [...prev, ...rows]);
   };
 
-  const removeUpload = (bucket: "product" | "brand", localId: string) => {
-    const setter = bucket === "product" ? setProducts : setBrands;
+  const removeUpload = (bucket: "product" | "reference", localId: string) => {
+    const setter = bucket === "product" ? setProducts : setReferences;
     setter((prev) => {
       const row = prev.find((itemRow) => itemRow.localId === localId);
       if (row?.previewUrl.startsWith("blob:")) {
@@ -221,13 +220,15 @@ export function PublicWorkViewer({
     return result.asset.id;
   };
 
-  const startMaking = async (skipQuestions = false) => {
+  const startMaking = async () => {
     if (!item || busy) return;
-    const topicBrief = skipQuestions
-      ? brief.trim() || item.title.trim()
-      : brief.trim();
+    const topicBrief = brief.trim();
     if (topicBrief.length < 2) {
       toast.error(tErrors("topicRequired"));
+      return;
+    }
+    if (assets.length === 0) {
+      toast.error(t("assetsRequired"));
       return;
     }
 
@@ -235,16 +236,16 @@ export function PublicWorkViewer({
     try {
       const assetIds: string[] = [];
       const currentSlide = slides[slideIndex];
-      const copied = await copyPublicWorkAsReference(
-        currentSlide
-          ? { kind: currentSlide.kind, id: currentSlide.id }
-          : { kind: item.kind, id: item.id },
-      );
+      const copied = await copyPublicWorkAsReference({
+        kind: item.kind,
+        id: item.id,
+        index: currentSlide ? slideIndex : 0,
+      });
       if (copied.success && copied.assetId) {
         assetIds.push(copied.assetId);
       }
 
-      for (const row of [...products, ...brands]) {
+      for (const row of [...products, ...references]) {
         if (assetIds.length >= MAX_ASSETS) break;
         assetIds.push(await uploadOne(row));
       }
@@ -257,10 +258,12 @@ export function PublicWorkViewer({
           author: author || t("unknownAuthor"),
         }),
         t("topicBrief", { brief: topicBrief }),
-        t("topicGoal", { goal: t(`goal.${goal}`) }),
+        t("topicAssets", {
+          assets: assets.map((id) => t(`assetNeed.${id}`)).join(", "),
+        }),
         details.trim() ? t("topicDetails", { details: details.trim() }) : "",
         products.length > 0 ? t("topicProducts") : "",
-        brands.length > 0 ? t("topicBrand") : "",
+        references.length > 0 ? t("topicReferences") : "",
       ]
         .filter(Boolean)
         .join(" ")
@@ -287,7 +290,7 @@ export function PublicWorkViewer({
       const questions = [
         clipAnswer(`reference=${item.title}`),
         clipAnswer(`kind=${item.kind}`),
-        clipAnswer(`goal=${goal}`),
+        clipAnswer(`assets=${assets.join(",")}`),
         details.trim() ? clipAnswer(details) : "",
       ].filter(Boolean);
 
@@ -303,8 +306,8 @@ export function PublicWorkViewer({
         brandKitId: brandState.brandKitId,
         questions,
         flow: "chat",
-        thinking: !skipQuestions,
-        skipQuestions,
+        thinking: true,
+        skipQuestions: false,
       });
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
@@ -319,32 +322,26 @@ export function PublicWorkViewer({
     }
   };
 
-  const goSlide = useCallback(
-    (delta: number) => {
-      if (slides.length < 2) return;
-      setSlideIndex(
-        (current) => (current + delta + slides.length) % slides.length,
-      );
-    },
-    [slides.length],
-  );
-
   const go = useCallback(
     (delta: number) => {
-      if (slides.length > 1) {
-        goSlide(delta);
-        return;
-      }
       if (index < 0 || items.length === 0) return;
       const next = items[(index + delta + items.length) % items.length];
       if (next) onSelect(next);
     },
-    [goSlide, index, items, onSelect, slides.length],
+    [index, items, onSelect],
   );
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
+      if (lightboxOpen) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          setLightboxOpen(false);
+        }
+        return;
+      }
       const target = event.target;
       if (
         target instanceof HTMLElement &&
@@ -357,13 +354,11 @@ export function PublicWorkViewer({
       if (event.key === "ArrowLeft") go(-1);
       if (event.key === "ArrowRight") go(1);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [go, open]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [go, lightboxOpen, open]);
 
   const previewSrc = slides[slideIndex]?.previewSrc ?? item?.previewSrc ?? "";
-  const previewWidth = slides[slideIndex]?.width ?? item?.width ?? null;
-  const previewHeight = slides[slideIndex]?.height ?? item?.height ?? null;
 
   const toggleFavorite = () => {
     if (!item) return;
@@ -390,12 +385,21 @@ export function PublicWorkViewer({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && lightboxOpen) {
+          setLightboxOpen(false);
+          return;
+        }
+        onOpenChange(next);
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         className={cn(
-          "flex h-[min(880px,calc(100dvh-1.25rem))] w-full max-w-[min(1120px,calc(100%-1.25rem))] flex-col gap-0 overflow-hidden p-0",
-          "sm:max-w-[min(1120px,calc(100%-1.25rem))]",
+          "flex h-[min(900px,calc(100dvh-1.25rem))] w-full max-w-[min(1180px,calc(100%-1.25rem))] flex-col gap-0 overflow-hidden p-0",
+          "sm:max-w-[min(1180px,calc(100%-1.25rem))]",
         )}
       >
         <DialogTitle className="sr-only">
@@ -413,22 +417,37 @@ export function PublicWorkViewer({
             >
               <X className="size-5 stroke-[1.5]" />
             </button>
+            {items.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  aria-label={t("previous")}
+                  onClick={() => go(-1)}
+                  className="absolute top-1/2 left-2 z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-md bg-muted/50 text-foreground md:inline-flex"
+                >
+                  <ChevronLeft className="size-5 stroke-[1.5]" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("next")}
+                  onClick={() => go(1)}
+                  className="absolute top-1/2 right-[23.25rem] z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-md bg-muted/50 text-foreground md:inline-flex"
+                >
+                  <ChevronRight className="size-5 stroke-[1.5]" />
+                </button>
+              </>
+            ) : null}
             <PublicWorkPreview
               item={item}
-              relatedCount={related.length}
-              panel={panel}
-              setPanel={setPanel}
+              templates={templates}
               favorite={favorite}
               toggleFavorite={toggleFavorite}
               shareWork={() => void shareWork()}
               kindLabel={kindLabel}
-              previewSrc={previewSrc}
-              previewWidth={previewWidth}
-              previewHeight={previewHeight}
-              slides={slides}
+              onSelectWork={onSelect}
               slideIndex={slideIndex}
-              setSlideIndex={setSlideIndex}
-              goSlide={goSlide}
+              onSlideIndex={setSlideIndex}
+              onMaximize={() => setLightboxOpen(true)}
             />
 
             <PublicWorkCompose
@@ -438,22 +457,32 @@ export function PublicWorkViewer({
               setBrief={setBrief}
               details={details}
               setDetails={setDetails}
-              goal={goal}
-              setGoal={setGoal}
+              assets={assets}
+              setAssets={setAssets}
               slidesCount={slidesCount}
               setSlidesCount={setSlidesCount}
               products={products}
-              brands={brands}
+              references={references}
               productInputRef={productInputRef}
-              brandInputRef={brandInputRef}
+              referenceInputRef={referenceInputRef}
               addFiles={addFiles}
               removeUpload={removeUpload}
               busy={busy}
-              startMaking={(skip) => void startMaking(skip)}
+              startMaking={() => void startMaking()}
             />
           </div>
         ) : null}
       </DialogContent>
+
+      {item ? (
+        <PublicWorkLightbox
+          item={item}
+          open={lightboxOpen}
+          slideIndex={slideIndex}
+          onSlideIndex={setSlideIndex}
+          onClose={() => setLightboxOpen(false)}
+        />
+      ) : null}
     </Dialog>
   );
 }

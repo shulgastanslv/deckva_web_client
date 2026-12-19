@@ -9,7 +9,9 @@ import {
 } from "@/lib/infinity/object-lock";
 import {
   documentFromCanvas,
-  loadDocumentOntoCanvas
+  loadDocumentOntoCanvas,
+  paintCanvasNow,
+  prepareCanvasObjectsForPaint
 } from "@/lib/infinity/serialize";
 import {
   clearViewportCull
@@ -31,7 +33,19 @@ export function getGenerationHistory(mgr: InfinityManager) {
   }
 
 
-export async function loadDocument(mgr: InfinityManager, doc: InfinityDocument) {
+function enqueueCanvasLoad(
+  mgr: InfinityManager,
+  task: () => Promise<void>,
+): Promise<void> {
+  const next = mgr.loadQueue.then(task, task);
+  mgr.loadQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
+
+async function loadDocumentNow(mgr: InfinityManager, doc: InfinityDocument) {
     if (mgr.disposed) return;
     const epoch = ++mgr.loadEpoch;
     mgr.silent = true;
@@ -46,12 +60,21 @@ export async function loadDocument(mgr: InfinityManager, doc: InfinityDocument) 
       hydrateLineControls(mgr.canvas.getObjects());
       hydrateFrameChrome(mgr.canvas.getObjects());
       hydrateObjectLocks(mgr.canvas.getObjects());
+      mgr.applyViewport();
+      prepareCanvasObjectsForPaint(mgr.canvas);
+      paintCanvasNow(mgr.canvas);
       mgr.history.reset(mgr.snapshot());
       mgr.emitSelection();
+      prepareCanvasObjectsForPaint(mgr.canvas);
+      paintCanvasNow(mgr.canvas);
     } finally {
       if (epoch === mgr.loadEpoch) mgr.silent = false;
     }
   }
+
+export async function loadDocument(mgr: InfinityManager, doc: InfinityDocument) {
+  return enqueueCanvasLoad(mgr, () => loadDocumentNow(mgr, doc));
+}
 
 
 export function snapshot(mgr: InfinityManager): InfinityDocument {
@@ -138,7 +161,8 @@ export function restoreLocalHistory(mgr: InfinityManager, index: number) {
   }
 
 
-export async function restore(mgr: InfinityManager, doc: InfinityDocument) {
+async function restoreNow(mgr: InfinityManager, doc: InfinityDocument) {
+    if (mgr.disposed) return;
     mgr.silent = true;
     try {
       mgr.generationHistory = [...(doc.generationHistory ?? [])];
@@ -147,12 +171,20 @@ export async function restore(mgr: InfinityManager, doc: InfinityDocument) {
         mgr.applyViewport();
       }
       await loadDocumentOntoCanvas(mgr.canvas, doc);
+      if (mgr.disposed) return;
       hydrateLineControls(mgr.canvas.getObjects());
       hydrateFrameChrome(mgr.canvas.getObjects());
       hydrateObjectLocks(mgr.canvas.getObjects());
+      mgr.applyViewport();
+      prepareCanvasObjectsForPaint(mgr.canvas);
+      paintCanvasNow(mgr.canvas);
       mgr.emitSelection();
       for (const listener of mgr.changeListeners) listener(doc);
     } finally {
       mgr.silent = false;
     }
   }
+
+export async function restore(mgr: InfinityManager, doc: InfinityDocument) {
+  return enqueueCanvasLoad(mgr, () => restoreNow(mgr, doc));
+}

@@ -51,12 +51,17 @@ export function InfinityCanvasProvider({ children }: { children: ReactNode }) {
         !store.isLoading &&
         (Boolean(store.canvasId) || store.document.objects.length > 0);
       if (shouldHydrate) {
-        void next.loadDocument(store.document).then(() => {
-          useInfinityStore.getState().setHistoryFlags({
-            canUndo: next.canUndo(),
-            canRedo: next.canRedo(),
+        void next
+          .loadDocument(store.document)
+          .then(() => {
+            useInfinityStore.getState().setHistoryFlags({
+              canUndo: next.canUndo(),
+              canRedo: next.canRedo(),
+            });
+          })
+          .catch(() => {
+            /* Image decode errors must not tear down the editor. */
           });
-        });
       }
 
       unsubsRef.current = [

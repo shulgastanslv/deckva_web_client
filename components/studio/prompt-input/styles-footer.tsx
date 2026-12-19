@@ -2,19 +2,7 @@
 
 import { ChatStylesBrowser } from "@/components/infinity/chat-styles-browser";
 import { PromptStyleChips } from "@/components/studio/prompt-style-chips";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
-import { writeGenerationPrefs } from "@/lib/studio/generation-prefs";
-import {
-  localizeChipTheme,
-  themesForStyleChip,
-} from "@/lib/studio/style-chip-themes";
 
 export function PromptStylesFooter({
   stylesOpen,
@@ -32,14 +20,10 @@ export function PromptStylesFooter({
   chipHoverId,
   onChipHoverId,
   isPhone,
-  locale,
-  themeId,
-  onThemeIdChange,
   pickStyleCommand,
   openSkillCreator,
   onOpenStyles,
   allStylesLabel,
-  themeLabel,
 }: {
   stylesOpen: boolean;
   stylesQuery: string;
@@ -56,14 +40,10 @@ export function PromptStylesFooter({
   chipHoverId: string | null;
   onChipHoverId: (id: string | null) => void;
   isPhone: boolean;
-  locale: string;
-  themeId: string | null;
-  onThemeIdChange: (value: string) => void;
   pickStyleCommand: (command: ChatCommand) => void;
   openSkillCreator: () => void;
   onOpenStyles: () => void;
   allStylesLabel: string;
-  themeLabel: string;
 }) {
   return (
     <div className="mt-3 flex w-full min-w-0 flex-col items-center gap-2 sm:mt-5">
@@ -103,31 +83,6 @@ export function PromptStylesFooter({
           }}
         />
       )}
-      {selectedStyleName ? (
-        <Select
-          value={themeId ?? undefined}
-          onValueChange={(value) => {
-            onThemeIdChange(value);
-            writeGenerationPrefs({ themeId: value, styleName: selectedStyleName });
-          }}
-        >
-          <SelectTrigger
-            className="w-[min(100%,18rem)]"
-            aria-label={themeLabel}
-          >
-            <SelectValue
-              placeholder={themeLabel}
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {themesForStyleChip(selectedStyleName).map((theme) => (
-              <SelectItem key={theme.id} value={theme.id}>
-                {localizeChipTheme(theme, locale)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ) : null}
     </div>
   );
 }

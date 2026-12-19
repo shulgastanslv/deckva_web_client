@@ -12,8 +12,11 @@ import { MEDIA_ASSET_MAX_PER_USER } from "@/lib/assets/media-asset-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 import {
-  PUBLIC_PREVIEW_MAX_CHARS,
+  isPublicFeedKind,
+  parsePublicWorkItems,
+  publicWorkPreviewSrc,
   type PublicFeedKind,
+  type PublicWorkLayout,
 } from "@/lib/studio/public-feed";
 import { loadPublicWorkSource } from "@/lib/studio/public-work-source";
 
@@ -22,8 +25,12 @@ export type { PublicFeedKind };
 export type PublicFeedItem = {
   id: string;
   kind: PublicFeedKind;
+  layout: PublicWorkLayout;
   title: string;
+  description: string | null;
   previewSrc: string;
+  itemPreviewSrcs: string[];
+  itemCount: number;
   width: number | null;
   height: number | null;
   authorId: string;
@@ -36,35 +43,112 @@ export type PublicFeedItem = {
 const previewSchema = z
   .string()
   .min(32)
-  .max(PUBLIC_PREVIEW_MAX_CHARS)
+  .max(14_200_000)
   .refine(
-    (value) => /^data:image\/(png|jpe?g|webp);base64,/i.test(value),
+    (value) => /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value),
     "Invalid preview",
   );
 
-const publishCanvasItemSchema = z.object({
-  canvasId: z.string().trim().min(1),
-  objectId: z.string().trim().min(1).max(120),
-  kind: z.enum(["frame", "element"]),
+const workItemSchema = z.object({
+  objectId: z.string().trim().min(1).max(120).nullable(),
   title: z.string().trim().min(1).max(160),
   previewDataUrl: previewSchema,
   width: z.number().int().positive().max(10_000).nullable().optional(),
   height: z.number().int().positive().max(10_000).nullable().optional(),
 });
 
-const canvasItemKeySchema = z.object({
-  canvasId: z.string().trim().min(1),
-  objectId: z.string().trim().min(1).max(120),
+const publishPublicWorkSchema = z.object({
+  canvasId: z.string().trim().min(1).nullable().optional(),
+  assetId: z.string().trim().min(1).nullable().optional(),
+  layout: z.enum(["single", "elements", "carousel", "asset"]),
+  kind: z.enum(["asset", "frame", "element", "canvas"]),
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(2000).nullable().optional(),
+  details: z.string().trim().max(2000).nullable().optional(),
+  items: z.array(workItemSchema).min(1).max(40),
 });
 
 const publicWorkKeySchema = z.object({
   kind: z.enum(["asset", "frame", "element", "canvas"]),
-  id: z.string().trim().min(1).max(64),
+  id: z.string().trim().min(1).max(80),
+  index: z.number().int().min(0).max(39).optional(),
 });
+
+const canvasObjectsSchema = z.object({
+  canvasId: z.string().trim().min(1),
+  objectIds: z.array(z.string().trim().min(1).max(120)).max(80),
+  carousel: z.boolean().optional(),
+});
+
+function toLayout(value: string): PublicWorkLayout {
+  if (
+    value === "elements" ||
+    value === "carousel" ||
+    value === "asset" ||
+    value === "single"
+  ) {
+    return value;
+  }
+  return "single";
+}
+
+function mapFeedItem(row: {
+  id: string;
+  kind: string;
+  layout: string;
+  title: string;
+  description: string | null;
+  width: number | null;
+  height: number | null;
+  itemCount: number;
+  canvasId: string | null;
+  createdAt: Date;
+  userId: string;
+  user: { name: string | null; image: string | null };
+}): PublicFeedItem {
+  const kind = isPublicFeedKind(row.kind) ? row.kind : "element";
+  const count = Math.max(1, row.itemCount);
+  return {
+    id: row.id,
+    kind,
+    layout: toLayout(row.layout),
+    title: row.title,
+    description: row.description,
+    previewSrc: publicWorkPreviewSrc(row.id),
+    itemPreviewSrcs: Array.from({ length: count }, (_, index) =>
+      publicWorkPreviewSrc(row.id, index),
+    ),
+    itemCount: count,
+    width: row.width,
+    height: row.height,
+    authorId: row.userId,
+    authorName: row.user.name,
+    authorImage: row.user.image,
+    createdAt: row.createdAt.toISOString(),
+    canvasId: row.canvasId,
+  };
+}
+
+const feedSelect = {
+  id: true,
+  kind: true,
+  layout: true,
+  title: true,
+  description: true,
+  width: true,
+  height: true,
+  itemCount: true,
+  canvasId: true,
+  createdAt: true,
+  userId: true,
+  user: { select: { name: true, image: true } },
+} as const;
 
 export async function listPublicFeed(input?: {
   take?: number;
-}): Promise<ActionResult<{ items: PublicFeedItem[] }>> {
+  cursor?: string;
+  kind?: PublicFeedKind;
+}): Promise<ActionResult<{ items: PublicFeedItem[]; nextCursor: string | null }>> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
@@ -74,103 +158,30 @@ export async function listPublicFeed(input?: {
     if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
+
     const take = parsed.data.take;
+    const rows = await prisma.publicWork.findMany({
+      where: {
+        AND: [
+          { OR: [{ canvasId: null }, { canvas: { trashedAt: null } }] },
+          parsed.data.kind ? { kind: parsed.data.kind } : {},
+        ],
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: take + 1,
+      ...(parsed.data.cursor
+        ? { cursor: { id: parsed.data.cursor }, skip: 1 }
+        : {}),
+      select: feedSelect,
+    });
 
-    const [assets, canvasItems, canvases] = await Promise.all([
-      prisma.mediaAsset.findMany({
-        where: { isPublic: true },
-        orderBy: { updatedAt: "desc" },
-        take,
-        select: {
-          id: true,
-          name: true,
-          width: true,
-          height: true,
-          updatedAt: true,
-          userId: true,
-          user: { select: { name: true, image: true } },
-        },
-      }),
-      prisma.publicCanvasItem.findMany({
-        where: {
-          canvas: { trashedAt: null, isPublic: false },
-          kind: { in: ["frame", "element"] },
-        },
-        orderBy: { updatedAt: "desc" },
-        take,
-        select: {
-          id: true,
-          kind: true,
-          title: true,
-          width: true,
-          height: true,
-          updatedAt: true,
-          userId: true,
-          canvasId: true,
-          user: { select: { name: true, image: true } },
-        },
-      }),
-      prisma.canvas.findMany({
-        where: { isPublic: true, trashedAt: null },
-        orderBy: { updatedAt: "desc" },
-        take,
-        select: {
-          id: true,
-          title: true,
-          updatedAt: true,
-          userId: true,
-          user: { select: { name: true, image: true } },
-        },
-      }),
-    ]);
-
-    const items: PublicFeedItem[] = [
-      ...assets.map((row) => ({
-        id: row.id,
-        kind: "asset" as const,
-        title: row.name,
-        previewSrc: `/api/studio/public-feed/asset/${encodeURIComponent(row.id)}`,
-        width: row.width,
-        height: row.height,
-        authorId: row.userId,
-        authorName: row.user.name,
-        authorImage: row.user.image,
-        createdAt: row.updatedAt.toISOString(),
-      })),
-      ...canvasItems.map((row) => ({
-        id: row.id,
-        kind: row.kind === "frame" ? ("frame" as const) : ("element" as const),
-        title: row.title,
-        previewSrc: `/api/studio/public-feed/item/${encodeURIComponent(row.id)}`,
-        width: row.width,
-        height: row.height,
-        authorId: row.userId,
-        authorName: row.user.name,
-        authorImage: row.user.image,
-        createdAt: row.updatedAt.toISOString(),
-        canvasId: row.canvasId,
-      })),
-      ...canvases.map((row) => ({
-        id: row.id,
-        kind: "canvas" as const,
-        title: row.title,
-        previewSrc: `/api/studio/canvas/${encodeURIComponent(row.id)}/thumb`,
-        width: null,
-        height: null,
-        authorId: row.userId,
-        authorName: row.user.name,
-        authorImage: row.user.image,
-        createdAt: row.updatedAt.toISOString(),
-        canvasId: row.id,
-      })),
-    ]
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      )
-      .slice(0, take);
-
-    return { success: true, items };
+    const hasMore = rows.length > take;
+    const page = hasMore ? rows.slice(0, take) : rows;
+    return {
+      success: true,
+      items: page.map(mapFeedItem),
+      nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
+    };
   } catch (err) {
     console.error("listPublicFeed error:", err);
     return { success: false, error: messages.errors.generic };
@@ -178,111 +189,172 @@ export async function listPublicFeed(input?: {
 }
 
 export async function getCanvasItemPublicState(
-  input: z.infer<typeof canvasItemKeySchema>,
+  input: z.infer<typeof canvasObjectsSchema>,
 ): Promise<ActionResult<{ isPublic: boolean }>> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = canvasItemKeySchema.safeParse(input);
+    const parsed = canvasObjectsSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
-    const row = await prisma.publicCanvasItem.findUnique({
-      where: {
-        userId_canvasId_objectId: {
-          userId,
-          canvasId: parsed.data.canvasId,
-          objectId: parsed.data.objectId,
-        },
-      },
-      select: { id: true },
+    if (parsed.data.objectIds.length === 0) {
+      return { success: true, isPublic: false };
+    }
+    const rows = await prisma.publicWork.findMany({
+      where: { userId, canvasId: parsed.data.canvasId },
+      select: { objectIds: true, layout: true },
     });
-    return { success: true, isPublic: Boolean(row) };
+    const published = new Set(rows.flatMap((row) => row.objectIds));
+    const isPublic = parsed.data.objectIds.every((id) => published.has(id));
+    return { success: true, isPublic };
   } catch (err) {
     console.error("getCanvasItemPublicState error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }
 
-export async function publishCanvasItem(
-  input: z.infer<typeof publishCanvasItemSchema>,
+export async function publishPublicWork(
+  input: z.infer<typeof publishPublicWorkSchema>,
 ): Promise<ActionResult<{ id: string }>> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = publishCanvasItemSchema.safeParse(input);
+    const parsed = publishPublicWorkSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
 
-    const canvas = await prisma.canvas.findFirst({
-      where: { id: parsed.data.canvasId, userId, trashedAt: null },
-      select: { id: true },
-    });
-    if (!canvas) {
-      return { success: false, error: messages.errors.canvasNotFound };
+    const canvasId = parsed.data.canvasId ?? null;
+    const assetId = parsed.data.assetId ?? null;
+    if (canvasId) {
+      const canvas = await prisma.canvas.findFirst({
+        where: { id: canvasId, userId, trashedAt: null },
+        select: { id: true },
+      });
+      if (!canvas) {
+        return { success: false, error: messages.errors.canvasNotFound };
+      }
+    }
+    if (assetId) {
+      const asset = await prisma.mediaAsset.findFirst({
+        where: { id: assetId, userId },
+        select: { id: true },
+      });
+      if (!asset) {
+        return { success: false, error: messages.errors.generic };
+      }
     }
 
-    const row = await prisma.publicCanvasItem.upsert({
-      where: {
-        userId_canvasId_objectId: {
-          userId,
-          canvasId: parsed.data.canvasId,
-          objectId: parsed.data.objectId,
-        },
-      },
-      create: {
+    const items = parsed.data.items.map((item) => ({
+      objectId: item.objectId,
+      title: item.title,
+      previewDataUrl: item.previewDataUrl,
+      width: item.width ?? null,
+      height: item.height ?? null,
+    }));
+    const objectIds = items
+      .map((item) => item.objectId)
+      .filter((id): id is string => Boolean(id));
+    const cover = items[0]!;
+
+    if (canvasId && parsed.data.layout === "carousel") {
+      await prisma.publicWork.deleteMany({
+        where: { userId, canvasId, layout: "carousel" },
+      });
+    }
+
+    const row = await prisma.publicWork.create({
+      data: {
         userId,
-        canvasId: parsed.data.canvasId,
-        objectId: parsed.data.objectId,
+        canvasId,
+        assetId,
+        layout: parsed.data.layout,
         kind: parsed.data.kind,
         title: parsed.data.title,
-        previewDataUrl: parsed.data.previewDataUrl,
-        width: parsed.data.width ?? null,
-        height: parsed.data.height ?? null,
-      },
-      update: {
-        kind: parsed.data.kind,
-        title: parsed.data.title,
-        previewDataUrl: parsed.data.previewDataUrl,
-        width: parsed.data.width ?? null,
-        height: parsed.data.height ?? null,
+        description: parsed.data.description ?? null,
+        details: parsed.data.details ?? null,
+        coverDataUrl: cover.previewDataUrl,
+        width: cover.width,
+        height: cover.height,
+        itemCount: items.length,
+        objectIds,
+        items,
       },
       select: { id: true },
     });
+
+    if (canvasId && parsed.data.layout === "carousel") {
+      await prisma.canvas.updateMany({
+        where: { id: canvasId, userId },
+        data: { isPublic: true },
+      });
+    }
 
     touchStudioCache(CacheTag.publicFeed);
     return { success: true, id: row.id };
   } catch (err) {
-    console.error("publishCanvasItem error:", err);
+    console.error("publishPublicWork error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }
 
-export async function unpublishCanvasItem(
-  input: z.infer<typeof canvasItemKeySchema>,
+export async function unpublishCanvasObjects(
+  input: z.infer<typeof canvasObjectsSchema>,
 ): Promise<ActionResult> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = canvasItemKeySchema.safeParse(input);
+    const parsed = canvasObjectsSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
-    await prisma.publicCanvasItem.deleteMany({
-      where: {
-        userId,
-        canvasId: parsed.data.canvasId,
-        objectId: parsed.data.objectId,
-      },
+    const rows = await prisma.publicWork.findMany({
+      where: { userId, canvasId: parsed.data.canvasId },
+      select: { id: true, objectIds: true, layout: true },
+    });
+    const drop = new Set(parsed.data.objectIds);
+    const ids = rows
+      .filter((row) => {
+        if (parsed.data.carousel) return row.layout === "carousel";
+        if (row.layout === "carousel") return false;
+        return row.objectIds.some((id) => drop.has(id));
+      })
+      .map((row) => row.id);
+    if (ids.length > 0) {
+      await prisma.publicWork.deleteMany({ where: { id: { in: ids }, userId } });
+    }
+    if (parsed.data.carousel) {
+      await prisma.canvas.updateMany({
+        where: { id: parsed.data.canvasId, userId },
+        data: { isPublic: false },
+      });
+    }
+    touchStudioCache(CacheTag.publicFeed);
+    return { success: true };
+  } catch (err) {
+    console.error("unpublishCanvasObjects error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function unpublishAssetWork(
+  assetId: string,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    await prisma.publicWork.deleteMany({
+      where: { userId, assetId },
     });
     touchStudioCache(CacheTag.publicFeed);
     return { success: true };
   } catch (err) {
-    console.error("unpublishCanvasItem error:", err);
+    console.error("unpublishAssetWork error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }
@@ -309,6 +381,15 @@ export async function setCanvasPublic(
     });
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
+    }
+    if (!parsed.data.isPublic) {
+      await prisma.publicWork.deleteMany({
+        where: {
+          userId,
+          canvasId: parsed.data.canvasId,
+          layout: "carousel",
+        },
+      });
     }
     touchStudioCache(CacheTag.publicFeed, CacheTag.canvases);
     return { success: true };
@@ -345,43 +426,27 @@ export async function listPublicCanvasSlides(
       return { success: false, error: messages.errors.generic };
     }
 
-    const canvas = await prisma.canvas.findFirst({
+    const work = await prisma.publicWork.findFirst({
       where: {
-        id: parsed.data.canvasId,
-        trashedAt: null,
-        OR: [
-          { userId },
-          { isPublic: true },
-          { publicItems: { some: {} } },
-        ],
+        canvasId: parsed.data.canvasId,
+        OR: [{ userId }, { canvas: { trashedAt: null } }],
       },
-      select: { id: true },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, kind: true, items: true },
     });
-    if (!canvas) {
-      return { success: false, error: messages.errors.canvasNotFound };
+    if (!work) {
+      return { success: true, slides: [] };
     }
-
-    const rows = await prisma.publicCanvasItem.findMany({
-      where: { canvasId: canvas.id },
-      orderBy: [{ title: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        kind: true,
-        title: true,
-        width: true,
-        height: true,
-      },
-    });
-
+    const items = parsePublicWorkItems(work.items);
     return {
       success: true,
-      slides: rows.map((row) => ({
-        id: row.id,
-        kind: row.kind === "frame" ? ("frame" as const) : ("element" as const),
-        title: row.title,
-        previewSrc: `/api/studio/public-feed/item/${encodeURIComponent(row.id)}`,
-        width: row.width,
-        height: row.height,
+      slides: items.map((item, index) => ({
+        id: `${work.id}:${index}`,
+        kind: work.kind === "frame" ? ("frame" as const) : ("element" as const),
+        title: item.title,
+        previewSrc: publicWorkPreviewSrc(work.id, index),
+        width: item.width,
+        height: item.height,
       })),
     };
   } catch (err) {
@@ -421,8 +486,12 @@ export async function getPublicFeedItem(
       item: {
         id: source.id,
         kind: source.kind,
+        layout: source.layout,
         title: source.title,
+        description: source.description,
         previewSrc: source.previewSrc,
+        itemPreviewSrcs: source.itemPreviewSrcs,
+        itemCount: source.itemCount,
         width: source.width,
         height: source.height,
         authorId: source.authorId,
@@ -439,7 +508,6 @@ export async function getPublicFeedItem(
   }
 }
 
-/** Copy a public preview into the viewer's library so generate can use it. */
 export async function copyPublicWorkAsReference(
   input: z.infer<typeof publicWorkKeySchema>,
 ): Promise<ActionResult<{ assetId: string | null }>> {
@@ -460,7 +528,11 @@ export async function copyPublicWorkAsReference(
     if (!source) {
       return { success: false, error: messages.errors.generic };
     }
-    if (!source.dataUrl) {
+    const selected =
+      typeof parsed.data.index === "number"
+        ? (source.itemDataUrls[parsed.data.index] ?? source.dataUrl)
+        : source.dataUrl;
+    if (!selected) {
       return { success: true, assetId: null };
     }
 
@@ -470,13 +542,13 @@ export async function copyPublicWorkAsReference(
     }
 
     const mimeFromData =
-      source.dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
+      selected.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
       "image/jpeg";
     const row = await prisma.mediaAsset.create({
       data: {
         userId,
         name: `${source.title}`.slice(0, 240) || "Reference",
-        dataUrl: source.dataUrl,
+        dataUrl: selected,
         mimeType: mimeFromData.toLowerCase(),
         width: source.width,
         height: source.height,
@@ -491,4 +563,62 @@ export async function copyPublicWorkAsReference(
     console.error("copyPublicWorkAsReference error:", err);
     return { success: false, error: messages.errors.generic };
   }
+}
+
+export async function syncAssetPublicWork(input: {
+  userId: string;
+  assetId: string;
+  isPublic: boolean;
+  title: string;
+  dataUrl: string;
+  width: number | null;
+  height: number | null;
+}): Promise<void> {
+  if (!input.isPublic) {
+    await prisma.publicWork.deleteMany({
+      where: { userId: input.userId, assetId: input.assetId },
+    });
+    return;
+  }
+  const existing = await prisma.publicWork.findFirst({
+    where: { userId: input.userId, assetId: input.assetId },
+    select: { id: true },
+  });
+  const items = [
+    {
+      objectId: null,
+      title: input.title,
+      previewDataUrl: input.dataUrl,
+      width: input.width,
+      height: input.height,
+    },
+  ];
+  if (existing) {
+    await prisma.publicWork.update({
+      where: { id: existing.id },
+      data: {
+        title: input.title,
+        coverDataUrl: input.dataUrl,
+        width: input.width,
+        height: input.height,
+        items,
+      },
+    });
+    return;
+  }
+  await prisma.publicWork.create({
+    data: {
+      userId: input.userId,
+      assetId: input.assetId,
+      layout: "asset",
+      kind: "asset",
+      title: input.title,
+      coverDataUrl: input.dataUrl,
+      width: input.width,
+      height: input.height,
+      itemCount: 1,
+      objectIds: [],
+      items,
+    },
+  });
 }

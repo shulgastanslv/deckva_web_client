@@ -16,6 +16,12 @@ import { SunIcon as Sun } from "@/components/icons/sun";
 import { ZapIcon as Zap } from "@/components/icons/zap";
 import { type IconProps } from "@/components/icons/icon-base";
 import { normalizeStyleKey } from "@/lib/studio/ai-style-label";
+import { isStyleKey, type StyleKey } from "@/lib/studio/style-keys";
+import { EDUCATION_THEME_CATEGORY } from "@/lib/studio/styles-theme-education";
+import { SALES_THEME_CATEGORY } from "@/lib/studio/styles-theme-sales";
+import { BRAND_THEME_CATEGORY } from "@/lib/studio/styles-theme-brand";
+import { ENGAGE_THEME_CATEGORY } from "@/lib/studio/styles-theme-engage";
+import { VIRAL_THEME_CATEGORY } from "@/lib/studio/styles-theme-viral";
 
 // ─────────────────────────────────────────────────────────────
 // Locale / themes
@@ -36,29 +42,7 @@ import type {
   StyleThemeCategoryId,
 } from "@/lib/studio/styles-types";
 
-// ─────────────────────────────────────────────────────────────
-// 14 style keys
-// ─────────────────────────────────────────────────────────────
-
-/** 14 доступных стилей (без префикса `s_`). */
-export const STYLE_KEYS = [
-  "aesthetic",
-  "base",
-  "cheatsheet",
-  "checklist",
-  "faq",
-  "finish_phrase",
-  "flash_sale",
-  "hidden_features",
-  "hot_take",
-  "industry_secrets",
-  "lifehacks",
-  "mini_lessons",
-  "objection",
-  "vibe",
-] as const;
-
-export type StyleKey = (typeof STYLE_KEYS)[number];
+export { STYLE_KEYS, type StyleKey } from "@/lib/studio/style-keys";
 
 /** Имя стиля карусели. Нормализация (`s_` → без префикса) выполняется в `normalizeStyleKey`. */
 export type CarouselStyleName = StyleKey;
@@ -96,15 +80,12 @@ const STYLE_VISUAL_FALLBACK: StyleVisual = {
   tone: "text-muted-foreground",
 };
 
-const STYLE_KEY_SET: ReadonlySet<string> = new Set(STYLE_KEYS);
-
 /** `s_finish_phrase` / `finish-phrase` / `FinishPhrase` → `finish_phrase`; неизвестное → `null`. */
 function canonicalKey(styleName: string): StyleKey | null {
   const key = normalizeStyleKey(styleName)
     .replace(/^s[_-]/, "")
     .replace(/-/g, "_");
-  console.log(key);
-  return STYLE_KEY_SET.has(key) ? (key as StyleKey) : null;
+  return isStyleKey(key) ? key : null;
 }
 
 export function styleVisual(styleName: string): StyleVisual {
@@ -124,12 +105,6 @@ export function styleIconTone(styleName: string): string {
 export function iconForKind(kind: string | null | undefined): StyleIcon {
   return styleIcon(kind ?? "");
 }
-import { EDUCATION_THEME_CATEGORY } from "@/lib/studio/styles-theme-education";
-import { SALES_THEME_CATEGORY } from "@/lib/studio/styles-theme-sales";
-import { BRAND_THEME_CATEGORY } from "@/lib/studio/styles-theme-brand";
-import { ENGAGE_THEME_CATEGORY } from "@/lib/studio/styles-theme-engage";
-import { VIRAL_THEME_CATEGORY } from "@/lib/studio/styles-theme-viral";
-
 export const STYLE_THEME_CATEGORIES: StyleThemeCategory[] = [
   EDUCATION_THEME_CATEGORY,
   SALES_THEME_CATEGORY,

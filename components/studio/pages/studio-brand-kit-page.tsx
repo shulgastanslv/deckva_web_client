@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -12,7 +13,11 @@ import {
   updateBrandKit,
   type BrandKitListItem,
 } from "@/actions/brand-kit";
-import { useBrandKitsQuery } from "@/lib/studio/query-hooks";
+import { queryKeys } from "@/lib/keys";
+import {
+  useBrandKitsQuery,
+  useInvalidateStudioQueries,
+} from "@/lib/studio/query-hooks";
 import {
   GammaPageShell,
   gammaMainPad,
@@ -52,8 +57,23 @@ export function StudioBrandKitPage() {
   const signedIn = status === "authenticated";
   const [section, setSection] = useState<BrandSection>("overview");
   const brandsQuery = useBrandKitsQuery(signedIn);
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateStudioQueries();
   const [brands, setBrands] = useState<BrandKitListItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const commitBrands = (
+    updater:
+      | BrandKitListItem[]
+      | ((prev: BrandKitListItem[]) => BrandKitListItem[]),
+  ) => {
+    const prev =
+      queryClient.getQueryData<BrandKitListItem[]>(queryKeys.brandKits.list()) ??
+      brands;
+    const next = typeof updater === "function" ? updater(prev) : updater;
+    queryClient.setQueryData(queryKeys.brandKits.list(), next);
+    setBrands(next);
+  };
   const loading = brandsQuery.isLoading;
   const [busy, setBusy] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -95,7 +115,7 @@ export function StudioBrandKitPage() {
         toast.error(result.error);
         return null;
       }
-      setBrands((prev) =>
+      commitBrands((prev) =>
         prev.map((row) => (row.id === result.brand.id ? result.brand : row)),
       );
       return result.brand;
@@ -107,7 +127,7 @@ export function StudioBrandKitPage() {
   const updateColors = (key: keyof BrandColors, value: string, commit = true) => {
     if (!brand) return;
     const colors = { ...brand.colors, [key]: value };
-    setBrands((prev) =>
+    commitBrands((prev) =>
       prev.map((row) => (row.id === brand.id ? { ...row, colors } : row)),
     );
     if (!commit) return;
@@ -119,7 +139,7 @@ export function StudioBrandKitPage() {
   const updateFonts = (key: keyof BrandFonts, value: string, commit = true) => {
     if (!brand) return;
     const fonts = { ...brand.fonts, [key]: value };
-    setBrands((prev) =>
+    commitBrands((prev) =>
       prev.map((row) => (row.id === brand.id ? { ...row, fonts } : row)),
     );
     if (!commit) return;
@@ -136,9 +156,10 @@ export function StudioBrandKitPage() {
         toast.error(result.error);
         return;
       }
-      setBrands((prev) => [result.brand, ...prev]);
+      commitBrands((prev) => [result.brand, ...prev]);
       setActiveId(result.brand.id);
       setSection("overview");
+      void invalidate.brandKits();
       toast.success(t("brandAdded"));
     } finally {
       setBusy(false);
@@ -154,6 +175,7 @@ export function StudioBrandKitPage() {
         toast.error(result.error || t("saveSkillFailed"));
         return;
       }
+      void invalidate.personalStyles();
       toast.success(t("saveSkillSuccess", { name: result.style.name }));
     } finally {
       setBusy(false);
@@ -170,9 +192,10 @@ export function StudioBrandKitPage() {
         return;
       }
       const next = brands.filter((row) => row.id !== activeId);
-      setBrands(next);
+      commitBrands(next);
       setActiveId(next[0]?.id ?? null);
       setSection("overview");
+      void invalidate.brandKits();
     } finally {
       setBusy(false);
     }
@@ -192,7 +215,7 @@ export function StudioBrandKitPage() {
     }
     if (urls.length === 0) return;
     const next = [...brand[kind], ...urls].slice(0, 24);
-    setBrands((prev) =>
+    commitBrands((prev) =>
       prev.map((row) =>
         row.id === brand.id ? { ...row, [kind]: next } : row,
       ),
@@ -203,7 +226,7 @@ export function StudioBrandKitPage() {
   const removeMedia = async (kind: "logos" | "imagery", index: number) => {
     if (!brand) return;
     const next = brand[kind].filter((_, i) => i !== index);
-    setBrands((prev) =>
+    commitBrands((prev) =>
       prev.map((row) =>
         row.id === brand.id ? { ...row, [kind]: next } : row,
       ),
@@ -329,7 +352,7 @@ export function StudioBrandKitPage() {
             section={section}
             busy={busy}
             persist={persist}
-            setBrands={setBrands}
+            setBrands={commitBrands}
             updateColors={updateColors}
             updateFonts={updateFonts}
             saveAsSkill={saveAsSkill}

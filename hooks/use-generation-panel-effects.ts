@@ -16,6 +16,7 @@ import {
   usePersonalStylesQuery,
 } from "@/lib/studio/query-hooks";
 import { queryKeys } from "@/lib/keys";
+import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
 import { displayStyleLabel } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
@@ -26,6 +27,7 @@ import {
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { applyPanelMessages } from "@/lib/studio/generation-panel-sessions";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
+import { applySkillToTopic, extractSkillFacts } from "@/lib/studio/skill-facts";
 import {
   chatLocalAssistantSkillId,
   chatLocalUserId,
@@ -119,9 +121,11 @@ export function useGenerationPanelEffects(params: {
   useEffect(() => {
     setStylesLoading(aiStylesQuery.isLoading || personalStylesQuery.isLoading);
     if (aiStylesQuery.data) setStyles(aiStylesQuery.data);
+    else if (aiStylesQuery.isError) setStyles(fallbackAiStyles());
     if (personalStylesQuery.data) setPersonalStyles(personalStylesQuery.data);
   }, [
     aiStylesQuery.data,
+    aiStylesQuery.isError,
     aiStylesQuery.isLoading,
     personalStylesQuery.data,
     personalStylesQuery.isLoading,
@@ -236,7 +240,13 @@ export function useGenerationPanelEffects(params: {
         const row = styles.find((s) => s.id === personalId);
         if (!row) return;
         setPersonalStyles(styles);
-        setActiveCommand(personalStyleToCommand(row));
+        const command = personalStyleToCommand(row);
+        setActiveCommand(command);
+        const facts = extractSkillFacts(row.prompt);
+        if (row.slidesCount) slidesCountRef.current = row.slidesCount;
+        else if (facts.slidesCount) slidesCountRef.current = facts.slidesCount;
+        if (row.styleName) setStyleName(row.styleName);
+        else if (facts.styleName) setStyleName(facts.styleName);
         return;
       }
       if (studioChatBootstrap.builtinSlash) {
@@ -252,7 +262,15 @@ export function useGenerationPanelEffects(params: {
       }
     };
 
-    const text = studioChatBootstrap.topic.trim();
+    const personalRow = studioChatBootstrap.personalStyleId
+      ? (personalStylesQuery.data ?? []).find(
+          (s) => s.id === studioChatBootstrap.personalStyleId,
+        )
+      : null;
+    const text = applySkillToTopic(
+      studioChatBootstrap.topic.trim(),
+      personalRow ? personalStyleToCommand(personalRow) : null,
+    );
     if (text.length < 2) {
       bootstrapStartedRef.current = canvasId;
       applyBootstrapCommand();

@@ -19,13 +19,9 @@ import {
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
-import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { aiStylesToCommands } from "@/lib/studio/ai-style-command";
 import { cn } from "@/lib/utils";
-
-function fallbackCatalogStyles(): AiStyleInfo[] {
-  return fallbackAiStyles();
-}
 
 /** Lovart-like Skills / styles submenu for the studio home “+” menu. */
 export function StudioPromptStylesDropdown({
@@ -46,10 +42,7 @@ export function StudioPromptStylesDropdown({
   const [query, setQuery] = useState("");
   const aiStylesQuery = useAiStylesQuery();
   const personalStylesQuery = usePersonalStylesQuery();
-  const styles: AiStyleInfo[] =
-    aiStylesQuery.data && aiStylesQuery.data.length > 0
-      ? aiStylesQuery.data
-      : fallbackCatalogStyles();
+  const styles: AiStyleInfo[] = resolveCatalogStyles(aiStylesQuery.data);
   const personalStyles: PersonalStyleDto[] = personalStylesQuery.data ?? [];
   const loading = aiStylesQuery.isLoading || personalStylesQuery.isLoading;
 

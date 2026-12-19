@@ -2,6 +2,10 @@ import {
   FabricImage
 } from "fabric";
 import {
+  fabricImageToDataUrl,
+  isBlobSrc
+} from "@/lib/infinity/image-src";
+import {
   hydrateFrameClipsOnCanvas
 } from "@/lib/infinity/frame-clip";
 import {
@@ -41,11 +45,17 @@ import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
 export async function addImageFromUrl(mgr: InfinityManager, url: string, left = 0, top = 0) {
     mgr.silent = true;
     try {
-      const img = await FabricImage.fromURL(url, { crossOrigin: "anonymous" });
+      const img = await FabricImage.fromURL(url, {
+        crossOrigin: isBlobSrc(url) || url.startsWith("data:") ? undefined : "anonymous",
+      });
+      if (isBlobSrc(img.getSrc()) || isBlobSrc(url)) {
+        await img.setSrc(await fabricImageToDataUrl(img));
+      }
       img.set({ left, top, selectable: true });
       mgr.canvas.add(img);
       mgr.canvas.setActiveObject(img);
       mgr.emitSelection();
+      mgr.canvas.requestRenderAll();
     } finally {
       mgr.silent = false;
     }
@@ -60,6 +70,7 @@ export async function addVideoFromUrl(mgr: InfinityManager, url: string, left = 
       mgr.canvas.add(img);
       mgr.canvas.setActiveObject(img);
       mgr.emitSelection();
+      mgr.canvas.requestRenderAll();
     } finally {
       mgr.silent = false;
     }
@@ -74,6 +85,7 @@ export async function addAudioFromUrl(mgr: InfinityManager, url: string, left = 
       mgr.canvas.add(obj);
       mgr.canvas.setActiveObject(obj);
       mgr.emitSelection();
+      mgr.canvas.requestRenderAll();
     } finally {
       mgr.silent = false;
     }

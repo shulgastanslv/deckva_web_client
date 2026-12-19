@@ -55,6 +55,8 @@ export class InfinityManager {
   disposed = false;
   /** Bumps on each loadDocument / dispose so in-flight image loads don't render into a dead canvas. */
   loadEpoch = 0;
+  /** Serializes load/restore so overlapping hydrations cannot clobber paint flags. */
+  loadQueue: Promise<void> = Promise.resolve();
   spacePan = false;
   shiftPan = false;
   panning = false;

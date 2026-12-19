@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useLocale } from "next-intl";
 
 import {
@@ -151,6 +152,7 @@ export function GenerationChatThread({
   };
 }) {
   const locale = useLocale();
+  const hostRef = useRef<HTMLDivElement>(null);
   const empty =
     chatMessages.length === 0 && !working && traceSteps.length === 0;
   const liveQuestionIndex = lastLiveQuestionIndex(chatMessages);
@@ -171,8 +173,15 @@ export function GenerationChatThread({
     thumbsDown: labels.thumbsDown,
   };
 
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    host.scrollTop = host.scrollHeight;
+  }, [chatMessages.length, working, traceSteps.length]);
+
   return (
     <div
+      ref={hostRef}
       className={
         seamless
           ? "scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-3 pt-10"

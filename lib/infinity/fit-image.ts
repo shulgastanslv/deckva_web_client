@@ -64,6 +64,7 @@ export function fitImportedImages(canvas: Canvas): void {
       left: originLeft + (targetW - scaledW) / 2,
       top: originTop + (targetH - scaledH) / 2,
     });
+    obj.setCoords();
   }
 }
 

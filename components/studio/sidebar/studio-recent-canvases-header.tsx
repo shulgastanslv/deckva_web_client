@@ -1,8 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 
 import { ArrowUpDownIcon as ArrowUpDown } from "@/components/icons/arrow-up-down";
 import { CalendarIcon as Calendar } from "@/components/icons/calendar";
@@ -11,7 +9,6 @@ import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down"
 import { EyeIcon as Eye } from "@/components/icons/eye";
 import { GripIcon as Grip } from "@/components/icons/grip";
 import { SlidersIcon as Sliders } from "@/components/icons/sliders";
-import { SquarePenIcon as SquarePen } from "@/components/icons/square-pen";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,7 +24,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { controlSize } from "@/components/ui/control";
-import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 import {
@@ -55,8 +51,6 @@ export function RecentsSectionHeader({
   onShowChange: (mode: ShowMode) => void;
 }) {
   const t = useTranslations("studio");
-  const tCreate = useTranslations("studio.create");
-  const router = useRouter();
 
   const scopeLabel =
     scope === "pinned"
@@ -66,12 +60,12 @@ export function RecentsSectionHeader({
         : t("recentCanvases");
 
   return (
-    <div className="mb-1.5 flex items-center gap-1 px-1">
+    <div className="group mb-1.5 flex items-center gap-1 px-1">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="inline-flex min-w-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            className="inline-flex min-w-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-[13px] font-normal text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
             <span className="truncate">{scopeLabel}</span>
             <ChevronDown className="size-3.5 shrink-0 stroke-[1.5]" />
@@ -124,7 +118,7 @@ export function RecentsSectionHeader({
                   aria-label={t("sortBy")}
                   className={cn(
                     controlSize,
-                    "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground data-[state=open]:bg-muted/50 data-[state=open]:text-foreground",
+                    "inline-flex items-center justify-center rounded-md text-muted-foreground transition-[opacity,colors] hover:bg-muted/50 hover:text-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 data-[state=open]:bg-muted/50 data-[state=open]:text-foreground data-[state=open]:opacity-100",
                   )}
                 >
                   <Sliders className="size-5 stroke-[1.5]" />
@@ -205,38 +199,6 @@ export function RecentsSectionHeader({
             </DropdownMenuSub>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-label={tCreate("newChat")}
-              onClick={() => {
-                void (async () => {
-                  const { createEmptyCanvas } = await import("@/actions/canvas");
-                  const result = await createEmptyCanvas({
-                    title: tCreate("newChat"),
-                    isPublic: false,
-                  });
-                  if (result.success === false) {
-                    toast.error(result.error);
-                    return;
-                  }
-                  router.push(studioEditorPath(result.id));
-                })();
-              }}
-              className={cn(
-                controlSize,
-                "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
-              )}
-            >
-              <SquarePen className="size-5 stroke-[1.5]" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {tCreate("newChat")}
-          </TooltipContent>
-        </Tooltip>
       </div>
     </div>
   );

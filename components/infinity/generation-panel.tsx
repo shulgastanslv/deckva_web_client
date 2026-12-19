@@ -12,6 +12,8 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
 import { useSelectedObject } from "@/hooks/use-selected-object";
 import {
+  beginCarouselPublish,
+  beginSelectionPublish,
   publishCarouselFrames,
   toggleSelectionPublic,
 } from "@/lib/studio/publish-selection";
@@ -19,13 +21,14 @@ import {
   collectSelectionRemixPayload,
   selectionRemixPrompt,
 } from "@/lib/studio/selection-remix";
-import {
-  localizeChipTheme,
-  themesForStyleChip,
-} from "@/lib/studio/style-chip-themes";
-import { useLocale } from "next-intl";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { emitPublicFeed } from "@/store/events";
+import {
+  peekPublishChat,
+  subscribePendingPublish,
+  type PublishChatStep,
+} from "@/lib/studio/pending-publish";
+import { useEffect, useState } from "react";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
@@ -56,10 +59,24 @@ export function InfinityGenerationPanel({
 }) {
   const panel = useGenerationPanel({ onStudioGenerateComplete });
   const t = panel.t;
-  const locale = useLocale();
   const manager = useInfinityManager();
   const selected = useSelectedObject();
   const canvasPublic = useInfinityStore((s) => s.isPublic);
+  const [publishPending, setPublishPending] = useState(
+    () => Boolean(peekPublishChat()),
+  );
+  const [publishStep, setPublishStep] = useState<PublishChatStep | null>(
+    () => peekPublishChat()?.step ?? null,
+  );
+  useEffect(() => {
+    const sync = () => {
+      const pending = peekPublishChat();
+      setPublishPending(Boolean(pending));
+      setPublishStep(pending?.step ?? null);
+    };
+    sync();
+    return subscribePendingPublish(sync);
+  }, []);
   const selectedRoleKey = selected?.role
     ? `selectionRole.${selected.role}`
     : null;
@@ -103,22 +120,31 @@ export function InfinityGenerationPanel({
     ) {
       const next = id === SelectedObjectActionId.MakePublicCarousel;
       const canvasId = useInfinityStore.getState().canvasId;
+      if (next) {
+        toast.message(t("publishChatStarted"));
+        void beginCarouselPublish({
+          manager,
+          canvasId,
+          title: useInfinityStore.getState().canvasTitle,
+        }).then((result) => {
+          if (!result.success) toast.error(t("selectionPublicFailed"));
+        });
+        return;
+      }
       toast.message(t("selectionPublishing"));
       void publishCarouselFrames({
         manager,
         canvasId,
         title: useInfinityStore.getState().canvasTitle,
-        makePublic: next,
+        makePublic: false,
       }).then((result) => {
         if (!result.success) {
           toast.error(t("selectionPublicFailed"));
           return;
         }
-        useInfinityStore.getState().setPublic(next);
+        useInfinityStore.getState().setPublic(false);
         emitPublicFeed();
-        toast.message(
-          next ? t("selectionCarouselPublic") : t("selectionCarouselPrivate"),
-        );
+        toast.message(t("selectionCarouselPrivate"));
       });
       return;
     }
@@ -128,27 +154,32 @@ export function InfinityGenerationPanel({
     ) {
       if (!selected) return;
       const canvasId = useInfinityStore.getState().canvasId;
+      if (id === SelectedObjectActionId.MakePublic) {
+        toast.message(t("publishChatStarted"));
+        void beginSelectionPublish({
+          manager,
+          canvasId,
+          selected,
+          title: selectedLabel ?? selected.name ?? selected.kind,
+        }).then((result) => {
+          if (!result.success) toast.error(t("selectionPublicFailed"));
+        });
+        return;
+      }
       toast.message(t("selectionPublishing"));
       void toggleSelectionPublic({
         manager,
         canvasId,
         selected,
         title: selectedLabel ?? selected.name ?? selected.kind,
-        makePublic: id === SelectedObjectActionId.MakePublic,
+        makePublic: false,
       }).then((result) => {
         if (!result.success) {
           toast.error(t("selectionPublicFailed"));
           return;
         }
-        if (result.canvasPublic) {
-          useInfinityStore.getState().setPublic(true);
-        }
         emitPublicFeed();
-        toast.message(
-          id === SelectedObjectActionId.MakePublic
-            ? t("selectionMadePublic")
-            : t("selectionMadePrivate"),
-        );
+        toast.message(t("selectionMadePrivate"));
       });
       return;
     }
@@ -173,13 +204,25 @@ export function InfinityGenerationPanel({
     panel.sendFollowUp(t(`selectionPrompt.${id}`));
   };
   const pageMode = variant === PanelVariant.Fullscreen;
-  const commandPlaceholder = selectedLabel
-    ? t("placeholderSelected", { name: selectedLabel })
-    : panel.activeCommand?.kind === ChatCommandKind.Image
-      ? t("placeholderImage")
-      : panel.activeCommand?.kind === ChatCommandKind.Video
-        ? t("placeholderVideo")
-        : t("placeholder");
+  const commandPlaceholder = publishPending
+    ? publishStep === "description"
+      ? t("publishPlaceholderDescription")
+      : publishStep === "details"
+        ? t("publishPlaceholderDetails")
+        : t("publishPlaceholderTitle")
+    : selectedLabel
+      ? t("placeholderSelected", { name: selectedLabel })
+      : panel.activeCommand?.kind === ChatCommandKind.Image
+        ? t("placeholderImage")
+        : panel.activeCommand?.kind === ChatCommandKind.Video
+          ? t("placeholderVideo")
+          : t("placeholder");
+  const publishStepLabel =
+    publishStep === "description"
+      ? t("publishStepDescription")
+      : publishStep === "details"
+        ? t("publishStepDetails")
+        : t("publishStepTitle");
 
   return (
     <GenerationPanelProvider value={panel}>
@@ -349,8 +392,18 @@ export function InfinityGenerationPanel({
           topic={panel.topic}
           onTopicChange={panel.setTopic}
           placeholder={commandPlaceholder}
-          placeholderWithSlash={t("placeholderWithSlash")}
+          placeholderWithSlash={
+            publishPending ? commandPlaceholder : t("placeholderWithSlash")
+          }
           onSubmit={() => void panel.submit()}
+          submitMinLength={publishPending ? 1 : 2}
+          submitOnEnter={publishPending}
+          focusNonce={publishPending ? `${publishStep ?? "title"}` : null}
+          publishHint={
+            publishPending
+              ? t("publishFillHint", { step: publishStepLabel })
+              : null
+          }
           onCancel={panel.cancelWork}
           working={panel.working}
           thinking={panel.thinking}
@@ -370,18 +423,8 @@ export function InfinityGenerationPanel({
               : null)
           }
           onPickAuto={() => panel.pickStyle(null)}
-          themeId={panel.themeId}
-          themes={
-            panel.styleName
-              ? themesForStyleChip(panel.styleName).map((theme) => ({
-                  id: theme.id,
-                  label: localizeChipTheme(theme, locale),
-                }))
-              : []
-          }
-          onThemeChange={(next) => panel.setThemeId(next)}
           compact={pageMode}
-          selectedLabel={selectedLabel}
+          selectedLabel={publishPending ? null : selectedLabel}
           selectedPreview={selected?.text ?? null}
           selected={selected}
           canvasPublic={canvasPublic}
@@ -391,7 +434,6 @@ export function InfinityGenerationPanel({
           labels={{
             clearCommand: t("clearCommand"),
             styles: t("styles"),
-            theme: t.has("theme") ? t("theme") : t("styles"),
             thinking: t("thinking"),
             thinkingHint: t("thinkingHint"),
             thinkingOn: t("thinkingOn"),

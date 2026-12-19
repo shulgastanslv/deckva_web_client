@@ -22,6 +22,8 @@ export function resize(mgr: InfinityManager, width: number, height: number) {
       return;
     }
     mgr.canvas.setDimensions({ width: nextW, height: nextH });
+    mgr.canvas.calcOffset();
+    mgr.canvas.calcViewportBoundaries();
     mgr.cullViewport(false);
     mgr.canvas.requestRenderAll();
   }
@@ -35,6 +37,7 @@ export function setZoom(mgr: InfinityManager, zoom: number, center?: { x: number
     };
     mgr.canvas.zoomToPoint(new Point(point.x, point.y), next);
     mgr.syncViewportFromCanvas();
+    mgr.canvas.requestRenderAll();
     mgr.scheduleViewportEmit();
   }
 
@@ -100,6 +103,7 @@ export function applyViewport(mgr: InfinityManager) {
     vpt[4] = mgr.viewport.panX;
     vpt[5] = mgr.viewport.panY;
     mgr.canvas.setViewportTransform(vpt);
+    mgr.canvas.calcViewportBoundaries();
     mgr.cullViewport(false);
     mgr.canvas.requestRenderAll();
     mgr.emitViewportNow();

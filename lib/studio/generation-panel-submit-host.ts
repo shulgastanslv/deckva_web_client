@@ -30,7 +30,6 @@ export type GenerationPanelSubmitHost = {
   slidesCountRef: MutableRefObject<number>;
   sessionBrandRef: MutableRefObject<string | null>;
   styleNameRef: MutableRefObject<string | null>;
-  themeIdRef: MutableRefObject<string | null>;
   pendingBriefTextRef: MutableRefObject<string>;
   skipQuestionsOnceRef: MutableRefObject<boolean>;
   pendingGenerateRef: MutableRefObject<{

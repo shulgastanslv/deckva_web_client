@@ -2,19 +2,29 @@ import {
   MEDIA_ASSET_MAX_BYTES,
   MEDIA_ASSET_MAX_DATA_URL,
 } from "@/lib/assets/media-asset-schema";
-import { extractCanvasThumbnailUrl } from "@/lib/infinity/canvas-preview";
 import { prisma } from "@/lib/prisma";
-import type { PublicFeedKind } from "@/lib/studio/public-feed";
+import {
+  isPublicFeedKind,
+  parsePublicWorkItems,
+  publicWorkPreviewSrc,
+  type PublicFeedKind,
+  type PublicWorkLayout,
+} from "@/lib/studio/public-feed";
 
 const RASTER_DATA_URL =
   /^data:image\/(png|jpe?g|webp|gif);base64,/i;
 
 export type PublicWorkSource = {
   kind: PublicFeedKind;
+  layout: PublicWorkLayout;
   id: string;
   title: string;
+  description: string | null;
   previewSrc: string;
+  itemPreviewSrcs: string[];
+  itemCount: number;
   dataUrl: string | null;
+  itemDataUrls: string[];
   width: number | null;
   height: number | null;
   authorId: string;
@@ -24,14 +34,16 @@ export type PublicWorkSource = {
   ownedByViewer: boolean;
 };
 
-function previewSrcFor(kind: PublicFeedKind, id: string) {
-  if (kind === "asset") {
-    return `/api/studio/public-feed/asset/${encodeURIComponent(id)}`;
+function toLayout(value: string): PublicWorkLayout {
+  if (
+    value === "elements" ||
+    value === "carousel" ||
+    value === "asset" ||
+    value === "single"
+  ) {
+    return value;
   }
-  if (kind === "canvas") {
-    return `/api/studio/canvas/${encodeURIComponent(id)}/thumb`;
-  }
-  return `/api/studio/public-feed/item/${encodeURIComponent(id)}`;
+  return "single";
 }
 
 async function fetchRemoteImageAsDataUrl(url: string): Promise<string | null> {
@@ -56,7 +68,6 @@ async function fetchRemoteImageAsDataUrl(url: string): Promise<string | null> {
   }
 }
 
-/** Turn a stored preview into a raster data URL the asset library accepts. */
 export async function rasterDataUrlFromSrc(
   src: string | null | undefined,
 ): Promise<string | null> {
@@ -77,75 +88,20 @@ export async function loadPublicWorkSource(
   id: string,
   viewerId: string,
 ): Promise<PublicWorkSource | null> {
-  if (kind === "asset") {
-    const row = await prisma.mediaAsset.findFirst({
-      where: { id, isPublic: true },
-      select: {
-        id: true,
-        name: true,
-        dataUrl: true,
-        width: true,
-        height: true,
-        userId: true,
-        user: { select: { name: true, image: true } },
-      },
-    });
-    if (!row) return null;
-    return {
-      kind,
-      id: row.id,
-      title: row.name,
-      previewSrc: previewSrcFor(kind, row.id),
-      dataUrl: await rasterDataUrlFromSrc(row.dataUrl),
-      width: row.width,
-      height: row.height,
-      authorId: row.userId,
-      authorName: row.user.name,
-      authorImage: row.user.image,
-      canvasId: null,
-      ownedByViewer: row.userId === viewerId,
-    };
-  }
-
-  if (kind === "canvas") {
-    const row = await prisma.canvas.findFirst({
-      where: { id, isPublic: true, trashedAt: null },
-      select: {
-        id: true,
-        title: true,
-        canvasJSON: true,
-        userId: true,
-        user: { select: { name: true, image: true } },
-      },
-    });
-    if (!row) return null;
-    const thumb = extractCanvasThumbnailUrl(row.canvasJSON);
-    return {
-      kind,
-      id: row.id,
-      title: row.title,
-      previewSrc: previewSrcFor(kind, row.id),
-      dataUrl: await rasterDataUrlFromSrc(thumb),
-      width: null,
-      height: null,
-      authorId: row.userId,
-      authorName: row.user.name,
-      authorImage: row.user.image,
-      canvasId: row.id,
-      ownedByViewer: row.userId === viewerId,
-    };
-  }
-
-  const row = await prisma.publicCanvasItem.findFirst({
+  const row = await prisma.publicWork.findFirst({
     where: {
-      id,
-      kind: kind === "frame" ? "frame" : "element",
-      canvas: { trashedAt: null },
+      OR: [{ id }, { assetId: id }],
+      AND: [{ OR: [{ canvasId: null }, { canvas: { trashedAt: null } }] }],
     },
     select: {
       id: true,
+      kind: true,
+      layout: true,
       title: true,
-      previewDataUrl: true,
+      description: true,
+      coverDataUrl: true,
+      items: true,
+      itemCount: true,
       width: true,
       height: true,
       canvasId: true,
@@ -154,12 +110,22 @@ export async function loadPublicWorkSource(
     },
   });
   if (!row) return null;
+  const rowKind = isPublicFeedKind(row.kind) ? row.kind : kind;
+  const items = parsePublicWorkItems(row.items);
+  const count = Math.max(1, row.itemCount, items.length);
   return {
-    kind,
+    kind: rowKind,
+    layout: toLayout(row.layout),
     id: row.id,
     title: row.title,
-    previewSrc: previewSrcFor(kind, row.id),
-    dataUrl: await rasterDataUrlFromSrc(row.previewDataUrl),
+    description: row.description,
+    previewSrc: publicWorkPreviewSrc(row.id),
+    itemPreviewSrcs: Array.from({ length: count }, (_, index) =>
+      publicWorkPreviewSrc(row.id, index),
+    ),
+    itemCount: count,
+    dataUrl: await rasterDataUrlFromSrc(row.coverDataUrl),
+    itemDataUrls: items.map((item) => item.previewDataUrl),
     width: row.width,
     height: row.height,
     authorId: row.userId,

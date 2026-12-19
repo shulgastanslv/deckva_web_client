@@ -39,14 +39,14 @@ export function PromptTextarea({
         <span
           key={placeholderIndex}
           aria-hidden
-          className="pointer-events-none absolute inset-x-0.5 top-0 truncate pr-14 text-[15px] leading-6 text-muted-foreground animate-[ui-fade-up_0.35s_ease-out] motion-reduce:animate-none sm:top-1 sm:pr-16"
+          className="pointer-events-none block pr-14 text-[15px] leading-6 text-muted-foreground animate-[ui-fade-up_0.35s_ease-out] motion-reduce:animate-none sm:pr-16"
         >
           {rotatingPlaceholder}
         </span>
       ) : null}
       {showPlaceholder ? (
         <kbd
-          className="pointer-events-none absolute top-1/2 right-0.5 hidden h-7 -translate-y-1/2 items-center rounded-md border border-border/50 bg-background/80 px-2.5 text-[12px] font-normal text-muted-foreground sm:inline-flex"
+          className="pointer-events-none absolute top-1 right-0.5 hidden h-7 items-center rounded-md border border-border/50 bg-background px-2.5 text-[12px] font-normal text-muted-foreground sm:inline-flex"
           title={tabAcceptHint}
         >
           {tabAccept}
@@ -65,7 +65,8 @@ export function PromptTextarea({
         aria-label={topicLabel}
         className={cn(
           "relative z-[1] block w-full min-w-0 resize-none border-none bg-transparent py-0 text-[15px] leading-6 text-foreground shadow-none outline-none disabled:opacity-60",
-          isPhone
+          showPlaceholder && "absolute inset-0 h-full",
+          isPhone && !showPlaceholder
             ? "h-6 max-h-6 overflow-x-auto overflow-y-hidden"
             : "min-h-6 max-h-36 overflow-y-auto sm:pr-16",
         )}

@@ -10,6 +10,7 @@ import {
   useAiStylesQuery,
   usePersonalStylesQuery,
 } from "@/lib/studio/query-hooks";
+import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { Button } from "@/components/ui/button";
 
@@ -75,7 +76,7 @@ export function GenerationDataPanel({
 }) {
   const stylesQuery = useAiStylesQuery();
   const personalStylesQuery = usePersonalStylesQuery();
-  const styles = stylesQuery.data ?? [];
+  const styles = resolveCatalogStyles(stylesQuery.data);
   const skills = personalStylesQuery.data ?? [];
   const [step, setStep] = useState<Step>("useStyle");
   const carouselSkills = skills.filter((item) => item.kind === "CAROUSEL");

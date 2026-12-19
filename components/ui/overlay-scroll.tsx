@@ -24,13 +24,22 @@ type ThumbMetrics = {
 export function OverlayScroll({
   className,
   viewportClassName,
+  onViewport,
   children,
 }: {
   className?: string;
   viewportClassName?: string;
+  onViewport?: (node: HTMLDivElement | null) => void;
   children: ReactNode;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const setViewportNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      viewportRef.current = node;
+      onViewport?.(node);
+    },
+    [onViewport],
+  );
   const contentRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startY: number; startScroll: number } | null>(null);
   const [metrics, setMetrics] = useState<ThumbMetrics>({
@@ -109,7 +118,7 @@ export function OverlayScroll({
       }}
     >
       <div
-        ref={viewportRef}
+        ref={setViewportNode}
         className={cn(
           "scrollbar-none h-full min-h-0 overflow-y-auto overscroll-contain",
           viewportClassName,

@@ -1,11 +1,13 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
   setMediaAssetPublic,
+  type MediaAssetListItem,
   type MediaFolderListItem,
 } from "@/actions/assets";
 import { GlobeIcon as Globe } from "@/components/icons/globe";
@@ -24,6 +26,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { queryKeys } from "@/lib/keys";
+import { useInvalidateStudioQueries } from "@/lib/studio/query-hooks";
 
 import {
   fromListItem,
@@ -49,6 +53,8 @@ export function StudioAssetsMenu({
 }) {
   const t = useTranslations("studio.assets");
   const tc = useTranslations("common");
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateStudioQueries();
 
   return (
     <DropdownMenu>
@@ -90,6 +96,16 @@ export function StudioAssetsMenu({
                     row.id === asset.id ? fromListItem(result.asset) : row,
                   ),
                 );
+                queryClient.setQueriesData<MediaAssetListItem[]>(
+                  { queryKey: queryKeys.assets.all },
+                  (prev) =>
+                    prev
+                      ? prev.map((row) =>
+                          row.id === asset.id ? result.asset : row,
+                        )
+                      : prev,
+                );
+                void invalidate.publicFeed();
                 toast.message(
                   result.asset.isPublic ? t("madePublic") : t("madePrivate"),
                 );

@@ -285,6 +285,8 @@ export const queryKeys = {
     all: [QueryKeyRoot.publicFeed] as const,
     list: (input: { take: number; kind?: string }) =>
       [...queryKeys.publicFeed.all, "list", input] as const,
+    infinite: (input: { take: number; kind?: string }) =>
+      [...queryKeys.publicFeed.all, "infinite", input] as const,
     item: (kind: string, id: string) =>
       [...queryKeys.publicFeed.all, "item", kind, id] as const,
     slides: (canvasId: string) =>
