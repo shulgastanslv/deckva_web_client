@@ -8,10 +8,8 @@ import { LanguagesIcon as Languages } from "@/components/icons/languages";
 import { LifeBuoyIcon as LifeBuoy } from "@/components/icons/life-buoy";
 import { MailIcon as Mail } from "@/components/icons/mail";
 import { MessageSquareTextIcon as MessageSquareText } from "@/components/icons/message-square-text";
-import { NewspaperIcon as Newspaper } from "@/components/icons/newspaper";
 import { ShieldIcon as Shield } from "@/components/icons/shield";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
-import { HelpIcon as Help } from "@/components/icons/help";
 import { UserRoundCogIcon as UserRoundCog } from "@/components/icons/user-round-cog";
 import { signOut, useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
@@ -195,9 +193,9 @@ export function StudioUserNav({
         </DropdownMenuItem>
 
         <DropdownMenuItem className={itemClass} asChild>
-          <Link href="/blog">
-            <Newspaper className="size-5 stroke-[1.5] text-muted-foreground" />
-            {t("blog")}
+          <Link href="/help">
+            <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
+            {t("docs")}
           </Link>
         </DropdownMenuItem>
 
@@ -221,12 +219,6 @@ export function StudioUserNav({
                 <LifeBuoy className="size-5 stroke-[1.5] text-muted-foreground" />
                 {t("support")}
               </a>
-            </DropdownMenuItem>
-            <DropdownMenuItem className={itemClass} asChild>
-              <Link href="/help">
-                <Help className="size-5 stroke-[1.5] text-muted-foreground" />
-                {t("helpCenter")}
-              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem className={itemClass} asChild>
               <Link href="/privacy">

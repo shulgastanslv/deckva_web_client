@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const EMPTY_IMAGES = {
-  brand: "/brand-kit/carousels/palette.webp",
+  brand: "/brand-kit/tour/editorRail.webp",
   deck: "/brand-kit/carousels/palette.webp",
   search: "/brand-kit/carousels/type.webp",
 } as const;

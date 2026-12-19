@@ -6,7 +6,11 @@ import {
 } from "@/actions/public-feed";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
-import { waitForCanvasImages } from "@/lib/infinity/serialize";
+import { applyFrameBackgrounds } from "@/lib/infinity/frame-bg";
+import {
+  prepareCanvasObjectsForPaint,
+  waitForCanvasImages,
+} from "@/lib/infinity/serialize";
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import { shrinkPublicPreview } from "@/lib/studio/public-preview";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
@@ -93,12 +97,14 @@ async function captureItems(
   objects: ReturnType<InfinityManager["getActiveObjects"]>,
   title: string,
 ): Promise<PublishDraftItem[] | { error: string }> {
+  await applyFrameBackgrounds(manager.canvas);
   await waitForCanvasImages(manager.canvas);
+  prepareCanvasObjectsForPaint(manager.canvas);
   const items: PublishDraftItem[] = [];
   for (const [index, object] of objects.entries()) {
     const objectId = manager.ensureObjectId(object);
     if (!objectId) return { error: "selection" };
-    const raw = manager.captureObjectDataUrl(object, "jpeg", 0.86);
+    const raw = manager.captureObjectDataUrl(object, "png");
     if (!raw) return { error: "preview" };
     const preview = await shrinkPublicPreview(raw);
     const kind = isInfinityFrame(object) ? "frame" : "element";

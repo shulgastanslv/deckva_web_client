@@ -6,7 +6,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import Image from "next/image";
 import {
   AnimatePresence,
   motion,
@@ -14,8 +13,8 @@ import {
 } from "motion/react";
 import { useTranslations } from "next-intl";
 
+import { ScrollingGallery } from "@/components/dimaac/scrolling-gallery";
 import { XIcon } from "@/components/icons/x";
-import { InfiniteGallery } from "@/components/infinite-gallery/infinite-gallery";
 import { landSerif } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +30,8 @@ const EXAMPLE_IMAGES = [
   "/landing/examples/9.webp",
   "/landing/examples/10.webp",
 ] as const;
+
+const EXAMPLE_SPEEDS = [1.28, 0.74, 1.18, 0.82, 1.34, 0.7, 1.22, 0.78, 1.16, 0.86] as const;
 
 type ExampleItem = {
   id: string;
@@ -101,78 +102,8 @@ function ExampleLightbox({
   );
 }
 
-function ExamplesGallery({
-  items,
-  onOpen,
-  reduce,
-}: {
-  items: ExampleItem[];
-  onOpen: (item: ExampleItem) => void;
-  reduce: boolean | null;
-}) {
-  if (reduce) {
-    return (
-      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-label={item.title}
-            onClick={() => onOpen(item)}
-            className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-white/5"
-          >
-            <Image
-              src={item.src}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="(min-width: 1024px) 20vw, 40vw"
-            />
-          </button>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative w-full">
-      <InfiniteGallery
-        perView={4.5}
-        gap={16}
-        speed={5}
-        inertia={0.72}
-        dragMultiplier={2.4}
-        className="flex h-[min(72vh,640px)] w-full cursor-grab items-center active:cursor-grabbing"
-      >
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-label={item.title}
-            onClick={() => onOpen(item)}
-            className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-white/5"
-          >
-            <Image
-              src={item.src}
-              alt=""
-              fill
-              quality={85}
-              draggable={false}
-              className="pointer-events-none object-cover"
-              sizes="(min-width: 1024px) 18vw, 40vw"
-            />
-          </button>
-        ))}
-      </InfiniteGallery>
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-[#0a0a0a] to-transparent sm:w-20 dark:from-black" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#0a0a0a] to-transparent sm:w-20 dark:from-black" />
-    </div>
-  );
-}
-
 export function ExampleCarousels() {
   const t = useTranslations("landing.examples");
-  const reduce = useReducedMotion();
   const [open, setOpen] = useState<ExampleItem | null>(null);
   const close = useCallback(() => setOpen(null), []);
 
@@ -186,6 +117,16 @@ export function ExampleCarousels() {
     [t],
   );
 
+  const images = useMemo(
+    () =>
+      items.map((item, index) => ({
+        src: item.src,
+        alt: item.title,
+        speed: EXAMPLE_SPEEDS[index] ?? 1,
+      })),
+    [items],
+  );
+
   return (
     <>
       <section
@@ -196,13 +137,32 @@ export function ExampleCarousels() {
         <p
           className={cn(
             landSerif,
-            "mx-auto mb-8 max-w-[16ch] px-3 text-center text-[2.25rem] leading-[1.1] text-white sm:mb-12 sm:px-5 sm:text-[3rem]",
+            "mx-auto mb-8 max-w-[18ch] px-3 text-center text-[2.25rem] leading-[1.1] text-white sm:mb-12 sm:px-5 sm:text-[3rem]",
           )}
         >
           {t("lead")}
         </p>
 
-        <ExamplesGallery items={items} onOpen={setOpen} reduce={reduce} />
+        <div
+          className="mx-auto w-full max-w-[72rem] px-3 sm:px-5"
+          onClick={(event) => {
+            const picture = (event.target as HTMLElement).closest("img");
+            const src = picture?.getAttribute("src");
+            const item = items.find((row) => row.src === src);
+            if (item) setOpen(item);
+          }}
+        >
+          <ScrollingGallery
+            images={images}
+            aspectRatio={4 / 5}
+            size={34}
+            stagger={42}
+            gap={18}
+            parallax={1}
+            skew={7}
+            imageClassName="cursor-pointer rounded-md"
+          />
+        </div>
       </section>
       <ExampleLightbox item={open} onClose={close} />
     </>

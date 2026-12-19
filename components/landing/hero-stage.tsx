@@ -42,7 +42,7 @@ function ThreadsPhone({
     <PhoneFrame
       size="fluid"
       priority={priorityMedia}
-      className={cn(phoneShadow, className)}
+      className={className}
     >
       <ThreadsUI
         posts={posts}
@@ -157,7 +157,7 @@ export function HeroSection() {
           </div>
         </div>
 
-        <div className="mx-auto mt-6 w-[min(100%,24rem)] sm:w-[min(100%,28rem)] lg:mx-0 lg:mt-0 lg:w-[min(100%,30rem)] xl:w-[32rem]">
+        <div className="mx-auto mt-6 w-[min(100%,24rem)]  sm:w-[min(100%,28rem)] lg:mx-0 lg:mt-0 lg:w-[min(100%,30rem)] xl:w-[32rem]">
           <PhoneStack front={posts.front} back={posts.back} />
         </div>
       </div>

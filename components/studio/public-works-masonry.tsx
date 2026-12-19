@@ -6,13 +6,14 @@ import type { PublicFeedItem, PublicFeedKind } from "@/actions/public-feed";
 import { PublicWorkImage } from "@/components/studio/public-work-image";
 
 const CAPTION_H = 72;
-const GAP = 12;
+const GAP = 8;
 
-function columnCountForWidth(width: number) {
-  if (width < 560) return 2;
-  if (width < 840) return 3;
-  if (width < 1120) return 4;
-  return 5;
+export function columnCountForWidth(width: number) {
+  if (width < 440) return 2;
+  if (width < 620) return 3;
+  if (width < 780) return 4;
+  if (width < 880) return 5;
+  return 6;
 }
 
 export function publicWorkKey(item: Pick<PublicFeedItem, "kind" | "id">) {
@@ -41,7 +42,7 @@ export function PublicWorksMasonry({
   onOpen: (item: PublicFeedItem) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [columns, setColumns] = useState(5);
+  const [columns, setColumns] = useState(6);
   const [ratios, setRatios] = useState<Record<string, { w: number; h: number }>>(
     {},
   );
@@ -73,11 +74,11 @@ export function PublicWorksMasonry({
   }, [columns, items, ratios]);
 
   return (
-    <div ref={hostRef} className="flex w-full items-start gap-3">
+    <div ref={hostRef} className="flex w-full items-start gap-2">
       {packed.map((column, columnIndex) => (
         <div
           key={`col-${columnIndex}`}
-          className="flex min-w-0 flex-1 flex-col gap-4"
+          className="flex min-w-0 flex-1 flex-col gap-2"
         >
           {column.map((item) => {
             const key = publicWorkKey(item);
@@ -88,7 +89,7 @@ export function PublicWorksMasonry({
                 type="button"
                 onClick={() => onOpen(item)}
                 aria-label={`${item.title} · ${kindLabel(item.kind)}`}
-                className="block w-full rounded-3xl hover:opacity-90"
+                className="block w-full rounded-xl hover:opacity-90"
               >
                 <div className="w-full" style={{ aspectRatio: String(ratio) }}>
                   <PublicWorkImage
@@ -97,7 +98,7 @@ export function PublicWorksMasonry({
                         ? item.itemPreviewSrcs[0]
                         : item.previewSrc
                     }
-                    className="size-full rounded-3xl ring-0 border-none shadow-none"
+                    className="size-full rounded-xl ring-0 border-none shadow-none"
                     imgClassName="absolute inset-0"
                     onRatio={(width, height) => {
                       setRatios((prev) => {

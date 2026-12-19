@@ -12,6 +12,7 @@
     "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^7.0.22",
     "@huggingface/transformers": "^4.3.2",
     "@phosphor-icons/react": "^2.1.10",
@@ -30,6 +31,7 @@
     "cobe": "^2.0.1",
     "dotenv": "^17.4.2",
     "fabric": "^6.0.0",
+    "gsap": "^3.15.1",
     "html2canvas": "^1.4.1",
     "iconoir": "^7.12.1",
     "iconoir-react": "^7.12.1",

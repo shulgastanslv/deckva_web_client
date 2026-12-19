@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
+    qualities: [75, 100],
     remotePatterns: [
       {
         protocol: "https",
@@ -26,6 +27,26 @@ const nextConfig: NextConfig = {
       {
         source: "/contact",
         destination: "/",
+        permanent: false,
+      },
+      {
+        source: "/blog",
+        destination: "/help",
+        permanent: false,
+      },
+      {
+        source: "/blog/:slug",
+        destination: "/help",
+        permanent: false,
+      },
+      {
+        source: "/docs",
+        destination: "/help",
+        permanent: false,
+      },
+      {
+        source: "/docs/:slug",
+        destination: "/help/:slug",
         permanent: false,
       },
       {

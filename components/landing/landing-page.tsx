@@ -100,7 +100,7 @@ export function LandingPage() {
         title: t("menu.product"),
         links: [
           { name: t("ctaStudio"), href: "/studio" },
-          { name: t("chrome.blog"), href: "/blog" },
+          { name: "Docs", href: "/help" },
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.tools"), href: "#tools" },
           { name: t("nav.examples"), href: "#examples" },
@@ -131,8 +131,7 @@ export function LandingPage() {
         links: [
           { name: t("telegramSupport"), href: SOCIAL_LINKS.telegram },
           { name: t("nav.questions"), href: "#faq" },
-          { name: tc("help"), href: "/help" },
-          { name: t("chrome.blog"), href: "/blog" },
+          { name: "Docs", href: "/help" },
           { name: t("purpose.nav"), href: "#purpose" },
           { name: "Google API", href: "/google-api-compliance" },
           { name: tc("terms"), href: "/terms" },
@@ -309,8 +308,6 @@ export function LandingPage() {
 
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
-          <PromptShowcase />
-          <WorkspaceShowcase />
           <PitchSection />
           <FeatureBlocks />
           <ToolBlocks />

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { MarketingTopbar } from "@/components/landing/marketing-topbar";
+import { LegalChrome } from "@/components/legal/legal-chrome";
 import { landSerif } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +69,7 @@ export function LegalDocument({ kind }: { kind: "terms" | "privacy" }) {
 
   return (
     <div className="min-h-dvh bg-[var(--wash-2)] text-foreground dark:bg-background">
-      <MarketingTopbar />
+      <LegalChrome />
       <article className="mx-auto max-w-[720px] px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
         <h1 className={cn(landSerif, "text-[2.25rem] leading-tight tracking-tight sm:text-[2.75rem]")}>
           {title}

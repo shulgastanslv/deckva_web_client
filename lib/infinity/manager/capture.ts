@@ -1,16 +1,10 @@
-import {
-  FabricObject
-} from "fabric";
-import {
-  isInfinityFrame
-} from "@/lib/infinity/frame-chrome";
-import {
-  clearViewportCull
-} from "@/lib/infinity/viewport-cull";
-import type {
-  InfinityMeta
-} from "@/lib/infinity/manager-chrome";
+import { FabricObject } from "fabric";
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { prepareCanvasObjectsForPaint } from "@/lib/infinity/serialize";
+import type { InfinityMeta } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
+
+const CAPTURE_MULTIPLIER = 2;
 
 function frameSceneRect(obj: FabricObject): {
   left: number;
@@ -40,207 +34,250 @@ function frameSceneRect(obj: FabricObject): {
   };
 }
 
-
-export function captureObjectDataUrl(mgr: InfinityManager, obj: FabricObject | null,
-    format: "png" | "jpeg" = "jpeg",
-    quality = 0.86,): string | null {
-    if (!obj || typeof document === "undefined") return null;
-    if (isInfinityFrame(obj)) {
-      return mgr.captureSceneRectDataUrl(frameSceneRect(obj), format, quality);
-    }
-    clearViewportCull(mgr.canvas);
-    try {
-      return obj.toDataURL({
-        format,
-        quality,
-        multiplier: 2,
-        enableRetinaScaling: false,
-      });
-    } finally {
-      mgr.cullViewport(false);
-    }
+function framePreviewFill(obj: FabricObject): string {
+  const meta = obj as InfinityMeta & { infinityFrameBgColor?: string };
+  const bg =
+    typeof meta.infinityFrameBgColor === "string"
+      ? meta.infinityFrameBgColor.trim()
+      : "";
+  if (bg && bg !== "transparent") return bg;
+  if (typeof obj.fill === "string") {
+    const fill = obj.fill.trim();
+    if (fill && fill !== "transparent") return fill;
   }
+  return "#ffffff";
+}
 
-
-export function exportActiveObject(mgr: InfinityManager, filename = "object.png") {
-    const dataUrl = mgr.captureSelectionDataUrl("png");
-    if (!dataUrl) return;
-    mgr.downloadDataUrl(dataUrl, filename);
-  }
-
-
-export function exportCanvas(mgr: InfinityManager, filename = "canvas.png") {
-    if (typeof document === "undefined") return;
-    const active = mgr.canvas.getActiveObject();
-    if (active) {
-      mgr.exportActiveObject(filename);
-      return;
-    }
-    mgr.downloadDataUrl(
-      mgr.canvas.toDataURL({
-        format: "png",
-        multiplier: 2,
-        enableRetinaScaling: true,
-      }),
-      filename,
+/** JPEG has no alpha: transparent canvas pixels become black unless flattened. */
+function flattenDataUrl(
+  source: HTMLCanvasElement,
+  fill: string,
+  format: "png" | "jpeg",
+  quality: number,
+): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, source.width);
+  canvas.height = Math.max(1, source.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return source.toDataURL(
+      format === "png" ? "image/png" : "image/jpeg",
+      quality,
     );
   }
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0);
+  return format === "png"
+    ? canvas.toDataURL("image/png")
+    : canvas.toDataURL("image/jpeg", quality);
+}
 
+export function captureObjectDataUrl(
+  mgr: InfinityManager,
+  obj: FabricObject | null,
+  format: "png" | "jpeg" = "jpeg",
+  quality = 0.86,
+): string | null {
+  if (!obj || typeof document === "undefined") return null;
+  if (isInfinityFrame(obj)) {
+    return mgr.captureSceneRectDataUrl(
+      frameSceneRect(obj),
+      format,
+      quality,
+      framePreviewFill(obj),
+    );
+  }
+  prepareCanvasObjectsForPaint(mgr.canvas);
+  const prevSkipOffscreen = mgr.canvas.skipOffscreen;
+  mgr.canvas.skipOffscreen = false;
+  try {
+    return obj.toDataURL({
+      format,
+      quality,
+      multiplier: CAPTURE_MULTIPLIER,
+      enableRetinaScaling: false,
+    });
+  } finally {
+    mgr.canvas.skipOffscreen = prevSkipOffscreen;
+    mgr.cullViewport(false);
+  }
+}
+
+export function exportActiveObject(
+  mgr: InfinityManager,
+  filename = "object.png",
+) {
+  const dataUrl = mgr.captureSelectionDataUrl("png");
+  if (!dataUrl) return;
+  mgr.downloadDataUrl(dataUrl, filename);
+}
+
+export function exportCanvas(mgr: InfinityManager, filename = "canvas.png") {
+  if (typeof document === "undefined") return;
+  const active = mgr.canvas.getActiveObject();
+  if (active) {
+    mgr.exportActiveObject(filename);
+    return;
+  }
+  mgr.downloadDataUrl(
+    mgr.canvas.toDataURL({
+      format: "png",
+      multiplier: 2,
+      enableRetinaScaling: true,
+    }),
+    filename,
+  );
+}
 
 /** Rasterize the current selection (frame region includes children). */
-export function captureSelectionDataUrl(mgr: InfinityManager, format: "png" | "jpeg" = "png",
-    quality = 0.92,): string | null {
-    if (typeof document === "undefined") return null;
-    const obj = mgr.canvas.getActiveObject();
-    if (!obj) return null;
+export function captureSelectionDataUrl(
+  mgr: InfinityManager,
+  format: "png" | "jpeg" = "png",
+  quality = 0.92,
+): string | null {
+  if (typeof document === "undefined") return null;
+  const obj = mgr.canvas.getActiveObject();
+  if (!obj) return null;
+  return captureObjectDataUrl(mgr, obj, format, quality);
+}
 
-    if (isInfinityFrame(obj)) {
-      return mgr.captureSceneRectDataUrl(frameSceneRect(obj), format, quality);
-    }
-
-    clearViewportCull(mgr.canvas);
-    try {
-      return obj.toDataURL({
-        format,
-        quality,
-        multiplier: 2,
-        enableRetinaScaling: false,
-      });
-    } finally {
-      mgr.cullViewport(false);
-    }
-  }
-
-
-export function listFrameRects(mgr: InfinityManager): Array< {
+export function listFrameRects(mgr: InfinityManager): Array<{
+  id: string;
+  name: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}> {
+  const frames: Array<{
     id: string;
     name: string;
     left: number;
     top: number;
     width: number;
     height: number;
-  }> {
-    const frames: Array<{
-      id: string;
-      name: string;
-      left: number;
-      top: number;
-      width: number;
-      height: number;
-    }> = [];
-    for (const obj of mgr.canvas.getObjects()) {
-      if (!isInfinityFrame(obj)) continue;
-      const meta = obj as InfinityMeta;
-      const id =
-        typeof meta.infinityObjectId === "string" && meta.infinityObjectId
-          ? meta.infinityObjectId
-          : `frame_${frames.length + 1}`;
-      const name =
-        typeof meta.name === "string" && meta.name && meta.name !== "frame"
-          ? meta.name
-          : id;
-      const box = frameSceneRect(obj);
-      frames.push({
-        id,
-        name,
-        left: box.left,
-        top: box.top,
-        width: box.width,
-        height: box.height,
-      });
-    }
-    return frames;
+  }> = [];
+  for (const obj of mgr.canvas.getObjects()) {
+    if (!isInfinityFrame(obj)) continue;
+    const meta = obj as InfinityMeta;
+    const id =
+      typeof meta.infinityObjectId === "string" && meta.infinityObjectId
+        ? meta.infinityObjectId
+        : `frame_${frames.length + 1}`;
+    const name =
+      typeof meta.name === "string" && meta.name && meta.name !== "frame"
+        ? meta.name
+        : id;
+    const box = frameSceneRect(obj);
+    frames.push({
+      id,
+      name,
+      left: box.left,
+      top: box.top,
+      width: box.width,
+      height: box.height,
+    });
   }
+  return frames;
+}
 
-
-export function captureFrameDataUrl(mgr: InfinityManager, rect: { left: number; top: number; width: number; height: number } | null,
-    format: "png" | "jpeg" = "png",
-    quality = 0.92,): string | null {
-    if (!rect) return null;
-    return mgr.captureSceneRectDataUrl(rect, format, quality);
-  }
-
+export function captureFrameDataUrl(
+  mgr: InfinityManager,
+  rect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null,
+  format: "png" | "jpeg" = "png",
+  quality = 0.92,
+): string | null {
+  if (!rect) return null;
+  return mgr.captureSceneRectDataUrl(rect, format, quality);
+}
 
 /**
- * Crop in scene coords. Fabric's toDataURL multiplies crop by current zoom,
- * so we force identity VPT; also un-cull so offscreen children paint.
+ * Crop the whole frame in scene coords: fill, clipped children, no editor chrome.
+ * Fabric's toDataURL multiplies crop by current zoom, so the viewport is reset.
  */
-export function captureSceneRectDataUrl(mgr: InfinityManager, rect: { left: number; top: number; width: number; height: number },
-    format: "png" | "jpeg",
-    quality: number,): string | null {
-    if (typeof document === "undefined" || !rect) return null;
+export function captureSceneRectDataUrl(
+  mgr: InfinityManager,
+  rect: { left: number; top: number; width: number; height: number },
+  format: "png" | "jpeg",
+  quality: number,
+  fill = "#ffffff",
+): string | null {
+  if (typeof document === "undefined" || !rect) return null;
 
-    clearViewportCull(mgr.canvas);
+  prepareCanvasObjectsForPaint(mgr.canvas);
 
-    const canvas = mgr.canvas;
-    const prevVpt = canvas.viewportTransform
-      ? ([...canvas.viewportTransform] as [
-          number,
-          number,
-          number,
-          number,
-          number,
-          number,
-        ])
-      : ([1, 0, 0, 1, 0, 0] as [
-          number,
-          number,
-          number,
-          number,
-          number,
-          number,
-        ]);
-    const prevActive = canvas.getActiveObject();
-    const prevSkipOffscreen = canvas.skipOffscreen;
-    const frameStrokes: Array<{
-      obj: FabricObject;
-      stroke: FabricObject["stroke"];
-      strokeWidth: number;
-    }> = [];
+  const canvas = mgr.canvas;
+  const prevVpt = canvas.viewportTransform
+    ? ([...canvas.viewportTransform] as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ])
+    : ([1, 0, 0, 1, 0, 0] as [number, number, number, number, number, number]);
+  const prevActive = canvas.getActiveObject();
+  const prevSkipOffscreen = canvas.skipOffscreen;
+  const frameStrokes: Array<{
+    obj: FabricObject;
+    stroke: FabricObject["stroke"];
+    strokeWidth: number;
+  }> = [];
 
-    canvas.discardActiveObject();
-    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
-    canvas.skipOffscreen = false;
-    for (const obj of canvas.getObjects()) {
-      if (!isInfinityFrame(obj)) continue;
-      frameStrokes.push({
-        obj,
-        stroke: obj.stroke,
-        strokeWidth: obj.strokeWidth ?? 0,
-      });
-      obj.set({ stroke: null, strokeWidth: 0 });
-    }
-
-    try {
-      return canvas.toDataURL({
-        format,
-        quality,
-        multiplier: 2,
-        enableRetinaScaling: false,
-        left: rect.left,
-        top: rect.top,
-        width: Math.max(1, rect.width),
-        height: Math.max(1, rect.height),
-      });
-    } finally {
-      for (const row of frameStrokes) {
-        row.obj.set({ stroke: row.stroke, strokeWidth: row.strokeWidth });
-      }
-      canvas.skipOffscreen = prevSkipOffscreen;
-      canvas.setViewportTransform(prevVpt);
-      if (prevActive) {
-        canvas.setActiveObject(prevActive);
-      }
-      mgr.cullViewport(false);
-      canvas.requestRenderAll();
-    }
+  canvas.discardActiveObject();
+  canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+  canvas.skipOffscreen = false;
+  for (const obj of canvas.getObjects()) {
+    if (!isInfinityFrame(obj)) continue;
+    frameStrokes.push({
+      obj,
+      stroke: obj.stroke,
+      strokeWidth: obj.strokeWidth ?? 0,
+    });
+    obj.set({ stroke: null, strokeWidth: 0 });
+    obj.setCoords();
   }
 
-
-export function downloadDataUrl(mgr: InfinityManager, dataUrl: string, filename: string) {
-    if (typeof document === "undefined") return;
-    const anchor = document.createElement("a");
-    anchor.href = dataUrl;
-    anchor.download = filename;
-    anchor.click();
+  try {
+    canvas.calcViewportBoundaries();
+    canvas.renderAll();
+    const snapshot = canvas.toCanvasElement(CAPTURE_MULTIPLIER, {
+      left: rect.left,
+      top: rect.top,
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height),
+    });
+    return flattenDataUrl(snapshot, fill, format, quality);
+  } finally {
+    for (const row of frameStrokes) {
+      row.obj.set({ stroke: row.stroke, strokeWidth: row.strokeWidth });
+      row.obj.setCoords();
+    }
+    canvas.skipOffscreen = prevSkipOffscreen;
+    canvas.setViewportTransform(prevVpt);
+    if (prevActive) {
+      canvas.setActiveObject(prevActive);
+    }
+    mgr.cullViewport(false);
+    canvas.requestRenderAll();
   }
+}
+
+export function downloadDataUrl(
+  mgr: InfinityManager,
+  dataUrl: string,
+  filename: string,
+) {
+  if (typeof document === "undefined") return;
+  const anchor = document.createElement("a");
+  anchor.href = dataUrl;
+  anchor.download = filename;
+  anchor.click();
+}

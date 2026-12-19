@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ export function StudioAssetThumb({
   name,
   className,
   imgClassName,
+  onRatio,
 }: {
   src: string;
   alt: string;
@@ -29,9 +30,23 @@ export function StudioAssetThumb({
   name: string;
   className?: string;
   imgClassName?: string;
+  onRatio?: (width: number, height: number) => void;
 }) {
   const [failed, setFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const badge = fileTypeBadge(mimeType, name);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || !onRatio) return;
+    if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      onRatio(img.naturalWidth, img.naturalHeight);
+    }
+  }, [onRatio, src]);
 
   return (
     <div className={cn("relative overflow-hidden bg-muted/30", className)}>
@@ -46,9 +61,16 @@ export function StudioAssetThumb({
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
           className={cn("block w-full object-cover", imgClassName)}
+          onLoad={(event) => {
+            const img = event.currentTarget;
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              onRatio?.(img.naturalWidth, img.naturalHeight);
+            }
+          }}
           onError={() => setFailed(true)}
         />
       )}

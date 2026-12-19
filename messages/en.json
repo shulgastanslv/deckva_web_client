@@ -810,7 +810,9 @@
         "google": "Google"
       },
       "exitFolder": "Back",
-      "folderPath": "Folder path"
+      "folderPath": "Folder path",
+      "viewCards": "Cards",
+      "viewRows": "Rows"
     },
     "brandKit": {
       "title": "Brand kit",
@@ -1155,7 +1157,7 @@
       "profile": "Profile",
       "manageAccount": "Manage account",
       "contactUs": "Contact us",
-      "blog": "Blog",
+      "docs": "Docs",
       "moreInformation": "More information",
       "support": "Support",
       "helpCenter": "Help center",
@@ -1836,7 +1838,7 @@
     },
     "examples": {
       "aria": "Example carousels",
-      "lead": "And now…",
+      "lead": "This is not another AI slop",
       "title": "Examples",
       "openInStudio": "Open in studio",
       "items": {
@@ -2059,6 +2061,26 @@
       }
     }
   },
+  "docs": {
+    "docs": "Docs",
+    "search": "Search",
+    "searchPlaceholder": "Find a canvas topic",
+    "onThisPage": "On this page",
+    "openStudio": "Open studio",
+    "noResults": "Nothing found",
+    "menu": "Sections",
+    "accountMenu": "Menu",
+    "note": "Note",
+    "closeSearch": "Close search",
+    "blog": "Blog",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "groups": {
+      "start": "Start",
+      "canvas": "Canvas",
+      "work": "Work"
+    }
+  },
   "help": {
     "centerTitle": "Help center",
     "centerIntro": "Answers about projects, exports, limits, and how Deckva works.",
@@ -2093,10 +2115,15 @@
     "telegramCta": "Open Telegram"
   },
   "blog": {
-    "title": "Blog",
-    "lead": "Product updates and notes from the studio.",
+    "title": "Deckva Blog",
+    "lead": "A welcome, the canvas, generation, and what the studio does now.",
     "changelog": "Changelog",
     "allPosts": "All posts",
+    "docs": "Canvas docs",
+    "ctaTitle": "Design with Deckva",
+    "ctaButton": "Open studio",
+    "footerProduct": "Product",
+    "footerLegal": "Legal",
     "posts": {
       "new-image-models": {
         "title": "New image models are in the studio.",
@@ -3551,6 +3578,9 @@
       "termsIntro": "The rules for using the Deckva studio.",
       "privacyIntro": "What the studio stores, and why.",
       "updated": "December 17, 2026",
+      "menu": "Menu",
+      "signInAccount": "Sign in to your account",
+      "signOutAccount": "Sign out of your account",
       "terms": {
         "sections": {
           "service": "The service",

@@ -317,8 +317,8 @@ export class InfinityManager {
   captureFrameDataUrl(rect: { left: number; top: number; width: number; height: number } | null, format: "png" | "jpeg" = "png", quality = 0.92): string | null {
     return capture.captureFrameDataUrl(this, rect, format, quality);
   }
-  captureSceneRectDataUrl(rect: { left: number; top: number; width: number; height: number }, format: "png" | "jpeg", quality: number): string | null {
-    return capture.captureSceneRectDataUrl(this, rect, format, quality);
+  captureSceneRectDataUrl(rect: { left: number; top: number; width: number; height: number }, format: "png" | "jpeg", quality: number, fill?: string): string | null {
+    return capture.captureSceneRectDataUrl(this, rect, format, quality, fill);
   }
   downloadDataUrl(dataUrl: string, filename: string) { return capture.downloadDataUrl(this, dataUrl, filename); }
   isActiveObjectLocked() { return objects.isActiveObjectLocked(this); }

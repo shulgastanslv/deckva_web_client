@@ -36,6 +36,18 @@ import {
   displayStyleLabel,
   normalizeStyleKey,
 } from "@/lib/studio/ai-style-label";
+
+const DECK_COVERS = [
+  "/brand-kit/carousels/deck-camera.svg",
+  "/brand-kit/carousels/deck-chair.svg",
+  "/brand-kit/carousels/deck-flight.svg",
+  "/brand-kit/carousels/deck-frame.svg",
+  "/brand-kit/carousels/deck-layers.svg",
+  "/brand-kit/carousels/deck-palette.svg",
+  "/brand-kit/carousels/deck-print.svg",
+  "/brand-kit/carousels/deck-spark.svg",
+  "/brand-kit/carousels/deck-type.svg",
+] as const;
 import {
   aiStylesToCommands,
   pickRandomCommands,
@@ -115,6 +127,9 @@ export function StudioPromptInput({
   const brandKitsQuery = useBrandKitsQuery(status === "authenticated");
   const [chipIds, setChipIds] = useState<string[]>([]);
   const [featuredChipId, setFeaturedChipId] = useState<string | null>(null);
+  const [deckSrc, setDeckSrc] = useState<(typeof DECK_COVERS)[number] | null>(
+    null,
+  );
   const [selectedStyleName, setSelectedStyleName] = useState<string | null>(
     null,
   );
@@ -164,6 +179,11 @@ export function StudioPromptInput({
     placeholderTitles[placeholderIndex % Math.max(placeholderTitles.length, 1)] ??
     placeholderTitles[0] ??
     "";
+
+  useEffect(() => {
+    const index = Math.floor(Math.random() * DECK_COVERS.length);
+    setDeckSrc(DECK_COVERS[index] ?? DECK_COVERS[0]);
+  }, []);
 
   useEffect(() => {
     setPlaceholderTitles(
@@ -476,15 +496,22 @@ export function StudioPromptInput({
   return (
     <>
       <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand-kit/carousels/deck-chair.svg"
-          alt=""
-          width={128}
-          height={128}
-          draggable={false}
-          className="mb-4 size-[6.75rem] select-none object-contain sm:mb-5 sm:size-[7.75rem]"
-        />
+        {deckSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={deckSrc}
+            alt=""
+            width={128}
+            height={128}
+            draggable={false}
+            className="mb-4 size-[6.75rem] select-none object-contain sm:mb-5 sm:size-[7.75rem]"
+          />
+        ) : (
+          <div
+            className="mb-4 size-[6.75rem] sm:mb-5 sm:size-[7.75rem]"
+            aria-hidden
+          />
+        )}
         <h2 className="mb-3 px-1 text-center text-[20px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
           {headline}
         </h2>

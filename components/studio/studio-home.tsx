@@ -11,7 +11,7 @@ import {
   usePublicFeedInfiniteQuery,
 } from "@/lib/studio/query-hooks";
 
-const HOME_FEED_PAGE = 18;
+const HOME_FEED_PAGE = 24;
 
 export function StudioHome() {
   const feedQuery = usePublicFeedInfiniteQuery(HOME_FEED_PAGE);

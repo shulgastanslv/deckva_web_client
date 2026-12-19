@@ -21,7 +21,7 @@ const FILTERS: Array<"all" | PublicFeedKind> = [
   "asset",
 ];
 
-const HOME_FEED_PAGE = 18;
+const HOME_FEED_PAGE = 24;
 
 export function StudioPublicMasonry({
   scrollRoot,

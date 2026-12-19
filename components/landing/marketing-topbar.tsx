@@ -13,8 +13,8 @@ export function MarketingTopbar() {
   const tc = useTranslations("common");
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--wash-2)]/75 backdrop-blur-xl dark:bg-background/75">
-      <div className="mx-auto flex h-16 max-w-[1100px] items-center gap-2 px-2 sm:px-8">
+    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-[1080px] items-center gap-2 px-5 sm:px-8">
         <Link href="/" className="flex items-center gap-3 text-foreground">
           <Logo width={36} height={36} className="shrink-0" />
         </Link>
@@ -22,8 +22,8 @@ export function MarketingTopbar() {
           <Link href="/" className="hover:text-foreground">
             {t("chrome.home")}
           </Link>
-          <Link href="/blog" className="hover:text-foreground">
-            {t("chrome.blog")}
+          <Link href="/help" className="hover:text-foreground">
+            Docs
           </Link>
           <Link href="/privacy" className="hover:text-foreground">
             {tc("privacy")}

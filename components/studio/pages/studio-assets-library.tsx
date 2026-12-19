@@ -9,9 +9,12 @@ import { SearchIcon as Search } from "@/components/icons/search";
 import { StarIcon as Star } from "@/components/icons/star";
 import { TrashIcon as Trash } from "@/components/icons/trash";
 import { UploadIcon as Upload } from "@/components/icons/upload";
+import {
+  StudioMediaMasonry,
+  StudioMediaMasonrySkeleton,
+} from "@/components/studio/pages/studio-media-masonry";
 import { StudioAssetThumb } from "@/components/studio/ui/studio-asset-thumb";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
-import { StudioGridSkeleton } from "@/components/studio/ui/studio-page-skeleton";
 import {
   StudioListToolbar,
   type StudioSortKey,
@@ -19,6 +22,7 @@ import {
 } from "@/components/studio/ui/studio-list-toolbar";
 import { Button } from "@/components/ui/button";
 import { controlH } from "@/components/ui/control";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { StudioAssetsMenu } from "@/components/studio/pages/studio-assets-menu";
@@ -153,8 +157,8 @@ export function StudioAssetsLibrary({
                 onSortAscChange={setSortAsc}
                 view={view}
                 onViewChange={setView}
-                gridLabel={tb("grid")}
-                listLabel={tb("list")}
+                gridLabel={t("viewCards")}
+                listLabel={t("viewRows")}
                 sortDirectionLabel={tb("sortDirection")}
               />
             </div>
@@ -230,7 +234,24 @@ export function StudioAssetsLibrary({
           ) : null}
 
           {loading ? (
-            <StudioGridSkeleton />
+            view === "list" ? (
+              <div className="flex flex-col gap-2" aria-hidden>
+                {Array.from({ length: 8 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-3 rounded-md px-1 py-2.5"
+                  >
+                    <Skeleton className="size-14 shrink-0 rounded-md" />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-[min(100%,14rem)]" />
+                      <Skeleton className="h-3 w-[min(100%,9rem)]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <StudioMediaMasonrySkeleton />
+            )
           ) : loadError ? (
             <StudioEmptyState
               illustration="assets"
@@ -295,18 +316,21 @@ export function StudioAssetsLibrary({
                   <h3 className="text-[13px] font-normal text-muted-foreground">
                     {label}
                   </h3>
-                  <ul className="columns-2 gap-2.5 sm:columns-3 lg:columns-4 xl:columns-5">
-                    {rows.map((asset) => (
-                      <li
-                        key={asset.id}
-                        className="group relative mb-2.5 break-inside-avoid overflow-hidden rounded-md bg-muted/30"
+                  <StudioMediaMasonry
+                    items={rows}
+                    renderItem={(asset, onRatio, ratio) => (
+                      <div
+                        className="group relative overflow-hidden rounded-xl bg-muted/30"
+                        style={{ aspectRatio: String(ratio) }}
                       >
                         <StudioAssetThumb
                           src={asset.url}
                           alt={asset.name}
                           mimeType={asset.mimeType}
                           name={asset.name}
-                          imgClassName="aspect-[4/5]"
+                          className="size-full rounded-xl"
+                          imgClassName="size-full"
+                          onRatio={onRatio}
                         />
                         <button
                           type="button"
@@ -338,9 +362,9 @@ export function StudioAssetsLibrary({
                           removeAsset={removeAsset}
                           setAssets={setAssets}
                         />
-                      </li>
-                    ))}
-                  </ul>
+                      </div>
+                    )}
+                  />
                 </section>
               ))}
             </div>

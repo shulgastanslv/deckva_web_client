@@ -810,7 +810,9 @@
         "google": "Google"
       },
       "exitFolder": "Назад",
-      "folderPath": "Путь к папке"
+      "folderPath": "Путь к папке",
+      "viewCards": "Карточки",
+      "viewRows": "Строки"
     },
     "brandKit": {
       "title": "Бренд-кит",
@@ -1155,7 +1157,7 @@
       "profile": "Профиль",
       "manageAccount": "Управление аккаунтом",
       "contactUs": "Связаться с нами",
-      "blog": "Блог",
+      "docs": "Docs",
       "moreInformation": "Ещё информация",
       "support": "Поддержка",
       "helpCenter": "Справочный центр",
@@ -1836,7 +1838,7 @@
     },
     "examples": {
       "aria": "Примеры каруселей",
-      "lead": "А теперь…",
+      "lead": "Это не очередной ИИ-слоп",
       "title": "Примеры",
       "openInStudio": "Открыть в студии",
       "items": {
@@ -2059,6 +2061,26 @@
       }
     }
   },
+  "docs": {
+    "docs": "Справка",
+    "search": "Поиск",
+    "searchPlaceholder": "Найти раздел о холсте",
+    "onThisPage": "На этой странице",
+    "openStudio": "Открыть студию",
+    "noResults": "Ничего не найдено",
+    "menu": "Разделы",
+    "accountMenu": "Меню",
+    "note": "Заметка",
+    "closeSearch": "Закрыть поиск",
+    "blog": "Блог",
+    "privacy": "Конфиденциальность",
+    "terms": "Условия",
+    "groups": {
+      "start": "Начало",
+      "canvas": "Холст",
+      "work": "Работа"
+    }
+  },
   "help": {
     "centerTitle": "Справка",
     "centerIntro": "Ответы про проекты, экспорт, лимиты и как устроен Deckva.",
@@ -2093,10 +2115,15 @@
     "telegramCta": "Открыть Telegram"
   },
   "blog": {
-    "title": "Блог",
-    "lead": "Обновления продукта и заметки из студии.",
+    "title": "Блог Deckva",
+    "lead": "Приветствие, холст, генерация и то, что студия умеет сейчас.",
     "changelog": "Changelog",
     "allPosts": "Все записи",
+    "docs": "Справка по холсту",
+    "ctaTitle": "Соберите карусель в Deckva",
+    "ctaButton": "Открыть студию",
+    "footerProduct": "Продукт",
+    "footerLegal": "Документы",
     "posts": {
       "new-image-models": {
         "title": "Новые модели изображений уже в студии.",
@@ -3551,6 +3578,9 @@
       "termsIntro": "Правила использования студии Deckva.",
       "privacyIntro": "Что студия хранит и зачем.",
       "updated": "17 декабря 2026",
+      "menu": "Меню",
+      "signInAccount": "Войти в аккаунт",
+      "signOutAccount": "Выйти из аккаунта",
       "terms": {
         "sections": {
           "service": "Сервис",

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { columnCountForWidth } from "@/components/studio/public-works-masonry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { controlSize } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
@@ -32,20 +33,13 @@ const MASONRY_RATIOS = [
   1,
 ] as const;
 
-function columnCountForWidth(width: number) {
-  if (width < 560) return 2;
-  if (width < 840) return 3;
-  if (width < 1120) return 4;
-  return 5;
-}
-
 export function StudioHomeMasonrySkeleton({
   className,
 }: {
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [columns, setColumns] = useState(5);
+  const [columns, setColumns] = useState(6);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -65,19 +59,19 @@ export function StudioHomeMasonrySkeleton({
       if (heights[i]! < heights[target]!) target = i;
     }
     packed[target]!.push(index);
-    heights[target]! += 1 / Math.max(ratio, 0.35) + 72 / 240 + 12 / 240;
+    heights[target]! += 1 / Math.max(ratio, 0.35) + 72 / 240 + 8 / 240;
   });
 
   return (
     <div
       ref={hostRef}
-      className={cn("flex w-full items-start gap-3", className)}
+      className={cn("flex w-full items-start gap-2", className)}
       aria-hidden
     >
       {packed.map((column, columnIndex) => (
         <div
           key={`col-${columnIndex}`}
-          className="flex min-w-0 flex-1 flex-col gap-4"
+          className="flex min-w-0 flex-1 flex-col gap-2"
         >
           {column.map((index) => (
             <div

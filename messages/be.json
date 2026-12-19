@@ -810,7 +810,9 @@
         "google": "Google"
       },
       "exitFolder": "Назад",
-      "folderPath": "Шлях да папкі"
+      "folderPath": "Шлях да папкі",
+      "viewCards": "Карткі",
+      "viewRows": "Радкі"
     },
     "brandKit": {
       "title": "Брэнд-кіт",
@@ -1155,7 +1157,7 @@
       "profile": "Профіль",
       "manageAccount": "Кіраванне акаўнтам",
       "contactUs": "Звязацца з намі",
-      "blog": "Блог",
+      "docs": "Docs",
       "moreInformation": "Яшчэ інфармацыя",
       "support": "Падтрымка",
       "helpCenter": "Даведка",
@@ -1836,7 +1838,7 @@
     },
     "examples": {
       "aria": "Прыклады каруселяў",
-      "lead": "А зараз…",
+      "lead": "Гэта не чарговы ШІ-слоп",
       "title": "Прыклады",
       "openInStudio": "Адкрыць у студыі",
       "items": {
@@ -2059,6 +2061,26 @@
       }
     }
   },
+  "docs": {
+    "docs": "Даведка",
+    "search": "Пошук",
+    "searchPlaceholder": "Знайсці раздзел пра холст",
+    "onThisPage": "На гэтай старонцы",
+    "openStudio": "Адкрыць студыю",
+    "noResults": "Нічога не знойдзена",
+    "menu": "Раздзелы",
+    "accountMenu": "Меню",
+    "note": "Заўвага",
+    "closeSearch": "Закрыць пошук",
+    "blog": "Блог",
+    "privacy": "Прыватнасць",
+    "terms": "Умовы",
+    "groups": {
+      "start": "Пачатак",
+      "canvas": "Холст",
+      "work": "Праца"
+    }
+  },
   "help": {
     "centerTitle": "Даведка",
     "centerIntro": "Адказы пра праекты, экспарт, ліміты і як працуе Deckva.",
@@ -2093,10 +2115,15 @@
     "telegramCta": "Адкрыць Telegram"
   },
   "blog": {
-    "title": "Блог",
-    "lead": "Абнаўленні прадукту і нататкі са студыі.",
+    "title": "Блог Deckva",
+    "lead": "Прывітанне, холст, генерацыя і тое, што студыя ўмее зараз.",
     "changelog": "Changelog",
     "allPosts": "Усе запісы",
+    "docs": "Даведка па холсце",
+    "ctaTitle": "Збярыце карусель у Deckva",
+    "ctaButton": "Адкрыць студыю",
+    "footerProduct": "Прадукт",
+    "footerLegal": "Дакументы",
     "posts": {
       "new-image-models": {
         "title": "Новыя мадэлі выяў ужо ў студыі.",
@@ -3551,6 +3578,9 @@
       "termsIntro": "Правілы выкарыстання студыі Deckva.",
       "privacyIntro": "Што студыя захоўвае і навошта.",
       "updated": "17 снежня 2026",
+      "menu": "Меню",
+      "signInAccount": "Увайсці ў акаўнт",
+      "signOutAccount": "Выйсці з акаўнта",
       "terms": {
         "sections": {
           "service": "Сэрвіс",
