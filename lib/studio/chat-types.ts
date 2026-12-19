@@ -6,6 +6,7 @@ export const ChatMessageRole = {
   Generation: "generation",
   System: "system",
 } as const;
+
 export type ChatMessageRole =
   (typeof ChatMessageRole)[keyof typeof ChatMessageRole];
 

@@ -11,8 +11,17 @@
  * image's own pixels; cropImage() turns that into a Blob.
  * ───────────────────────────────────────────────────────── */
 
-import { cropImage, type CropArea } from "@/components/media/image-crop-encode";
-import { clampPan, coverScale, DEG } from "@/components/media/image-crop-math";
+import * as React from "react";
+import type { CropArea } from "@/components/media/image-crop-encode";
+import {
+  clampPan,
+  coverScale,
+  createSpring,
+  projectInertia,
+  rubberBand,
+  type Spring,
+} from "@/components/media/image-crop-math";
+import { RotateCw, RotateCcw } from "lucide-react";
 
 export type { CropArea };
 export { cropImage } from "@/components/media/image-crop-encode";
@@ -38,6 +47,7 @@ export interface ImageCropProps {
   onReset?: () => void;
   className?: string;
 }
+
 const ASPECTS: CropAspect[] = [
   { label: "Original", value: null },
   { label: "1:1", value: 1 },
@@ -47,9 +57,21 @@ const ASPECTS: CropAspect[] = [
 const SNAP = { stiffness: 380, damping: 38 };
 const DEG = Math.PI / 180;
 const TICK = 6; // px per degree on the dial
-export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onChange, onReset, crossOrigin, maxZoom = 5, labels, className = "" }: ImageCropProps) {
+
+export function ImageCrop({
+  src,
+  alt,
+  aspects = ASPECTS,
+  defaultAspect = 0,
+  onChange,
+  onReset,
+  crossOrigin,
+  maxZoom = 5,
+  labels,
+  className = "",
+}: ImageCropProps) {
   const stage = React.useRef<HTMLDivElement>(null);
-  const photo = React.useRef<HTMLImageElement>(null);
+  const photo = React.useRef<HTMLImageElement | null>(null);
   const dial = React.useRef<HTMLDivElement>(null);
   const dialText = React.useRef<HTMLSpanElement>(null);
   const [aspect, setAspect] = React.useState(defaultAspect);
@@ -65,7 +87,9 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
   });
 
   // The window: as large as fits the stage at the chosen aspect.
-  const ratio = aspects[aspect]?.value ?? (natural ? (quarter % 2 ? natural.h / natural.w : natural.w / natural.h) : 1);
+  const ratio =
+    aspects[aspect]?.value ??
+    (natural ? (quarter % 2 ? natural.h / natural.w : natural.w / natural.h) : 1);
   const pad = 24;
   const fitW = Math.max(1, Math.min(size.w - pad * 2, (size.h - pad * 2) * ratio));
   const fitH = fitW / ratio;
@@ -80,7 +104,8 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
     photo.current.style.height = `${h}px`;
     photo.current.style.transform = `translate(-50%, -50%) translate3d(${sp.x.get()}px, ${sp.y.get()}px, 0) rotate(${q * 90 + fine}deg) scale(${sp.z.get()})`;
     if (dial.current) dial.current.style.transform = `translateX(${-fine * TICK}px)`;
-    if (dialText.current) dialText.current.textContent = `${fine > 0 ? "+" : fine < 0 ? "−" : ""}${Math.abs(fine).toFixed(1)}°`;
+    if (dialText.current)
+      dialText.current.textContent = `${fine > 0 ? "+" : fine < 0 ? "−" : ""}${Math.abs(fine).toFixed(1)}°`;
   }, []);
 
   const report = React.useCallback(() => {
@@ -97,7 +122,15 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
     const height = H / z;
     const centerX = w / 2 + u;
     const centerY = h / 2 + v;
-    changed.current?.({ x: centerX - width / 2, y: centerY - height / 2, width, height, rotation: st.current.quarter * 90 + st.current.fine, centerX, centerY });
+    changed.current?.({
+      x: centerX - width / 2,
+      y: centerY - height / 2,
+      width,
+      height,
+      rotation: st.current.quarter * 90 + st.current.fine,
+      centerX,
+      centerY,
+    });
   }, []);
 
   /** Re-fits zoom and pan to the window after anything changed, animated unless told otherwise. */
@@ -128,7 +161,11 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
   React.useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight })));
+    const ro = new ResizeObserver(() =>
+      setSize((s) =>
+        s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight },
+      ),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -147,7 +184,11 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
     springs.current?.x.jump(0);
     springs.current?.y.jump(0);
     setQuarter(0);
-    setNatural((n) => (n && n.w === img.naturalWidth && n.h === img.naturalHeight && n.src === img.src ? n : { w: img.naturalWidth, h: img.naturalHeight, src: img.src }));
+    setNatural((n) =>
+      n && n.w === img.naturalWidth && n.h === img.naturalHeight && n.src === img.src
+        ? n
+        : { w: img.naturalWidth, h: img.naturalHeight, src: img.src },
+    );
   }, []);
   const onLoad = (event: React.SyntheticEvent<HTMLImageElement>) => loaded(event.currentTarget);
   // A server-rendered photo can finish loading before React attaches onLoad; catch that when the element arrives.
@@ -159,13 +200,16 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
     [loaded],
   );
 
-
   // The window changed size (aspect, stage, quarter turn): keep the picture covering it.
   React.useEffect(() => {
     if (!natural || !size.w) return;
     st.current.W = fitW;
     st.current.H = fitH;
-    springs.current ??= { x: createSpring(0, SNAP, paint, 0.05), y: createSpring(0, SNAP, paint, 0.05), z: createSpring(1, SNAP, paint, 0.0005) };
+    springs.current ??= {
+      x: createSpring(0, SNAP, paint, 0.05),
+      y: createSpring(0, SNAP, paint, 0.05),
+      z: createSpring(1, SNAP, paint, 0.0005),
+    };
     const first = springs.current.z.getTarget() === 1 && springs.current.x.getTarget() === 0;
     if (first) springs.current.z.jump(coverScale(natural.w, natural.h, fitW, fitH, theta()));
     settle(!first);
@@ -174,7 +218,16 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
 
   /* ── gestures ─────────────────────────────────────────── */
 
-  const g = React.useRef({ points: new Map<number, { x: number; y: number }>(), x0: 0, y0: 0, px: 0, py: 0, z: 1, dist: 0, samples: [] as { x: number; y: number; t: number }[] });
+  const g = React.useRef({
+    points: new Map<number, { x: number; y: number }>(),
+    x0: 0,
+    y0: 0,
+    px: 0,
+    py: 0,
+    z: 1,
+    dist: 0,
+    samples: [] as { x: number; y: number; t: number }[],
+  });
 
   const zoomTo = (z: number, cx: number, cy: number, animate: boolean) => {
     const sp = springs.current;
@@ -207,7 +260,12 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
       event.preventDefault();
       const r = el.getBoundingClientRect();
       const z = springs.current?.z.getTarget() ?? 1;
-      zoomTo(z * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)), event.clientX - r.left - r.width / 2, event.clientY - r.top - r.height / 2, false);
+      zoomTo(
+        z * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)),
+        event.clientX - r.left - r.width / 2,
+        event.clientY - r.top - r.height / 2,
+        false,
+      );
       window.clearTimeout(st.current.settle);
       st.current.settle = window.setTimeout(report, 220);
     };
@@ -253,7 +311,10 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
       const min = coverScale(w, h, W, H, t);
-      const z = Math.max(min * 0.9, Math.min(min * maxZoom * 1.1, (s.z * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(1, s.dist)));
+      const z = Math.max(
+        min * 0.9,
+        Math.min(min * maxZoom * 1.1, (s.z * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(1, s.dist)),
+      );
       const cx = s.x0 - r.left - r.width / 2;
       const cy = s.y0 - r.top - r.height / 2;
       sp.z.jump(z);
@@ -299,16 +360,34 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
     const sp = springs.current;
     if (!sp) return;
     const step = event.shiftKey ? 40 : 10;
-    const move = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
-    if (move) {
-      event.preventDefault();
-      sp.x.set(sp.x.getTarget() + move[0]);
-      sp.y.set(sp.y.getTarget() + move[1]);
-      settle();
-    } else if (event.key === "+" || event.key === "=" || event.key === "-") {
-      event.preventDefault();
-      zoomTo(sp.z.getTarget() * (event.key === "-" ? 1 / 1.25 : 1.25), 0, 0, true);
-      report();
+    switch (event.key) {
+      case "ArrowLeft":
+        event.preventDefault();
+        sp.x.set(sp.x.getTarget() + step);
+        settle();
+        return;
+      case "ArrowRight":
+        event.preventDefault();
+        sp.x.set(sp.x.getTarget() - step);
+        settle();
+        return;
+      case "ArrowUp":
+        event.preventDefault();
+        sp.y.set(sp.y.getTarget() + step);
+        settle();
+        return;
+      case "ArrowDown":
+        event.preventDefault();
+        sp.y.set(sp.y.getTarget() - step);
+        settle();
+        return;
+      case "+":
+      case "=":
+      case "-":
+        event.preventDefault();
+        zoomTo(sp.z.getTarget() * (event.key === "-" ? 1 / 1.25 : 1.25), 0, 0, true);
+        report();
+        return;
     }
   };
 
@@ -339,11 +418,25 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
   };
   const onDialKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 5 : 0.5;
-    const next = { ArrowLeft: st.current.fine - step, ArrowRight: st.current.fine + step, ArrowDown: st.current.fine - step, ArrowUp: st.current.fine + step, Home: 0 }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setFine(next);
-    report();
+    switch (event.key) {
+      case "ArrowLeft":
+      case "ArrowDown":
+        event.preventDefault();
+        setFine(st.current.fine - step);
+        report();
+        return;
+      case "ArrowRight":
+      case "ArrowUp":
+        event.preventDefault();
+        setFine(st.current.fine + step);
+        report();
+        return;
+      case "Home":
+        event.preventDefault();
+        setFine(0);
+        report();
+        return;
+    }
   };
 
   const turn = (dir: 1 | -1) => {
@@ -366,7 +459,8 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
   };
 
   const ticks = React.useMemo(() => Array.from({ length: 91 }, (_, i) => i - 45), []);
-  const action = "grid size-8 cursor-pointer place-items-center rounded-md text-muted-foreground transition-[background-color,color,scale] duration-150 hover:bg-muted/60 hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+  const action =
+    "grid size-8 cursor-pointer place-items-center rounded-md text-muted-foreground transition-[background-color,color,scale] duration-150 hover:bg-muted/60 hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
 
   return (
     <div className={`flex [:where(&)]:w-full flex-col gap-3 ${className}`}>
@@ -454,7 +548,11 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <div role="radiogroup" aria-label="Aspect ratio" className="inline-flex h-8 items-center gap-0.5 rounded-md bg-muted/40 p-0.5">
+        <div
+          role="radiogroup"
+          aria-label="Aspect ratio"
+          className="inline-flex h-8 items-center gap-0.5 rounded-md bg-muted/40 p-0.5"
+        >
           {aspects.map((a, i) => (
             <button
               key={a.label}
@@ -472,7 +570,12 @@ export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onCh
           <button type="button" className={action} aria-label={labels?.rotateLeft ?? "Turn left"} onClick={() => turn(-1)}>
             <RotateCcw className="size-3.5" aria-hidden="true" />
           </button>
-          <button type="button" className={action} aria-label={labels?.rotateRight ?? "Turn right"} onClick={() => turn(1)}>
+          <button
+            type="button"
+            className={action}
+            aria-label={labels?.rotateRight ?? "Turn right"}
+            onClick={() => turn(1)}
+          >
             <RotateCw className="size-3.5" aria-hidden="true" />
           </button>
           <button type="button" className={`${action} w-auto px-2.5 text-[12px] font-medium`} onClick={reset}>

@@ -1,5 +1,3 @@
-"use server";
-
 export { analyzeChatTopic } from "@/actions/chat-generate-analyze";
 export { generateChatCarousel } from "@/actions/chat-generate-carousel";
 export {

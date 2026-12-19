@@ -30,4 +30,3 @@ export function DrawnCheck({ drawn, reduced, className = "size-3" }: { drawn: bo
   );
 }
 
-export { useReducedMotion };
