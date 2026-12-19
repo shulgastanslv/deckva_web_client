@@ -106,7 +106,7 @@ export function PublicWorkLightbox({
   if (!mounted || !open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] bg-black/75 supports-backdrop-filter:backdrop-blur-sm">
+    <div className="pointer-events-auto fixed inset-0 z-[80] bg-black/75 supports-backdrop-filter:backdrop-blur-sm">
       <button
         type="button"
         aria-label={t("close")}
