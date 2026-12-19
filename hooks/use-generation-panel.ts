@@ -376,7 +376,10 @@ export function useGenerationPanel(props: {
         {
           id: chatLocalAssistantSkillId(),
           role: ChatMessageRole.Assistant,
-          content: t("publishAskTitle", { title: pending.draft.defaultTitle }),
+          content: t(
+            pending.draft.existingId ? "publishAskTitleUpdate" : "publishAskTitle",
+            { title: pending.draft.defaultTitle },
+          ),
         },
       ]);
     };

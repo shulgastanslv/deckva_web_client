@@ -257,13 +257,15 @@ export async function getConnectorAnalytics(
     : {};
 
   const [accounts, eventsPeriod, events30, recent] = await Promise.all([
-    prisma.connectorAccount.findMany({ where: { userId } }),
+    prisma.connectorAccount.findMany({
+      where: { userId, ...providerFilter },
+    }),
     prisma.connectorEvent.findMany({
       where: { userId, createdAt: { gte: sincePeriod }, ...providerFilter },
       orderBy: { createdAt: "asc" },
     }),
     prisma.connectorEvent.findMany({
-      where: { userId, createdAt: { gte: since30 } },
+      where: { userId, createdAt: { gte: since30 }, ...providerFilter },
       orderBy: { createdAt: "asc" },
     }),
     prisma.connectorEvent.findMany({

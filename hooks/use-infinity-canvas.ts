@@ -22,7 +22,6 @@ import {
   isInfinityDocument,
   type InfinityDocument,
 } from "@/lib/infinity/types";
-import { peekStudioIntent } from "@/lib/studio/pending-intent";
 import { queryKeys, UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
@@ -84,11 +83,12 @@ export function useInfinityCanvas() {
       }
 
       let doc = documentFromCanvasPayload(result);
-      const intent = peekStudioIntent();
-      const keepSkeletons =
-        intent?.type === "generate" && intent.canvasId === result.id;
-      if (!keepSkeletons && documentHasSkeletons(doc)) {
+      if (documentHasSkeletons(doc)) {
         doc = documentWithoutSkeletons(doc);
+        queryClient.setQueryData(queryKeys.canvases.detail(result.id), {
+          ...result,
+          canvasJSON: doc,
+        });
         void saveCanvas({
           id: result.id,
           canvasJSON: doc,

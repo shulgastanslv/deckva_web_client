@@ -1,84 +1,84 @@
 import type { StyleThemeCategory } from "@/lib/studio/styles-types";
 
 export const EDUCATION_THEME_CATEGORY: StyleThemeCategory = {
-    id: "education",
-    label: {
-      en: "Education",
-      ru: "Образование",
-      be: "Адукацыя",
+  id: "education",
+  label: {
+    en: "Education",
+    ru: "Образование",
+    be: "Адукацыя",
+  },
+  themes: [
+    {
+      id: "education_01",
+      text: {
+        en: "Will AI replace frontend developers in 2026–2027? Split the job into tasks models already ship, tasks that still need product taste, and a 14-day skill plan.",
+        ru: "Заменит ли ИИ фронтендеров в 2026–2027? Разложи работу на задачи, которые модели уже закрывают, задачи где нужен вкус продукта, и план навыков на 14 дней.",
+        be: "Ці заменіць ШІ франтэндэраў у 2026–2027? Раскладзі працу на задачы, якія мадэлі ўжо закрываюць, задачы дзе патрэбен густ прадукту, і план навыкаў на 14 дзён.",
+      },
+      style: "mini_lessons",
     },
-    themes: [
-      {
-        id: "education_01",
-        text: {
-          en: "Break a skill into a 6-slide playbook: what to do first, what to skip, and one checklist people can screenshot.",
-          ru: "Разложи навык на 6 слайдов: с чего начать, что пропустить и чек-лист, который удобно сохранить скрином.",
-          be: "Раскладзі навык на 6 слайдаў: з чаго пачаць, што прапусціць і чэк-ліст, які зручна захаваць скрынам.",
-        },
-        style: "Minimal",
+    {
+      id: "education_02",
+      text: {
+        en: "Threads FAQ for 2026: what the feed rewards now, why carousels still beat single posts, and which metrics actually matter for a small account.",
+        ru: "FAQ по Threads в 2026: что лента ценит сейчас, почему карусели всё ещё сильнее одиночных постов и какие метрики реально важны маленькому аккаунту.",
+        be: "FAQ па Threads у 2026: што стужка цэніць зараз, чаму каруселі ўсё яшчэ мацнейшыя за адзінкавыя пасты і якія метрыкі сапраўды важныя маленькаму акаўнту.",
       },
-      {
-        id: "education_02",
-        text: {
-          en: "Myth vs reality for creators in 2026 — three viral beliefs, the real trade-offs, and a safer default workflow.",
-          ru: "Миф vs реальность для креаторов в 2026: три вирусных убеждения, реальные компромиссы и более безопасный дефолтный процесс.",
-          be: "Міф vs рэальнасць для крэатараў у 2026: тры вірусныя перакананні, рэальныя кампрамісы і больш бяспечны дэфолтны працэс.",
-        },
-        style: "Bold",
+      style: "faq",
+    },
+    {
+      id: "education_03",
+      text: {
+        en: "IT cheat sheet for 2027: agents, evals, design systems, and the frontend stack worth learning after the hype cycle.",
+        ru: "IT-шпаргалка на 2027: агенты, evals, дизайн-системы и фронтенд-стек, который стоит учить после хайпа.",
+        be: "IT-шпаргалка на 2027: агенты, evals, дызайн-сістэмы і франтэнд-стэк, які варта вучыць пасля хайпу.",
       },
-      {
-        id: "education_03",
-        text: {
-          en: "Explain an AI tool like a friend: when it helps, when it fails, and a 3-step prompt recipe for Threads posts.",
-          ru: "Объясни AI-инструмент как другу: когда помогает, когда ломается и 3-шаговый рецепт промпта под посты в Threads.",
-          be: "Растлумач AI-інструмент як сябру: калі дапамагае, калі ламаецца і 3-крокавы рэцэпт промпта пад пасты ў Threads.",
-        },
-        style: "Soft",
+      style: "cheatsheet",
+    },
+    {
+      id: "education_04",
+      text: {
+        en: "Checklist before you ship an AI feature: data, fallback UI, cost per request, eval set, and a human review step.",
+        ru: "Чеклист перед релизом AI-фичи: данные, запасной UI, цена запроса, набор evals и шаг ручной проверки.",
+        be: "Чэкліст перад рэлізам AI-фічы: даныя, запасны UI, кошт запыту, набор evals і крок ручной праверкі.",
       },
-      {
-        id: "education_04",
-        text: {
-          en: "A swipe FAQ for beginners: pricing fears, time blocks, and “do I need a brand kit?” answered in plain language.",
-          ru: "FAQ свайпами для новичков: страх цены, тайм-блоки и «нужен ли бренд-кит?» — простым языком.",
-          be: "FAQ свайпамі для пачаткоўцаў: страх цаны, тайм-блокі і «ці патрэбен бренд-кіт?» — простай мовай.",
-        },
-        style: "Editorial",
+      style: "checklist",
+    },
+    {
+      id: "education_05",
+      text: {
+        en: "Marketing lifehacks for Threads in 2026: hooks that get replies, slides people save, and a weekly cadence that does not burn the team out.",
+        ru: "Маркетинговые лайфхаки для Threads в 2026: хуки, которые собирают ответы, слайды которые сохраняют, и недельный ритм без выгорания команды.",
+        be: "Маркетынгавыя лайфхакі для Threads у 2026: хукі, якія збіраюць адказы, слайды якія захоўваюць, і тыднёвы рытм без выгарання каманды.",
       },
-      {
-        id: "education_05",
-        text: {
-          en: "Compare two growth tactics side by side — reach, effort, risk — then pick one for the next 14 days.",
-          ru: "Сравни две тактики роста рядом: охват, усилия, риск — и выбери одну на ближайшие 14 дней.",
-          be: "Параўнай дзве тактыкі росту побач: ахоп, намаганні, рызыка — і абяры адну на бліжэйшыя 14 дзён.",
-        },
-        style: "Swiss",
+      style: "lifehacks",
+    },
+    {
+      id: "education_06",
+      text: {
+        en: "Explain business in 2027 without jargon: where AI cuts cost, where it creates risk, and what a founder should measure every Monday.",
+        ru: "Объясни бизнес в 2027 без жаргона: где ИИ режет расходы, где создаёт риск и что фаундеру мерить каждый понедельник.",
+        be: "Растлумач бізнес у 2027 без жаргону: дзе ШІ рэжа выдаткі, дзе стварае рызыку і што фаўндэру мерыць кожны панядзелак.",
       },
-      {
-        id: "education_06",
-        text: {
-          en: "Mini-course energy: five mistakes that kill carousel saves, each with a before/after rewrite tip.",
-          ru: "Энергия мини-курса: пять ошибок, которые убивают сохранения карусели, у каждой — совет «до/после».",
-          be: "Энергія міні-курса: пяць памылак, якія забіваюць захаванні каруселі, у кожнай — парада «да/пасля».",
-        },
-        style: "Pastel",
+      style: "base",
+    },
+    {
+      id: "education_07",
+      text: {
+        en: "Hidden features of AI coding tools that senior frontend engineers actually use: context windows, review diffs, and design tokens.",
+        ru: "Скрытые функции AI-инструментов для кода, которыми реально пользуются сильные фронтендеры: окна контекста, ревью диффов и дизайн-токены.",
+        be: "Схаваныя функцыі AI-інструментаў для кода, якімі сапраўды карыстаюцца моцныя франтэндэры: вокны кантэксту, рэв’ю дыфаў і дызайн-токены.",
       },
-      {
-        id: "education_07",
-        text: {
-          en: "Trend briefing: what Threads algorithms reward in 2026, what died, and three formats still worth posting weekly.",
-          ru: "Брифинг по трендам: что алгоритмы Threads ценят в 2026, что умерло и три формата, которые ещё стоит постить еженедельно.",
-          be: "Брыфінг па трэндах: што алгарытмы Threads цэняць у 2026, што памерла і тры фарматы, якія яшчэ варта посціць штотыдзень.",
-        },
-        style: "Brutal",
+      style: "hidden_features",
+    },
+    {
+      id: "education_08",
+      text: {
+        en: "Industry secrets of IT hiring in 2026: what portfolios still prove, what take-homes no longer prove, and how teams screen for AI-native work.",
+        ru: "Секреты IT-найма в 2026: что портфолио всё ещё доказывает, что тестовые уже не доказывают и как команды отбирают AI-native работу.",
+        be: "Сакрэты IT-найму ў 2026: што партфоліа ўсё яшчэ даказвае, што тэставыя ўжо не даказваюць і як каманды адбіраюць AI-native працу.",
       },
-      {
-        id: "education_08",
-        text: {
-          en: "Cheat sheet carousel: hooks, slide order, CTA lines — a printable mental model for shipping faster.",
-          ru: "Карусель-шпаргалка: хуки, порядок слайдов, CTA — ментальная модель, чтобы выпускать быстрее.",
-          be: "Карусель-шпаргалка: хукі, парадак слайдаў, CTA — ментальная мадэль, каб выпускаць хутчэй.",
-        },
-        style: "Grain",
-      },
-    ],
-  };
+      style: "industry_secrets",
+    },
+  ],
+};

@@ -88,12 +88,12 @@ export function PublicWorksMasonry({
                 type="button"
                 onClick={() => onOpen(item)}
                 aria-label={`${item.title} · ${kindLabel(item.kind)}`}
-                className="block w-full rounded-xl text-left outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
+                className="block w-full rounded-3xl hover:opacity-90"
               >
                 <div className="w-full" style={{ aspectRatio: String(ratio) }}>
                   <PublicWorkImage
                     src={item.previewSrc}
-                    className="size-full rounded-xl"
+                    className="size-full rounded-3xl ring-0 border-none shadow-none"
                     imgClassName="absolute inset-0"
                     onRatio={(width, height) => {
                       setRatios((prev) => {

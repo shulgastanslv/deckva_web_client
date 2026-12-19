@@ -28,12 +28,12 @@ import { Button } from "@/components/ui/button";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityManager } from "@/context/infinity-canvas";
+import { stripLiveSkeletonFrames } from "@/lib/infinity/discard-skeleton-placeholders";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { useUiStore } from "@/store/ui";
 import { messages } from "@/lib/messages";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
-import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 
 function CanvasBootstrap({
   onMissingChange,
@@ -73,25 +73,25 @@ function CanvasBootstrap({
   return null;
 }
 
-function GenerationSkeleton() {
+const GENERATING_TOAST_ID = "infinity-generating";
+
+function GenerationToast() {
+  const t = useTranslations("infinity.generate");
+  const manager = useInfinityManager();
   const isGenerating = useInfinityStore((s) => s.isGenerating);
   const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
-  if (!isGenerating || !canvasRevealed) return null;
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-background/35 p-6"
-      aria-hidden
-    >
-      <div className="grid w-[min(92%,44rem)] grid-cols-2 gap-3 sm:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="aspect-[3/4] animate-pulse rounded-md bg-muted/60"
-          />
-        ))}
-      </div>
-    </div>
-  );
+
+  useEffect(() => {
+    if (!isGenerating) return;
+    stripLiveSkeletonFrames(manager);
+    if (!canvasRevealed) return;
+    toast.loading(t("generating"), { id: GENERATING_TOAST_ID });
+    return () => {
+      toast.dismiss(GENERATING_TOAST_ID);
+    };
+  }, [canvasRevealed, isGenerating, manager, t]);
+
+  return null;
 }
 
 function ForeignOrMissingCanvas() {
@@ -136,19 +136,6 @@ function ForeignOrMissingCanvas() {
       >
         {t("generateBasedOn")}
       </Button>
-    </div>
-  );
-}
-
-function GeneratingBanner() {
-  const t = useTranslations("studio.prompt");
-  const isGenerating = useInfinityStore((s) => s.isGenerating);
-  const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
-  if (!isGenerating || !canvasRevealed) return null;
-  return (
-    <div className="pointer-events-none absolute top-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-md bg-background/90 px-3.5 py-2 text-[13px] text-foreground shadow-sm dark:border dark:border-border/50">
-      <Loader2 className="size-4 animate-spin stroke-[1.5] text-muted-foreground" />
-      {t("generating")}
     </div>
   );
 }
@@ -254,8 +241,7 @@ function EditorShell() {
             onToggleChat={() => setChatOpen((open) => !open)}
           />
         ) : null}
-        <GeneratingBanner />
-        <GenerationSkeleton />
+        <GenerationToast />
         <InfinityReplacePhotoHost />
 
         {/* Canvas stays mounted so generation / reveal keep the same board. */}

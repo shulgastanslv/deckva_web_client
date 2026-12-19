@@ -7,7 +7,6 @@ import { StudioStyleCard } from "@/components/studio/pages/studio-style-card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
-import { FileIcon as File } from "@/components/icons/file";
 import { FilmIcon as Film } from "@/components/icons/film";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
@@ -17,6 +16,7 @@ import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { StoreIcon as Store } from "@/components/icons/store";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import { commandMatchesQuery } from "@/lib/studio/chat-commands";
+import { StyleGlyph } from "@/components/studio/style-glyph";
 import {
   ChatCommandKind,
   ChatCommandsTab,
@@ -33,7 +33,12 @@ function KindIcon({ command }: { command: ChatCommand }) {
     return <Film className={className} />;
   }
   if (command.kind === ChatCommandKind.Style) {
-    return <File className={className} />;
+    return (
+      <StyleGlyph
+        name={command.styleName ?? command.slash}
+        className="size-3.5 stroke-[1.5]"
+      />
+    );
   }
   if (
     command.kind === ChatCommandKind.Carousel ||

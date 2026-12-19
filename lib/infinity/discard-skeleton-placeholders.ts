@@ -3,13 +3,56 @@ import {
   documentHasSkeletons,
   documentWithoutSkeletons,
 } from "@/lib/infinity/build-skeleton-document";
+import type { FabricObject } from "fabric";
+
 import type { InfinityManager } from "@/lib/infinity/manager";
 import {
   emptyInfinityDocument,
   isInfinityDocument,
   type InfinityDocument,
 } from "@/lib/infinity/types";
+import { CanvasIdPrefix } from "@/lib/keys";
 import { useInfinityStore } from "@/store/useInfinityStore";
+
+function isLiveSkeleton(obj: FabricObject): boolean {
+  const meta = obj as FabricObject & {
+    infinitySkeleton?: boolean;
+    infinityObjectId?: string;
+    infinityKind?: string;
+  };
+  if (meta.infinitySkeleton === true) return true;
+  if (
+    typeof meta.infinityObjectId === "string" &&
+    meta.infinityObjectId.startsWith(CanvasIdPrefix.skeletonFrame)
+  ) {
+    return true;
+  }
+  const dash = obj.strokeDashArray;
+  return (
+    meta.infinityKind === "frame" &&
+    obj.selectable === false &&
+    Array.isArray(dash) &&
+    dash.length > 0
+  );
+}
+
+/** Drop placeholder frames from the live board without touching real slides. */
+export function stripLiveSkeletonFrames(
+  manager: InfinityManager | null,
+): void {
+  if (manager && !manager.disposed) {
+    const doomed = manager.canvas.getObjects().filter(isLiveSkeleton);
+    if (doomed.length > 0) {
+      manager.canvas.discardActiveObject();
+      for (const obj of doomed) manager.canvas.remove(obj);
+      manager.canvas.requestRenderAll();
+    }
+  }
+
+  const store = useInfinityStore.getState();
+  if (!documentHasSkeletons(store.document)) return;
+  store.setDocument(documentWithoutSkeletons(store.document), false);
+}
 
 function asDocument(payload: unknown): InfinityDocument {
   return isInfinityDocument(payload) ? payload : emptyInfinityDocument();

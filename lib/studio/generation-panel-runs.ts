@@ -108,7 +108,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     const store = useInfinityStore.getState();
     try {
       const { saveCanvas } = await import("@/actions/canvas");
-      const canvasJSON = host.manager.snapshot() ?? store.document;
+      const { documentWithoutSkeletons } = await import(
+        "@/lib/infinity/build-skeleton-document"
+      );
+      const canvasJSON = documentWithoutSkeletons(
+        host.manager.snapshot() ?? store.document,
+      );
       if (!canvasJSON?.objects?.length) return;
       const saved = await saveCanvas({
         id: host.canvasId,
@@ -134,6 +139,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     if (!host.canvasId) return;
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    const { stripLiveSkeletonFrames } = await import(
+      "@/lib/infinity/discard-skeleton-placeholders"
+    );
+    stripLiveSkeletonFrames(host.manager);
     useInfinityStore.getState().setCanvasRevealed(true);
     useInfinityStore.getState().requestChatOpen();
     host.beginTrace([

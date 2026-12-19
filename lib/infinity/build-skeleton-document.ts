@@ -5,10 +5,21 @@ import {
   type InfinityDocument,
 } from "@/lib/infinity/types";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
-import { skeletonFrameId } from "@/lib/keys";
+import { CanvasIdPrefix, skeletonFrameId } from "@/lib/keys";
 
 function isSkeletonObject(obj: Record<string, unknown>): boolean {
-  return obj.infinitySkeleton === true;
+  if (obj.infinitySkeleton === true) return true;
+  const id = obj.infinityObjectId;
+  if (typeof id === "string" && id.startsWith(CanvasIdPrefix.skeletonFrame)) {
+    return true;
+  }
+  const dash = obj.strokeDashArray;
+  return (
+    obj.infinityKind === "frame" &&
+    obj.selectable === false &&
+    Array.isArray(dash) &&
+    dash.length > 0
+  );
 }
 
 export function documentHasSkeletons(doc: InfinityDocument): boolean {

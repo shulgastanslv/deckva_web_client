@@ -174,7 +174,8 @@
       "empty": "No public work yet",
       "emptyHint": "Make an asset, slide, or element public to show it here.",
       "nothingMatches": "Nothing matches",
-      "nothingMatchesHint": "Try another title, author, or filter."
+      "nothingMatchesHint": "Try another title, author, or filter.",
+      "mine": "My works"
     },
     "workViewer": {
       "title": "Public work",
@@ -189,6 +190,7 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "zoomReset": "Reset zoom",
+      "flip": "Flip",
       "unknownAuthor": "Creator",
       "templates": "Templates",
       "related": "Related",
@@ -244,7 +246,21 @@
       "infoPublished": "Published",
       "infoTemplates": "Templates",
       "metaTemplates": "{count} templates",
-      "makeByPublic": "Make by public element"
+      "makeByPublic": "Make by public element",
+      "manageTitle": "Your public work",
+      "manageHint": "Rename it here. To refresh the preview after edits, open the project and publish again.",
+      "manageAssetHint": "Rename this public asset or take it off the feed.",
+      "renameLabel": "Title",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Short description",
+      "detailsLabel": "Details",
+      "titleRequired": "Add a title",
+      "saving": "Saving…",
+      "saved": "Public work updated",
+      "updateFromEditor": "Open project to update",
+      "makeVersion": "Make my version",
+      "unpublish": "Unpublish",
+      "unpublished": "Removed from the public feed"
     },
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
@@ -853,6 +869,7 @@
       "availableHint": "Connect an account once — tokens stay encrypted and can be revoked anytime.",
       "connect": "Connect",
       "disconnect": "Disconnect",
+      "openConnector": "Open",
       "analyticsTitle": "Connector analytics",
       "analyticsHint": "Usage across connect, import, and sync events.",
       "statConnected": "Connected",
@@ -914,7 +931,20 @@
       "chartRequests": "Requests",
       "chartErrors": "Errors",
       "chartLatency": "Latency",
-      "reconnect": "Reconnect"
+      "reconnect": "Reconnect",
+      "latencyHint": "Average across events with timing.",
+      "providerBreakdown": "By connector",
+      "lastEvent": "Last event · {time}",
+      "noProviderEvents": "No events in the last 30 days",
+      "metricConnects": "Connects",
+      "chartUnitEvents": "events",
+      "chartUnitErrors": "errors",
+      "chartPerDay": "a day",
+      "chartGoalLead": "Goal met on",
+      "chartErrorGoalLead": "Error days",
+      "chartGoalTrail": "of {days} days",
+      "chartPrevWeek": "Previous week",
+      "chartNextWeek": "Next week"
     },
     "upgrade": {
       "remainingDaily": "{remaining} of {limit} generations left today.",
@@ -4263,9 +4293,11 @@
       "publishPlaceholderDescription": "Short description or “-”",
       "publishPlaceholderDetails": "Details or “-”",
       "publishAskTitle": "What should this public work be called? You can keep “{title}”.",
+      "publishAskTitleUpdate": "This work is already public. Keep “{title}” or type a new name.",
       "publishAskDescription": "A short description? Type “-” to skip.",
       "publishAskDetails": "Any extra details: audience, format, what to keep? Type “-” to skip.",
       "publishDone": "“{title}” is public.",
+      "publishUpdated": "“{title}” is updated.",
       "generateBasedOn": "Generate based on this",
       "foreignCanvasHint": "This canvas belongs to someone else. You can generate your own version without changing the original.",
       "foreignCanvasBy": "By {name}. Generate based on this without changing the original."

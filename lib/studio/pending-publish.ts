@@ -36,8 +36,8 @@ export function stashPendingPublish(draft: PublishDraft) {
     draft,
     step: "title",
     title: draft.defaultTitle,
-    description: "",
-    details: "",
+    description: draft.existingDescription ?? "",
+    details: draft.existingDetails ?? "",
     started: false,
   };
   emit();

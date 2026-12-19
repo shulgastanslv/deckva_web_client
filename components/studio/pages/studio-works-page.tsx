@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
@@ -37,8 +38,9 @@ import {
 } from "@/lib/studio/query-hooks";
 import { cn } from "@/lib/utils";
 
-const FILTERS: Array<"all" | PublicFeedKind> = [
+const FILTERS: Array<"all" | "mine" | PublicFeedKind> = [
   "all",
+  "mine",
   "canvas",
   "frame",
   "element",
@@ -49,16 +51,17 @@ export function StudioWorksPage() {
   const t = useTranslations("studio.works");
   const tHome = useTranslations("studio.home");
   const tc = useTranslations("common");
-  const feedQuery = usePublicFeedQuery(120);
+  const { data: session } = useSession();
+  const [filter, setFilter] = useQueryState(
+    UrlParam.filter,
+    parseAsStringEnum([...FILTERS]).withDefault("all"),
+  );
+  const feedQuery = usePublicFeedQuery(120, true, undefined, filter === "mine");
   const items = useMemo(() => feedQuery.data ?? [], [feedQuery.data]);
   const loading = feedQuery.isLoading;
   const [query, setQuery] = useQueryState(
     UrlParam.q,
     parseAsString.withDefault(""),
-  );
-  const [filter, setFilter] = useQueryState(
-    UrlParam.filter,
-    parseAsStringEnum([...FILTERS]).withDefault("all"),
   );
   const [active, setActive] = useState<PublicFeedItem | null>(null);
   const [deepLink, setDeepLink] = useState<{
@@ -104,12 +107,15 @@ export function StudioWorksPage() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((item) => {
-      if (filter !== "all" && item.kind !== filter) return false;
+      if (filter === "mine" && item.authorId !== session?.user?.id) return false;
+      if (filter !== "all" && filter !== "mine" && item.kind !== filter) {
+        return false;
+      }
       if (!q) return true;
       const hay = `${item.title} ${item.authorName ?? ""}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [filter, items, query]);
+  }, [filter, items, query, session?.user?.id]);
 
   return (
     <StudioPageFrame>
@@ -156,7 +162,9 @@ export function StudioWorksPage() {
                 className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal"
                 onSelect={() => void setFilter(id)}
               >
-                <span className="flex-1">{tHome(`feedFilter.${id}`)}</span>
+                <span className="flex-1">
+                  {id === "mine" ? t("mine") : tHome(`feedFilter.${id}`)}
+                </span>
                 {filter === id ? (
                   <Check className="size-4 stroke-[1.5]" />
                 ) : null}

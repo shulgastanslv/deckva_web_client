@@ -17,16 +17,14 @@ import {
   getStyleThemeCategory,
   localizeStyleText,
   pickRandomStyles,
-  styleIcon,
-  styleIconTone,
-  styleVisual,
   type StyleIcon,
   type StyleTheme,
   type StyleThemeCategoryId,
 } from "@/lib/studio/styles";
+import { StyleGlyph } from "@/components/studio/style-glyph";
 import { cn } from "@/lib/utils";
 
-export { styleIcon, styleIconTone };
+export { styleIcon, styleIconTone } from "@/lib/studio/styles";
 export type { StyleIcon };
 
 // ─────────────────────────────────────────────────────────────
@@ -165,7 +163,6 @@ export function StudioPromptStylesPanel({
       <div className="flex flex-col">
         {suggestions.map((item) => {
           const text = localizeStyleText(item.text, locale);
-          const { Icon, tone } = styleVisual(item.style);
 
           return (
             <button
@@ -178,7 +175,10 @@ export function StudioPromptStylesPanel({
                 {text}
               </span>
               <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-1 text-[12px] font-normal text-foreground">
-                <Icon className={cn("size-3.5 stroke-[1.5]", tone)} />
+                <StyleGlyph
+                  name={item.style}
+                  className="size-3.5 stroke-[1.5]"
+                />
                 {localizeMoodStyle(item.style)}
               </span>
             </button>

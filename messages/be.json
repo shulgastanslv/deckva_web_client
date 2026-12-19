@@ -174,7 +174,8 @@
       "empty": "Пакуль няма публічных прац",
       "emptyHint": "Зрабіце асэт, слайд або элемент публічным — ён з’явіцца тут.",
       "nothingMatches": "Нічога не знойдзена",
-      "nothingMatchesHint": "Паспрабуйце іншую назву, аўтара або фільтр."
+      "nothingMatchesHint": "Паспрабуйце іншую назву, аўтара або фільтр.",
+      "mine": "Мае працы"
     },
     "workViewer": {
       "title": "Публічная праца",
@@ -189,6 +190,7 @@
       "zoomIn": "Наблізіць",
       "zoomOut": "Аддаліць",
       "zoomReset": "Скінуць маштаб",
+      "flip": "Перавярнуць",
       "unknownAuthor": "Аўтар",
       "templates": "Шаблоны",
       "related": "Падобныя",
@@ -244,7 +246,21 @@
       "infoPublished": "Апублікавана",
       "infoTemplates": "Шаблоны",
       "metaTemplates": "{count} шаблонаў",
-      "makeByPublic": "Зрабіць па публічным элеменце"
+      "makeByPublic": "Зрабіць па публічным элеменце",
+      "manageTitle": "Ваша публічная праца",
+      "manageHint": "Тут можна перайменаваць працу. Каб абнавіць прэв’ю пасля правак, адкрыйце праект і апублікуйце зноў.",
+      "manageAssetHint": "Пераймянуйце публічны асэт або прыбярыце яго са стужкі.",
+      "renameLabel": "Назва",
+      "descriptionLabel": "Апісанне",
+      "descriptionPlaceholder": "Кароткае апісанне",
+      "detailsLabel": "Дэталі",
+      "titleRequired": "Пазначце назву",
+      "saving": "Захоўваем…",
+      "saved": "Публічная праца абноўленая",
+      "updateFromEditor": "Адкрыць праект, каб абнавіць",
+      "makeVersion": "Зрабіць сваю версію",
+      "unpublish": "Зняць з публікацыі",
+      "unpublished": "Прыбрана з публічнай стужкі"
     },
     "activationHint": "Enter → карусель · потым экспарт PNG/ZIP/PDF",
     "tour": {
@@ -853,6 +869,7 @@
       "availableHint": "Падключыце акаўнт адзін раз — токены захоўваюцца зашыфраванымі і іх можна адклікаць.",
       "connect": "Падключыць",
       "disconnect": "Адключыць",
+      "openConnector": "Адкрыць",
       "analyticsTitle": "Аналітыка канэктараў",
       "analyticsHint": "Падзеі падключэння, імпарту і сінку.",
       "statConnected": "Падключана",
@@ -914,7 +931,20 @@
       "chartRequests": "Запыты",
       "chartErrors": "Памылкі",
       "chartLatency": "Затрымка",
-      "reconnect": "Перападключыць"
+      "reconnect": "Перападключыць",
+      "latencyHint": "Сярэдняе па падзеях з замером.",
+      "providerBreakdown": "Па канэктарах",
+      "lastEvent": "Апошняя падзея · {time}",
+      "noProviderEvents": "Няма падзей за апошнія 30 дзён",
+      "metricConnects": "Падключэнні",
+      "chartUnitEvents": "падзей",
+      "chartUnitErrors": "памылак",
+      "chartPerDay": "у дзень",
+      "chartGoalLead": "Мэта дасягнута",
+      "chartErrorGoalLead": "Дні з памылкамі",
+      "chartGoalTrail": "з {days} дзён",
+      "chartPrevWeek": "Папярэдні тыдзень",
+      "chartNextWeek": "Наступны тыдзень"
     },
     "upgrade": {
       "remainingDaily": "Засталося {remaining} з {limit} генерацый на сёння.",
@@ -4263,9 +4293,11 @@
       "publishPlaceholderDescription": "Кароткае апісанне або «-»",
       "publishPlaceholderDetails": "Дэталі або «-»",
       "publishAskTitle": "Як назваць публічную працу? Можна пакінуць «{title}».",
+      "publishAskTitleUpdate": "Гэтая праца ўжо публічная. Пакіньце «{title}» або напішыце новую назву.",
       "publishAskDescription": "Кароткае апісанне працы? Напішыце «-», калі прапускаеце.",
       "publishAskDetails": "Яшчэ дэталі: аўдыторыя, фармат, што важна захаваць? Напішыце «-», калі прапускаеце.",
       "publishDone": "Праца «{title}» апублікаваная.",
+      "publishUpdated": "Праца «{title}» абноўленая.",
       "generateBasedOn": "Згенераваць на аснове гэтага",
       "foreignCanvasHint": "Гэта палатно належыць іншаму чалавеку. Можна зрабіць сваю версію, не змяняючы арыгінал.",
       "foreignCanvasBy": "Аўтар: {name}. Згенеруйце сваю версію, не змяняючы арыгінал."

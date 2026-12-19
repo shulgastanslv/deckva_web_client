@@ -38,12 +38,13 @@ export function usePublicFeedQuery(
   take: number,
   enabled = true,
   kind?: PublicFeedKind,
+  mine = false,
 ) {
   return useQuery({
-    queryKey: queryKeys.publicFeed.list({ take, kind }),
+    queryKey: queryKeys.publicFeed.list({ take, kind, mine }),
     enabled,
     queryFn: async () =>
-      unwrapAction(await listPublicFeed({ take, kind })).items,
+      unwrapAction(await listPublicFeed({ take, kind, mine })).items,
   });
 }
 

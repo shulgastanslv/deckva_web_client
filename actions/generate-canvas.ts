@@ -21,7 +21,6 @@ import {
   buildGenerationDocument,
   draftCanvasTitle,
 } from "@/lib/infinity/build-generation-document";
-import { buildSkeletonDocument } from "@/lib/infinity/build-skeleton-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
   emptyInfinityDocument,
@@ -65,7 +64,7 @@ export async function listAiStyles(): Promise<
 }
 
 /**
- * Create a canvas with skeleton frames and return immediately so the editor
+ * Create an empty canvas and return immediately so the editor
  * can open while generation runs in the background.
  */
 export async function startGenerateCanvas(
@@ -86,9 +85,7 @@ export async function startGenerateCanvas(
       title.trim() ||
       draftCanvasTitle(topic, messages.common.untitledCarousel);
 
-    const canvasJSON = buildSkeletonDocument(
-      slidesCount,
-    ) as unknown as Prisma.InputJsonValue;
+    const canvasJSON = emptyInfinityDocument() as unknown as Prisma.InputJsonValue;
 
     const canvas = await prisma.canvas.create({
       data: {

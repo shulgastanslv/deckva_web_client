@@ -31,6 +31,7 @@ export type PublicWorkSource = {
   authorName: string | null;
   authorImage: string | null;
   canvasId: string | null;
+  details: string | null;
   ownedByViewer: boolean;
 };
 
@@ -99,6 +100,7 @@ export async function loadPublicWorkSource(
       layout: true,
       title: true,
       description: true,
+      details: true,
       coverDataUrl: true,
       items: true,
       itemCount: true,
@@ -132,6 +134,7 @@ export async function loadPublicWorkSource(
     authorName: row.user.name,
     authorImage: row.user.image,
     canvasId: row.canvasId,
+    details: row.details,
     ownedByViewer: row.userId === viewerId,
   };
 }

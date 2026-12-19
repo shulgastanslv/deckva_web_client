@@ -1,9 +1,9 @@
 "use client";
 
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
-import { styleIconTone } from "@/components/studio/studio-prompt-styles-panel";
 import { cn } from "@/lib/utils";
 import { iconForKind } from "@/lib/prompt/prompt-style-icons";
+import { StyleGlyph } from "@/components/studio/style-glyph";
 import {
   chipHoverClass,
   isCommandActive,
@@ -30,8 +30,7 @@ export function ChatStyleChips({
       ) : null}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         {commands.map((command) => {
-          const styleKey = command.styleName ?? command.title;
-          const Icon = iconForKind(command.kind);
+          const FallbackIcon = iconForKind(command.kind);
           const selected = isCommandActive(
             command,
             activeCommandId,
@@ -64,12 +63,15 @@ export function ChatStyleChips({
                   : "border-border/70 hover:bg-muted/40 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",
               )}
             >
-              <Icon
-                className={cn(
-                  "size-3.5 shrink-0 stroke-[1.5]",
-                  styleIconTone(styleKey),
-                )}
-              />
+              {command.styleName ? (
+                <StyleGlyph
+                  name={command.styleName}
+                  colored={false}
+                  className="size-3.5 shrink-0 stroke-[1.5]"
+                />
+              ) : (
+                <FallbackIcon className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+              )}
               <span className="truncate">{command.title}</span>
             </button>
           );

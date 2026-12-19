@@ -10,6 +10,7 @@ import { CreateCanvasNameDialog } from "@/components/studio/create-canvas-name-d
 import { FeedbackMenu } from "@/components/studio/feedback-menu";
 import { Button } from "@/components/ui/button";
 import { studioEditorPath } from "@/lib/keys";
+import { PlusIcon } from "@/components/icons/plus";
 
 /** Right-side home actions — lives in StudioHeader so nothing drops a row. */
 export function StudioHomeHeaderActions() {
@@ -67,6 +68,7 @@ export function StudioHomeHeaderActions() {
           className="h-9 gap-1.5 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90 sm:px-3"
         >
           {creatingBlank ? t("creatingBlank") : t("addBlank")}
+          <PlusIcon className="size-4 stroke-[1.5]" />
         </Button>
       </div>
 

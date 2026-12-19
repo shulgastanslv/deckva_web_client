@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { styleIcon, styleIconTone } from "@/components/studio/studio-prompt-styles-panel";
+import { StyleGlyph } from "@/components/studio/style-glyph";
 import { PlusIcon as Plus } from "@/components/icons/plus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { localizeStyleText, type StyleTheme } from "@/lib/studio/styles";
@@ -57,7 +57,6 @@ export function StudioHomeStubs({
         <TabsContent value="suggested" className="mt-0">
           <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             {cards.map((theme, index) => {
-              const Icon = styleIcon(theme.style);
               const surface =
                 CARD_SURFACES[index % CARD_SURFACES.length] ?? CARD_SURFACES[0];
               return (
@@ -74,11 +73,9 @@ export function StudioHomeStubs({
                   )}
                 >
                   <div className="flex flex-1 items-center justify-center px-3 pt-4">
-                    <Icon
-                      className={cn(
-                        "size-8 stroke-[1.5] opacity-80 transition-transform group-hover:scale-105 sm:size-9",
-                        styleIconTone(theme.style),
-                      )}
+                    <StyleGlyph
+                      name={theme.style}
+                      className="size-8 stroke-[1.5] opacity-80 transition-transform group-hover:scale-105 sm:size-9"
                     />
                   </div>
                   <div className="px-3 pb-3 pt-2">

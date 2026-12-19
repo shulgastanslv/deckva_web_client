@@ -1,4 +1,5 @@
 import {
+  findOwnPublishedWork,
   getCanvasItemPublicState,
   publishPublicWork,
   unpublishCanvasObjects,
@@ -24,7 +25,28 @@ export type PublishDraft = {
   kind: PublicFeedKind;
   defaultTitle: string;
   items: PublishDraftItem[];
+  existingId?: string;
+  existingDescription?: string | null;
+  existingDetails?: string | null;
 };
+
+async function attachExistingPublish(draft: PublishDraft): Promise<PublishDraft> {
+  const result = await findOwnPublishedWork({
+    canvasId: draft.canvasId,
+    layout: draft.layout,
+    objectIds: draft.items
+      .map((item) => item.objectId)
+      .filter((id): id is string => Boolean(id)),
+  });
+  if (!result.success || !result.work) return draft;
+  return {
+    ...draft,
+    defaultTitle: result.work.title || draft.defaultTitle,
+    existingId: result.work.id,
+    existingDescription: result.work.description,
+    existingDetails: result.work.details,
+  };
+}
 
 export async function readSelectionPublicState(
   canvasId: string | null,
@@ -197,7 +219,7 @@ export async function beginSelectionPublish(options: {
   const draft = await buildSelectionPublishDraft(options);
   if ("error" in draft) return { success: false, error: draft.error };
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
-  stashPendingPublish(draft);
+  stashPendingPublish(await attachExistingPublish(draft));
   const { useInfinityStore } = await import("@/store/useInfinityStore");
   useInfinityStore.getState().requestChatOpen();
   return { success: true };
@@ -211,7 +233,7 @@ export async function beginCarouselPublish(options: {
   const draft = await buildCarouselPublishDraft(options);
   if ("error" in draft) return { success: false, error: draft.error };
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
-  stashPendingPublish(draft);
+  stashPendingPublish(await attachExistingPublish(draft));
   const { useInfinityStore } = await import("@/store/useInfinityStore");
   useInfinityStore.getState().requestChatOpen();
   return { success: true };

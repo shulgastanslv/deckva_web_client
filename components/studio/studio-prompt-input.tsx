@@ -359,7 +359,7 @@ export function StudioPromptInput({
         }}
         className={cn(
           "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl px-3 py-3.5 sm:px-3.5 sm:py-4",
-          "border border-border/50 bg-muted/20 dark:border-border/50 dark:bg-muted/40",
+          "bg-muted/50 dark:bg-muted/40",
         )}
       >
         {attached.length > 0 && !voiceBusy ? (

@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { iconForKind } from "@/lib/prompt/prompt-style-icons";
+import { StyleGlyph } from "@/components/studio/style-glyph";
 import {
   chipHoverClass,
   isCommandActive,
@@ -22,7 +23,7 @@ export function HomeStyleChips({
   const visible = commands.slice(0, 8);
   const rows = isPhone
     ? [visible.slice(0, 4), visible.slice(4, 7)]
-    : [visible.slice(0, 6), visible.slice(6, 8)];
+    : [visible.slice(0, 5), visible.slice(5, 8)];
 
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-1.5 px-0.5 sm:gap-2 sm:px-0">
@@ -33,7 +34,7 @@ export function HomeStyleChips({
             className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2"
           >
             {row.map((command) => {
-              const Icon = iconForKind(command.kind);
+              const FallbackIcon = iconForKind(command.kind);
               const active = isCommandActive(
                 command,
                 activeCommandId,
@@ -88,7 +89,15 @@ export function HomeStyleChips({
                         "bg-muted/50 dark:bg-muted/45",
                     )}
                   >
-                    <Icon className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground sm:size-4" />
+                    {command.styleName ? (
+                      <StyleGlyph
+                        name={command.styleName}
+                        colored={featured}
+                        className="size-3.5 shrink-0 stroke-[1.5] sm:size-4"
+                      />
+                    ) : (
+                      <FallbackIcon className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground sm:size-4" />
+                    )}
                     <span className="min-w-0 truncate">{command.title}</span>
                   </span>
                 </button>

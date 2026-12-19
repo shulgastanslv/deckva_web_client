@@ -15,6 +15,7 @@ import {
 import { hydrateMediaObjects } from "@/lib/infinity/media-objects";
 import { remeasureCanvasText } from "@/lib/infinity/remeasure-text";
 import { clearViewportCull } from "@/lib/infinity/viewport-cull";
+import { documentWithoutSkeletons } from "@/lib/infinity/build-skeleton-document";
 import {
   emptyInfinityDocument,
   isInfinityDocument,
@@ -170,11 +171,12 @@ export async function loadDocumentOntoCanvas(
 ): Promise<void> {
   if (!canRender(canvas)) return;
 
+  const visible = documentWithoutSkeletons(doc);
   const payload = {
     version: "6.0.0",
-    objects: documentHasBlobImageSrcs(doc.objects)
-      ? stripBlobImageSrcs(doc.objects)
-      : doc.objects,
+    objects: documentHasBlobImageSrcs(visible.objects)
+      ? stripBlobImageSrcs(visible.objects)
+      : visible.objects,
     background: "transparent",
   };
 

@@ -5,15 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { toast } from "sonner";
 
 import { disconnectConnectorAction } from "@/actions/connectors";
@@ -23,6 +14,7 @@ import {
   useInvalidateStudioQueries,
 } from "@/lib/studio/query-hooks";
 import { BrandIcon, type BrandKey } from "@/components/studio/brand-icon";
+import { ConnectorAnalyticsPanel } from "@/components/studio/pages/connector-analytics-panel";
 import {
   GammaPageShell,
   gammaMainPad,
@@ -32,20 +24,9 @@ import {
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { StudioPageSkeleton } from "@/components/studio/ui/studio-page-skeleton";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { connectorCatalogItem } from "@/lib/connectors/catalog";
 import { isConnectorProviderId } from "@/lib/connectors/map";
-import type {
-  ConnectorAnalytics,
-  ConnectorPeriod,
-  ConnectorPublic,
-} from "@/lib/connectors/types";
+import type { ConnectorPeriod } from "@/lib/connectors/types";
 import { studioConnectorPath } from "@/lib/keys";
 
 export function StudioConnectorDetailPage({ provider }: { provider: string }) {
@@ -205,112 +186,16 @@ export function StudioConnectorDetailPage({ provider }: { provider: string }) {
               )}
             </section>
 
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[13px] text-muted-foreground">
-                  {t("analyticsTitle")}
-                </h3>
-                <Select
-                  value={period}
-                  onValueChange={(value) => setPeriod(value as ConnectorPeriod)}
-                >
-                  <SelectTrigger className="w-[9.5rem]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
-                    <SelectItem value="7d">{t("period7d")}</SelectItem>
-                    <SelectItem value="30d">{t("period30d")}</SelectItem>
-                    <SelectItem value="90d">{t("period90d")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {(analytics?.series.every((row) => row.requests === 0) ?? true) ? (
-                <StudioEmptyState
-                  title={t("emptyActivity")}
-                  description={t("analyticsHint")}
-                  className="py-8"
-                />
-              ) : (
-                <div className="grid gap-3 lg:grid-cols-3">
-                  <ChartCard
-                    title={t("chartRequests")}
-                    data={analytics?.series ?? []}
-                    dataKey="requests"
-                  />
-                  <ChartCard
-                    title={t("chartErrors")}
-                    data={analytics?.series ?? []}
-                    dataKey="errors"
-                  />
-                  <ChartCard
-                    title={t("chartLatency")}
-                    data={analytics?.series ?? []}
-                    dataKey="latencyMs"
-                  />
-                </div>
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="text-[13px] text-muted-foreground">{t("recentActivity")}</h3>
-              {(analytics?.recent.length ?? 0) === 0 ? (
-                <p className="text-[13px] text-muted-foreground">{t("emptyActivity")}</p>
-              ) : (
-                <ul className="divide-y divide-border/40">
-                  {analytics?.recent.map((event) => (
-                    <li
-                      key={event.id}
-                      className="flex items-center justify-between gap-3 py-2.5 text-[13px]"
-                    >
-                      <span className="min-w-0 truncate">
-                        {t(`events.${event.kind}`)}
-                        {event.label ? ` · ${event.label}` : ""}
-                      </span>
-                      <span className="shrink-0 text-muted-foreground">
-                        {new Date(event.createdAt).toLocaleString()}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <ConnectorAnalyticsPanel
+              analytics={analytics}
+              period={period}
+              onPeriodChange={setPeriod}
+              showProviders={false}
+            />
             <p className="sr-only">{studioConnectorPath(provider)}</p>
           </div>
         )}
       </div>
     </GammaPageShell>
-  );
-}
-
-function ChartCard({
-  title,
-  data,
-  dataKey,
-}: {
-  title: string;
-  data: ConnectorAnalytics["series"];
-  dataKey: "requests" | "errors" | "latencyMs";
-}) {
-  return (
-    <div className="rounded-md bg-muted/25 p-3">
-      <p className="mb-2 text-[12px] text-muted-foreground">{title}</p>
-      <div className="h-40">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-            <XAxis dataKey="date" hide />
-            <YAxis width={28} tick={{ fontSize: 11 }} />
-            <Tooltip />
-            <Line
-              type="monotone"
-              dataKey={dataKey}
-              stroke="var(--foreground)"
-              strokeWidth={1.5}
-              dot={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
   );
 }

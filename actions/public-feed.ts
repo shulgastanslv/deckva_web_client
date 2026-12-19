@@ -38,6 +38,8 @@ export type PublicFeedItem = {
   authorImage: string | null;
   createdAt: string;
   canvasId?: string | null;
+  details?: string | null;
+  ownedByViewer?: boolean;
 };
 
 const previewSchema = z
@@ -92,20 +94,23 @@ function toLayout(value: string): PublicWorkLayout {
   return "single";
 }
 
-function mapFeedItem(row: {
-  id: string;
-  kind: string;
-  layout: string;
-  title: string;
-  description: string | null;
-  width: number | null;
-  height: number | null;
-  itemCount: number;
-  canvasId: string | null;
-  createdAt: Date;
-  userId: string;
-  user: { name: string | null; image: string | null };
-}): PublicFeedItem {
+function mapFeedItem(
+  row: {
+    id: string;
+    kind: string;
+    layout: string;
+    title: string;
+    description: string | null;
+    width: number | null;
+    height: number | null;
+    itemCount: number;
+    canvasId: string | null;
+    createdAt: Date;
+    userId: string;
+    user: { name: string | null; image: string | null };
+  },
+  viewerId?: string | null,
+): PublicFeedItem {
   const kind = isPublicFeedKind(row.kind) ? row.kind : "element";
   const count = Math.max(1, row.itemCount);
   return {
@@ -126,7 +131,53 @@ function mapFeedItem(row: {
     authorImage: row.user.image,
     createdAt: row.createdAt.toISOString(),
     canvasId: row.canvasId,
+    ownedByViewer: Boolean(viewerId && row.userId === viewerId),
   };
+}
+
+function sameObjectIds(left: string[], right: string[]) {
+  if (left.length !== right.length) return false;
+  const set = new Set(left);
+  return right.every((id) => set.has(id));
+}
+
+async function findExistingPublicWork(
+  userId: string,
+  input: {
+    canvasId: string | null;
+    assetId: string | null;
+    layout: string;
+    objectIds: string[];
+  },
+) {
+  if (input.assetId) {
+    return prisma.publicWork.findFirst({
+      where: { userId, assetId: input.assetId },
+      select: { id: true, title: true, description: true, details: true },
+    });
+  }
+  if (!input.canvasId) return null;
+  if (input.layout === "carousel") {
+    return prisma.publicWork.findFirst({
+      where: { userId, canvasId: input.canvasId, layout: "carousel" },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, title: true, description: true, details: true },
+    });
+  }
+  const rows = await prisma.publicWork.findMany({
+    where: { userId, canvasId: input.canvasId, layout: input.layout },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      details: true,
+      objectIds: true,
+    },
+  });
+  return (
+    rows.find((row) => sameObjectIds(row.objectIds, input.objectIds)) ?? null
+  );
 }
 
 const feedSelect = {
@@ -148,6 +199,7 @@ export async function listPublicFeed(input?: {
   take?: number;
   cursor?: string;
   kind?: PublicFeedKind;
+  mine?: boolean;
 }): Promise<ActionResult<{ items: PublicFeedItem[]; nextCursor: string | null }>> {
   const messages = await getMessages();
   try {
@@ -165,6 +217,7 @@ export async function listPublicFeed(input?: {
         AND: [
           { OR: [{ canvasId: null }, { canvas: { trashedAt: null } }] },
           parsed.data.kind ? { kind: parsed.data.kind } : {},
+          parsed.data.mine ? { userId } : {},
         ],
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -179,7 +232,7 @@ export async function listPublicFeed(input?: {
     const page = hasMore ? rows.slice(0, take) : rows;
     return {
       success: true,
-      items: page.map(mapFeedItem),
+      items: page.map((row) => mapFeedItem(row, userId)),
       nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
     };
   } catch (err) {
@@ -259,32 +312,52 @@ export async function publishPublicWork(
       .map((item) => item.objectId)
       .filter((id): id is string => Boolean(id));
     const cover = items[0]!;
+    const payload = {
+      layout: parsed.data.layout,
+      kind: parsed.data.kind,
+      title: parsed.data.title,
+      description: parsed.data.description ?? null,
+      details: parsed.data.details ?? null,
+      coverDataUrl: cover.previewDataUrl,
+      width: cover.width,
+      height: cover.height,
+      itemCount: items.length,
+      objectIds,
+      items,
+    };
+    const existing = await findExistingPublicWork(userId, {
+      canvasId,
+      assetId,
+      layout: parsed.data.layout,
+      objectIds,
+    });
+
+    const row = existing
+      ? await prisma.publicWork.update({
+          where: { id: existing.id },
+          data: payload,
+          select: { id: true },
+        })
+      : await prisma.publicWork.create({
+          data: {
+            userId,
+            canvasId,
+            assetId,
+            ...payload,
+          },
+          select: { id: true },
+        });
 
     if (canvasId && parsed.data.layout === "carousel") {
       await prisma.publicWork.deleteMany({
-        where: { userId, canvasId, layout: "carousel" },
+        where: {
+          userId,
+          canvasId,
+          layout: "carousel",
+          id: { not: row.id },
+        },
       });
     }
-
-    const row = await prisma.publicWork.create({
-      data: {
-        userId,
-        canvasId,
-        assetId,
-        layout: parsed.data.layout,
-        kind: parsed.data.kind,
-        title: parsed.data.title,
-        description: parsed.data.description ?? null,
-        details: parsed.data.details ?? null,
-        coverDataUrl: cover.previewDataUrl,
-        width: cover.width,
-        height: cover.height,
-        itemCount: items.length,
-        objectIds,
-        items,
-      },
-      select: { id: true },
-    });
 
     if (canvasId && parsed.data.layout === "carousel") {
       await prisma.canvas.updateMany({
@@ -461,6 +534,7 @@ export async function getPublicFeedItem(
   ActionResult<{
     item: PublicFeedItem & {
       canvasId: string | null;
+      details: string | null;
       ownedByViewer: boolean;
     };
   }>
@@ -499,6 +573,7 @@ export async function getPublicFeedItem(
         authorImage: source.authorImage,
         createdAt: new Date().toISOString(),
         canvasId: source.canvasId,
+        details: source.details,
         ownedByViewer: source.ownedByViewer,
       },
     };
@@ -621,4 +696,135 @@ export async function syncAssetPublicWork(input: {
       items,
     },
   });
+}
+
+const ownPublishedWorkSchema = z.object({
+  canvasId: z.string().trim().min(1).nullable().optional(),
+  assetId: z.string().trim().min(1).nullable().optional(),
+  layout: z.enum(["single", "elements", "carousel", "asset"]),
+  objectIds: z.array(z.string().trim().min(1).max(120)).max(80),
+});
+
+export async function findOwnPublishedWork(
+  input: z.infer<typeof ownPublishedWorkSchema>,
+): Promise<
+  ActionResult<{
+    work: {
+      id: string;
+      title: string;
+      description: string | null;
+      details: string | null;
+    } | null;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = ownPublishedWorkSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const work = await findExistingPublicWork(userId, {
+      canvasId: parsed.data.canvasId ?? null,
+      assetId: parsed.data.assetId ?? null,
+      layout: parsed.data.layout,
+      objectIds: parsed.data.objectIds,
+    });
+    return { success: true, work };
+  } catch (err) {
+    console.error("findOwnPublishedWork error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+const updatePublicWorkSchema = z.object({
+  kind: z.enum(["asset", "frame", "element", "canvas"]),
+  id: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(2000).nullable().optional(),
+  details: z.string().trim().max(2000).nullable().optional(),
+});
+
+export async function updatePublicWork(
+  input: z.infer<typeof updatePublicWorkSchema>,
+): Promise<ActionResult<{ title: string; description: string | null; details: string | null }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = updatePublicWorkSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const existing = await prisma.publicWork.findFirst({
+      where: { id: parsed.data.id, userId },
+      select: { id: true, assetId: true },
+    });
+    if (!existing) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const row = await prisma.publicWork.update({
+      where: { id: existing.id },
+      data: {
+        title: parsed.data.title,
+        description: parsed.data.description ?? null,
+        details: parsed.data.details ?? null,
+      },
+      select: { title: true, description: true, details: true },
+    });
+    if (existing.assetId) {
+      await prisma.mediaAsset.updateMany({
+        where: { id: existing.assetId, userId },
+        data: { name: parsed.data.title },
+      });
+      touchStudioCache(CacheTag.assets);
+    }
+    touchStudioCache(CacheTag.publicFeed);
+    return { success: true, ...row };
+  } catch (err) {
+    console.error("updatePublicWork error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function unpublishPublicWork(
+  input: z.infer<typeof publicWorkKeySchema>,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = publicWorkKeySchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const existing = await prisma.publicWork.findFirst({
+      where: { id: parsed.data.id, userId },
+      select: { id: true, canvasId: true, assetId: true, layout: true },
+    });
+    if (!existing) {
+      return { success: false, error: messages.errors.generic };
+    }
+    await prisma.publicWork.delete({ where: { id: existing.id } });
+    if (existing.assetId) {
+      await prisma.mediaAsset.updateMany({
+        where: { id: existing.assetId, userId },
+        data: { isPublic: false },
+      });
+      touchStudioCache(CacheTag.assets);
+    }
+    if (existing.layout === "carousel" && existing.canvasId) {
+      await prisma.canvas.updateMany({
+        where: { id: existing.canvasId, userId },
+        data: { isPublic: false },
+      });
+      touchStudioCache(CacheTag.canvases);
+    }
+    touchStudioCache(CacheTag.publicFeed);
+    return { success: true };
+  } catch (err) {
+    console.error("unpublishPublicWork error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
 }

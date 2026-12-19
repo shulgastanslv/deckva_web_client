@@ -1,19 +1,19 @@
 import { type ComponentType } from "react";
 
-import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
-import { CircleDotIcon as CircleDot } from "@/components/icons/circle-dot";
-import { FeatherIcon as Feather } from "@/components/icons/feather";
+import { BadgePercentIcon as BadgePercent } from "@/components/icons/badge-percent";
+import { EyeOffIcon as EyeOff } from "@/components/icons/eye-off";
 import { FlameIcon as Flame } from "@/components/icons/flame";
-import { FocusIcon as Focus } from "@/components/icons/focus";
-import { GemIcon as Gem } from "@/components/icons/gem";
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
 import { LayersIcon as Layers } from "@/components/icons/layers";
-import { NewspaperIcon as Newspaper } from "@/components/icons/newspaper";
+import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
+import { ListChecksIcon as ListChecks } from "@/components/icons/list-checks";
+import { MessageCircleQuestionIcon as MessageCircleQuestion } from "@/components/icons/message-circle-question";
+import { NotebookTextIcon as NotebookText } from "@/components/icons/notebook-text";
 import { PaletteIcon as Palette } from "@/components/icons/palette";
-import { ScrollTextIcon as ScrollText } from "@/components/icons/scroll-text";
-import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
+import { QuoteIcon as Quote } from "@/components/icons/quote";
+import { ScaleIcon as Scale } from "@/components/icons/scale";
+import { ScanSearchIcon as ScanSearch } from "@/components/icons/scan-search";
 import { SunIcon as Sun } from "@/components/icons/sun";
-import { ZapIcon as Zap } from "@/components/icons/zap";
 import { type IconProps } from "@/components/icons/icon-base";
 import { normalizeStyleKey } from "@/lib/studio/ai-style-label";
 import { isStyleKey, type StyleKey } from "@/lib/studio/style-keys";
@@ -61,17 +61,17 @@ export type StyleVisual = {
 const STYLE_VISUALS: Record<StyleKey, StyleVisual> = {
   aesthetic: { Icon: Palette, tone: "text-fuchsia-500 dark:text-fuchsia-400" },
   base: { Icon: Layers, tone: "text-slate-500 dark:text-slate-400" },
-  cheatsheet: { Icon: ScrollText, tone: "text-indigo-500 dark:text-indigo-400" },
-  checklist: { Icon: CircleDot, tone: "text-sky-500 dark:text-sky-400" },
-  faq: { Icon: BookOpen, tone: "text-blue-500 dark:text-blue-400" },
-  finish_phrase: { Icon: Feather, tone: "text-pink-500 dark:text-pink-400" },
-  flash_sale: { Icon: Zap, tone: "text-amber-500 dark:text-amber-400" },
-  hidden_features: { Icon: Gem, tone: "text-violet-500 dark:text-violet-400" },
+  cheatsheet: { Icon: NotebookText, tone: "text-indigo-500 dark:text-indigo-400" },
+  checklist: { Icon: ListChecks, tone: "text-sky-500 dark:text-sky-400" },
+  faq: { Icon: MessageCircleQuestion, tone: "text-blue-500 dark:text-blue-400" },
+  finish_phrase: { Icon: Quote, tone: "text-pink-500 dark:text-pink-400" },
+  flash_sale: { Icon: BadgePercent, tone: "text-amber-500 dark:text-amber-400" },
+  hidden_features: { Icon: EyeOff, tone: "text-violet-500 dark:text-violet-400" },
   hot_take: { Icon: Flame, tone: "text-orange-500 dark:text-orange-400" },
-  industry_secrets: { Icon: Newspaper, tone: "text-teal-500 dark:text-teal-400" },
-  lifehacks: { Icon: Sparkles, tone: "text-emerald-500 dark:text-emerald-400" },
+  industry_secrets: { Icon: ScanSearch, tone: "text-teal-500 dark:text-teal-400" },
+  lifehacks: { Icon: Lightbulb, tone: "text-emerald-500 dark:text-emerald-400" },
   mini_lessons: { Icon: GraduationCap, tone: "text-cyan-500 dark:text-cyan-400" },
-  objection: { Icon: Focus, tone: "text-rose-500 dark:text-rose-400" },
+  objection: { Icon: Scale, tone: "text-rose-500 dark:text-rose-400" },
   vibe: { Icon: Sun, tone: "text-yellow-500 dark:text-yellow-400" },
 };
 

@@ -9,6 +9,7 @@ import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left"
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { ExpandIcon as Expand } from "@/components/icons/expand";
+import { FlipHorizontalIcon as FlipHorizontal } from "@/components/icons/flip-horizontal";
 import { XIcon as X } from "@/components/icons/x";
 import { ZoomInIcon as ZoomIn } from "@/components/icons/zoom-in";
 import { ZoomOutIcon as ZoomOut } from "@/components/icons/zoom-out";
@@ -68,6 +69,7 @@ export function PublicWorkLightbox({
   const t = useTranslations("studio.workViewer");
   const tCommon = useTranslations("common");
   const [zoom, setZoom] = useState(1);
+  const [flipTurns, setFlipTurns] = useState(0);
   const [mounted, setMounted] = useState(false);
   const slides = useMemo(() => workSlides(item), [item]);
   const safeIndex = Math.min(slideIndex, Math.max(slides.length - 1, 0));
@@ -87,6 +89,7 @@ export function PublicWorkLightbox({
   useEffect(() => {
     if (!open) return;
     setZoom(1);
+    setFlipTurns(0);
   }, [open, item.id, item.kind, safeIndex]);
 
   useEffect(() => {
@@ -139,11 +142,15 @@ export function PublicWorkLightbox({
         </>
       ) : null}
 
-      <div className="flex h-full items-center justify-center overflow-hidden px-14 py-16 sm:px-20">
+      <div className="flex h-full items-center justify-center overflow-hidden px-14 py-16 [perspective:1400px] sm:px-20">
         {current ? (
           <div
-            className="flex max-h-full max-w-full items-center justify-center transition-transform duration-150"
-            style={{ transform: `scale(${zoom})` }}
+            className="flex max-h-full max-w-full items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{
+              transform: `scale(${zoom}) rotateY(${flipTurns * 180}deg)`,
+              transformStyle: "preserve-3d",
+              backfaceVisibility: "visible",
+            }}
           >
             <div
               className="w-auto max-h-[min(78dvh,52rem)] max-w-[min(100%,42rem)] shrink-0"
@@ -189,8 +196,20 @@ export function PublicWorkLightbox({
           >
             <ZoomIn className="size-5 stroke-[1.5]" />
           </LightboxAction>
-          <LightboxAction label={t("zoomReset")} onClick={() => setZoom(1)}>
+          <LightboxAction
+            label={t("zoomReset")}
+            onClick={() => {
+              setZoom(1);
+              setFlipTurns(0);
+            }}
+          >
             <Expand className="size-5 stroke-[1.5]" />
+          </LightboxAction>
+          <LightboxAction
+            label={t("flip")}
+            onClick={() => setFlipTurns((value) => value + 1)}
+          >
+            <FlipHorizontal className="size-5 stroke-[1.5]" />
           </LightboxAction>
           <LightboxAction
             label={tCommon("download")}

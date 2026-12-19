@@ -12,7 +12,6 @@ import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
 import { PublicWorkImage } from "@/components/studio/public-work-image";
 import { publicWorkKey } from "@/components/studio/public-works-masonry";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
-import { cn } from "@/lib/utils";
 
 import { HeaderAction } from "@/components/studio/public-work-viewer-parts";
 
@@ -38,6 +37,44 @@ function workSlides(work: PublicFeedItem): Slide[] {
   }));
 }
 
+function workRatio(work: PublicFeedItem) {
+  if (work.width && work.height && work.width > 2 && work.height > 2) {
+    return work.width / work.height;
+  }
+  if (work.kind === "asset") return 1;
+  if (work.kind === "canvas" || work.kind === "frame") return 3 / 4;
+  return 4 / 5;
+}
+
+function FittedPreview({
+  src,
+  ratio,
+  onRatio,
+}: {
+  src: string;
+  ratio: number;
+  onRatio?: (width: number, height: number) => void;
+}) {
+  return (
+    <div
+      className="overflow-hidden rounded-md"
+      style={{
+        aspectRatio: String(ratio),
+        width: `min(100cqw, calc(100cqh * ${ratio}))`,
+        height: "auto",
+      }}
+    >
+      <PublicWorkImage
+        src={src}
+        objectFit="contain"
+        className="size-full rounded-md bg-transparent"
+        imgClassName="absolute inset-0"
+        onRatio={onRatio}
+      />
+    </div>
+  );
+}
+
 function RelatedCard({
   work,
   expanded,
@@ -58,11 +95,15 @@ function RelatedCard({
   const slides = workSlides(work);
   const many = slides.length > 1;
   const fan = slides.slice(0, 3);
-  const elementLike = work.kind === "element" || work.layout === "elements";
+  const [measuredRatio, setMeasuredRatio] = useState<number | null>(null);
+  const ratio = measuredRatio ?? workRatio(work);
+  const rememberRatio = (width: number, height: number) => {
+    if (width > 0 && height > 0) setMeasuredRatio(width / height);
+  };
 
   return (
     <div className="min-w-0">
-      <div className="group relative overflow-hidden bg-muted/50">
+      <div className="group relative overflow-hidden rounded-xl bg-muted/50">
         {expanded && many ? (
           <div className="relative p-3 pt-10">
             <div className="grid grid-cols-2 gap-2">
@@ -71,13 +112,17 @@ function RelatedCard({
                   key={slide.id}
                   type="button"
                   onClick={onSelect}
-                  className="overflow-hidden bg-muted/40"
+                  className="flex items-center justify-center overflow-hidden rounded-md bg-muted/40 p-1.5"
                 >
-                  <PublicWorkImage
-                    src={slide.previewSrc}
-                    className="aspect-[3/4] w-full rounded-none"
-                    imgClassName="absolute inset-0"
-                  />
+                  <div className="w-full" style={{ aspectRatio: String(ratio) }}>
+                    <PublicWorkImage
+                      src={slide.previewSrc}
+                      objectFit="contain"
+                      className="size-full rounded-md bg-transparent"
+                      imgClassName="absolute inset-0"
+                      onRatio={rememberRatio}
+                    />
+                  </div>
                 </button>
               ))}
             </div>
@@ -86,7 +131,7 @@ function RelatedCard({
           <button
             type="button"
             onClick={onSelect}
-            className="relative block h-[13.5rem] w-full"
+            className="relative flex h-[13.5rem] w-full items-center justify-center p-3 [container-type:size]"
           >
             {many ? (
               fan.map((slide, index) => {
@@ -94,28 +139,25 @@ function RelatedCard({
                 return (
                   <span
                     key={slide.id}
-                    className="absolute top-[12%] left-1/2 h-[76%] w-[46%] overflow-hidden rounded-none bg-muted/40"
+                    className="absolute top-1/2 left-1/2 flex h-[78%] w-[58%] items-center justify-center [container-type:size]"
                     style={{
                       zIndex: pose.z,
-                      transform: `translate(calc(-50% + ${pose.x}px), ${pose.y}px) rotate(${pose.rotate}deg)`,
+                      transform: `translate(calc(-50% + ${pose.x}px), calc(-50% + ${pose.y}px)) rotate(${pose.rotate}deg)`,
                     }}
                   >
-                    <PublicWorkImage
+                    <FittedPreview
                       src={slide.previewSrc}
-                      className="size-full rounded-none"
-                      imgClassName="absolute inset-0"
+                      ratio={ratio}
+                      onRatio={index === 0 ? rememberRatio : undefined}
                     />
                   </span>
                 );
               })
             ) : (
-              <PublicWorkImage
+              <FittedPreview
                 src={work.previewSrc}
-                objectFit={elementLike ? "contain" : "cover"}
-                className={cn(
-                  "size-full bg-transparent",
-                  elementLike && "p-4",
-                )}
+                ratio={ratio}
+                onRatio={rememberRatio}
               />
             )}
           </button>
@@ -230,7 +272,7 @@ export function PublicWorkPreview({
         </p>
       </div>
 
-      <div className="relative mt-4 flex min-h-[22rem] items-center justify-center bg-muted/50 px-10 py-8 sm:min-h-[28rem]">
+      <div className="relative mt-4 flex min-h-[22rem] rounded-2xl items-center justify-center bg-muted/50 px-10 py-8 sm:min-h-[28rem]">
         <button
           type="button"
           aria-label={t("maximize")}
@@ -269,16 +311,14 @@ export function PublicWorkPreview({
           <PublicWorkImage
             src={current.previewSrc}
             objectFit="contain"
-            className="h-[26rem] w-full max-w-[22rem] rounded-none bg-transparent sm:h-[30rem]"
+            className="h-[26rem] w-full max-w-[22rem] rounded-3xl bg-transparent sm:h-[30rem]"
           />
         ) : null}
       </div>
 
       {related.length > 0 ? (
         <div className="mt-6">
-          <p className="mb-3 text-[13px] font-normal text-foreground">
-            {t("related")}
-          </p>
+       
           <div className="grid grid-cols-2 gap-x-3 gap-y-4">
             {related.map((work) => {
               const key = publicWorkKey(work);

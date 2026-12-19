@@ -26,7 +26,6 @@ import {
   gammaSideNavItem,
   gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
-import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -35,11 +34,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ConnectorAnalyticsPanel } from "@/components/studio/pages/connector-analytics-panel";
 import { CONNECTOR_CATALOG } from "@/lib/connectors/catalog";
 import type {
-  ConnectorAnalytics,
+  ConnectorPeriod,
   ConnectorProviderId,
-  ConnectorPublic,
 } from "@/lib/connectors/types";
 import { cn } from "@/lib/utils";
 
@@ -61,9 +60,10 @@ export function StudioConnectionsPage() {
   const router = useRouter();
   const signedIn = status === "authenticated";
   const [nav, setNav] = useState<ConnNav>("available");
+  const [period, setPeriod] = useState<ConnectorPeriod>("30d");
   const [busy, setBusy] = useState<ConnectorProviderId | null>(null);
   const connectorsQuery = useConnectorsQuery(signedIn);
-  const analyticsQuery = useConnectorsAnalyticsQuery(signedIn, "30d");
+  const analyticsQuery = useConnectorsAnalyticsQuery(signedIn, period);
   const invalidate = useInvalidateStudioQueries();
   const connectors = connectorsQuery.data ?? [];
   const analytics = analyticsQuery.data ?? null;
@@ -165,47 +165,11 @@ export function StudioConnectionsPage() {
         {!signedIn ? (
           <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
         ) : nav === "analytics" ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat
-                label={t("statConnected")}
-                value={String(analytics?.connectedCount ?? 0)}
-              />
-              <Stat
-                label={t("statEvents7d")}
-                value={String(analytics?.eventsLast7Days ?? 0)}
-              />
-              <Stat
-                label={t("statEvents30d")}
-                value={String(analytics?.eventsLast30Days ?? 0)}
-              />
-            </div>
-            {(analytics?.recent.length ?? 0) === 0 ? (
-              <StudioEmptyState
-                illustration="assets"
-                title={t("emptyActivity")}
-                description={t("availableHint")}
-                className="py-12"
-              />
-            ) : (
-              <ul className="divide-y divide-border/40">
-                {analytics?.recent.map((event) => (
-                  <li
-                    key={event.id}
-                    className="flex items-center justify-between gap-3 py-2.5 text-[13px]"
-                  >
-                    <span className="min-w-0 truncate text-foreground">
-                      {t(`events.${event.kind}`)}
-                      {event.label ? ` · ${event.label}` : ""}
-                    </span>
-                    <span className="shrink-0 text-muted-foreground">
-                      {new Date(event.createdAt).toLocaleString()}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <ConnectorAnalyticsPanel
+            analytics={analytics}
+            period={period}
+            onPeriodChange={setPeriod}
+          />
         ) : (
           <ul className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
             {CONNECTOR_CATALOG.map((item) => {
@@ -281,16 +245,5 @@ export function StudioConnectionsPage() {
         )}
       </div>
     </GammaPageShell>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-muted/30 px-3 py-3">
-      <p className="text-[12px] text-muted-foreground">{label}</p>
-      <p className="mt-1 text-[18px] font-semibold tabular-nums text-foreground">
-        {value}
-      </p>
-    </div>
   );
 }

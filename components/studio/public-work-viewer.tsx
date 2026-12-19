@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -47,6 +48,7 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
 import { PublicWorkCompose } from "@/components/studio/public-work-viewer-compose";
+import { PublicWorkOwner } from "@/components/studio/public-work-viewer-owner";
 import { PublicWorkLightbox } from "@/components/studio/public-work-viewer-lightbox";
 import { PublicWorkPreview } from "@/components/studio/public-work-viewer-preview";
 import {
@@ -70,6 +72,7 @@ export function PublicWorkViewer({
   onSelect: (item: PublicFeedItem) => void;
 }) {
   const router = useRouter();
+  const { data: session } = useSession();
   const locale = useLocale();
   const t = useTranslations("studio.workViewer");
   const tHome = useTranslations("studio.home");
@@ -87,6 +90,10 @@ export function PublicWorkViewer({
   const [favorite, setFavorite] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [ownerCompose, setOwnerCompose] = useState(false);
+  const owned =
+    Boolean(item) &&
+    (item?.ownedByViewer === true || session?.user?.id === item?.authorId);
   const slides = useMemo(() => {
     if (!item) return [];
     const srcs =
@@ -142,6 +149,7 @@ export function PublicWorkViewer({
     setFavorite(item ? isPublicWorkFavorite(publicWorkKey(item)) : false);
     setSlideIndex(0);
     setLightboxOpen(false);
+    setOwnerCompose(false);
     setProducts((prev) => {
       revokeUploads(prev);
       return [];
@@ -450,26 +458,40 @@ export function PublicWorkViewer({
               onMaximize={() => setLightboxOpen(true)}
             />
 
-            <PublicWorkCompose
-              title={item.title}
-              previewSrc={previewSrc}
-              brief={brief}
-              setBrief={setBrief}
-              details={details}
-              setDetails={setDetails}
-              assets={assets}
-              setAssets={setAssets}
-              slidesCount={slidesCount}
-              setSlidesCount={setSlidesCount}
-              products={products}
-              references={references}
-              productInputRef={productInputRef}
-              referenceInputRef={referenceInputRef}
-              addFiles={addFiles}
-              removeUpload={removeUpload}
-              busy={busy}
-              startMaking={() => void startMaking()}
-            />
+            {owned && !ownerCompose ? (
+              <PublicWorkOwner
+                item={item}
+                onUpdated={onSelect}
+                onUnpublished={() => onOpenChange(false)}
+                onOpenEditor={() => {
+                  if (!item.canvasId) return;
+                  onOpenChange(false);
+                  router.push(studioEditorPath(item.canvasId));
+                }}
+                onMakeVersion={() => setOwnerCompose(true)}
+              />
+            ) : (
+              <PublicWorkCompose
+                title={item.title}
+                previewSrc={previewSrc}
+                brief={brief}
+                setBrief={setBrief}
+                details={details}
+                setDetails={setDetails}
+                assets={assets}
+                setAssets={setAssets}
+                slidesCount={slidesCount}
+                setSlidesCount={setSlidesCount}
+                products={products}
+                references={references}
+                productInputRef={productInputRef}
+                referenceInputRef={referenceInputRef}
+                addFiles={addFiles}
+                removeUpload={removeUpload}
+                busy={busy}
+                startMaking={() => void startMaking()}
+              />
+            )}
           </div>
         ) : null}
       </DialogContent>

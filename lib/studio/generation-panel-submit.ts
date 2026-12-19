@@ -219,8 +219,10 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
         useInfinityStore.getState().setPublic(true);
       }
       emitPublicFeed();
-      askPublish(host.t("publishDone", { title: title.trim() || pending.draft.defaultTitle }));
-      toast.success(host.t("publishDone", { title: title.trim() || pending.draft.defaultTitle }));
+      const doneKey = pending.draft.existingId ? "publishUpdated" : "publishDone";
+      const doneTitle = title.trim() || pending.draft.defaultTitle;
+      askPublish(host.t(doneKey, { title: doneTitle }));
+      toast.success(host.t(doneKey, { title: doneTitle }));
       clearPendingPublish();
     } finally {
       host.setBusy(false);
@@ -247,12 +249,20 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
       return true;
     }
     if (pending.step === "description") {
-      const description = isPublishSkip(raw) ? "" : raw.trim();
+      const description = isPublishSkip(raw)
+        ? pending.draft.existingId
+          ? pending.description
+          : ""
+        : raw.trim();
       updatePublishChat({ description, step: "details" });
       askPublish(host.t("publishAskDetails"));
       return true;
     }
-    const details = isPublishSkip(raw) ? "" : raw.trim();
+    const details = isPublishSkip(raw)
+      ? pending.draft.existingId
+        ? pending.details
+        : ""
+      : raw.trim();
     updatePublishChat({ details });
     await finishPublish(pending.title, pending.description, details);
     return true;

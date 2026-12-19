@@ -283,7 +283,7 @@ export const queryKeys = {
   },
   publicFeed: {
     all: [QueryKeyRoot.publicFeed] as const,
-    list: (input: { take: number; kind?: string }) =>
+    list: (input: { take: number; kind?: string; mine?: boolean }) =>
       [...queryKeys.publicFeed.all, "list", input] as const,
     infinite: (input: { take: number; kind?: string }) =>
       [...queryKeys.publicFeed.all, "infinite", input] as const,

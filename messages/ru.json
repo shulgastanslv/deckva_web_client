@@ -174,7 +174,8 @@
       "empty": "Пока нет публичных работ",
       "emptyHint": "Сделайте ассет, слайд или элемент публичным — он появится здесь.",
       "nothingMatches": "Ничего не найдено",
-      "nothingMatchesHint": "Попробуйте другое название, автора или фильтр."
+      "nothingMatchesHint": "Попробуйте другое название, автора или фильтр.",
+      "mine": "Мои работы"
     },
     "workViewer": {
       "title": "Публичная работа",
@@ -189,6 +190,7 @@
       "zoomIn": "Приблизить",
       "zoomOut": "Отдалить",
       "zoomReset": "Сбросить масштаб",
+      "flip": "Перевернуть",
       "unknownAuthor": "Автор",
       "templates": "Шаблоны",
       "related": "Похожие",
@@ -244,7 +246,21 @@
       "infoPublished": "Опубликовано",
       "infoTemplates": "Шаблоны",
       "metaTemplates": "{count} шаблонов",
-      "makeByPublic": "Сделать по публичному элементу"
+      "makeByPublic": "Сделать по публичному элементу",
+      "manageTitle": "Ваша публичная работа",
+      "manageHint": "Здесь можно переименовать работу. Чтобы обновить превью после правок, откройте проект и опубликуйте снова.",
+      "manageAssetHint": "Переименуйте публичный ассет или уберите его из ленты.",
+      "renameLabel": "Название",
+      "descriptionLabel": "Описание",
+      "descriptionPlaceholder": "Короткое описание",
+      "detailsLabel": "Детали",
+      "titleRequired": "Укажите название",
+      "saving": "Сохраняем…",
+      "saved": "Публичная работа обновлена",
+      "updateFromEditor": "Открыть проект, чтобы обновить",
+      "makeVersion": "Сделать свою версию",
+      "unpublish": "Снять с публикации",
+      "unpublished": "Убрано из публичной ленты"
     },
     "activationHint": "Enter → карусель · затем экспорт PNG/ZIP/PDF",
     "tour": {
@@ -853,6 +869,7 @@
       "availableHint": "Подключите аккаунт один раз — токены хранятся зашифрованными и их можно отозвать.",
       "connect": "Подключить",
       "disconnect": "Отключить",
+      "openConnector": "Открыть",
       "analyticsTitle": "Аналитика коннекторов",
       "analyticsHint": "События подключения, импорта и синка.",
       "statConnected": "Подключено",
@@ -914,7 +931,20 @@
       "chartRequests": "Запросы",
       "chartErrors": "Ошибки",
       "chartLatency": "Задержка",
-      "reconnect": "Переподключить"
+      "reconnect": "Переподключить",
+      "latencyHint": "Среднее по событиям с замером.",
+      "providerBreakdown": "По коннекторам",
+      "lastEvent": "Последнее событие · {time}",
+      "noProviderEvents": "Нет событий за последние 30 дней",
+      "metricConnects": "Подключения",
+      "chartUnitEvents": "событий",
+      "chartUnitErrors": "ошибок",
+      "chartPerDay": "в день",
+      "chartGoalLead": "Цель достигнута",
+      "chartErrorGoalLead": "Дни с ошибками",
+      "chartGoalTrail": "из {days} дней",
+      "chartPrevWeek": "Предыдущая неделя",
+      "chartNextWeek": "Следующая неделя"
     },
     "upgrade": {
       "remainingDaily": "Осталось {remaining} из {limit} генераций на сегодня.",
@@ -4263,9 +4293,11 @@
       "publishPlaceholderDescription": "Короткое описание или «-»",
       "publishPlaceholderDetails": "Детали или «-»",
       "publishAskTitle": "Как назвать публичную работу? Можно оставить «{title}».",
+      "publishAskTitleUpdate": "Эта работа уже публичная. Оставьте «{title}» или напишите новое название.",
       "publishAskDescription": "Короткое описание работы? Напишите «-», если пропускаете.",
       "publishAskDetails": "Ещё детали: аудитория, формат, что важно сохранить? Напишите «-», если пропускаете.",
       "publishDone": "Работа «{title}» опубликована.",
+      "publishUpdated": "Работа «{title}» обновлена.",
       "generateBasedOn": "Сгенерировать на основе этого",
       "foreignCanvasHint": "Этот канвас принадлежит другому человеку. Можно сделать свою версию, не меняя оригинал.",
       "foreignCanvasBy": "Автор: {name}. Сгенерируйте свою версию, не меняя оригинал."

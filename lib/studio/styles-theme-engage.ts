@@ -1,84 +1,84 @@
 import type { StyleThemeCategory } from "@/lib/studio/styles-types";
 
 export const ENGAGE_THEME_CATEGORY: StyleThemeCategory = {
-    id: "engage",
-    label: {
-      en: "Engage",
-      ru: "Вовлечение",
-      be: "Уцягванне",
+  id: "engage",
+  label: {
+    en: "Engage",
+    ru: "Вовлечение",
+    be: "Уцягванне",
+  },
+  themes: [
+    {
+      id: "engage_01",
+      text: {
+        en: "Finish the sentence on Threads: “The frontend job in 2027 is mostly ___.” Invite developers, designers, and hiring managers to argue.",
+        ru: "Дополни фразу в Threads: «Работа фронтендера в 2027 — это в основном ___». Позови спорить разработчиков, дизайнеров и нанимающих.",
+        be: "Дапоўні фразу ў Threads: «Праца франтэндэра ў 2027 — гэта ў асноўным ___». Пакліч спрачацца распрацоўшчыкаў, дызайнераў і наймальнікаў.",
+      },
+      style: "finish_phrase",
     },
-    themes: [
-      {
-        id: "engage_01",
-        text: {
-          en: "This-or-that carousel for creators: stack choices that spark replies, then reveal your pick on the last slide.",
-          ru: "Карусель this-or-that для креаторов: выборы, которые провоцируют ответы, в конце — твой выбор.",
-          be: "Карусель this-or-that для крэатараў: выбары, якія правакуюць адказы, у канцы — твой выбар.",
-        },
-        style: "Warm",
+    {
+      id: "engage_02",
+      text: {
+        en: "Quiz: which 2026 marketing move still works on Threads? Three options, answers on the last slide, ask people to vote in replies.",
+        ru: "Квиз: какой маркетинговый ход 2026 ещё работает в Threads? Три варианта, ответы на последнем слайде, голос в комментариях.",
+        be: "Квіз: які маркетынгавы ход 2026 яшчэ працуе ў Threads? Тры варыянты, адказы на апошнім слайдзе, голас у каментарах.",
       },
-      {
-        id: "engage_02",
-        text: {
-          en: "Quiz with answers on the last slide — niche-specific, slightly spicy, easy to screenshot and share.",
-          ru: "Квиз с ответами на последнем слайде — по нише, чуть остро, удобно скринить и шарить.",
-          be: "Квіз з адказамі на апошнім слайдзе — па нішы, крыху востра, зручна скрыніць і шэрыць.",
-        },
-        style: "Quiz",
+      style: "faq",
+    },
+    {
+      id: "engage_03",
+      text: {
+        en: "Hot take poll: will AI replace junior frontend roles by 2027? Agree / not yet / depends on the company. Ask for receipts in replies.",
+        ru: "Опрос с острым тезисом: заменит ли ИИ джуниор-фронтенд к 2027? Согласен / ещё нет / зависит от компании. Попроси доказательства в ответах.",
+        be: "Апытанне з вострым тэзісам: ці заменіць ШІ джуніёр-франтэнд да 2027? Згодны / яшчэ не / залежыць ад кампаніі. Папрасі доказы ў адказах.",
       },
-      {
-        id: "engage_03",
-        text: {
-          en: "“Rate this setup 1–10” — show a workflow, invite hot takes, promise a follow-up carousel from replies.",
-          ru: "«Оцени сетап от 1 до 10» — покажи процесс, позови горячие мнения, пообещай разбор ответов следующей каруселью.",
-          be: "«Ацані сетап ад 1 да 10» — пакажы працэс, пакліч гарачыя меркаванні, абяцай разбор адказаў наступнай каруссллю.",
-        },
-        style: "Clean",
+      style: "hot_take",
+    },
+    {
+      id: "engage_04",
+      text: {
+        en: "Checklist people tag themselves with: signs your business content still sounds like 2023, plus one fix under each point.",
+        ru: "Чеклист «отметь себя»: признаки, что бизнес-контент всё ещё звучит как в 2023, и одно исправление под каждым пунктом.",
+        be: "Чэкліст «адзнач сябе»: прыкметы, што бізнес-кантэнт усё яшчэ гучыць як у 2023, і адно выпраўленне пад кожным пунктам.",
       },
-      {
-        id: "engage_04",
-        text: {
-          en: "Finish-the-sentence slides that feel personal to freelancers and indie founders — leave blanks for comments.",
-          ru: "Слайды «продолжи фразу» для фрилансеров и инди-фаундеров — оставляй пропуски под комментарии.",
-          be: "Слайды «працягні фразу» для фрылансераў і індзі-фаўндэраў — пакідай прабелы пад каментарыі.",
-        },
-        style: "Studio",
+      style: "checklist",
+    },
+    {
+      id: "engage_05",
+      text: {
+        en: "Vibe thread-carousel: a day in an IT team that already uses agents — meetings, review, and the moment a human still says no.",
+        ru: "Вайб-карусель: день IT-команды, которая уже работает с агентами — встречи, ревью и момент, когда человек всё ещё говорит «нет».",
+        be: "Вайб-карусель: дзень IT-каманды, якая ўжо працуе з агентамі — сустрэчы, рэв’ю і момант, калі чалавек усё яшчэ кажа «не».",
       },
-      {
-        id: "engage_05",
-        text: {
-          en: "Bingo board of audience pains — “tag yourself” energy without cringe, plus a tip under each square.",
-          ru: "Бинго болей аудитории — вайб «отметь себя» без кринжа, под каждым квадратом короткий совет.",
-          be: "Бінго боляў аўдыторыі — вайб «адзнач сябе» без крынджу, пад кожным квадратам кароткая парада.",
-        },
-        style: "Fresh",
+      style: "vibe",
+    },
+    {
+      id: "engage_06",
+      text: {
+        en: "Objection battle: “Threads is dead for B2B.” Take both sides, then ask the audience which deals actually started in replies.",
+        ru: "Битва возражений: «Threads мёртв для B2B». Возьми обе стороны и спроси аудиторию, какие сделки реально начались в ответах.",
+        be: "Бітва пярэчанняў: «Threads мёртвы для B2B». Вазьмі абодва бакі і спытай аўдыторыю, якія здзелкі сапраўды пачаліся ў адказах.",
       },
-      {
-        id: "engage_06",
-        text: {
-          en: "Hot take poll: three options for “what should brands do on Threads in 2026?” — ask people to vote in replies.",
-          ru: "Опрос с острым тезисом: три варианта «что брендам делать в Threads в 2026?» — голос в комментариях.",
-          be: "Апытанне з вострым тэзісам: тры варыянты «што брэндам рабіць у Threads у 2026?» — голас у каментарыях.",
-        },
-        style: "Loud",
+      style: "objection",
+    },
+    {
+      id: "engage_07",
+      text: {
+        en: "This-or-that for marketers in 2026: daily AI posts vs three sharp Threads carousels. Reveal your pick on the last slide.",
+        ru: "This-or-that для маркетологов 2026: ежедневные AI-посты vs три острые карусели в Threads. Свой выбор — на последнем слайде.",
+        be: "This-or-that для маркетолагаў 2026: штодзённыя AI-пасты vs тры вострыя каруселі ў Threads. Свой выбар — на апошнім слайдзе.",
       },
-      {
-        id: "engage_07",
-        text: {
-          en: "“Is this you?” scenes from creator life — relatable panels that make people reply with their version.",
-          ru: "Сцены «это про тебя?» из жизни креатора — узнаваемые кадры, на которые хочется ответить своей версией.",
-          be: "Сцэны «гэта пра цябе?» з жыцця крэатара — пазнавальныя кадры, на якія хочацца адказаць сваёй версіяй.",
-        },
-        style: "Grid",
+      style: "lifehacks",
+    },
+    {
+      id: "engage_08",
+      text: {
+        en: "Aesthetic “rate this setup” for a 2027 product team: tools, desk, review ritual. Ask people to score it 1–10 in replies.",
+        ru: "Эстетичное «оцени сетап» продуктовой команды 2027: инструменты, стол, ритуал ревью. Попроси оценку от 1 до 10 в ответах.",
+        be: "Эстэтычнае «ацані сетап» прадуктовай каманды 2027: інструменты, стол, рытуал рэв’ю. Папрасі ацэнку ад 1 да 10 у адказах.",
       },
-      {
-        id: "engage_08",
-        text: {
-          en: "Mini-quest: each slide a choice (A/B) that leads to a different tip — playful, still useful.",
-          ru: "Мини-квест: на каждом слайде выбор A/B с разным советом — игриво, но полезно.",
-          be: "Міні-квест: на кожным слайдзе выбар A/B з рознай парадай — гулліва, але карысна.",
-        },
-        style: "Gallery",
-      },
+      style: "aesthetic",
+    },
   ],
 };
