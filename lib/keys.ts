@@ -61,7 +61,19 @@ export const UrlParam = {
   state: "state",
   thumb: "thumb",
   lang: "lang",
+  folder: "folder",
 } as const;
+
+export function studioAssetsPath(folderId?: string | null): string {
+  if (!folderId) return "/studio/assets";
+  const params = new URLSearchParams();
+  params.set(UrlParam.folder, folderId);
+  return `/studio/assets?${params.toString()}`;
+}
+
+export function studioConnectorPath(provider: string): string {
+  return `/studio/connections/${encodeURIComponent(provider)}`;
+}
 
 export function studioEditorPath(canvasId: string, chatId?: string): string {
   const params = new URLSearchParams();

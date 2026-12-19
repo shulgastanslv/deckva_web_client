@@ -20,7 +20,19 @@ export type PromptStyleChipsProps = {
   onPick: (command: ChatCommand) => void;
   onOpenStyles: () => void;
   labels: PromptStyleChipsLabels;
+  hoverId?: string | null;
+  onHoverId?: (id: string | null) => void;
 };
+
+export function chipHoverClass(
+  commandId: string,
+  hoverId: string | null | undefined,
+  related: boolean,
+) {
+  if (!hoverId) return "";
+  if (commandId === hoverId || related) return "opacity-100";
+  return "opacity-40";
+}
 
 export function isCommandActive(
   command: ChatCommand,

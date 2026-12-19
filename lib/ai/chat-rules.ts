@@ -14,10 +14,10 @@ export function formatBriefAnswer(
   return value;
 }
 
-/** Normalize user chip answers for the AI brief (max 12). */
+/** Normalize user chip answers for the AI brief (max 12 × 240). */
 export function normalizeBriefAnswers(answers: readonly string[]): string[] {
   return answers
-    .map((a) => a.trim())
+    .map((a) => a.trim().slice(0, 240))
     .filter(Boolean)
     .slice(0, 12);
 }

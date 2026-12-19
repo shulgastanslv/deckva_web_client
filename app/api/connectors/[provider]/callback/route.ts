@@ -7,7 +7,7 @@ import {
 } from "@/lib/connectors/google-drive";
 import { isConnectorProviderId } from "@/lib/connectors/map";
 import { appBaseUrl, verifyOAuthState } from "@/lib/connectors/oauth-state";
-import { connectionsPath, UrlParam } from "@/lib/keys";
+import { connectionsPath, studioConnectorPath, UrlParam } from "@/lib/keys";
 import {
   exchangePinterestCode,
   fetchPinterestProfile,
@@ -29,7 +29,10 @@ function redirectResult(
     [UrlParam.status]: status,
   };
   if (detail) params[UrlParam.detail] = detail;
-  return NextResponse.redirect(`${appBaseUrl()}${connectionsPath(params)}`);
+  const search = new URLSearchParams(params);
+  return NextResponse.redirect(
+    `${appBaseUrl()}${studioConnectorPath(provider)}?${search.toString()}`,
+  );
 }
 
 export async function GET(

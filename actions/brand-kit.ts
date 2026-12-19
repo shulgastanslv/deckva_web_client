@@ -16,6 +16,8 @@ import {
   type BrandColors,
   type BrandFonts,
 } from "@/lib/studio/brand-kit-schema";
+import { createPersonalStyle } from "@/actions/personal-styles";
+import type { PersonalStyleDto } from "@/actions/personal-styles";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 type ActionResult<T extends object = object> =
@@ -191,6 +193,62 @@ export async function deleteBrandKit(
     return { success: true };
   } catch (err) {
     console.error("deleteBrandKit error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+const saveBrandKitAsSkillSchema = z.object({
+  id: z.string().trim().min(1),
+});
+
+export async function saveBrandKitAsSkill(
+  input: z.infer<typeof saveBrandKitAsSkillSchema>,
+): Promise<ActionResult<{ style: PersonalStyleDto }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = saveBrandKitAsSkillSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const brand = await prisma.brandKit.findFirst({
+      where: { id: parsed.data.id, userId },
+    });
+    if (!brand) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const mapped = mapBrand(brand);
+    const slug = mapped.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 32);
+    const prompt = [
+      `Brand kit: ${mapped.name}`,
+      `Colors: bg ${mapped.colors.bg}, text ${mapped.colors.text}, accent ${mapped.colors.accent}, surface ${mapped.colors.surface}`,
+      `Fonts: display ${mapped.fonts.display}, body ${mapped.fonts.body}`,
+      mapped.logos.length ? `Logos: ${mapped.logos.length}` : "",
+      mapped.imagery.length ? `Imagery: ${mapped.imagery.length}` : "",
+      "Use this brand kit for colors, type, and visual tone.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    return createPersonalStyle({
+      name: mapped.name.slice(0, 80),
+      description: `Brand kit skill for ${mapped.name}`.slice(0, 400),
+      prompt,
+      kind: "CAROUSEL",
+      brandHandle: mapped.name.slice(0, 80),
+      command: slug || null,
+      favorite: true,
+    });
+  } catch (err) {
+    console.error("saveBrandKitAsSkill error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

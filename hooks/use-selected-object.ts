@@ -7,7 +7,10 @@ import {
   snapshotSelectedObject,
   type SelectedCanvasObject,
 } from "@/lib/infinity/selected-object";
-import { readSelectionPublicState } from "@/lib/studio/publish-selection";
+import {
+  readObjectsPublicState,
+  readSelectionPublicState,
+} from "@/lib/studio/publish-selection";
 import { useAppSelector } from "@/store/app-hooks";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -31,7 +34,20 @@ export function useSelectedObject(): SelectedCanvasObject | null {
       setSelected(snap);
       if (!snap) return;
       const objectId = snap.id;
-      void readSelectionPublicState(canvasId, objectId).then((isPublic) => {
+      const objectIds =
+        snap.kind === "multi"
+          ? manager
+              .getActiveObjects()
+              .map((object) => manager.ensureObjectId(object))
+              .filter((id): id is string => Boolean(id))
+          : objectId
+            ? [objectId]
+            : [];
+      const read =
+        snap.kind === "multi"
+          ? readObjectsPublicState(canvasId, objectIds)
+          : readSelectionPublicState(canvasId, objectId);
+      void read.then((isPublic) => {
         if (cancelled) return;
         setSelected((prev) =>
           prev && prev.id === objectId ? { ...prev, isPublic } : prev,

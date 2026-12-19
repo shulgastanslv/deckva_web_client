@@ -23,6 +23,8 @@ import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
 import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
 import {
+  publishCarouselFrames,
+  readObjectsPublicState,
   readSelectionPublicState,
   toggleSelectionPublic,
 } from "@/lib/studio/publish-selection";
@@ -64,9 +66,20 @@ export function InfinityCanvasContextMenu() {
       setPayload(next);
       setOpen(true);
       const snap = snapshotSelectedObject(manager);
-      void readSelectionPublicState(canvasId, snap?.id ?? null).then(
-        setSelectionPublic,
-      );
+      const objectIds =
+        snap?.kind === "multi"
+          ? manager
+              .getActiveObjects()
+              .map((object) => manager.ensureObjectId(object))
+              .filter((id): id is string => Boolean(id))
+          : snap?.id
+            ? [snap.id]
+            : [];
+      const read =
+        snap?.kind === "multi"
+          ? readObjectsPublicState(canvasId, objectIds)
+          : readSelectionPublicState(canvasId, snap?.id ?? null);
+      void read.then(setSelectionPublic);
     });
     return () => {
       unsubscribe();
@@ -323,6 +336,9 @@ export function InfinityCanvasContextMenu() {
                           toast.error(t("publicFailed"));
                           return;
                         }
+                        if (result.canvasPublic) {
+                          useInfinityStore.getState().setPublic(true);
+                        }
                         emitPublicFeed();
                         toast.message(
                           selectionPublic ? t("madePrivate") : t("madePublic"),
@@ -341,14 +357,24 @@ export function InfinityCanvasContextMenu() {
                   <DropdownMenuItem
                     className={itemClass}
                     onSelect={() => {
-                      const store = useInfinityStore.getState();
-                      store.setPublic(!canvasIsPublic);
-                      emitPublicFeed();
-                      toast.message(
-                        canvasIsPublic
-                          ? t("carouselPrivate")
-                          : t("carouselPublic"),
-                      );
+                      if (!manager) return;
+                      const next = !canvasIsPublic;
+                      void publishCarouselFrames({
+                        manager,
+                        canvasId,
+                        title: useInfinityStore.getState().canvasTitle,
+                        makePublic: next,
+                      }).then((result) => {
+                        if (!result.success) {
+                          toast.error(t("publicFailed"));
+                          return;
+                        }
+                        useInfinityStore.getState().setPublic(next);
+                        emitPublicFeed();
+                        toast.message(
+                          next ? t("carouselPublic") : t("carouselPrivate"),
+                        );
+                      });
                     }}
                   >
                     {canvasIsPublic

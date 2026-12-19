@@ -10,7 +10,19 @@ import { toast } from "sonner";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
 import { useSelectedObject } from "@/hooks/use-selected-object";
-import { toggleSelectionPublic } from "@/lib/studio/publish-selection";
+import {
+  publishCarouselFrames,
+  toggleSelectionPublic,
+} from "@/lib/studio/publish-selection";
+import {
+  collectSelectionRemixPayload,
+  selectionRemixPrompt,
+} from "@/lib/studio/selection-remix";
+import {
+  localizeChipTheme,
+  themesForStyleChip,
+} from "@/lib/studio/style-chip-themes";
+import { useLocale } from "next-intl";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { emitPublicFeed } from "@/store/app-store";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -43,6 +55,7 @@ export function InfinityGenerationPanel({
 }) {
   const panel = useGenerationPanel({ onStudioGenerateComplete });
   const t = panel.t;
+  const locale = useLocale();
   const manager = useInfinityManager();
   const selected = useSelectedObject();
   const canvasPublic = useInfinityStore((s) => s.isPublic);
@@ -88,11 +101,24 @@ export function InfinityGenerationPanel({
       id === SelectedObjectActionId.MakePrivateCarousel
     ) {
       const next = id === SelectedObjectActionId.MakePublicCarousel;
-      useInfinityStore.getState().setPublic(next);
-      emitPublicFeed();
-      toast.message(
-        next ? t("selectionCarouselPublic") : t("selectionCarouselPrivate"),
-      );
+      const canvasId = useInfinityStore.getState().canvasId;
+      toast.message(t("selectionPublishing"));
+      void publishCarouselFrames({
+        manager,
+        canvasId,
+        title: useInfinityStore.getState().canvasTitle,
+        makePublic: next,
+      }).then((result) => {
+        if (!result.success) {
+          toast.error(t("selectionPublicFailed"));
+          return;
+        }
+        useInfinityStore.getState().setPublic(next);
+        emitPublicFeed();
+        toast.message(
+          next ? t("selectionCarouselPublic") : t("selectionCarouselPrivate"),
+        );
+      });
       return;
     }
     if (
@@ -101,6 +127,7 @@ export function InfinityGenerationPanel({
     ) {
       if (!selected) return;
       const canvasId = useInfinityStore.getState().canvasId;
+      toast.message(t("selectionPublishing"));
       void toggleSelectionPublic({
         manager,
         canvasId,
@@ -112,6 +139,9 @@ export function InfinityGenerationPanel({
           toast.error(t("selectionPublicFailed"));
           return;
         }
+        if (result.canvasPublic) {
+          useInfinityStore.getState().setPublic(true);
+        }
         emitPublicFeed();
         toast.message(
           id === SelectedObjectActionId.MakePublic
@@ -119,6 +149,24 @@ export function InfinityGenerationPanel({
             : t("selectionMadePrivate"),
         );
       });
+      return;
+    }
+    if (id === SelectedObjectActionId.Remix) {
+      if (!selected) return;
+      const payload = collectSelectionRemixPayload(
+        manager,
+        selected,
+        panel.styleName,
+      );
+      const owner = useInfinityStore.getState().ownerName;
+      const prompt = selectionRemixPrompt(
+        payload,
+        panel.topic.trim() || selectedLabel || selected.kind,
+      );
+      const withAuthor = owner
+        ? `${prompt}\nsource_author=${owner}`
+        : prompt;
+      void panel.submit(withAuthor);
       return;
     }
     panel.sendFollowUp(t(`selectionPrompt.${id}`));
@@ -139,7 +187,7 @@ export function InfinityGenerationPanel({
           "relative flex h-full shrink-0 flex-col",
           pageMode ? "w-full border-0 bg-transparent" : "bg-background",
           variant === PanelVariant.Sidebar &&
-            "w-[min(100%,24rem)] border-l border-border/40",
+            "w-[min(100%,24rem)] border-r border-border/40",
           className,
         )}
       >
@@ -322,6 +370,16 @@ export function InfinityGenerationPanel({
               : null)
           }
           onPickAuto={() => panel.pickStyle(null)}
+          themeId={panel.themeId}
+          themes={
+            panel.styleName
+              ? themesForStyleChip(panel.styleName).map((theme) => ({
+                  id: theme.id,
+                  label: localizeChipTheme(theme, locale),
+                }))
+              : []
+          }
+          onThemeChange={(next) => panel.setThemeId(next)}
           compact={pageMode}
           selectedLabel={selectedLabel}
           selectedPreview={selected?.text ?? null}
@@ -333,6 +391,7 @@ export function InfinityGenerationPanel({
           labels={{
             clearCommand: t("clearCommand"),
             styles: t("styles"),
+            theme: t.has("theme") ? t("theme") : t("styles"),
             thinking: t("thinking"),
             thinkingHint: t("thinkingHint"),
             thinkingOn: t("thinkingOn"),

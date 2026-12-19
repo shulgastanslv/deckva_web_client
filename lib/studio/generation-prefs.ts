@@ -7,6 +7,8 @@ export type GenerationPrefs = {
   slidesCount: number;
   brandHandle: string | null;
   askChangeEachGen: boolean;
+  themeId: string | null;
+  styleName: string | null;
 };
 
 const DEFAULTS: GenerationPrefs = {
@@ -14,6 +16,8 @@ const DEFAULTS: GenerationPrefs = {
   slidesCount: 6,
   brandHandle: null,
   askChangeEachGen: true,
+  themeId: null,
+  styleName: null,
 };
 
 function clampSlides(n: number) {
@@ -43,6 +47,14 @@ export function readGenerationPrefs(): GenerationPrefs {
         typeof parsed.askChangeEachGen === "boolean"
           ? parsed.askChangeEachGen
           : true,
+      themeId:
+        typeof parsed.themeId === "string" && parsed.themeId.trim()
+          ? parsed.themeId.trim()
+          : null,
+      styleName:
+        typeof parsed.styleName === "string" && parsed.styleName.trim()
+          ? parsed.styleName.trim()
+          : null,
     };
   } catch {
     return { ...DEFAULTS };

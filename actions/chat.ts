@@ -15,6 +15,7 @@ export type ChatSessionDto = {
   title: string;
   updatedAt: string;
   createdAt: string;
+  archivedAt: string | null;
 };
 
 export type RecentChatSessionDto = ChatSessionDto & {
@@ -43,12 +44,16 @@ const canvasIdSchema = z.object({
 
 const listRecentChatsSchema = z.object({
   take: z.number().int().min(1).max(80).default(24),
+  cursor: z.string().trim().min(1).optional(),
+  archived: z.boolean().optional().default(false),
 });
 
 /** Recent chat sessions across all of the user's canvases. */
 export async function listRecentChats(
-  input: z.infer<typeof listRecentChatsSchema> = { take: 24 },
-): Promise<ActionResult<{ sessions: RecentChatSessionDto[] }>> {
+  input: z.input<typeof listRecentChatsSchema> = { take: 24 },
+): Promise<
+  ActionResult<{ sessions: RecentChatSessionDto[]; nextCursor: string | null }>
+> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
@@ -59,30 +64,49 @@ export async function listRecentChats(
       return { success: false, error: messages.errors.generic };
     }
 
+    const take = parsed.data.take;
     const rows = await prisma.canvasChatSession.findMany({
-      where: { canvas: { userId, trashedAt: null } },
-      orderBy: { updatedAt: "desc" },
-      take: parsed.data.take,
+      where: {
+        canvas: { userId, trashedAt: null },
+        archivedAt: parsed.data.archived ? { not: null } : null,
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: take + 1,
+      ...(parsed.data.cursor
+        ? { cursor: { id: parsed.data.cursor }, skip: 1 }
+        : {}),
       select: {
         id: true,
         title: true,
         updatedAt: true,
         createdAt: true,
+        archivedAt: true,
         canvasId: true,
         canvas: { select: { title: true } },
       },
     });
 
-    return {
-      success: true,
-      sessions: rows.map((row) => ({
+    const page = rows.slice(0, take);
+    const seen = new Set<string>();
+    const sessions: RecentChatSessionDto[] = [];
+    for (const row of page) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      sessions.push({
         id: row.id,
         title: row.title,
         updatedAt: row.updatedAt.toISOString(),
         createdAt: row.createdAt.toISOString(),
+        archivedAt: row.archivedAt?.toISOString() ?? null,
         canvasId: row.canvasId,
         canvasTitle: row.canvas.title,
-      })),
+      });
+    }
+
+    return {
+      success: true,
+      sessions,
+      nextCursor: rows.length > take ? (page[page.length - 1]?.id ?? null) : null,
     };
   } catch (err) {
     console.error("listRecentChats error:", err);
@@ -109,7 +133,13 @@ export async function listChatSessions(
     const rows = await prisma.canvasChatSession.findMany({
       where: { canvasId: parsed.data.canvasId },
       orderBy: { updatedAt: "desc" },
-      select: { id: true, title: true, updatedAt: true, createdAt: true },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        createdAt: true,
+        archivedAt: true,
+      },
     });
 
     return {
@@ -119,6 +149,7 @@ export async function listChatSessions(
         title: row.title,
         updatedAt: row.updatedAt.toISOString(),
         createdAt: row.createdAt.toISOString(),
+        archivedAt: row.archivedAt?.toISOString() ?? null,
       })),
     };
   } catch (err) {
@@ -153,7 +184,13 @@ export async function createChatSession(
         canvasId: parsed.data.canvasId,
         title: parsed.data.title?.trim() || "New chat",
       },
-      select: { id: true, title: true, updatedAt: true, createdAt: true },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        createdAt: true,
+        archivedAt: true,
+      },
     });
 
     return {
@@ -163,6 +200,7 @@ export async function createChatSession(
         title: row.title,
         updatedAt: row.updatedAt.toISOString(),
         createdAt: row.createdAt.toISOString(),
+        archivedAt: row.archivedAt?.toISOString() ?? null,
       },
     };
   } catch (err) {
@@ -203,7 +241,13 @@ export async function renameChatSession(
     const row = await prisma.canvasChatSession.update({
       where: { id: owned.id },
       data: { title: parsed.data.title },
-      select: { id: true, title: true, updatedAt: true, createdAt: true },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        createdAt: true,
+        archivedAt: true,
+      },
     });
 
     return {
@@ -213,6 +257,7 @@ export async function renameChatSession(
         title: row.title,
         updatedAt: row.updatedAt.toISOString(),
         createdAt: row.createdAt.toISOString(),
+        archivedAt: row.archivedAt?.toISOString() ?? null,
       },
     };
   } catch (err) {
@@ -250,6 +295,130 @@ export async function deleteChatSession(
   } catch (err) {
     console.error("deleteChatSession error:", err);
     return { success: false, error: messages.errors.deleteCanvas };
+  }
+}
+
+const archiveSessionSchema = z.object({
+  sessionId: z.string().trim().min(1),
+  archived: z.boolean(),
+});
+
+export async function archiveChatSession(
+  input: z.infer<typeof archiveSessionSchema>,
+): Promise<ActionResult<{ session: ChatSessionDto }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = archiveSessionSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.saveCanvas };
+    }
+
+    const owned = await prisma.canvasChatSession.findFirst({
+      where: { id: parsed.data.sessionId, canvas: { userId } },
+      select: { id: true },
+    });
+    if (!owned) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const row = await prisma.canvasChatSession.update({
+      where: { id: owned.id },
+      data: { archivedAt: parsed.data.archived ? new Date() : null },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        createdAt: true,
+        archivedAt: true,
+      },
+    });
+
+    return {
+      success: true,
+      session: {
+        id: row.id,
+        title: row.title,
+        updatedAt: row.updatedAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+        archivedAt: row.archivedAt?.toISOString() ?? null,
+      },
+    };
+  } catch (err) {
+    console.error("archiveChatSession error:", err);
+    return { success: false, error: messages.errors.saveCanvas };
+  }
+}
+
+export async function duplicateChatSession(
+  input: z.infer<typeof deleteSessionSchema>,
+): Promise<ActionResult<{ session: RecentChatSessionDto }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = deleteSessionSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const source = await prisma.canvasChatSession.findFirst({
+      where: { id: parsed.data.sessionId, canvas: { userId, trashedAt: null } },
+      select: {
+        id: true,
+        title: true,
+        canvasId: true,
+        canvas: { select: { title: true } },
+        messages: {
+          orderBy: { createdAt: "asc" },
+          select: { role: true, content: true, meta: true, createdAt: true },
+        },
+      },
+    });
+    if (!source) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const copyTitle = `${source.title.trim() || "New chat"} copy`.slice(0, 120);
+    const row = await prisma.canvasChatSession.create({
+      data: {
+        canvasId: source.canvasId,
+        title: copyTitle,
+        messages: {
+          create: source.messages.map((message) => ({
+            role: message.role,
+            content: message.content,
+            meta: message.meta ?? undefined,
+            createdAt: message.createdAt,
+          })),
+        },
+      },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        createdAt: true,
+        archivedAt: true,
+        canvasId: true,
+      },
+    });
+
+    return {
+      success: true,
+      session: {
+        id: row.id,
+        title: row.title,
+        updatedAt: row.updatedAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+        archivedAt: row.archivedAt?.toISOString() ?? null,
+        canvasId: row.canvasId,
+        canvasTitle: source.canvas.title,
+      },
+    };
+  } catch (err) {
+    console.error("duplicateChatSession error:", err);
+    return { success: false, error: messages.errors.saveCanvas };
   }
 }
 

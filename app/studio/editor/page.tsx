@@ -1,10 +1,15 @@
 "use client";
 
 import { Suspense, useEffect, useLayoutEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { remixCanvas } from "@/actions/canvas";
+import { studioEditorPath } from "@/lib/keys";
 
 import { UrlParam } from "@/lib/keys";
+import { peekStudioIntent } from "@/lib/studio/pending-intent";
 import { markCanvasViewed } from "@/lib/studio/recently-viewed";
 
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
@@ -57,6 +62,73 @@ function CanvasBootstrap({
   return null;
 }
 
+function GenerationSkeleton() {
+  const isGenerating = useInfinityStore((s) => s.isGenerating);
+  const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
+  if (!isGenerating || !canvasRevealed) return null;
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-background/35 p-6"
+      aria-hidden
+    >
+      <div className="grid w-[min(92%,44rem)] grid-cols-2 gap-3 sm:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div
+            key={index}
+            className="aspect-[3/4] animate-pulse rounded-md bg-muted/60"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ForeignOrMissingCanvas() {
+  const router = useRouter();
+  const t = useTranslations("infinity.generate");
+  const remixOffer = useInfinityStore((s) => s.remixOffer);
+  const [busy, setBusy] = useState(false);
+  if (!remixOffer) {
+    return (
+      <MissingPage
+        title={messages.common.canvasNotFoundTitle}
+        description={messages.common.canvasNotFoundBody}
+        homeHref="/studio"
+        homeLabel={messages.common.goToStudio}
+      />
+    );
+  }
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+      <h1 className="text-[22px] font-semibold tracking-tight text-foreground">
+        {remixOffer.title}
+      </h1>
+      <p className="max-w-md text-[14px] text-muted-foreground">
+        {remixOffer.authorName
+          ? t("foreignCanvasBy", { name: remixOffer.authorName })
+          : t("foreignCanvasHint")}
+      </p>
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void remixCanvas({ id: remixOffer.id }).then((result) => {
+            setBusy(false);
+            if (result.success === false) {
+              toast.error(result.error);
+              return;
+            }
+            router.push(studioEditorPath(result.id));
+          });
+        }}
+      >
+        {t("generateBasedOn")}
+      </Button>
+    </div>
+  );
+}
+
 function GeneratingBanner() {
   const t = useTranslations("studio.prompt");
   const isGenerating = useInfinityStore((s) => s.isGenerating);
@@ -78,20 +150,21 @@ function EditorShell() {
   const chatOpenRequest = useInfinityStore((s) => s.chatOpenRequest);
   const chatPage = !canvasRevealed;
   const tGenerate = useTranslations("infinity.generate");
+  const showChatPanel = chatPage || (!isPhone && chatOpen);
+
+  useLayoutEffect(() => {
+    const intent = peekStudioIntent();
+    if (intent?.type === "generate" && intent.flow !== "direct") {
+      useInfinityStore.getState().setCanvasRevealed(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (chatOpenRequest > 0) setChatOpen(true);
   }, [chatOpenRequest]);
 
   if (missing) {
-    return (
-      <MissingPage
-        title={messages.common.canvasNotFoundTitle}
-        description={messages.common.canvasNotFoundBody}
-        homeHref="/studio"
-        homeLabel={messages.common.goToStudio}
-      />
-    );
+    return <ForeignOrMissingCanvas />;
   }
 
   const revealEditor = () => {
@@ -105,37 +178,77 @@ function EditorShell() {
   };
 
   return (
-    <div
-      className={cn(
-        "relative flex h-dvh w-full overflow-hidden bg-background",
-        chatPage && "flex-col",
-      )}
-    >
+    <div className="relative flex h-dvh w-full overflow-hidden bg-background">
       <Suspense fallback={null}>
         <CanvasBootstrap onMissingChange={setMissing} />
         <InfinityGenerateBootstrap />
       </Suspense>
 
-      {!chatPage ? <InfinitySidePanels /> : null}
+      {showChatPanel ? (
+        <div
+          className={cn(
+            "z-30 flex min-h-0 flex-col bg-background",
+            chatPage
+              ? "absolute inset-0 items-center"
+              : "relative h-full w-[min(100%,24rem)] shrink-0",
+          )}
+        >
+          {chatPage ? (
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-end p-2 sm:p-3">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="pointer-events-auto size-8 rounded-md text-muted-foreground"
+                aria-label={tGenerate("expandCanvas")}
+                onClick={revealEditor}
+              >
+                <Minimize className="size-5 stroke-[1.5]" />
+              </Button>
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              "flex min-h-0 w-full flex-1 flex-col",
+              chatPage && "mx-auto max-w-2xl px-0 pt-2 sm:px-3 md:px-4",
+            )}
+          >
+            <InfinityGenerationPanel
+              variant={chatPage ? "fullscreen" : "sidebar"}
+              className={
+                chatPage
+                  ? "flex h-full w-full min-h-0 bg-transparent"
+                  : "flex h-full w-full"
+              }
+              onClose={chatPage ? undefined : () => setChatOpen(false)}
+              onMaximize={chatPage ? undefined : maximizeChat}
+              onOpenCanvas={chatPage ? revealEditor : undefined}
+            />
+          </div>
+        </div>
+      ) : null}
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+          chatPage && "pointer-events-none invisible",
+        )}
+        aria-hidden={chatPage}
+      >
+        {!chatPage ? <InfinitySidePanels /> : null}
         {!chatPage ? (
           <Header
             chatOpen={chatOpen}
             onToggleChat={() => setChatOpen((open) => !open)}
+            onExpandCanvas={() => setChatOpen(false)}
           />
         ) : null}
         <GeneratingBanner />
+        <GenerationSkeleton />
         <InfinityReplacePhotoHost />
 
         {/* Canvas stays mounted so generation / reveal keep the same board. */}
-        <div
-          className={cn(
-            "absolute inset-0",
-            chatPage && "pointer-events-none invisible",
-          )}
-          aria-hidden={chatPage}
-        >
+        <div className="absolute inset-0 overflow-hidden">
           <InfinityCanvasView />
           {!chatPage ? (
             <>
@@ -146,66 +259,20 @@ function EditorShell() {
             </>
           ) : null}
         </div>
-
-        {chatPage ? (
-          <>
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-end p-2 sm:p-3">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="pointer-events-auto size-8 rounded-md text-muted-foreground"
-                aria-label={tGenerate("minimizeChat")}
-                onClick={revealEditor}
-              >
-                <Minimize className="size-5 stroke-[1.5]" />
-              </Button>
-            </div>
-            <div className="relative z-30 mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-0 pt-2 sm:px-3 md:px-4">
-              <InfinityGenerationPanel
-                variant="fullscreen"
-                className="flex h-full w-full min-h-0 bg-transparent"
-                onOpenCanvas={revealEditor}
-              />
-            </div>
-          </>
-        ) : (
-          <div
-            className={cn(
-              "pointer-events-none absolute inset-y-0 right-0 z-40 hidden w-[min(100%,22rem)] bg-background transition-transform duration-300 ease-out md:block",
-              chatOpen ? "translate-x-0" : "translate-x-full",
-            )}
-            aria-hidden={!chatOpen}
-          >
-            <div
-              className={cn(
-                "pointer-events-auto h-full transition-opacity duration-300 ease-out",
-                chatOpen ? "opacity-100 delay-0" : "opacity-0 delay-75",
-              )}
-            >
-              <InfinityGenerationPanel
-                variant="sidebar"
-                className="flex h-full w-full"
-                onClose={() => setChatOpen(false)}
-                onMaximize={maximizeChat}
-              />
-            </div>
-          </div>
-        )}
       </div>
 
       {!chatPage && isPhone && chatOpen ? (
         <div className="absolute inset-0 z-30 flex animate-in fade-in duration-200 md:hidden">
-          <button
-            type="button"
-            className="min-w-0 flex-1 bg-foreground/20 transition-opacity duration-200"
-            aria-label="Close"
-            onClick={() => setChatOpen(false)}
-          />
           <InfinityGenerationPanel
             className="flex w-[min(100%,22rem)] shadow-sm"
             onClose={() => setChatOpen(false)}
             onMaximize={maximizeChat}
+          />
+          <button
+            type="button"
+            className="min-w-0 flex-1 bg-foreground/20 transition-opacity duration-200"
+            aria-label={tGenerate("expandCanvas")}
+            onClick={() => setChatOpen(false)}
           />
         </div>
       ) : null}

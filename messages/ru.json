@@ -180,6 +180,9 @@
       "close": "Закрыть",
       "previous": "Предыдущая работа",
       "next": "Следующая работа",
+      "previousSlide": "Предыдущий слайд",
+      "nextSlide": "Следующий слайд",
+      "slideOf": "{current} / {total}",
       "unknownAuthor": "Автор",
       "templates": "Шаблоны",
       "startCreating": "Начать создание",
@@ -226,7 +229,8 @@
       "infoSize": "Размер",
       "infoPublished": "Опубликовано",
       "infoTemplates": "Шаблоны",
-      "metaTemplates": "{count} шаблонов"
+      "metaTemplates": "{count} шаблонов",
+      "makeByPublic": "Сделать по публичному элементу"
     },
     "activationHint": "Enter → карусель · затем экспорт PNG/ZIP/PDF",
     "tour": {
@@ -401,7 +405,27 @@
       "emptyHint": "Начните с главной — каждая генерация открывает чат на канвасе.",
       "open": "Открыть",
       "untitled": "Без названия",
-      "canvas": "Канвас"
+      "canvas": "Канвас",
+      "newChat": "Новый чат",
+      "newChatTitle": "Новый чат",
+      "rename": "Переименовать",
+      "duplicate": "Дублировать",
+      "archive": "В архив",
+      "unarchive": "Вернуть из архива",
+      "delete": "Удалить",
+      "deleted": "Чат удалён",
+      "renamed": "Чат переименован",
+      "duplicated": "Чат скопирован",
+      "archived": "Чат в архиве",
+      "unarchived": "Чат восстановлен",
+      "showActive": "Активные чаты",
+      "showArchived": "Архив",
+      "archivedEmpty": "В архиве пусто.",
+      "archivedEmptyHint": "Архивные чаты хранятся здесь, пока вы их не вернёте.",
+      "loadMore": "Показать ещё",
+      "deleteTitle": "Удалить этот чат?",
+      "deleteHint": "Чат и его сообщения будут удалены.",
+      "errorTitle": "Не удалось загрузить чаты"
     },
     "nav": {
       "home": "Главная",
@@ -551,7 +575,9 @@
       "ratioPhoto": "Фото",
       "ratioTall": "Высокий",
       "ratioBanner": "Баннер",
-      "ratioGolden": "Золотое"
+      "ratioGolden": "Золотое",
+      "emptyTrashTitle": "Очистить корзину?",
+      "emptyTrashHint": "Все проекты в корзине будут удалены навсегда."
     },
     "canvasMenu": {
       "more": "Ещё",
@@ -740,7 +766,9 @@
         "uploaded": "Загруженные",
         "system": "Системные",
         "google": "Google"
-      }
+      },
+      "exitFolder": "Назад",
+      "folderPath": "Путь к папке"
     },
     "brandKit": {
       "title": "Бренд-кит",
@@ -791,7 +819,10 @@
       "uploadImagery": "Загрузить изображение",
       "addNew": "Добавить",
       "removeLogo": "Удалить логотип",
-      "removeImage": "Удалить изображение"
+      "removeImage": "Удалить изображение",
+      "saveAsSkill": "Сохранить как скилл",
+      "saveSkillFailed": "Не удалось сохранить бренд-кит как скилл",
+      "saveSkillSuccess": "{name} сохранён как скилл"
     },
     "news": {
       "title": "Новости",
@@ -859,7 +890,17 @@
         "pinterest_not_configured": "Добавьте PINTEREST_CLIENT_ID и PINTEREST_CLIENT_SECRET для Pinterest.",
         "oauth_failed": "Не удалось завершить подключение. Попробуйте ещё раз.",
         "unknown_provider": "Неизвестный коннектор."
-      }
+      },
+      "scopes": "Права",
+      "scopesEmpty": "Права пока не записаны.",
+      "loadFailed": "Не удалось загрузить коннектор",
+      "period7d": "7 дней",
+      "period30d": "30 дней",
+      "period90d": "90 дней",
+      "chartRequests": "Запросы",
+      "chartErrors": "Ошибки",
+      "chartLatency": "Задержка",
+      "reconnect": "Переподключить"
     },
     "upgrade": {
       "remainingDaily": "Осталось {remaining} из {limit} генераций на сегодня.",
@@ -1312,7 +1353,9 @@
           "label": "Эстетика",
           "hint": "Нужны ваши фото — примерно по 1–2 картинки на слайд. Стиль выбирается случайно."
         }
-      }
+      },
+      "topicRequired": "Напишите, что нужно сделать",
+      "theme": "Тема"
     },
     "onboarding": {
       "back": "Назад",
@@ -3802,6 +3845,7 @@
       "placeholderVideo": "Опишите видео…",
       "minimizeChat": "Свернуть чат",
       "maximizeChat": "Развернуть чат",
+      "expandCanvas": "Развернуть холст",
       "fallbackReady": "Можно генерировать карусель.",
       "fallbackClarify": "Уточните пару деталей — и соберу карусель.",
       "generate": "Сгенерировать",
@@ -4081,7 +4125,8 @@
         "makePublicSlide": "Как слайд",
         "makePublicCarousel": "Как карусель",
         "makePrivateCarousel": "Сделать карусель приватной",
-        "delete": "Удалить"
+        "delete": "Удалить",
+        "remix": "Сделать так же с моими данными"
       },
       "selectionMadePublic": "Элемент опубликован",
       "selectionMadePrivate": "Элемент снова приватный",
@@ -4128,7 +4173,6 @@
       "askBrand": "Какой бренд или ник показать на слайдах?",
       "askStyle": "Какой визуальный стиль взять для карусели?",
       "slidesChoice": "{n} слайдов",
-
       "resultIntroCarousel": "Собрал карусель на эту тему.",
       "resultIntroImage": "Собрал картинку на эту тему.",
       "resultIntroVideo": "Собрал видео на эту тему.",
@@ -4192,7 +4236,13 @@
         "skillCreatorHint": "Опишите стиль — сохраню в «Свои»"
       },
       "skillCreatorWelcome": "Опишите стиль: название, тип (карусель / картинка / видео) и промпт. Я сохраню его во вкладке «Свои».",
-      "skillCreated": "Стиль «{name}» сохранён. Можно сразу использовать в чате."
+      "skillCreated": "Стиль «{name}» сохранён. Можно сразу использовать в чате.",
+      "topicRequired": "Укажите тему карусели",
+      "theme": "Тема",
+      "selectionPublishing": "Публикуем…",
+      "generateBasedOn": "Сгенерировать на основе этого",
+      "foreignCanvasHint": "Этот канвас принадлежит другому человеку. Можно сделать свою версию, не меняя оригинал.",
+      "foreignCanvasBy": "Автор: {name}. Сгенерируйте свою версию, не меняя оригинал."
     },
     "shortcuts": {
       "title": "Сочетания",
@@ -4244,6 +4294,7 @@
       "untitled": "Без названия",
       "credits": "Осталось генераций",
       "toggleChat": "Чат",
+      "expandCanvas": "Развернуть холст",
       "fileMenu": "Файл",
       "logoMenu": "Меню проекта",
       "home": "Home",

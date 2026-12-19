@@ -180,6 +180,9 @@
       "close": "Закрыць",
       "previous": "Папярэдняя праца",
       "next": "Наступная праца",
+      "previousSlide": "Папярэдні слайд",
+      "nextSlide": "Наступны слайд",
+      "slideOf": "{current} / {total}",
       "unknownAuthor": "Аўтар",
       "templates": "Шаблоны",
       "startCreating": "Пачаць стварэнне",
@@ -226,7 +229,8 @@
       "infoSize": "Памер",
       "infoPublished": "Апублікавана",
       "infoTemplates": "Шаблоны",
-      "metaTemplates": "{count} шаблонаў"
+      "metaTemplates": "{count} шаблонаў",
+      "makeByPublic": "Зрабіць па публічным элеменце"
     },
     "activationHint": "Enter → карусель · потым экспарт PNG/ZIP/PDF",
     "tour": {
@@ -401,7 +405,27 @@
       "emptyHint": "Пачніце з галоўнай — кожная генерацыя адкрывае чат на палатне.",
       "open": "Адкрыць",
       "untitled": "Без назвы",
-      "canvas": "Палатно"
+      "canvas": "Палатно",
+      "newChat": "Новы чат",
+      "newChatTitle": "Новы чат",
+      "rename": "Перайменаваць",
+      "duplicate": "Дубляваць",
+      "archive": "У архіў",
+      "unarchive": "Вярнуць з архіву",
+      "delete": "Выдаліць",
+      "deleted": "Чат выдалены",
+      "renamed": "Чат перайменаваны",
+      "duplicated": "Чат скапіяваны",
+      "archived": "Чат у архіве",
+      "unarchived": "Чат адноўлены",
+      "showActive": "Актыўныя чаты",
+      "showArchived": "Архіў",
+      "archivedEmpty": "У архіве пуста.",
+      "archivedEmptyHint": "Архіўныя чаты захоўваюцца тут, пакуль вы іх не вернеце.",
+      "loadMore": "Паказаць яшчэ",
+      "deleteTitle": "Выдаліць гэты чат?",
+      "deleteHint": "Чат і яго паведамленні будуць выдалены.",
+      "errorTitle": "Не ўдалося загрузіць чаты"
     },
     "nav": {
       "home": "Галоўная",
@@ -551,7 +575,9 @@
       "starredFilter": "Starred",
       "starredOnly": "Starred only",
       "noStarredTemplates": "No starred templates",
-      "starredTemplatesHint": "Bookmark templates from the preview to find them here."
+      "starredTemplatesHint": "Bookmark templates from the preview to find them here.",
+      "emptyTrashTitle": "Ачысціць кошык?",
+      "emptyTrashHint": "Усе праекты ў кошыку будуць выдалены назаўжды."
     },
     "canvasMenu": {
       "more": "Яшчэ",
@@ -740,7 +766,9 @@
         "uploaded": "Загружаныя",
         "system": "Сістэмныя",
         "google": "Google"
-      }
+      },
+      "exitFolder": "Назад",
+      "folderPath": "Шлях да папкі"
     },
     "brandKit": {
       "title": "Брэнд-кіт",
@@ -791,7 +819,10 @@
       "uploadImagery": "Загрузіць выяву",
       "addNew": "Дадаць",
       "removeLogo": "Выдаліць лагатып",
-      "removeImage": "Выдаліць выяву"
+      "removeImage": "Выдаліць выяву",
+      "saveAsSkill": "Захаваць як скіл",
+      "saveSkillFailed": "Не ўдалося захаваць брэнд-кіт як скіл",
+      "saveSkillSuccess": "{name} захаваны як скіл"
     },
     "news": {
       "title": "Навіны",
@@ -859,7 +890,17 @@
         "pinterest_not_configured": "Дадайце PINTEREST_CLIENT_ID і PINTEREST_CLIENT_SECRET для Pinterest.",
         "oauth_failed": "Не ўдалося завершыць падключэнне. Паспрабуйце яшчэ раз.",
         "unknown_provider": "Невядомы канэктар."
-      }
+      },
+      "scopes": "Правы",
+      "scopesEmpty": "Правы пакуль не запісаны.",
+      "loadFailed": "Не ўдалося загрузіць канектар",
+      "period7d": "7 дзён",
+      "period30d": "30 дзён",
+      "period90d": "90 дзён",
+      "chartRequests": "Запыты",
+      "chartErrors": "Памылкі",
+      "chartLatency": "Затрымка",
+      "reconnect": "Перападключыць"
     },
     "upgrade": {
       "remainingDaily": "Засталося {remaining} з {limit} генерацый на сёння.",
@@ -1312,7 +1353,9 @@
           "label": "Эстэтыка",
           "hint": "Патрэбны вашы фота — прыкладна па 1–2 выявы на слайд. Стыль выбіраецца выпадкова."
         }
-      }
+      },
+      "topicRequired": "Напішыце, што трэба зрабіць",
+      "theme": "Тэма"
     },
     "onboarding": {
       "back": "Назад",
@@ -3802,6 +3845,7 @@
       "placeholderVideo": "Апішыце відэа…",
       "minimizeChat": "Згарнуць чат",
       "maximizeChat": "Разгарнуць чат",
+      "expandCanvas": "Разгарнуць палатно",
       "fallbackReady": "Можна генерыраваць карусель.",
       "fallbackClarify": "Уточніце пару дэталей — і збяру карусель.",
       "generate": "Згенерыраваць",
@@ -4081,7 +4125,8 @@
         "makePublicSlide": "Як слайд",
         "makePublicCarousel": "Як карусель",
         "makePrivateCarousel": "Зрабіць карусель прыватнай",
-        "delete": "Выдаліць"
+        "delete": "Выдаліць",
+        "remix": "Зрабіць гэтак жа з маімі данымі"
       },
       "selectionMadePublic": "Элемент апублікаваны",
       "selectionMadePrivate": "Элемент зноў прыватны",
@@ -4191,7 +4236,13 @@
         "skillCreatorHint": "Апішыце стыль — захаваю ў «Свае»"
       },
       "skillCreatorWelcome": "Апішыце стыль: назву, тып (карусель / карцінка / відэа) і промпт. Я захаваю яго ва ўкладцы «Свае».",
-      "skillCreated": "Стыль «{name}» захаваны. Можна адразу выкарыстоўваць у чаце."
+      "skillCreated": "Стыль «{name}» захаваны. Можна адразу выкарыстоўваць у чаце.",
+      "topicRequired": "Пазначце тэму каруселі",
+      "theme": "Тэма",
+      "selectionPublishing": "Публікуем…",
+      "generateBasedOn": "Згенераваць на аснове гэтага",
+      "foreignCanvasHint": "Гэта палатно належыць іншаму чалавеку. Можна зрабіць сваю версію, не змяняючы арыгінал.",
+      "foreignCanvasBy": "Аўтар: {name}. Згенеруйце сваю версію, не змяняючы арыгінал."
     },
     "shortcuts": {
       "title": "Спалучэнні",
@@ -4243,6 +4294,7 @@
       "untitled": "Без назвы",
       "credits": "Засталося генерацый",
       "toggleChat": "Чат",
+      "expandCanvas": "Разгарнуць палатно",
       "fileMenu": "Файл",
       "logoMenu": "Меню Канваса",
       "home": "Home",

@@ -12,10 +12,11 @@ export function useInfinityAutoSave(
   const isDirty = useInfinityStore((s) => s.isDirty);
   const isLoading = useInfinityStore((s) => s.isLoading);
   const isGenerating = useInfinityStore((s) => s.isGenerating);
+  const isOwner = useInfinityStore((s) => s.isOwner);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!isDirty || isLoading || isGenerating) return;
+    if (!isDirty || isLoading || isGenerating || !isOwner) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       void persist();
@@ -23,5 +24,5 @@ export function useInfinityAutoSave(
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [isDirty, isLoading, isGenerating, persist]);
+  }, [isDirty, isLoading, isGenerating, isOwner, persist]);
 }

@@ -20,6 +20,7 @@ import {
 } from "@/lib/connectors/store";
 import type {
   ConnectorAnalytics,
+  ConnectorPeriod,
   ConnectorProviderId,
   ConnectorPublic,
 } from "@/lib/connectors/types";
@@ -45,17 +46,52 @@ export async function listConnectors(): Promise<
   }
 }
 
-export async function getConnectorsAnalytics(): Promise<
-  ActionResult<{ analytics: ConnectorAnalytics }>
+export async function getConnectorsAnalytics(input?: {
+  period?: ConnectorPeriod;
+  provider?: string;
+}): Promise<ActionResult<{ analytics: ConnectorAnalytics }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const period =
+      input?.period === "7d" || input?.period === "90d" ? input.period : "30d";
+    const provider =
+      input?.provider && isConnectorProviderId(input.provider)
+        ? input.provider
+        : undefined;
+    const analytics = await getConnectorAnalytics(userId, { period, provider });
+    return { success: true, analytics };
+  } catch (err) {
+    console.error("getConnectorsAnalytics error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function getConnectorDetail(provider: string): Promise<
+  ActionResult<{
+    connector: ConnectorPublic;
+    analytics: ConnectorAnalytics;
+  }>
 > {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const analytics = await getConnectorAnalytics(userId);
-    return { success: true, analytics };
+    if (!isConnectorProviderId(provider)) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const [connectors, analytics] = await Promise.all([
+      listConnectorPublic(userId),
+      getConnectorAnalytics(userId, { period: "30d", provider }),
+    ]);
+    const connector = connectors.find((row) => row.id === provider);
+    if (!connector) {
+      return { success: false, error: messages.errors.generic };
+    }
+    return { success: true, connector, analytics };
   } catch (err) {
-    console.error("getConnectorsAnalytics error:", err);
+    console.error("getConnectorDetail error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

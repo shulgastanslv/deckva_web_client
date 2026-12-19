@@ -54,6 +54,8 @@ import {
   type ActionResult,
   toMessageDto,
   clearSkeletonCanvas,
+  pipelineParseError,
+  recoverSessionTopic,
 } from "@/actions/chat-generate-shared";
 
 export async function analyzeChatTopic(
@@ -75,7 +77,10 @@ export async function analyzeChatTopic(
 
     const parsed = analyzeChatTopicSchema.safeParse(input);
     if (!parsed.success) {
-      return { success: false, error: messages.errors.topicRequired };
+      return {
+        success: false,
+        error: pipelineParseError(parsed.error.issues, messages),
+      };
     }
 
     const session = await prisma.canvasChatSession.findFirst({
@@ -90,25 +95,76 @@ export async function analyzeChatTopic(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
-    const userContent =
-      parsed.data.userContent?.trim() || parsed.data.topic;
+    const topic = await recoverSessionTopic(session.id, parsed.data.topic);
+    if (topic.length < 2) {
+      return { success: false, error: messages.errors.topicRequired };
+    }
+
+    const userContent = parsed.data.userContent?.trim() || topic;
+    if (parsed.data.requestId) {
+      const previous = await prisma.canvasChatMessage.findFirst({
+        where: {
+          sessionId: session.id,
+          role: "assistant",
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, content: true, meta: true, createdAt: true, role: true },
+      });
+      const prevMeta =
+        previous?.meta && typeof previous.meta === "object"
+          ? (previous.meta as { requestId?: string; suggestions?: string[]; questions?: string[]; field?: string | null; readyToGenerate?: boolean })
+          : null;
+      if (previous && prevMeta?.requestId === parsed.data.requestId) {
+        const userPrev = await prisma.canvasChatMessage.findFirst({
+          where: { sessionId: session.id, role: "user" },
+          orderBy: { createdAt: "desc" },
+        });
+        return {
+          success: true,
+          message: previous.content,
+          suggestions: prevMeta.suggestions ?? [],
+          questions: prevMeta.questions ?? [],
+          field: prevMeta.field ?? null,
+          readyToGenerate: Boolean(prevMeta.readyToGenerate),
+          messages: [
+            ...(userPrev ? [toMessageDto(userPrev)] : []),
+            toMessageDto(previous),
+          ],
+        };
+      }
+    }
     const userRow = await prisma.canvasChatMessage.create({
       data: {
         sessionId: session.id,
         role: "user",
         content: userContent,
-        meta: parsed.data.clarifyingAnswer
-          ? ({ kind: "clarifying_answer" } as Prisma.InputJsonValue)
-          : undefined,
+        meta: {
+          ...(parsed.data.clarifyingAnswer ? { kind: "clarifying_answer" } : {}),
+          ...(parsed.data.requestId ? { requestId: parsed.data.requestId } : {}),
+        } as Prisma.InputJsonValue,
       },
     });
 
-    const result = await analyzeTopicUpstream({
-      topic: parsed.data.topic,
+    const upstream = await analyzeTopicUpstream({
+      topic,
       language: parsed.data.language,
       answers: parsed.data.answers,
       styleName: parsed.data.styleName ?? null,
     });
+    const noOpenQuestions =
+      upstream.questions.length === 0 && !upstream.field;
+    const result =
+      parsed.data.skipQuestions ||
+      upstream.readyToGenerate ||
+      (parsed.data.answers.length > 0 && noOpenQuestions)
+        ? {
+            ...upstream,
+            readyToGenerate: true,
+            questions: [],
+            suggestions: [],
+            field: null,
+          }
+        : upstream;
 
     const assistantContent =
       result.message.trim() ||
@@ -128,6 +184,7 @@ export async function analyzeChatTopic(
           field: result.field,
           readyToGenerate: result.readyToGenerate,
           brief: result.brief,
+          requestId: parsed.data.requestId,
         } as Prisma.InputJsonValue,
       },
     });
@@ -136,7 +193,7 @@ export async function analyzeChatTopic(
       where: { id: session.id },
       data: {
         updatedAt: new Date(),
-        title: parsed.data.topic.slice(0, 72),
+        title: topic.slice(0, 72),
       },
     });
 

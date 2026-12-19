@@ -48,6 +48,13 @@ import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -84,6 +91,15 @@ import {
   stashPendingAssetIds,
 } from "@/lib/studio/pending-assets";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
+import {
+  findChipTheme,
+  localizeChipTheme,
+  themesForStyleChip,
+} from "@/lib/studio/style-chip-themes";
+import {
+  readGenerationPrefs,
+  writeGenerationPrefs,
+} from "@/lib/studio/generation-prefs";
 import { startSkillCreatorChat } from "@/lib/studio/start-skill-creator";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
@@ -163,6 +179,8 @@ export function StudioPromptInput() {
   const [selectedStyleName, setSelectedStyleName] = useState<string | null>(
     null,
   );
+  const [themeId, setThemeId] = useState<string | null>(null);
+  const [chipHoverId, setChipHoverId] = useState<string | null>(null);
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const [attached, setAttached] = useState<AttachedAsset[]>([]);
   const [libraryAssets, setLibraryAssets] = useState<MediaAssetListItem[]>([]);
@@ -304,11 +322,23 @@ export function StudioPromptInput() {
   const clearActiveCommand = () => {
     setActiveCommand(null);
     setSelectedStyleName(null);
+    setThemeId(null);
   };
 
   const pickStyleCommand = (command: ChatCommand) => {
     setActiveCommand(command);
     setSelectedStyleName(command.styleName ?? null);
+    const nextThemes = themesForStyleChip(command.styleName ?? command.slash);
+    const prefs = readGenerationPrefs();
+    const keep =
+      prefs.themeId && nextThemes.some((theme) => theme.id === prefs.themeId)
+        ? prefs.themeId
+        : (nextThemes[0]?.id ?? null);
+    setThemeId(keep);
+    writeGenerationPrefs({
+      themeId: keep,
+      styleName: command.styleName ?? null,
+    });
     const cleared = applyCommandToPrompt(value);
     const template = command.promptTemplate?.trim();
     setValue(template && !cleared.trim() ? template : cleared);
@@ -486,7 +516,15 @@ export function StudioPromptInput() {
   );
 
   const startGenerate = async () => {
-    if (topic.length < 2 || busy || uploadsBusy) return;
+    if (busy || uploadsBusy) return;
+    if (topic.length < 2) {
+      toast.error(
+        tPrompt.has("topicRequired")
+          ? tPrompt("topicRequired")
+          : messages.errors.topicRequired,
+      );
+      return;
+    }
     if (status !== "authenticated") {
       setAuthOpen(true);
       return;
@@ -496,6 +534,10 @@ export function StudioPromptInput() {
       .filter((row) => row.status === "ready" && row.assetId)
       .map((row) => row.assetId!);
 
+    const theme = findChipTheme(selectedStyleName, themeId);
+    const topicWithTheme = theme
+      ? `${topic}\n\n${localizeChipTheme(theme, locale, "prompt")}`
+      : topic;
     const title = topic.slice(0, 120);
     const slidesCount = 6;
     const commandIntent = intentFromCommand(activeCommand);
@@ -508,7 +550,7 @@ export function StudioPromptInput() {
       const result = mediaOnly
         ? await createEmptyCanvas({ title, isPublic: false })
         : await startGenerateCanvas({
-            topic,
+            topic: topicWithTheme,
             title,
             language,
             slidesCount,
@@ -528,7 +570,7 @@ export function StudioPromptInput() {
       stashStudioIntent({
         type: "generate",
         canvasId: result.id,
-        topic,
+        topic: topicWithTheme,
         title: result.title,
         slidesCount,
         styleName: commandIntent.styleName,
@@ -537,6 +579,7 @@ export function StudioPromptInput() {
         brandKitId: brandState.brandKitId,
         flow: "chat",
         thinking: mediaOnly ? false : thinking,
+        skipQuestions: mediaOnly || !thinking,
         personalStyleId: commandIntent.personalStyleId,
         builtinSlash: commandIntent.builtinSlash,
       });
@@ -703,6 +746,7 @@ export function StudioPromptInput() {
                 status={dictate.status}
                 level={dictate.level}
                 startedAt={dictate.startedAt}
+                transcript={dictate.transcript}
                 onStart={busy ? undefined : dictate.start}
                 onStop={dictate.stop}
                 onCancel={dictate.cancel}
@@ -1048,6 +1092,7 @@ export function StudioPromptInput() {
                     status={dictate.status}
                     level={dictate.level}
                     startedAt={dictate.startedAt}
+                    transcript={dictate.transcript}
                     onStart={busy ? undefined : dictate.start}
                     onStop={dictate.stop}
                     onCancel={dictate.cancel}
@@ -1131,6 +1176,8 @@ export function StudioPromptInput() {
               activeStyleName={selectedStyleName}
               featuredCommandId={featuredChipId}
               disabled={busy || voiceBusy}
+              hoverId={chipHoverId}
+              onHoverId={setChipHoverId}
               onPick={pickStyleCommand}
               onOpenStyles={() => setStylesOpen(true)}
               labels={{
@@ -1138,6 +1185,31 @@ export function StudioPromptInput() {
               }}
             />
           )}
+          {selectedStyleName ? (
+            <Select
+              value={themeId ?? undefined}
+              onValueChange={(value) => {
+                setThemeId(value);
+                writeGenerationPrefs({ themeId: value, styleName: selectedStyleName });
+              }}
+            >
+              <SelectTrigger
+                className="w-[min(100%,18rem)]"
+                aria-label={tPrompt.has("theme") ? tPrompt("theme") : "Theme"}
+              >
+                <SelectValue
+                  placeholder={tPrompt.has("theme") ? tPrompt("theme") : "Theme"}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {themesForStyleChip(selectedStyleName).map((theme) => (
+                  <SelectItem key={theme.id} value={theme.id}>
+                    {localizeChipTheme(theme, locale)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
         </div>
       </div>
 

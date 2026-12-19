@@ -10,6 +10,13 @@ import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -46,6 +53,9 @@ export function GenerationChatComposer({
   styleName,
   selectedStyleLabel,
   onPickAuto,
+  themeId = null,
+  themes = [],
+  onThemeChange,
   compact = false,
   selectedLabel = null,
   selectedPreview = null,
@@ -82,6 +92,9 @@ export function GenerationChatComposer({
   styleName: string | null;
   selectedStyleLabel: string | null;
   onPickAuto: () => void;
+  themeId?: string | null;
+  themes?: { id: string; label: string }[];
+  onThemeChange?: (themeId: string) => void;
   compact?: boolean;
   selectedLabel?: string | null;
   selectedPreview?: string | null;
@@ -93,6 +106,7 @@ export function GenerationChatComposer({
   labels: {
     clearCommand: string;
     styles: string;
+    theme?: string;
     thinking: string;
     thinkingHint: string;
     thinkingOn: string;
@@ -215,6 +229,26 @@ export function GenerationChatComposer({
             onFavorite={onFavorite}
             labels={{ styles: labels.styles }}
           />
+          {styleName && themes.length > 0 ? (
+            <Select
+              value={themeId ?? undefined}
+              onValueChange={(value) => onThemeChange?.(value)}
+            >
+              <SelectTrigger
+                className="w-[9.5rem] shrink-0"
+                aria-label={labels.theme ?? "Theme"}
+              >
+                <SelectValue placeholder={labels.theme ?? "Theme"} />
+              </SelectTrigger>
+              <SelectContent>
+                {themes.map((theme) => (
+                  <SelectItem key={theme.id} value={theme.id}>
+                    {theme.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
 
           <Tooltip>
             <TooltipTrigger asChild>

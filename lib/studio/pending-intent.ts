@@ -19,6 +19,8 @@ export type StudioGenerateIntent = {
   flow?: StudioGenerateFlow;
   /** When false, skip clarifying questions and go to generate consent. */
   thinking?: boolean;
+  /** Skip AI questions and generate immediately. */
+  skipQuestions?: boolean;
   /** skill-creator opens chat with Skill Creator chip (no carousel analyze). */
   mode?: StudioChatMode;
   /** Prefill personal style as active slash command. */
@@ -108,6 +110,7 @@ export function peekStudioIntent(): StudioGenerateIntent | null {
         : [],
       flow: row.flow === "direct" ? "direct" : "chat",
       thinking: row.thinking !== false,
+      skipQuestions: row.skipQuestions === true,
       mode,
       personalStyleId,
       builtinSlash,

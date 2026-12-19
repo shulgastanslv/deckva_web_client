@@ -176,6 +176,8 @@ export async function getCanvas(id: string): Promise<
     title: string;
     isPublic: boolean;
     canvasJSON: unknown;
+    isOwner: boolean;
+    ownerName: string | null;
   }>
 > {
   const messages = await getMessages();
@@ -189,8 +191,8 @@ export async function getCanvas(id: string): Promise<
     const canvas = await prisma.canvas.findFirst({
       where: {
         id,
+        userId,
         trashedAt: null,
-        OR: [{ userId }, { isPublic: true }],
       },
       select: {
         id: true,
@@ -198,12 +200,10 @@ export async function getCanvas(id: string): Promise<
         isPublic: true,
         canvasJSON: true,
         userId: true,
+        user: { select: { name: true } },
       },
     });
     if (!canvas) {
-      return { success: false, error: messages.errors.canvasNotFound };
-    }
-    if (canvas.userId !== userId && !canvas.isPublic) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
@@ -213,6 +213,8 @@ export async function getCanvas(id: string): Promise<
       title: canvas.title,
       isPublic: canvas.isPublic,
       canvasJSON: canvas.canvasJSON,
+      isOwner: true,
+      ownerName: canvas.user.name,
     };
   } catch (err) {
     console.error("getCanvas error:", err);
@@ -414,5 +416,123 @@ export async function setCanvasPinned(
   } catch (err) {
     console.error("setCanvasPinned error:", err);
     return { success: false, error: messages.errors.saveCanvas };
+  }
+}
+
+const publicCanvasMetaSchema = z.object({
+  id: z.string().trim().min(1),
+});
+
+/** Public metadata for remix — does not return canvas JSON. */
+export async function getPublicCanvasMeta(
+  input: z.infer<typeof publicCanvasMetaSchema>,
+): Promise<
+  ActionResult<{
+    id: string;
+    title: string;
+    authorName: string | null;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = publicCanvasMetaSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+    const canvas = await prisma.canvas.findFirst({
+      where: {
+        id: parsed.data.id,
+        isPublic: true,
+        trashedAt: null,
+      },
+      select: {
+        id: true,
+        title: true,
+        user: { select: { name: true } },
+      },
+    });
+    if (!canvas) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+    return {
+      success: true,
+      id: canvas.id,
+      title: canvas.title,
+      authorName: canvas.user.name,
+    };
+  } catch (err) {
+    console.error("getPublicCanvasMeta error:", err);
+    return { success: false, error: messages.errors.loadCanvas };
+  }
+}
+
+const remixCanvasSchema = z.object({
+  id: z.string().trim().min(1),
+});
+
+/** Copy a readable canvas into a new private canvas owned by the caller. */
+export async function remixCanvas(
+  input: z.infer<typeof remixCanvasSchema>,
+): Promise<
+  ActionResult<{
+    id: string;
+    title: string;
+    sourceId: string;
+    sourceTitle: string;
+    authorName: string | null;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = remixCanvasSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.canvasIdRequired };
+    }
+
+    const source = await prisma.canvas.findFirst({
+      where: {
+        id: parsed.data.id,
+        trashedAt: null,
+        OR: [{ userId }, { isPublic: true }],
+      },
+      select: {
+        id: true,
+        title: true,
+        canvasJSON: true,
+        userId: true,
+        user: { select: { name: true } },
+      },
+    });
+    if (!source) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const title = `Remix · ${source.title.trim() || "Canvas"}`.slice(0, 120);
+    const canvas = await prisma.canvas.create({
+      data: {
+        title,
+        isPublic: false,
+        canvasJSON: source.canvasJSON as Prisma.InputJsonValue,
+        userId,
+      },
+      select: { id: true, title: true },
+    });
+
+    return {
+      success: true,
+      id: canvas.id,
+      title: canvas.title,
+      sourceId: source.id,
+      sourceTitle: source.title,
+      authorName: source.user.name,
+    };
+  } catch (err) {
+    console.error("remixCanvas error:", err);
+    return { success: false, error: messages.errors.createCanvas };
   }
 }

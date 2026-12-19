@@ -75,7 +75,7 @@ export function useGenerationPanelEffects(params: {
   setStyles: Dispatch<SetStateAction<AiStyleInfo[]>>;
   setPersonalStyles: Dispatch<SetStateAction<PersonalStyleDto[]>>;
   setStylesLoading: Dispatch<SetStateAction<boolean>>;
-  runAnalyze: (text: string) => void;
+  runAnalyze: (text: string, opts?: { skipQuestions?: boolean }) => void;
   runGenerate: (text: string, sessionId: string) => void;
   runMedia: (text: string, kind: MediaKindT) => void;
 }) {
@@ -248,7 +248,7 @@ export function useGenerationPanelEffects(params: {
       bootstrapStartedRef.current = canvasId;
       applyBootstrapCommand();
       useInfinityStore.getState().clearStudioChatBootstrap();
-      useInfinityStore.getState().setCanvasRevealed(false);
+      useInfinityStore.getState().setCanvasRevealed(true);
       return;
     }
     bootstrapStartedRef.current = canvasId;
@@ -274,9 +274,10 @@ export function useGenerationPanelEffects(params: {
     }
 
     const thinkingOn = studioChatBootstrap.thinking !== false;
-    setThinking(thinkingOn);
-    if (!thinkingOn) {
-      if (activeSessionId) runGenerate(text, activeSessionId);
+    const skipQuestions = studioChatBootstrap.skipQuestions === true;
+    setThinking(thinkingOn && !skipQuestions);
+    if (!thinkingOn || skipQuestions) {
+      runAnalyze(text, { skipQuestions: true });
       return;
     }
     runAnalyze(text);

@@ -52,7 +52,13 @@ import {
   isLocalUserChatMessageId,
 } from "@/lib/keys";
 import { topicSeed, type LocalChatMessage } from "@/lib/studio/chat-message";
+import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
 import { createGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
+import {
+  findChipTheme,
+  localizeChipTheme,
+  themesForStyleChip,
+} from "@/lib/studio/style-chip-themes";
 import {
   applyPanelMessages,
   createPanelChat,
@@ -112,6 +118,9 @@ export function useGenerationPanel(props: {
   const [stylesOpen, setStylesOpen] = useState(false);
   const [stylesQuery, setStylesQuery] = useState("");
   const [styleName, setStyleName] = useState<string | null>(null);
+  const [themeId, setThemeId] = useState<string | null>(null);
+  const themeIdRef = useRef<string | null>(null);
+  themeIdRef.current = themeId;
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const [traceStatus, setTraceStatus] = useState<ThinkingStatus>("done");
   const [traceSteps, setTraceSteps] = useState<ThinkingStep[]>([]);
@@ -128,6 +137,7 @@ export function useGenerationPanel(props: {
   const [prefsReady, setPrefsReady] = useState(false);
   const [saveSkillOpen, setSaveSkillOpen] = useState(false);
   const pendingBriefTextRef = useRef("");
+  const skipQuestionsOnceRef = useRef(false);
   const pendingGenerateRef = useRef<{
     text: string;
     answers: string[];
@@ -368,9 +378,14 @@ export function useGenerationPanel(props: {
   const composePrompt = (raw: string) => {
     const text = raw.trim();
     const template = activeCommand?.promptTemplate?.trim();
-    if (!template) return text;
-    if (!text) return template;
-    return `${template}\n\n${text}`;
+    const withTemplate = !template
+      ? text
+      : !text
+        ? template
+        : `${template}\n\n${text}`;
+    const theme = findChipTheme(styleNameRef.current, themeIdRef.current);
+    if (!theme) return withTemplate;
+    return `${withTemplate}\n\n${localizeChipTheme(theme, language, "prompt")}`;
   };
 
   const pickCommand = (command: ChatCommand, asDefault = false) => {
@@ -380,10 +395,21 @@ export function useGenerationPanel(props: {
       const nextStyle = command.styleName.trim() || null;
       styleNameRef.current = nextStyle;
       setStyleName(nextStyle);
+      const nextThemes = themesForStyleChip(nextStyle);
+      const prefs = readGenerationPrefs();
+      const keep =
+        prefs.themeId && nextThemes.some((theme) => theme.id === prefs.themeId)
+          ? prefs.themeId
+          : (nextThemes[0]?.id ?? null);
+      themeIdRef.current = keep;
+      setThemeId(keep);
+      writeGenerationPrefs({ themeId: keep, styleName: nextStyle });
     }
     if (command.kind === ChatCommandKind.Carousel && !command.styleName) {
       styleNameRef.current = null;
       setStyleName(null);
+      themeIdRef.current = null;
+      setThemeId(null);
     }
     setTopic(applyCommandToPrompt(topic));
     setStylesOpen(false);
@@ -518,7 +544,9 @@ export function useGenerationPanel(props: {
       return;
     }
     pendingBriefTextRef.current = text;
-    if (thinking) {
+    const skipOnce = skipQuestionsOnceRef.current;
+    skipQuestionsOnceRef.current = false;
+    if (thinking && !skipOnce) {
       await runAnalyze(
         text,
         activeSession?.id ? activeSession : ({ id: sessionId } as ChatSessionDto),
@@ -526,13 +554,31 @@ export function useGenerationPanel(props: {
       );
       return;
     }
-    showGeneratePanel(text, [], sessionId);
+    if (skipOnce) {
+      await runAnalyze(
+        text,
+        activeSession?.id ? activeSession : ({ id: sessionId } as ChatSessionDto),
+        [],
+        { skipQuestions: true },
+      );
+      return;
+    }
+    const token = ++workTokenRef.current;
+    await runGenerate(text, generationAnswers([]), sessionId, token);
   };
 
   const submit = async (override?: string) => {
     if (slashMenuOpen && override == null) return;
     const raw = (override ?? topic).trim();
-    if (raw.length < 2 || busy || isGenerating) return;
+    if (busy || isGenerating) return;
+    if (raw.length < 2) {
+      const existing = clipPipelineTopic(
+        topicSeed(pendingBriefTextRef.current, chatMessages, ""),
+      );
+      if (existing.length >= 2) return;
+      toast.error(t.has("topicRequired") ? t("topicRequired") : t("failed"));
+      return;
+    }
     const text = withSelectedObjectPrompt(composePrompt(raw), selectedNow());
     setAnswers([]);
     setBriefField(null);
@@ -567,10 +613,12 @@ export function useGenerationPanel(props: {
 
   const confirmGenerate = () => {
     const pending = pendingGenerateRef.current;
-    const seed = topicSeed(
-      pending?.text || pendingBriefTextRef.current || topic,
-      chatMessages,
-      "",
+    const seed = clipPipelineTopic(
+      topicSeed(
+        pending?.text || pendingBriefTextRef.current || topic,
+        chatMessages,
+        "",
+      ),
     );
     const sessionId = pending?.sessionId ?? activeSession?.id;
     if (!sessionId || seed.length < 2) return;
@@ -592,15 +640,19 @@ export function useGenerationPanel(props: {
 
   const skipClarifying = (nextAnswers = answers) => {
     if (busy || isGenerating) return;
-    const seed = topicSeed(
-      pendingBriefTextRef.current || topic,
-      chatMessages,
-      "",
+    const seed = clipPipelineTopic(
+      topicSeed(
+        pendingBriefTextRef.current || topic,
+        chatMessages,
+        "",
+      ),
     );
     const sessionId = activeSession?.id;
     if (!sessionId || seed.length < 2) return;
     setBriefField(null);
-    showGeneratePanel(seed, nextAnswers, sessionId);
+    setAwaitingConsent(false);
+    const token = ++workTokenRef.current;
+    void runGenerate(seed, generationAnswers(nextAnswers), sessionId, token);
   };
 
   const answerClarifying = (answer: QuestionAnswer) => {
@@ -614,10 +666,12 @@ export function useGenerationPanel(props: {
     const next = answers.includes(formatted) ? answers : [...answers, formatted];
     setAnswers(next);
     setAwaitingConsent(false);
-    const seed = topicSeed(
-      pendingBriefTextRef.current || topic,
-      chatMessages,
-      label,
+    const seed = clipPipelineTopic(
+      topicSeed(
+        pendingBriefTextRef.current || topic,
+        chatMessages,
+        label,
+      ),
     );
     if (!thinking) {
       setChatMessages((prev) => [
@@ -696,7 +750,14 @@ export function useGenerationPanel(props: {
           createdAt: new Date().toISOString(),
         },
       ]);
-      showGeneratePanel(prompt, answers, sessionId, true);
+      const token = ++workTokenRef.current;
+      void runGenerate(
+        clipPipelineTopic(prompt),
+        generationAnswers(answers),
+        sessionId,
+        token,
+        true,
+      );
     };
     run();
   };
@@ -727,7 +788,14 @@ export function useGenerationPanel(props: {
           createdAt: new Date().toISOString(),
         },
       ]);
-      showGeneratePanel(seed, nextAnswers, sessionId, true);
+      const token = ++workTokenRef.current;
+      void runGenerate(
+        clipPipelineTopic(seed),
+        generationAnswers(nextAnswers),
+        sessionId,
+        token,
+        true,
+      );
     };
     run();
   };
@@ -917,12 +985,13 @@ export function useGenerationPanel(props: {
     setStyles,
     setPersonalStyles,
     setStylesLoading,
-    runAnalyze: (text) => {
+    runAnalyze: (text, opts) => {
       pendingBriefTextRef.current = text;
-      void runAnalyze(text, activeSession);
+      void runAnalyze(text, activeSession, [], opts);
     },
     runGenerate: (text, sessionId) => {
-      showGeneratePanel(text, [], sessionId);
+      const token = ++workTokenRef.current;
+      void runGenerate(text, [], sessionId, token);
     },
     runMedia: (text, kind) => {
       void (async () => {
@@ -962,6 +1031,12 @@ export function useGenerationPanel(props: {
     styles,
     styleName,
     setStyleName,
+    themeId,
+    setThemeId: (next: string | null) => {
+      themeIdRef.current = next;
+      setThemeId(next);
+      writeGenerationPrefs({ themeId: next, styleName });
+    },
     localizeStyle,
     localizeStyleHint,
     filteredStyles,
@@ -986,7 +1061,10 @@ export function useGenerationPanel(props: {
     pickStyle,
     personalStyles,
     toggleFavorite,
-    submit,
+    submit: (override?: string) => {
+      if (override) skipQuestionsOnceRef.current = true;
+      return submit(override);
+    },
     cancelWork,
     confirmGenerate,
     skipClarifying,

@@ -35,6 +35,7 @@ export type StudioChatBootstrap = {
   brand?: string | null;
   /** false = no clarifying questions. */
   thinking?: boolean;
+  skipQuestions?: boolean;
   /** skill-creator = chat creates a personal style, not a carousel. */
   mode?: StudioChatMode;
   /** Prefill personal style command after sessions load. */
@@ -50,6 +51,8 @@ type InfinityStore = {
   canvasId: string | null;
   canvasTitle: string;
   isPublic: boolean;
+  isOwner: boolean;
+  ownerName: string | null;
   isDirty: boolean;
   isLoading: boolean;
   isGenerating: boolean;
@@ -63,6 +66,11 @@ type InfinityStore = {
   chatOpenRequest: number;
   /** Prefill builtin slash (image / video) once chat is open. */
   pendingBuiltinSlash: string | null;
+  remixOffer: {
+    id: string;
+    title: string;
+    authorName: string | null;
+  } | null;
   /** Active brand kit for this canvas session (`null` = none). */
   brandKitId: string | null;
   brandKitName: string | null;
@@ -95,6 +103,7 @@ type InfinityStore = {
   clearStudioChatBootstrap: () => void;
   /** Open chat and optionally preselect image / video skill. */
   requestChatWithSlash: (slash: "image" | "video" | "carousel") => void;
+  requestChatOpen: () => void;
   clearPendingBuiltinSlash: () => void;
   setBrandKit: (id: string | null, name?: string | null) => void;
   setTool: (tool: InfinityTool) => void;
@@ -151,6 +160,8 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   canvasId: null,
   canvasTitle: "Untitled",
   isPublic: false,
+  isOwner: true,
+  ownerName: null,
   isDirty: false,
   isLoading: false,
   isGenerating: false,
@@ -158,6 +169,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   studioChatBootstrap: null,
   chatOpenRequest: 0,
   pendingBuiltinSlash: null,
+  remixOffer: null,
   brandKitId: null,
   brandKitName: null,
   tool: "select",
@@ -188,6 +200,10 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setCanvasRevealed: (canvasRevealed) => set({ canvasRevealed }),
   setStudioChatBootstrap: (studioChatBootstrap) => set({ studioChatBootstrap }),
   clearStudioChatBootstrap: () => set({ studioChatBootstrap: null }),
+  requestChatOpen: () =>
+    set((state) => ({
+      chatOpenRequest: state.chatOpenRequest + 1,
+    })),
   requestChatWithSlash: (slash) =>
     set((state) => ({
       chatOpenRequest: state.chatOpenRequest + 1,
@@ -347,6 +363,8 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       canvasId: null,
       canvasTitle: "Untitled",
       isPublic: false,
+      isOwner: true,
+      ownerName: null,
       isDirty: false,
       isLoading: false,
       isGenerating: false,
@@ -354,6 +372,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       studioChatBootstrap: null,
       chatOpenRequest: 0,
       pendingBuiltinSlash: null,
+      remixOffer: null,
       brandKitId: null,
       brandKitName: null,
       tool: "select",

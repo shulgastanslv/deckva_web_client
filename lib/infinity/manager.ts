@@ -595,6 +595,51 @@ export class InfinityManager {
     return this.canvas.getActiveObjects();
   }
 
+  ensureObjectId(obj: FabricObject | null): string | null {
+    if (!obj) return null;
+    const meta = obj as InfinityMeta;
+    const current =
+      typeof meta.infinityObjectId === "string"
+        ? meta.infinityObjectId.trim()
+        : "";
+    if (current) return current;
+    const id = canvasObjectId();
+    meta.infinityObjectId = id;
+    this.scheduleCommit();
+    return id;
+  }
+
+  captureObjectDataUrl(
+    obj: FabricObject | null,
+    format: "png" | "jpeg" = "jpeg",
+    quality = 0.86,
+  ): string | null {
+    if (!obj || typeof document === "undefined") return null;
+    if (isInfinityFrame(obj)) {
+      return this.captureSceneRectDataUrl(
+        {
+          left: obj.left ?? 0,
+          top: obj.top ?? 0,
+          width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
+          height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+        },
+        format,
+        quality,
+      );
+    }
+    clearViewportCull(this.canvas);
+    try {
+      return obj.toDataURL({
+        format,
+        quality,
+        multiplier: 2,
+        enableRetinaScaling: false,
+      });
+    } finally {
+      this.cullViewport(false);
+    }
+  }
+
   getObjects() {
     return this.canvas.getObjects();
   }

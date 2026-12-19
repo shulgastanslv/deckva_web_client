@@ -55,9 +55,7 @@ export function InfinityGenerateBootstrap() {
 
     // Chat-first: hand topic to the generation panel; canvas stays hidden.
     if (intent.flow !== "direct") {
-      useInfinityStore.getState().setCanvasRevealed(
-        intent.mode === "skill-creator",
-      );
+      useInfinityStore.getState().setCanvasRevealed(false);
       if (intent.brandKitId) {
         useInfinityStore
           .getState()
@@ -71,6 +69,7 @@ export function InfinityGenerateBootstrap() {
         language: intent.language,
         brand: intent.brand,
         thinking: intent.thinking !== false,
+        skipQuestions: intent.skipQuestions === true,
         mode: intent.mode === "skill-creator" ? "skill-creator" : "generate",
         personalStyleId: intent.personalStyleId ?? null,
         builtinSlash: intent.builtinSlash ?? null,

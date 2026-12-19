@@ -7,8 +7,10 @@ import {
 } from "@/lib/connectors/map";
 import type {
   ConnectorAnalytics,
+  ConnectorPeriod,
   ConnectorProviderId,
   ConnectorPublic,
+  ConnectorSeriesPoint,
 } from "@/lib/connectors/types";
 import { CONNECTOR_PROVIDERS } from "@/lib/connectors/types";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -196,22 +198,78 @@ export async function disconnectConnector(
   return updated;
 }
 
+function periodDays(period: ConnectorPeriod): number {
+  if (period === "7d") return 7;
+  if (period === "90d") return 90;
+  return 30;
+}
+
+function eventLatencyMs(meta: unknown): number {
+  if (!meta || typeof meta !== "object") return 0;
+  const value = (meta as { latencyMs?: unknown }).latencyMs;
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function buildSeries(
+  events: Array<{ createdAt: Date; kind: string; meta: unknown }>,
+  days: number,
+): ConnectorSeriesPoint[] {
+  const map = new Map<string, ConnectorSeriesPoint>();
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const date = d.toISOString().slice(0, 10);
+    map.set(date, { date, requests: 0, errors: 0, latencyMs: 0 });
+  }
+  const latencySum = new Map<string, number>();
+  const latencyCount = new Map<string, number>();
+  for (const event of events) {
+    const key = event.createdAt.toISOString().slice(0, 10);
+    const bucket = map.get(key);
+    if (!bucket) continue;
+    bucket.requests += 1;
+    if (event.kind === "ERROR") bucket.errors += 1;
+    const latency = eventLatencyMs(event.meta);
+    if (latency > 0) {
+      latencySum.set(key, (latencySum.get(key) ?? 0) + latency);
+      latencyCount.set(key, (latencyCount.get(key) ?? 0) + 1);
+    }
+  }
+  for (const [date, bucket] of map) {
+    const count = latencyCount.get(date) ?? 0;
+    bucket.latencyMs = count > 0 ? Math.round((latencySum.get(date) ?? 0) / count) : 0;
+  }
+  return [...map.values()];
+}
+
 export async function getConnectorAnalytics(
   userId: string,
+  options?: { period?: ConnectorPeriod; provider?: ConnectorProviderId },
 ): Promise<ConnectorAnalytics> {
+  const period = options?.period ?? "30d";
+  const days = periodDays(period);
+  const sincePeriod = new Date(Date.now() - days * 24 * 60 * 60_000);
   const since30 = new Date(Date.now() - 30 * 24 * 60 * 60_000);
   const since7 = new Date(Date.now() - 7 * 24 * 60 * 60_000);
+  const providerFilter = options?.provider
+    ? { provider: toPrismaProvider(options.provider) }
+    : {};
 
-  const [accounts, events30, recent] = await Promise.all([
+  const [accounts, eventsPeriod, events30, recent] = await Promise.all([
     prisma.connectorAccount.findMany({ where: { userId } }),
+    prisma.connectorEvent.findMany({
+      where: { userId, createdAt: { gte: sincePeriod }, ...providerFilter },
+      orderBy: { createdAt: "asc" },
+    }),
     prisma.connectorEvent.findMany({
       where: { userId, createdAt: { gte: since30 } },
       orderBy: { createdAt: "asc" },
     }),
     prisma.connectorEvent.findMany({
-      where: { userId },
+      where: { userId, ...providerFilter },
       orderBy: { createdAt: "desc" },
-      take: 20,
+      take: 24,
     }),
   ]);
 
@@ -245,6 +303,15 @@ export async function getConnectorAnalytics(
     if (dayMap.has(key)) dayMap.set(key, (dayMap.get(key) ?? 0) + 1);
   }
 
+  const series = buildSeries(
+    eventsPeriod.map((event) => ({
+      createdAt: event.createdAt,
+      kind: event.kind,
+      meta: event.meta,
+    })),
+    days,
+  );
+
   return {
     connectedCount: accounts.filter((a) => a.status === "CONNECTED").length,
     eventsLast7Days: events30.filter((e) => e.createdAt >= since7).length,
@@ -258,5 +325,7 @@ export async function getConnectorAnalytics(
       label: event.label,
       createdAt: event.createdAt.toISOString(),
     })),
+    period,
+    series,
   };
 }

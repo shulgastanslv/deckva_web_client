@@ -182,8 +182,13 @@ model MediaFolder {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   assets MediaAsset[]
 
+  parentId String?
+  parent   MediaFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children MediaFolder[] @relation("FolderTree")
+
   @@index([userId, updatedAt])
   @@index([userId, name])
+  @@index([userId, parentId])
 }
 
 model MediaAsset {
@@ -234,16 +239,18 @@ model Canvas {
 }
 
 model CanvasChatSession {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  title     String   @default("New chat")
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+  title      String    @default("New chat")
 
   canvasId String
   canvas   Canvas @relation(fields: [canvasId], references: [id], onDelete: Cascade)
   messages CanvasChatMessage[]
 
   @@index([canvasId, updatedAt])
+  @@index([archivedAt])
 }
 
 model CanvasChatMessage {

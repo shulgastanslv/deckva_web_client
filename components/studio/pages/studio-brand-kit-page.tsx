@@ -9,6 +9,7 @@ import {
   createBrandKit,
   deleteBrandKit,
   listBrandKits,
+  saveBrandKitAsSkill,
   updateBrandKit,
   type BrandKitListItem,
 } from "@/actions/brand-kit";
@@ -190,6 +191,21 @@ export function StudioBrandKitPage() {
       setActiveId(result.brand.id);
       setSection("overview");
       toast.success(t("brandAdded"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAsSkill = async () => {
+    if (!brand) return;
+    setBusy(true);
+    try {
+      const result = await saveBrandKitAsSkill({ id: brand.id });
+      if (result.success === false) {
+        toast.error(result.error || t("saveSkillFailed"));
+        return;
+      }
+      toast.success(t("saveSkillSuccess", { name: result.style.name }));
     } finally {
       setBusy(false);
     }
@@ -388,14 +404,23 @@ export function StudioBrandKitPage() {
                 </p>
               </div>
               {section === "overview" ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => void removeBrand()}
-                >
-                  {t("deleteBrand")}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void saveAsSkill()}
+                  >
+                    {t("saveAsSkill")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => void removeBrand()}
+                  >
+                    {t("deleteBrand")}
+                  </Button>
+                </div>
               ) : null}
             </div>
 

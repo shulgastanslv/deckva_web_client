@@ -36,6 +36,15 @@ export type ConnectorDayBucket = {
   count: number;
 };
 
+export type ConnectorPeriod = "7d" | "30d" | "90d";
+
+export type ConnectorSeriesPoint = {
+  date: string;
+  requests: number;
+  errors: number;
+  latencyMs: number;
+};
+
 export type ConnectorAnalytics = {
   connectedCount: number;
   eventsLast7Days: number;
@@ -60,4 +69,6 @@ export type ConnectorAnalytics = {
     label: string | null;
     createdAt: string;
   }>;
+  period: ConnectorPeriod;
+  series: ConnectorSeriesPoint[];
 };

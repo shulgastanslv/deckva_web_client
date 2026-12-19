@@ -5,6 +5,7 @@ import { styleIconTone } from "@/components/studio/studio-prompt-styles-panel";
 import { cn } from "@/lib/utils";
 import { iconForKind } from "@/lib/prompt/prompt-style-icons";
 import {
+  chipHoverClass,
   isCommandActive,
   type PromptStyleChipsProps,
 } from "./prompt-style-chips-shared";
@@ -17,6 +18,8 @@ export function ChatStyleChips({
   onPick,
   onOpenStyles,
   labels,
+  hoverId,
+  onHoverId,
 }: PromptStyleChipsProps) {
   return (
     <div className="flex w-full max-w-[26rem] flex-col items-center gap-2">
@@ -35,6 +38,13 @@ export function ChatStyleChips({
             activeStyleName,
           );
 
+          const related =
+            Boolean(hoverId) &&
+            (command.kind ===
+              commands.find((row) => row.id === hoverId)?.kind ||
+              command.styleName ===
+                commands.find((row) => row.id === hoverId)?.styleName);
+
           return (
             <button
               key={command.id}
@@ -42,8 +52,13 @@ export function ChatStyleChips({
               disabled={disabled}
               aria-pressed={selected}
               onClick={() => onPick(command)}
+              onMouseEnter={() => onHoverId?.(command.id)}
+              onMouseLeave={() => onHoverId?.(null)}
+              onFocus={() => onHoverId?.(command.id)}
+              onBlur={() => onHoverId?.(null)}
               className={cn(
-                "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-4 py-2 text-[12px] font-normal leading-none text-foreground shadow-none transition-colors disabled:opacity-50",
+                "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-4 py-2 text-[12px] font-normal leading-none text-foreground shadow-none transition-opacity disabled:opacity-50",
+                chipHoverClass(command.id, hoverId, related),
                 selected
                   ? "border-sky-500/80 bg-sky-500/5 dark:border-sky-400/70 dark:bg-sky-400/10"
                   : "border-border/70 hover:bg-muted/40 dark:border-border/50 dark:bg-muted/20 dark:hover:bg-muted/35",

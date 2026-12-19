@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,7 +12,7 @@ import {
   getConnectorsAnalytics,
   listConnectors,
 } from "@/actions/connectors";
-import { UrlParam } from "@/lib/keys";
+import { studioConnectorPath, UrlParam } from "@/lib/keys";
 import { BrandIcon, type BrandKey } from "@/components/studio/brand-icon";
 import { ChartColumnIncreasingIcon as Chart } from "@/components/icons/chart-column-increasing";
 import { PlugIcon as Plug } from "@/components/icons/plug";
@@ -103,7 +104,7 @@ export function StudioConnectionsPage() {
   }, [searchParams, t]);
 
   const connect = (provider: ConnectorProviderId) => {
-    window.location.href = `/api/connectors/${provider}/connect`;
+    window.location.href = studioConnectorPath(provider);
   };
 
   const disconnect = async (provider: ConnectorProviderId) => {
@@ -253,24 +254,31 @@ export function StudioConnectionsPage() {
                     >
                       {t(`status.${row?.status ?? "disconnected"}`)}
                     </p>
-                    {connected ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={busy === item.id}
-                        onClick={() => void disconnect(item.id)}
-                      >
-                        {t("disconnect")}
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="secondary" asChild>
+                        <Link href={studioConnectorPath(item.id)}>
+                          {t("openConnector")}
+                        </Link>
                       </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        disabled={busy === item.id}
-                        onClick={() => connect(item.id)}
-                      >
-                        {t("connect")}
-                      </Button>
-                    )}
+                      {connected ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={busy === item.id}
+                          onClick={() => void disconnect(item.id)}
+                        >
+                          {t("disconnect")}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          disabled={busy === item.id}
+                          onClick={() => connect(item.id)}
+                        >
+                          {t("connect")}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </li>
               );

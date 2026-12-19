@@ -11,6 +11,7 @@ export const SelectedObjectActionId = {
   MakePrivate: "makePrivate",
   MakePublicCarousel: "makePublicCarousel",
   MakePrivateCarousel: "makePrivateCarousel",
+  Remix: "remix",
   Delete: "delete",
 } as const;
 
@@ -47,6 +48,7 @@ export function selectedObjectActions(
       ? SelectedObjectActionId.MakePrivateCarousel
       : SelectedObjectActionId.MakePublicCarousel,
   );
+  actions.push(SelectedObjectActionId.Remix);
   actions.push(SelectedObjectActionId.Delete);
   return actions;
 }

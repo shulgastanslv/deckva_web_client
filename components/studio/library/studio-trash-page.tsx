@@ -36,6 +36,7 @@ import {
   type StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
+import { StudioConfirmDialog } from "@/components/studio/ui/studio-confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { controlH } from "@/components/ui/control";
 import {
@@ -75,6 +76,7 @@ export function StudioTrashPage() {
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [emptying, setEmptying] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [view, setView] = useState<StudioViewMode>("grid");
   const [sort, setSort] = useState<StudioSortKey>("lastEdited");
   const [sortAsc, setSortAsc] = useState(false);
@@ -151,6 +153,7 @@ export function StudioTrashPage() {
         return;
       }
       emitCanvasesChanged();
+      setConfirmEmpty(false);
     } finally {
       setEmptying(false);
     }
@@ -230,7 +233,7 @@ export function StudioTrashPage() {
               disabled={
                 !signedIn || emptying || (canvasesQuery.data?.length ?? 0) === 0
               }
-              onClick={() => void clearAll()}
+              onClick={() => setConfirmEmpty(true)}
             >
               {t("emptyTrash")}
             </Button>
@@ -357,6 +360,19 @@ export function StudioTrashPage() {
           </ul>
         )}
       </div>
+      <StudioConfirmDialog
+        open={confirmEmpty}
+        onOpenChange={(open) => {
+          if (!emptying) setConfirmEmpty(open);
+        }}
+        title={t("emptyTrashTitle")}
+        description={t("emptyTrashHint")}
+        confirmLabel={tc("yes")}
+        cancelLabel={tc("no")}
+        busy={emptying}
+        destructive
+        onConfirm={() => void clearAll()}
+      />
     </GammaPageShell>
   );
 }

@@ -73,17 +73,7 @@ export function StudioPublicMasonry() {
         })}
       </div>
 
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-[15px] font-normal text-foreground">
-          {t("publicFeed")}
-        </h3>
-        <Link
-          href="/studio/works"
-          className="text-[13px] font-normal text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {t("seeAllWorks")}
-        </Link>
-      </div>
+    
 
       {visible.length === 0 ? (
         <p className="py-10 text-[13px] font-normal text-muted-foreground">

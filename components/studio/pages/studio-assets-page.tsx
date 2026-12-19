@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -46,6 +47,8 @@ import {
   type StudioViewMode,
 } from "@/components/studio/ui/studio-list-toolbar";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
+import { StudioAssetThumb } from "@/components/studio/ui/studio-asset-thumb";
+import { StudioGridSkeleton } from "@/components/studio/ui/studio-page-skeleton";
 import { Button } from "@/components/ui/button";
 import { controlH, controlSize } from "@/components/ui/control";
 import {
@@ -67,7 +70,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
-import { assetLocalId } from "@/lib/keys";
+import { assetLocalId, studioAssetsPath, UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import {
   listFavoriteAssetIds,
@@ -128,12 +131,21 @@ export function StudioAssetsPage() {
   const tb = useTranslations("studio.browse");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const inputRef = useRef<HTMLInputElement>(null);
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [folders, setFolders] = useState<MediaFolderListItem[]>([]);
-  const [folderId, setFolderId] = useState<string | null>(null);
+  const folderParam = searchParams.get(UrlParam.folder);
+  const [folderId, setFolderIdState] = useState<string | null>(folderParam);
+  const [loadError, setLoadError] = useState(false);
+
+  const setFolderId = (id: string | null) => {
+    setFolderIdState(id);
+    router.replace(studioAssetsPath(id));
+  };
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [folderDraft, setFolderDraft] = useState("");
   const [folderBusy, setFolderBusy] = useState(false);
@@ -150,10 +162,14 @@ export function StudioAssetsPage() {
   }, []);
 
   useEffect(() => {
+    setFolderIdState(folderParam);
+  }, [folderParam]);
+
+  useEffect(() => {
     if (!signedIn) {
       setAssets([]);
       setFolders([]);
-      setFolderId(null);
+      setFolderIdState(null);
       return;
     }
     let cancelled = false;
@@ -166,9 +182,11 @@ export function StudioAssetsPage() {
       if (cancelled) return;
       if (assetsResult.success === false) {
         toast.error(assetsResult.error || t("loadFailed"));
+        setLoadError(true);
         setLoading(false);
         return;
       }
+      setLoadError(false);
       setAssets(assetsResult.assets.map(fromListItem));
       if (foldersResult.success) {
         setFolders(foldersResult.folders);
@@ -307,7 +325,7 @@ export function StudioAssetsPage() {
     const name = folderDraft.trim();
     if (!name || folderBusy) return;
     setFolderBusy(true);
-    const result = await createMediaFolder({ name });
+    const result = await createMediaFolder({ name, parentId: folderId });
     setFolderBusy(false);
     if (result.success === false) {
       toast.error(result.error || t("uploadFailed"));
@@ -347,7 +365,10 @@ export function StudioAssetsPage() {
         asset.folderId === id ? { ...asset, folderId: null } : asset,
       ),
     );
-    if (folderId === id) setFolderId(null);
+    if (folderId === id) {
+      const current = folders.find((folder) => folder.id === id);
+      setFolderId(current?.parentId ?? null);
+    }
     toast.message(t("folderDeleted"));
   };
 
@@ -365,6 +386,37 @@ export function StudioAssetsPage() {
     const foldersResult = await listMediaFolders();
     if (foldersResult.success) setFolders(foldersResult.folders);
   };
+
+  const folderById = useMemo(
+    () => new Map(folders.map((folder) => [folder.id, folder])),
+    [folders],
+  );
+  const currentFolder = folderId ? (folderById.get(folderId) ?? null) : null;
+  const folderTrail = useMemo(() => {
+    const trail: MediaFolderListItem[] = [];
+    let current = currentFolder;
+    const seen = new Set<string>();
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      trail.unshift(current);
+      current = current.parentId
+        ? (folderById.get(current.parentId) ?? null)
+        : null;
+    }
+    return trail;
+  }, [currentFolder, folderById]);
+  const childFolders = useMemo(
+    () => folders.filter((folder) => (folder.parentId ?? null) === folderId),
+    [folders, folderId],
+  );
+
+  useEffect(() => {
+    if (!folderId || loading) return;
+    if (folders.length > 0 && !folderById.has(folderId)) {
+      setFolderId(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folderById, folderId, folders.length, loading]);
 
   const navItems: { id: MediaNav; label: string; icon: typeof User }[] = [
     { id: "mine", label: t("nav.mine"), icon: User },
@@ -729,9 +781,110 @@ export function StudioAssetsPage() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              {folderId ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setFolderId(currentFolder?.parentId ?? null)}
+                >
+                  {t("exitFolder")}
+                </Button>
+              ) : null}
+              <nav aria-label={t("folderPath")} className="flex min-w-0 flex-wrap items-center gap-1 text-[13px]">
+                <button
+                  type="button"
+                  className="rounded-md px-1.5 py-1 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                  onClick={() => setFolderId(null)}
+                >
+                  {t("libraryTitle")}
+                </button>
+                {folderTrail.map((folder) => (
+                  <span key={folder.id} className="flex items-center gap-1">
+                    <span className="text-muted-foreground">/</span>
+                    <button
+                      type="button"
+                      className={cn(
+                        "rounded-md px-1.5 py-1 hover:bg-muted/40",
+                        folder.id === folderId
+                          ? "text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                      onClick={() => setFolderId(folder.id)}
+                    >
+                      {folder.name}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+            </div>
+
+            {currentFolder ? (
+              <div className="flex items-center gap-2">
+                <Folder className="size-5 stroke-[1.5] text-muted-foreground" />
+                <h2 className="truncate text-[18px] font-semibold tracking-tight text-foreground">
+                  {currentFolder.name}
+                </h2>
+              </div>
+            ) : null}
+
+            {childFolders.length > 0 ? (
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                {childFolders.map((folder) => (
+                  <li key={folder.id}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 rounded-md bg-muted/30 px-3 py-3 text-left hover:bg-muted/50"
+                      onClick={() => setFolderId(folder.id)}
+                    >
+                      <Folder className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+                        {folder.name}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                        {folder.assetCount}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             {loading ? (
-              <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
-            ) : visible.length === 0 ? (
+              <StudioGridSkeleton />
+            ) : loadError ? (
+              <StudioEmptyState
+                illustration="assets"
+                title={t("loadFailed")}
+                description={tc("somethingWentWrong")}
+                action={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setLoading(true);
+                      setLoadError(false);
+                      void Promise.all([
+                        listMediaAssets({ take: 100 }),
+                        listMediaFolders(),
+                      ]).then(([assetsResult, foldersResult]) => {
+                        if (assetsResult.success === false) {
+                          toast.error(assetsResult.error || t("loadFailed"));
+                          setLoadError(true);
+                          setLoading(false);
+                          return;
+                        }
+                        setAssets(assetsResult.assets.map(fromListItem));
+                        if (foldersResult.success) setFolders(foldersResult.folders);
+                        setLoading(false);
+                      });
+                    }}
+                  >
+                    {tc("tryAgain")}
+                  </Button>
+                }
+              />
+            ) : visible.length === 0 && childFolders.length === 0 ? (
               <StudioEmptyState
                 illustration="assets"
                 title={
@@ -744,7 +897,15 @@ export function StudioAssetsPage() {
                         : t("emptyTable")
                 }
                 action={
-                  nav === "all" || nav === "mine" ? (
+                  folderId ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setFolderId(currentFolder?.parentId ?? null)}
+                    >
+                      {t("exitFolder")}
+                    </Button>
+                  ) : nav === "all" || nav === "mine" ? (
                     <Button
                       type="button"
                       variant="secondary"
@@ -757,7 +918,7 @@ export function StudioAssetsPage() {
                   ) : undefined
                 }
               />
-            ) : view === "grid" ? (
+            ) : visible.length === 0 ? null : view === "grid" ? (
               <div className="space-y-6">
                 {grouped.map(([label, rows]) => (
                   <section key={label} className="space-y-3">
@@ -770,11 +931,12 @@ export function StudioAssetsPage() {
                           key={asset.id}
                           className="group relative mb-2.5 break-inside-avoid overflow-hidden rounded-md bg-muted/30"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <StudioAssetThumb
                             src={asset.url}
                             alt={asset.name}
-                            className="block aspect-[4/5] w-full object-cover"
+                            mimeType={asset.mimeType}
+                            name={asset.name}
+                            imgClassName="aspect-[4/5]"
                           />
                           <button
                             type="button"
@@ -811,11 +973,13 @@ export function StudioAssetsPage() {
                     key={asset.id}
                     className="group flex items-center gap-3 rounded-md px-1 py-2.5 hover:bg-muted/40"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <StudioAssetThumb
                       src={asset.url}
-                      alt=""
-                      className="size-14 shrink-0 rounded-md object-cover"
+                      alt={asset.name}
+                      mimeType={asset.mimeType}
+                      name={asset.name}
+                      className="size-14 shrink-0 rounded-md"
+                      imgClassName="size-14"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] text-foreground">

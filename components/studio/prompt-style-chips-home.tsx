@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { iconForKind } from "@/lib/prompt/prompt-style-icons";
 import {
+  chipHoverClass,
   isCommandActive,
   type PromptStyleChipsProps,
 } from "./prompt-style-chips-shared";
@@ -15,6 +16,8 @@ export function HomeStyleChips({
   disabled,
   isPhone = false,
   onPick,
+  hoverId,
+  onHoverId,
 }: PromptStyleChipsProps) {
   const visible = commands.slice(0, 8);
   const rows = isPhone
@@ -37,6 +40,12 @@ export function HomeStyleChips({
                 activeStyleName,
               );
               const featured = featuredCommandId === command.id;
+              const related =
+                Boolean(hoverId) &&
+                (command.kind ===
+                  commands.find((row) => row.id === hoverId)?.kind ||
+                  command.styleName ===
+                    commands.find((row) => row.id === hoverId)?.styleName);
 
               return (
                 <button
@@ -45,8 +54,13 @@ export function HomeStyleChips({
                   disabled={disabled}
                   aria-pressed={active}
                   onClick={() => onPick(command)}
+                  onMouseEnter={() => onHoverId?.(command.id)}
+                  onMouseLeave={() => onHoverId?.(null)}
+                  onFocus={() => onHoverId?.(command.id)}
+                  onBlur={() => onHoverId?.(null)}
                   className={cn(
-                    "relative inline-flex min-w-0 rounded-full text-[12px] font-normal text-foreground shadow-none transition-colors disabled:opacity-50 sm:shrink-0 sm:text-[13px]",
+                    "relative inline-flex min-w-0 rounded-full text-[12px] font-normal text-foreground shadow-none transition-opacity disabled:opacity-50 sm:shrink-0 sm:text-[13px]",
+                    chipHoverClass(command.id, hoverId, related),
                     isPhone ? "w-[calc((100%-1.125rem)/4)] shrink" : "shrink-0",
                     featured
                       ? "p-px"

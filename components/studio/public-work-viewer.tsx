@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import { createMediaAsset } from "@/actions/assets";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
   copyPublicWorkAsReference,
+  listPublicCanvasSlides,
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
@@ -103,6 +105,17 @@ export function PublicWorkViewer({
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<"info" | null>(null);
   const [favorite, setFavorite] = useState(false);
+  const [slides, setSlides] = useState<
+    Array<{
+      id: string;
+      kind: "frame" | "element";
+      title: string;
+      previewSrc: string;
+      width: number | null;
+      height: number | null;
+    }>
+  >([]);
+  const [slideIndex, setSlideIndex] = useState(0);
 
   const language = locale === "en" || locale === "be" ? locale : "ru";
   const kindLabel = (kind: PublicFeedKind) => tHome(`feedKind.${kind}`);
@@ -136,6 +149,8 @@ export function PublicWorkViewer({
     setBusy(false);
     setPanel(null);
     setFavorite(item ? isPublicWorkFavorite(publicWorkKey(item)) : false);
+    setSlides([]);
+    setSlideIndex(0);
     setProducts((prev) => {
       revokeUploads(prev);
       return [];
@@ -144,7 +159,42 @@ export function PublicWorkViewer({
       revokeUploads(prev);
       return [];
     });
-  }, [open, item?.id, item?.kind]);
+  }, [open, item]);
+
+  useEffect(() => {
+    if (!open || !item) return;
+    const canvasId =
+      item.kind === "canvas" ? item.id : item.canvasId?.trim() || null;
+    if (
+      !canvasId ||
+      (item.kind !== "canvas" && item.kind !== "frame" && item.kind !== "element")
+    ) {
+      setSlides([]);
+      setSlideIndex(0);
+      return;
+    }
+    let cancelled = false;
+    void listPublicCanvasSlides({ canvasId }).then((result) => {
+      if (cancelled || result.success === false) return;
+      const frames = result.slides.filter((slide) => slide.kind === "frame");
+      const nextSlides =
+        item.kind === "element"
+          ? result.slides.filter((slide) => slide.kind === "element")
+          : frames.length > 0
+            ? frames
+            : result.slides;
+      setSlides(nextSlides);
+      if (item.kind === "frame" || item.kind === "element") {
+        const index = nextSlides.findIndex((slide) => slide.id === item.id);
+        setSlideIndex(index >= 0 ? index : 0);
+        return;
+      }
+      setSlideIndex(0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, item]);
 
   useEffect(() => {
     return () => {
@@ -208,9 +258,11 @@ export function PublicWorkViewer({
     return result.asset.id;
   };
 
-  const startMaking = async () => {
+  const startMaking = async (skipQuestions = false) => {
     if (!item || busy) return;
-    const topicBrief = brief.trim();
+    const topicBrief = skipQuestions
+      ? brief.trim() || item.title.trim()
+      : brief.trim();
     if (topicBrief.length < 2) {
       toast.error(tErrors("topicRequired"));
       return;
@@ -219,10 +271,12 @@ export function PublicWorkViewer({
     setBusy(true);
     try {
       const assetIds: string[] = [];
-      const copied = await copyPublicWorkAsReference({
-        kind: item.kind,
-        id: item.id,
-      });
+      const currentSlide = slides[slideIndex];
+      const copied = await copyPublicWorkAsReference(
+        currentSlide
+          ? { kind: currentSlide.kind, id: currentSlide.id }
+          : { kind: item.kind, id: item.id },
+      );
       if (copied.success && copied.assetId) {
         assetIds.push(copied.assetId);
       }
@@ -286,7 +340,8 @@ export function PublicWorkViewer({
         brandKitId: brandState.brandKitId,
         questions,
         flow: "chat",
-        thinking: true,
+        thinking: !skipQuestions,
+        skipQuestions,
       });
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
@@ -301,11 +356,51 @@ export function PublicWorkViewer({
     }
   };
 
-  const go = (delta: number) => {
-    if (index < 0 || items.length === 0) return;
-    const next = items[(index + delta + items.length) % items.length];
-    if (next) onSelect(next);
-  };
+  const goSlide = useCallback(
+    (delta: number) => {
+      if (slides.length < 2) return;
+      setSlideIndex(
+        (current) => (current + delta + slides.length) % slides.length,
+      );
+    },
+    [slides.length],
+  );
+
+  const go = useCallback(
+    (delta: number) => {
+      if (slides.length > 1) {
+        goSlide(delta);
+        return;
+      }
+      if (index < 0 || items.length === 0) return;
+      const next = items[(index + delta + items.length) % items.length];
+      if (next) onSelect(next);
+    },
+    [goSlide, index, items, onSelect, slides.length],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft") go(-1);
+      if (event.key === "ArrowRight") go(1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, open]);
+
+  const previewSrc = slides[slideIndex]?.previewSrc ?? item?.previewSrc ?? "";
+  const previewWidth = slides[slideIndex]?.width ?? item?.width ?? null;
+  const previewHeight = slides[slideIndex]?.height ?? item?.height ?? null;
 
   const toggleFavorite = () => {
     if (!item) return;
@@ -415,11 +510,11 @@ export function PublicWorkViewer({
                     <dd className="truncate font-normal text-foreground">
                       {item.authorName?.trim() || t("unknownAuthor")}
                     </dd>
-                    {item.width && item.height ? (
+                    {previewWidth && previewHeight ? (
                       <>
                         <dt className="font-normal text-muted-foreground">{t("infoSize")}</dt>
                         <dd className="font-normal text-foreground">
-                          {item.width} × {item.height}
+                          {previewWidth} × {previewHeight}
                         </dd>
                       </>
                     ) : null}
@@ -433,14 +528,66 @@ export function PublicWorkViewer({
                 ) : null}
               </div>
 
-              <div className="mt-5 overflow-hidden rounded-xl bg-muted/40">
+              <div className="relative mt-5 overflow-hidden rounded-xl bg-muted/40">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={item.previewSrc}
+                  src={previewSrc}
                   alt=""
                   className="mx-auto max-h-[min(52vh,520px)] w-full object-contain"
                 />
+                {slides.length > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={t("previousSlide")}
+                      onClick={() => goSlide(-1)}
+                      className="absolute top-1/2 left-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background"
+                    >
+                      <ChevronLeft className="size-5 stroke-[1.5]" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("nextSlide")}
+                      onClick={() => goSlide(1)}
+                      className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background"
+                    >
+                      <ChevronRight className="size-5 stroke-[1.5]" />
+                    </button>
+                    <p className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md bg-background/90 px-2 py-0.5 text-[12px] font-normal text-muted-foreground">
+                      {t("slideOf", {
+                        current: slideIndex + 1,
+                        total: slides.length,
+                      })}
+                    </p>
+                  </>
+                ) : null}
               </div>
+              {slides.length > 1 ? (
+                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+                  {slides.map((slide, index) => (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      aria-label={slide.title}
+                      aria-pressed={index === slideIndex}
+                      onClick={() => setSlideIndex(index)}
+                      className={cn(
+                        "size-12 shrink-0 overflow-hidden rounded-md bg-muted/50",
+                        index === slideIndex
+                          ? "bg-muted/80"
+                          : "hover:bg-muted/70",
+                      )}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={slide.previewSrc}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-border/50 md:w-[22.5rem] md:border-t-0 md:border-l">
@@ -456,7 +603,7 @@ export function PublicWorkViewer({
                   <div className="size-10 shrink-0 overflow-hidden rounded-md bg-muted/60">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={item.previewSrc}
+                      src={previewSrc}
                       alt=""
                       className="size-full object-cover"
                     />
@@ -563,9 +710,18 @@ export function PublicWorkViewer({
                 />
               </div>
 
-              <div className="shrink-0 px-4 pb-4 sm:px-5">
+              <div className="flex shrink-0 flex-col gap-2 px-4 pb-4 sm:px-5">
                 <Button
                   type="button"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => void startMaking(true)}
+                >
+                  {t("makeByPublic")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
                   className="w-full"
                   disabled={busy || brief.trim().length < 2}
                   onClick={() => void startMaking()}

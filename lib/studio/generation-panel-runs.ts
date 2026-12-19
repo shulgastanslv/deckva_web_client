@@ -14,6 +14,10 @@ import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import { normalizeBriefAnswers } from "@/lib/ai/chat-rules";
 import {
+  clipPipelineTopic,
+  pipelineRequestId,
+} from "@/lib/studio/generation-pipeline";
+import {
   dtoToLocal,
   mergeAnalyzeMessages,
   type LocalChatMessage,
@@ -126,6 +130,8 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     if (!host.canvasId) return;
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    useInfinityStore.getState().setCanvasRevealed(true);
+    useInfinityStore.getState().requestChatOpen();
     host.beginTrace([
       { label: host.t("tracePrepare"), status: "done" },
       { label: host.t("traceGenerate"), status: "running" },
@@ -145,16 +151,20 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       const result = await generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
-        topic: text,
+        topic: clipPipelineTopic(text),
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
         questions: [],
         slidesCount: host.slidesCountRef.current,
-        styleName: host.styleNameRef.current,
+        styleName: host.styleNameRef.current?.trim() || null,
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
         replaceLastGeneration,
+        requestId: pipelineRequestId(
+          sessionId,
+          `${clipPipelineTopic(text)}:${replaceLastGeneration ? "r" : "n"}`,
+        ),
       });
       if (isStale(token)) {
         await reloadBoard();
@@ -191,6 +201,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
           "@/lib/studio/apply-asset-backgrounds"
         );
         await applyPendingAssetsAsBackgrounds(host.manager, host.canvasId);
+        host.manager.zoomToFit();
       }
       host.endTrace("done");
       playSound("success", 0.55);
@@ -219,22 +230,23 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     text: string,
     activeSession: ChatSessionDto | undefined,
     nextAnswers = host.answers,
-    opts?: { userContent?: string; clarifyingAnswer?: boolean },
+    opts?: {
+      userContent?: string;
+      clarifyingAnswer?: boolean;
+      skipQuestions?: boolean;
+    },
   ) => {
-    if (
-      !host.canvasId ||
-      text.trim().length < 2 ||
-      host.busy ||
-      host.isGenerating
-    ) {
+    if (!host.canvasId || host.busy || host.isGenerating) {
       return;
     }
+    const topic = clipPipelineTopic(text);
     const sessionId = await ensureSession(activeSession);
     if (!sessionId) return;
     const token = ++host.workTokenRef.current;
     host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    useInfinityStore.getState().setCanvasRevealed(false);
     host.beginTrace([
       { label: host.t("traceClarify"), status: "running" },
       { label: host.t("traceGenerate"), status: "pending" },
@@ -243,12 +255,17 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       const result = await analyzeChatTopic({
         canvasId: host.canvasId,
         sessionId,
-        topic: text.trim(),
+        topic,
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
-        styleName: host.styleNameRef.current,
+        styleName: host.styleNameRef.current?.trim() || null,
         userContent: opts?.userContent,
         clarifyingAnswer: opts?.clarifyingAnswer ?? false,
+        skipQuestions: opts?.skipQuestions ?? false,
+        requestId: pipelineRequestId(
+          sessionId,
+          `${topic}:${normalizeBriefAnswers(nextAnswers).join("|")}:${opts?.clarifyingAnswer ? "a" : "q"}`,
+        ),
       });
       if (isStale(token)) return;
       if (result.success === false) {
@@ -277,7 +294,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         },
       ]);
       if (result.readyToGenerate) {
-        host.askConsent();
+        await runGenerate(topic, nextAnswers, sessionId, token);
         return;
       }
       host.endTrace("done");
@@ -302,6 +319,8 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     if (!host.canvasId) return;
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    useInfinityStore.getState().setCanvasRevealed(true);
+    useInfinityStore.getState().requestChatOpen();
     host.beginTrace([{ label: host.t("traceMedia"), status: "running" }]);
     try {
       const result = await generateChatMedia({

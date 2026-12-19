@@ -54,6 +54,7 @@ import {
   type ActionResult,
   toMessageDto,
   clearSkeletonCanvas,
+  pipelineParseError,
 } from "@/actions/chat-generate-shared";
 
 export async function generateChatMedia(
@@ -76,7 +77,10 @@ export async function generateChatMedia(
 
     const parsed = generateChatMediaSchema.safeParse(input);
     if (!parsed.success) {
-      return { success: false, error: messages.errors.topicRequired };
+      return {
+        success: false,
+        error: pipelineParseError(parsed.error.issues, messages),
+      };
     }
 
     const canvas = await prisma.canvas.findFirst({

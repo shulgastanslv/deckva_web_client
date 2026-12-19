@@ -55,7 +55,7 @@ export type FinishGenerateCanvasInput = z.input<
 export const analyzeChatTopicSchema = z.object({
   canvasId: z.string().trim().min(1),
   sessionId: z.string().trim().min(1),
-  topic: topicField,
+  topic: z.string().trim().max(2000).default(""),
   language: languageField,
   answers: clarifyingAnswersField,
   styleName: styleNameField,
@@ -63,6 +63,10 @@ export const analyzeChatTopicSchema = z.object({
   userContent: z.string().trim().min(1).max(2000).optional(),
   /** When true, stores user row as a clarifying answer (hidden bubble in UI). */
   clarifyingAnswer: z.boolean().optional().default(false),
+  /** When true, skip extra AI questions and mark the brief ready. */
+  skipQuestions: z.boolean().optional().default(false),
+  /** Idempotency key for retries of the same analyze call. */
+  requestId: z.string().trim().min(1).max(200).optional(),
 });
 
 export type AnalyzeChatTopicInput = z.input<typeof analyzeChatTopicSchema>;
@@ -71,7 +75,7 @@ export type AnalyzeChatTopicInput = z.input<typeof analyzeChatTopicSchema>;
 export const generateChatCarouselSchema = z.object({
   canvasId: z.string().trim().min(1),
   sessionId: z.string().trim().min(1),
-  topic: topicField,
+  topic: z.string().trim().max(2000).default(""),
   language: languageField,
   styleName: styleNameField,
   brand: brandField,
@@ -84,6 +88,8 @@ export const generateChatCarouselSchema = z.object({
   questions: clarifyingAnswersField,
   /** Follow-up / regenerate: replace the last generated slides in place. */
   replaceLastGeneration: z.boolean().optional().default(false),
+  /** Idempotency key for retries of the same generate call. */
+  requestId: z.string().trim().min(1).max(200).optional(),
 });
 
 export type GenerateChatCarouselInput = z.input<

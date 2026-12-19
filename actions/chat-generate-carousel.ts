@@ -54,6 +54,8 @@ import {
   type ActionResult,
   toMessageDto,
   clearSkeletonCanvas,
+  pipelineParseError,
+  recoverSessionTopic,
 } from "@/actions/chat-generate-shared";
 
 export async function generateChatCarousel(
@@ -72,7 +74,10 @@ export async function generateChatCarousel(
 
     const parsed = generateChatCarouselSchema.safeParse(input);
     if (!parsed.success) {
-      return { success: false, error: messages.errors.topicRequired };
+      return {
+        success: false,
+        error: pipelineParseError(parsed.error.issues, messages),
+      };
     }
 
     const canvas = await prisma.canvas.findFirst({
@@ -92,6 +97,35 @@ export async function generateChatCarousel(
     });
     if (!session) {
       return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const topic = await recoverSessionTopic(session.id, parsed.data.topic);
+    if (topic.length < 2) {
+      return { success: false, error: messages.errors.topicRequired };
+    }
+
+    if (parsed.data.requestId) {
+      const previous = await prisma.canvasChatMessage.findFirst({
+        where: { sessionId: session.id, role: "generation" },
+        orderBy: { createdAt: "desc" },
+        select: { content: true, meta: true },
+      });
+      const meta =
+        previous?.meta && typeof previous.meta === "object"
+          ? (previous.meta as {
+              requestId?: string;
+              historyItem?: GenerationHistoryItem;
+              frameCount?: number;
+            })
+          : null;
+      if (previous && meta?.requestId === parsed.data.requestId && meta.historyItem) {
+        return {
+          success: true,
+          title: previous.content,
+          historyItem: meta.historyItem,
+          frameCount: meta.frameCount ?? meta.historyItem.frameCount,
+        };
+      }
     }
 
     const existing =
@@ -129,7 +163,7 @@ export async function generateChatCarousel(
     let result: GenerateCarouselResult;
     try {
       result = await generateCarouselUpstream({
-        topic: parsed.data.topic,
+        topic,
         language: parsed.data.language,
         slidesCount: parsed.data.slidesCount,
         styleName: parsed.data.styleName ?? null,
@@ -202,7 +236,7 @@ export async function generateChatCarousel(
 
     const historyItem: GenerationHistoryItem = {
       id: crypto.randomUUID(),
-      topic: parsed.data.topic,
+      topic,
       style: result.style,
       language: result.language,
       brand: result.brand,
@@ -227,7 +261,7 @@ export async function generateChatCarousel(
       where: { id: canvas.id, userId },
       data: {
         canvasJSON: merged as unknown as Prisma.InputJsonValue,
-        title: canvas.title || result.title || parsed.data.topic.slice(0, 72),
+        title: canvas.title || result.title || topic.slice(0, 72),
       },
     });
 
@@ -235,11 +269,12 @@ export async function generateChatCarousel(
       data: {
         sessionId: session.id,
         role: "generation",
-        content: result.title || parsed.data.topic,
+        content: result.title || topic,
         meta: {
           historyItem,
           frameCount: historyItem.frameCount,
           previewUrls,
+          requestId: parsed.data.requestId,
         } as Prisma.InputJsonValue,
       },
     });
@@ -248,13 +283,13 @@ export async function generateChatCarousel(
       where: { id: session.id },
       data: {
         updatedAt: new Date(),
-        title: parsed.data.topic.slice(0, 72),
+        title: topic.slice(0, 72),
       },
     });
 
     return {
       success: true,
-      title: result.title || parsed.data.topic,
+      title: result.title || topic,
       historyItem,
       frameCount: historyItem.frameCount,
     };

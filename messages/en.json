@@ -180,6 +180,9 @@
       "close": "Close",
       "previous": "Previous work",
       "next": "Next work",
+      "previousSlide": "Previous slide",
+      "nextSlide": "Next slide",
+      "slideOf": "{current} / {total}",
       "unknownAuthor": "Creator",
       "templates": "Templates",
       "startCreating": "Start creating",
@@ -226,7 +229,8 @@
       "infoSize": "Size",
       "infoPublished": "Published",
       "infoTemplates": "Templates",
-      "metaTemplates": "{count} templates"
+      "metaTemplates": "{count} templates",
+      "makeByPublic": "Make by public element"
     },
     "activationHint": "Enter → carousel · then export PNG/ZIP/PDF",
     "tour": {
@@ -401,7 +405,27 @@
       "emptyHint": "Start from Home — each generate opens a chat on the canvas.",
       "open": "Open",
       "untitled": "Untitled chat",
-      "canvas": "Canvas"
+      "canvas": "Canvas",
+      "newChat": "New chat",
+      "newChatTitle": "New chat",
+      "rename": "Rename",
+      "duplicate": "Duplicate",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "delete": "Delete",
+      "deleted": "Chat deleted",
+      "renamed": "Chat renamed",
+      "duplicated": "Chat duplicated",
+      "archived": "Chat archived",
+      "unarchived": "Chat restored",
+      "showActive": "Active chats",
+      "showArchived": "Archived",
+      "archivedEmpty": "No archived chats.",
+      "archivedEmptyHint": "Archived chats stay here until you restore them.",
+      "loadMore": "Load more",
+      "deleteTitle": "Delete this chat?",
+      "deleteHint": "This removes the chat and its messages.",
+      "errorTitle": "Couldn't load chats"
     },
     "nav": {
       "home": "Home",
@@ -551,7 +575,9 @@
       "ratioPhoto": "Photo",
       "ratioTall": "Tall",
       "ratioBanner": "Banner",
-      "ratioGolden": "Golden"
+      "ratioGolden": "Golden",
+      "emptyTrashTitle": "Empty trash?",
+      "emptyTrashHint": "This permanently deletes every project in trash."
     },
     "canvasMenu": {
       "more": "More",
@@ -740,7 +766,9 @@
         "uploaded": "Uploaded",
         "system": "System",
         "google": "Google"
-      }
+      },
+      "exitFolder": "Back",
+      "folderPath": "Folder path"
     },
     "brandKit": {
       "title": "Brand kit",
@@ -791,7 +819,10 @@
       "uploadImagery": "Upload image",
       "addNew": "Add new",
       "removeLogo": "Remove logo",
-      "removeImage": "Remove image"
+      "removeImage": "Remove image",
+      "saveAsSkill": "Save as skill",
+      "saveSkillFailed": "Couldn't save this brand kit as a skill",
+      "saveSkillSuccess": "Saved {name} as a skill"
     },
     "news": {
       "title": "News",
@@ -859,7 +890,17 @@
         "pinterest_not_configured": "Add PINTEREST_CLIENT_ID and PINTEREST_CLIENT_SECRET to enable Pinterest.",
         "oauth_failed": "Could not complete the connection. Try again.",
         "unknown_provider": "Unknown connector."
-      }
+      },
+      "scopes": "Permissions",
+      "scopesEmpty": "No permissions recorded yet.",
+      "loadFailed": "Couldn't load this connector",
+      "period7d": "7 days",
+      "period30d": "30 days",
+      "period90d": "90 days",
+      "chartRequests": "Requests",
+      "chartErrors": "Errors",
+      "chartLatency": "Latency",
+      "reconnect": "Reconnect"
     },
     "upgrade": {
       "remainingDaily": "{remaining} of {limit} generations left today.",
@@ -1312,7 +1353,9 @@
           "label": "Aesthetic",
           "hint": "Needs your photos — about 1–2 images per slide. Style is randomized."
         }
-      }
+      },
+      "topicRequired": "Enter what you want to make",
+      "theme": "Theme"
     },
     "onboarding": {
       "back": "Back",
@@ -3802,6 +3845,7 @@
       "placeholderVideo": "Describe the video…",
       "minimizeChat": "Minimize chat",
       "maximizeChat": "Maximize chat",
+      "expandCanvas": "Expand canvas",
       "fallbackReady": "Ready to generate the carousel.",
       "fallbackClarify": "A few more details and I'll build the carousel.",
       "generate": "Generate",
@@ -4081,7 +4125,8 @@
         "makePublicSlide": "Save as slide",
         "makePublicCarousel": "Save as carousel",
         "makePrivateCarousel": "Make carousel private",
-        "delete": "Delete"
+        "delete": "Delete",
+        "remix": "Make the same with my data"
       },
       "selectionMadePublic": "Item is public",
       "selectionMadePrivate": "Item is private again",
@@ -4128,7 +4173,6 @@
       "askBrand": "Which brand or handle should appear on the slides?",
       "askStyle": "Which visual style should the carousel use?",
       "slidesChoice": "{n} slides",
-
       "resultIntroCarousel": "Built a carousel on this topic.",
       "resultIntroImage": "Built an image on this topic.",
       "resultIntroVideo": "Built a video on this topic.",
@@ -4192,7 +4236,13 @@
         "skillCreatorHint": "Describe a style — I'll save it to Personal"
       },
       "skillCreatorWelcome": "Describe the style: name, type (carousel / image / video), and prompt. I'll save it under Personal.",
-      "skillCreated": "Style “{name}” saved. You can use it in chat right away."
+      "skillCreated": "Style “{name}” saved. You can use it in chat right away.",
+      "topicRequired": "Enter a carousel topic",
+      "theme": "Theme",
+      "selectionPublishing": "Publishing…",
+      "generateBasedOn": "Generate based on this",
+      "foreignCanvasHint": "This canvas belongs to someone else. You can generate your own version without changing the original.",
+      "foreignCanvasBy": "By {name}. Generate based on this without changing the original."
     },
     "shortcuts": {
       "title": "Shortcuts",
@@ -4245,6 +4295,7 @@
       "untitled": "Untitled",
       "credits": "Generations left",
       "toggleChat": "Chat",
+      "expandCanvas": "Expand canvas",
       "fileMenu": "File",
       "logoMenu": "Canvas menu",
       "home": "Home",

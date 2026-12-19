@@ -24,8 +24,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
 import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
-import { PanelRightIcon as PanelRight } from "@/components/icons/panel-right";
-import { PanelRightCloseIcon as PanelRightClose } from "@/components/icons/panel-right-close";
+import { MaximizeIcon as Maximize } from "@/components/icons/maximize";
+import { PanelLeftCloseIcon as PanelLeftClose } from "@/components/icons/panel-left-close";
+import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
@@ -55,10 +56,12 @@ export function Header({
   className,
   chatOpen,
   onToggleChat,
+  onExpandCanvas,
 }: {
   className?: string;
   chatOpen?: boolean;
   onToggleChat?: () => void;
+  onExpandCanvas?: () => void;
 }) {
   const router = useRouter();
   const manager = useInfinityManager();
@@ -373,6 +376,25 @@ export function Header({
             </Button>
           )}
 
+          {chatOpen && onExpandCanvas ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn(
+                headerControlH,
+                infinityChromeText,
+                ghostBtn,
+                "gap-1.5 px-2 transition-[background-color,opacity] duration-200 delay-75 sm:px-2.5",
+              )}
+              aria-label={t("expandCanvas")}
+              onClick={onExpandCanvas}
+            >
+              <Maximize className={headerIconClass} />
+              <span className="hidden sm:inline">{t("expandCanvas")}</span>
+            </Button>
+          ) : null}
+
           {onToggleChat ? (
             <Button
               type="button"
@@ -389,9 +411,9 @@ export function Header({
               onClick={onToggleChat}
             >
               {chatOpen ? (
-                <PanelRightClose className={headerIconClass} />
+                <PanelLeftClose className={headerIconClass} />
               ) : (
-                <PanelRight className={headerIconClass} />
+                <PanelLeftOpen className={headerIconClass} />
               )}
               <span className="hidden sm:inline">{t("toggleChat")}</span>
             </Button>

@@ -14,6 +14,7 @@ import {
 import {
   createMediaFolderSchema,
   deleteMediaFolderSchema,
+  MEDIA_FOLDER_MAX_DEPTH,
   MEDIA_FOLDER_MAX_PER_USER,
   moveMediaAssetSchema,
   renameMediaFolderSchema,
@@ -42,6 +43,7 @@ export type MediaAssetListItem = {
 export type MediaFolderListItem = {
   id: string;
   name: string;
+  parentId: string | null;
   assetCount: number;
   createdAt: string;
   updatedAt: string;
@@ -140,6 +142,24 @@ async function assertOwnedFolder(
   return Boolean(folder);
 }
 
+async function folderDepth(userId: string, folderId: string): Promise<number> {
+  let depth = 1;
+  let current: string | null = folderId;
+  const seen = new Set<string>();
+  while (current) {
+    if (seen.has(current) || depth > MEDIA_FOLDER_MAX_DEPTH + 1) break;
+    seen.add(current);
+    const row: { parentId: string | null } | null =
+      await prisma.mediaFolder.findFirst({
+        where: { id: current, userId },
+        select: { parentId: true },
+      });
+    current = row?.parentId ?? null;
+    if (current) depth += 1;
+  }
+  return depth;
+}
+
 export async function listMediaFolders(): Promise<
   ActionResult<{ folders: MediaFolderListItem[] }>
 > {
@@ -155,6 +175,7 @@ export async function listMediaFolders(): Promise<
       select: {
         id: true,
         name: true,
+        parentId: true,
         createdAt: true,
         updatedAt: true,
         _count: { select: { assets: true } },
@@ -166,6 +187,7 @@ export async function listMediaFolders(): Promise<
       folders: rows.map((row) => ({
         id: row.id,
         name: row.name,
+        parentId: row.parentId,
         assetCount: row._count.assets,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
@@ -195,11 +217,23 @@ export async function createMediaFolder(
       return { success: false, error: messages.errors.generic };
     }
 
+    const parentId = parsed.data.parentId ?? null;
+    if (parentId) {
+      if (!(await assertOwnedFolder(userId, parentId))) {
+        return { success: false, error: messages.errors.generic };
+      }
+      const depth = await folderDepth(userId, parentId);
+      if (depth >= MEDIA_FOLDER_MAX_DEPTH) {
+        return { success: false, error: messages.errors.generic };
+      }
+    }
+
     const row = await prisma.mediaFolder.create({
-      data: { userId, name: parsed.data.name },
+      data: { userId, name: parsed.data.name, parentId },
       select: {
         id: true,
         name: true,
+        parentId: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -210,6 +244,7 @@ export async function createMediaFolder(
       folder: {
         id: row.id,
         name: row.name,
+        parentId: row.parentId,
         assetCount: 0,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
@@ -236,7 +271,11 @@ export async function renameMediaFolder(
 
     const existing = await prisma.mediaFolder.findFirst({
       where: { id: parsed.data.id, userId },
-      select: { id: true, _count: { select: { assets: true } } },
+      select: {
+        id: true,
+        parentId: true,
+        _count: { select: { assets: true } },
+      },
     });
     if (!existing) {
       return { success: false, error: messages.errors.generic };
@@ -248,6 +287,7 @@ export async function renameMediaFolder(
       select: {
         id: true,
         name: true,
+        parentId: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -258,6 +298,7 @@ export async function renameMediaFolder(
       folder: {
         id: row.id,
         name: row.name,
+        parentId: row.parentId,
         assetCount: existing._count.assets,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),

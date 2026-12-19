@@ -540,7 +540,20 @@ function RecentsSectionHeader({
             <button
               type="button"
               aria-label={tCreate("newChat")}
-              onClick={() => router.push("/studio")}
+              onClick={() => {
+                void (async () => {
+                  const { createEmptyCanvas } = await import("@/actions/canvas");
+                  const result = await createEmptyCanvas({
+                    title: tCreate("newChat"),
+                    isPublic: false,
+                  });
+                  if (result.success === false) {
+                    toast.error(result.error);
+                    return;
+                  }
+                  router.push(studioEditorPath(result.id));
+                })();
+              }}
               className={cn(
                 controlSize,
                 "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",

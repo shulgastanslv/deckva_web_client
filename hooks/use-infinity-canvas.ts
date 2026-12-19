@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   trashCanvas,
   getCanvas,
+  getPublicCanvasMeta,
   renameCanvas,
   saveCanvas,
 } from "@/actions/canvas";
@@ -62,7 +63,17 @@ export function useInfinityCanvas() {
     try {
       const result = await getCanvas(canvasId);
       if (!result.success) {
+        const remix = await getPublicCanvasMeta({ id: canvasId });
         useInfinityStore.getState().reset();
+        if (remix.success) {
+          useInfinityStore.setState({
+            remixOffer: {
+              id: remix.id,
+              title: remix.title,
+              authorName: remix.authorName,
+            },
+          });
+        }
         return { missing: true as const };
       }
 
@@ -85,6 +96,9 @@ export function useInfinityCanvas() {
         canvasId: result.id,
         canvasTitle: result.title,
         isPublic: result.isPublic,
+        isOwner: result.isOwner,
+        ownerName: result.ownerName,
+        remixOffer: null,
       });
       useInfinityStore.getState().setDocument(doc, false);
       useInfinityStore.getState().markClean();
@@ -128,6 +142,9 @@ export function useInfinityCanvas() {
     const store = useInfinityStore.getState();
     if (!store.canvasId) {
       return { success: false as const, error: messages.errors.canvasIdRequired };
+    }
+    if (!store.isOwner) {
+      return { success: false as const, error: messages.errors.canvasNotFound };
     }
     if (savingRef.current) {
       return { success: false as const, error: messages.errors.saveCanvas };

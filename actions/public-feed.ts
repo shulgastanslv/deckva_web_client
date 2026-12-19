@@ -29,6 +29,7 @@ export type PublicFeedItem = {
   authorName: string | null;
   authorImage: string | null;
   createdAt: string;
+  canvasId?: string | null;
 };
 
 const previewSchema = z
@@ -87,7 +88,7 @@ export async function listPublicFeed(input?: {
       }),
       prisma.publicCanvasItem.findMany({
         where: {
-          canvas: { trashedAt: null },
+          canvas: { trashedAt: null, isPublic: false },
           kind: { in: ["frame", "element"] },
         },
         orderBy: { updatedAt: "desc" },
@@ -100,6 +101,7 @@ export async function listPublicFeed(input?: {
           height: true,
           updatedAt: true,
           userId: true,
+          canvasId: true,
           user: { select: { name: true, image: true } },
         },
       }),
@@ -141,6 +143,7 @@ export async function listPublicFeed(input?: {
         authorName: row.user.name,
         authorImage: row.user.image,
         createdAt: row.updatedAt.toISOString(),
+        canvasId: row.canvasId,
       })),
       ...canvases.map((row) => ({
         id: row.id,
@@ -153,6 +156,7 @@ export async function listPublicFeed(input?: {
         authorName: row.user.name,
         authorImage: row.user.image,
         createdAt: row.updatedAt.toISOString(),
+        canvasId: row.id,
       })),
     ]
       .sort(
@@ -272,6 +276,108 @@ export async function unpublishCanvasItem(
     return { success: true };
   } catch (err) {
     console.error("unpublishCanvasItem error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+const setCanvasPublicSchema = z.object({
+  canvasId: z.string().trim().min(1),
+  isPublic: z.boolean(),
+});
+
+export async function setCanvasPublic(
+  input: z.infer<typeof setCanvasPublicSchema>,
+): Promise<ActionResult> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = setCanvasPublicSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const updated = await prisma.canvas.updateMany({
+      where: { id: parsed.data.canvasId, userId, trashedAt: null },
+      data: { isPublic: parsed.data.isPublic },
+    });
+    if (updated.count === 0) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+    return { success: true };
+  } catch (err) {
+    console.error("setCanvasPublic error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+const publicCanvasSlidesSchema = z.object({
+  canvasId: z.string().trim().min(1),
+});
+
+export async function listPublicCanvasSlides(
+  input: z.infer<typeof publicCanvasSlidesSchema>,
+): Promise<
+  ActionResult<{
+    slides: Array<{
+      id: string;
+      kind: "frame" | "element";
+      title: string;
+      previewSrc: string;
+      width: number | null;
+      height: number | null;
+    }>;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = publicCanvasSlidesSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const canvas = await prisma.canvas.findFirst({
+      where: {
+        id: parsed.data.canvasId,
+        trashedAt: null,
+        OR: [
+          { userId },
+          { isPublic: true },
+          { publicItems: { some: {} } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!canvas) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const rows = await prisma.publicCanvasItem.findMany({
+      where: { canvasId: canvas.id },
+      orderBy: [{ title: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        kind: true,
+        title: true,
+        width: true,
+        height: true,
+      },
+    });
+
+    return {
+      success: true,
+      slides: rows.map((row) => ({
+        id: row.id,
+        kind: row.kind === "frame" ? ("frame" as const) : ("element" as const),
+        title: row.title,
+        previewSrc: `/api/studio/public-feed/item/${encodeURIComponent(row.id)}`,
+        width: row.width,
+        height: row.height,
+      })),
+    };
+  } catch (err) {
+    console.error("listPublicCanvasSlides error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }
