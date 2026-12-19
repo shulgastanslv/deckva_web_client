@@ -7,6 +7,7 @@ import {
   isPublicFeedKind,
   parsePublicWorkItems,
   publicWorkPreviewSrc,
+  visiblePublicWorkItems,
   type PublicFeedKind,
   type PublicWorkLayout,
 } from "@/lib/studio/public-feed";
@@ -23,6 +24,7 @@ export type PublicWorkSource = {
   previewSrc: string;
   itemPreviewSrcs: string[];
   itemCount: number;
+  slideHidden: boolean[];
   dataUrl: string | null;
   itemDataUrls: string[];
   width: number | null;
@@ -107,6 +109,7 @@ export async function loadPublicWorkSource(
       width: true,
       height: true,
       canvasId: true,
+      updatedAt: true,
       userId: true,
       user: { select: { name: true, image: true } },
     },
@@ -114,20 +117,25 @@ export async function loadPublicWorkSource(
   if (!row) return null;
   const rowKind = isPublicFeedKind(row.kind) ? row.kind : kind;
   const items = parsePublicWorkItems(row.items);
-  const count = Math.max(1, row.itemCount, items.length);
+  const owned = row.userId === viewerId;
+  const shown = owned ? items : visiblePublicWorkItems(items);
+  const slides = shown.length > 0 ? shown : items.slice(0, 1);
+  const version = row.updatedAt.toISOString();
+  const count = Math.max(1, slides.length);
   return {
     kind: rowKind,
     layout: toLayout(row.layout),
     id: row.id,
     title: row.title,
     description: row.description,
-    previewSrc: publicWorkPreviewSrc(row.id),
+    previewSrc: publicWorkPreviewSrc(row.id, undefined, { version }),
     itemPreviewSrcs: Array.from({ length: count }, (_, index) =>
-      publicWorkPreviewSrc(row.id, index),
+      publicWorkPreviewSrc(row.id, index, { all: owned, version }),
     ),
     itemCount: count,
+    slideHidden: slides.map((item) => item.hidden === true),
     dataUrl: await rasterDataUrlFromSrc(row.coverDataUrl),
-    itemDataUrls: items.map((item) => item.previewDataUrl),
+    itemDataUrls: slides.map((item) => item.previewDataUrl),
     width: row.width,
     height: row.height,
     authorId: row.userId,

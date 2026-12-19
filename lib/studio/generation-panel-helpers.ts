@@ -6,11 +6,6 @@ import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { topicSeed } from "@/lib/studio/chat-message";
 import { applySkillToTopic } from "@/lib/studio/skill-facts";
 import {
-  localizeChipTheme,
-  pickRandomChipTheme,
-  topicHasChipTheme,
-} from "@/lib/studio/style-chip-themes";
-import {
   ChatMessageKind,
   ChatMessageRole,
 } from "@/lib/studio/chat-types";
@@ -72,15 +67,8 @@ export function generationAnswers(
 export function composePanelPrompt(
   raw: string,
   activeCommand: ChatCommand | null,
-  styleName: string | null,
-  language: "ru" | "en" | "be",
 ) {
-  const withTemplate = applySkillToTopic(raw, activeCommand);
-  const theme = pickRandomChipTheme(styleName);
-  if (!theme || topicHasChipTheme(withTemplate, styleName, language)) {
-    return withTemplate;
-  }
-  return `${withTemplate}\n\n${localizeChipTheme(theme, language, "prompt")}`;
+  return applySkillToTopic(raw, activeCommand);
 }
 
 export function endTraceSteps(

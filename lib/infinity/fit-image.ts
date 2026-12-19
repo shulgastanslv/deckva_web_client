@@ -1,5 +1,7 @@
 import type { Canvas, FabricImage, FabricObject } from "fabric";
 
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+
 export type ImageFitTarget = {
   width: number;
   height: number;
@@ -27,17 +29,55 @@ type ImageMeta = FabricImage & {
   infinityTargetWidth?: number;
   infinityTargetHeight?: number;
   infinityFitMode?: "cover" | "contain";
+  infinityFrameId?: string;
+};
+
+type FrameMeta = FabricObject & {
+  infinityObjectId?: string;
 };
 
 function isFabricImage(obj: FabricObject): obj is ImageMeta {
   return obj.type === "image" || obj.type === "Image";
 }
 
+function frameOrigin(frame: FabricObject): { left: number; top: number } {
+  const width = Math.max(1, (frame.width ?? 0) * (frame.scaleX ?? 1));
+  const height = Math.max(1, (frame.height ?? 0) * (frame.scaleY ?? 1));
+  const left = frame.left ?? 0;
+  const top = frame.top ?? 0;
+  return {
+    left:
+      frame.originX === "center"
+        ? left - width / 2
+        : frame.originX === "right"
+          ? left - width
+          : left,
+    top:
+      frame.originY === "center"
+        ? top - height / 2
+        : frame.originY === "bottom"
+          ? top - height
+          : top,
+  };
+}
+
+function near(a: number, b: number, eps = 0.75) {
+  return Math.abs(a - b) <= eps;
+}
+
 /**
  * Apply stamped target size after loadFromJSON (Fabric resets width/height to natural).
- * Current left/top is treated as the frame origin; the image is cover-scaled and centered.
+ * Fit from the parent frame origin. A save already stores the fitted transform, so a
+ * second pass must not treat the fitted left/top as a fresh origin.
  */
 export function fitImportedImages(canvas: Canvas): void {
+  const frames = new Map<string, FabricObject>();
+  for (const obj of canvas.getObjects()) {
+    if (!isInfinityFrame(obj)) continue;
+    const id = (obj as FrameMeta).infinityObjectId;
+    if (typeof id === "string" && id) frames.set(id, obj);
+  }
+
   for (const obj of canvas.getObjects()) {
     if (!isFabricImage(obj)) continue;
     const targetW = obj.infinityTargetWidth;
@@ -54,15 +94,52 @@ export function fitImportedImages(canvas: Canvas): void {
       targetH,
       obj.infinityFitMode ?? "cover",
     );
-    const originLeft = obj.left ?? 0;
-    const originTop = obj.top ?? 0;
     const scaledW = naturalW * scale;
     const scaledH = naturalH * scale;
+    const frameId =
+      typeof obj.infinityFrameId === "string" ? obj.infinityFrameId : "";
+    const frame = frameId ? frames.get(frameId) : undefined;
+    const origin = frame
+      ? frameOrigin(frame)
+      : { left: obj.left ?? 0, top: obj.top ?? 0 };
+    const expectedLeft = origin.left + (targetW - scaledW) / 2;
+    const expectedTop = origin.top + (targetH - scaledH) / 2;
+    const scaleX = obj.scaleX ?? 1;
+    const scaleY = obj.scaleY ?? 1;
+    const alreadyScaled = near(scaleX, scale, 0.002) && near(scaleY, scale, 0.002);
+    const left = obj.left ?? 0;
+    const top = obj.top ?? 0;
+    const atExpected = near(left, expectedLeft) && near(top, expectedTop);
+    if (alreadyScaled && atExpected) continue;
+
+    let shouldFit = !alreadyScaled;
+    if (alreadyScaled && frame && !atExpected) {
+      const dx = (targetW - scaledW) / 2;
+      const dy = (targetH - scaledH) / 2;
+      const driftX = left - expectedLeft;
+      const driftY = top - expectedTop;
+      const stepsX = Math.abs(dx) > 0.5 ? Math.round(driftX / dx) : 0;
+      const stepsY = Math.abs(dy) > 0.5 ? Math.round(driftY / dy) : 0;
+      const repeatedX =
+        Math.abs(dx) <= 0.5
+          ? near(driftX, 0)
+          : stepsX >= 1 && near(driftX, stepsX * dx, 1.25);
+      const repeatedY =
+        Math.abs(dy) <= 0.5
+          ? near(driftY, 0)
+          : stepsY >= 1 && near(driftY, stepsY * dy, 1.25);
+      const atFrameOrigin =
+        near(left, origin.left) && near(top, origin.top);
+      shouldFit = (repeatedX && repeatedY) || atFrameOrigin;
+    }
+
+    if (!shouldFit) continue;
+
     obj.set({
       scaleX: scale,
       scaleY: scale,
-      left: originLeft + (targetW - scaledW) / 2,
-      top: originTop + (targetH - scaledH) / 2,
+      left: frame ? expectedLeft : left + (targetW - scaledW) / 2,
+      top: frame ? expectedTop : top + (targetH - scaledH) / 2,
     });
     obj.setCoords();
   }

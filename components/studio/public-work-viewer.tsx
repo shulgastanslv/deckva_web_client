@@ -16,6 +16,7 @@ import { createMediaAsset } from "@/actions/assets";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
   copyPublicWorkAsReference,
+  getPublicFeedItem,
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
@@ -164,7 +165,21 @@ export function PublicWorkViewer({
     if (!open) return;
     setSlideIndex(0);
     setLightboxOpen(false);
-  }, [open, item]);
+  }, [open, item?.id]);
+
+  useEffect(() => {
+    if (!open || !item || !owned) return;
+    let cancelled = false;
+    void getPublicFeedItem({ kind: item.kind, id: item.id }).then((result) => {
+      if (cancelled || result.success === false) return;
+      onSelect(result.item);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Refresh owner slides once per opened work.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, item?.id, item?.kind, owned]);
 
   useEffect(() => {
     return () => {
@@ -456,6 +471,8 @@ export function PublicWorkViewer({
               slideIndex={slideIndex}
               onSlideIndex={setSlideIndex}
               onMaximize={() => setLightboxOpen(true)}
+              owned={owned}
+              onUpdated={onSelect}
             />
 
             {owned && !ownerCompose ? (

@@ -20,7 +20,7 @@ const STYLE_YES = "__yes__";
 const STYLE_KEEP = "__keep__";
 const BRAND_NONE = "__none__";
 
-type Step = "useStyle" | "pickStyle" | "slides" | "brand" | "confirm";
+type Step = "useStyle" | "pickStyle" | "slides" | "brandNeed" | "brand" | "confirm";
 
 export function GenerationDataPanel({
   skillId,
@@ -65,7 +65,10 @@ export function GenerationDataPanel({
     askUseStyle: string;
     askStyle: string;
     askSlides: string;
+    askBrandNeed: string;
     askBrand: string;
+    brandNeedYes: string;
+    brandNeedNo: string;
     useStyleYes: string;
     useStyleAuto: string;
     useStyleKeep: string;
@@ -90,8 +93,8 @@ export function GenerationDataPanel({
       : labels.styleAuto;
 
   useEffect(() => {
-    setStep("useStyle");
-  }, []);
+    setStep(styleName || skillId ? "slides" : "useStyle");
+  }, [skillId, styleName]);
 
   const styleOptions = [
     { id: STYLE_AUTO, label: labels.styleAuto },
@@ -143,7 +146,16 @@ export function GenerationDataPanel({
   const onPickSlides = (answer: QuestionAnswer) => {
     const count = Number(answer.ids[0]);
     if (Number.isFinite(count) && count > 0) onSlidesChange(count);
-    setStep("brand");
+    setStep("brandNeed");
+  };
+
+  const onPickBrandNeed = (answer: QuestionAnswer) => {
+    if (answer.ids[0] === "yes") {
+      setStep("brand");
+      return;
+    }
+    onBrandChange(null);
+    setStep("confirm");
   };
 
   const onPickBrand = (answer: QuestionAnswer) => {
@@ -208,6 +220,21 @@ export function GenerationDataPanel({
         }))}
         allowOther={false}
         onAnswer={onPickSlides}
+      />
+    );
+  }
+
+  if (step === "brandNeed") {
+    return (
+      <ClarifyingQuestion
+        key="brandNeed"
+        question={labels.askBrandNeed}
+        options={[
+          { id: "yes", label: labels.brandNeedYes },
+          { id: "no", label: labels.brandNeedNo },
+        ]}
+        allowOther={false}
+        onAnswer={onPickBrandNeed}
       />
     );
   }

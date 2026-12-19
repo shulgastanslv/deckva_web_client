@@ -15,9 +15,16 @@ import {
   isPublicFeedKind,
   parsePublicWorkItems,
   publicWorkPreviewSrc,
+  publicWorkSnapshot,
+  visiblePublicWorkItems,
   type PublicFeedKind,
+  type PublicWorkItem,
   type PublicWorkLayout,
 } from "@/lib/studio/public-feed";
+import {
+  listCanvasFramePreviews,
+  rasterPreviewFromFrame,
+} from "@/lib/studio/public-work-frames";
 import { loadPublicWorkSource } from "@/lib/studio/public-work-source";
 
 export type { PublicFeedKind };
@@ -31,12 +38,14 @@ export type PublicFeedItem = {
   previewSrc: string;
   itemPreviewSrcs: string[];
   itemCount: number;
+  slideHidden?: boolean[];
   width: number | null;
   height: number | null;
   authorId: string;
   authorName: string | null;
   authorImage: string | null;
   createdAt: string;
+  updatedAt?: string;
   canvasId?: string | null;
   details?: string | null;
   ownedByViewer?: boolean;
@@ -106,6 +115,7 @@ function mapFeedItem(
     itemCount: number;
     canvasId: string | null;
     createdAt: Date;
+    updatedAt: Date;
     userId: string;
     user: { name: string | null; image: string | null };
   },
@@ -113,15 +123,16 @@ function mapFeedItem(
 ): PublicFeedItem {
   const kind = isPublicFeedKind(row.kind) ? row.kind : "element";
   const count = Math.max(1, row.itemCount);
+  const version = row.updatedAt.toISOString();
   return {
     id: row.id,
     kind,
     layout: toLayout(row.layout),
     title: row.title,
     description: row.description,
-    previewSrc: publicWorkPreviewSrc(row.id),
+    previewSrc: publicWorkPreviewSrc(row.id, undefined, { version }),
     itemPreviewSrcs: Array.from({ length: count }, (_, index) =>
-      publicWorkPreviewSrc(row.id, index),
+      publicWorkPreviewSrc(row.id, index, { version }),
     ),
     itemCount: count,
     width: row.width,
@@ -130,6 +141,7 @@ function mapFeedItem(
     authorName: row.user.name,
     authorImage: row.user.image,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: version,
     canvasId: row.canvasId,
     ownedByViewer: Boolean(viewerId && row.userId === viewerId),
   };
@@ -191,6 +203,7 @@ const feedSelect = {
   itemCount: true,
   canvasId: true,
   createdAt: true,
+  updatedAt: true,
   userId: true,
   user: { select: { name: true, image: true } },
 } as const;
@@ -505,19 +518,21 @@ export async function listPublicCanvasSlides(
         OR: [{ userId }, { canvas: { trashedAt: null } }],
       },
       orderBy: { createdAt: "desc" },
-      select: { id: true, kind: true, items: true },
+      select: { id: true, kind: true, items: true, userId: true },
     });
     if (!work) {
       return { success: true, slides: [] };
     }
+    const owned = work.userId === userId;
     const items = parsePublicWorkItems(work.items);
+    const shown = owned ? items : visiblePublicWorkItems(items);
     return {
       success: true,
-      slides: items.map((item, index) => ({
+      slides: shown.map((item, index) => ({
         id: `${work.id}:${index}`,
         kind: work.kind === "frame" ? ("frame" as const) : ("element" as const),
         title: item.title,
-        previewSrc: publicWorkPreviewSrc(work.id, index),
+        previewSrc: publicWorkPreviewSrc(work.id, index, { all: owned }),
         width: item.width,
         height: item.height,
       })),
@@ -566,6 +581,7 @@ export async function getPublicFeedItem(
         previewSrc: source.previewSrc,
         itemPreviewSrcs: source.itemPreviewSrcs,
         itemCount: source.itemCount,
+        slideHidden: source.slideHidden,
         width: source.width,
         height: source.height,
         authorId: source.authorId,
@@ -825,6 +841,317 @@ export async function unpublishPublicWork(
     return { success: true };
   } catch (err) {
     console.error("unpublishPublicWork error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+const ownCarouselPublishSchema = z.object({
+  canvasId: z.string().trim().min(1),
+});
+
+export async function getOwnCarouselPublishState(
+  input: z.infer<typeof ownCarouselPublishSchema>,
+): Promise<
+  ActionResult<{
+    work: {
+      id: string;
+      title: string;
+      description: string | null;
+      details: string | null;
+      updatedAt: string;
+    } | null;
+    canvasUpdatedAt: string | null;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = ownCarouselPublishSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const [work, canvas] = await Promise.all([
+      prisma.publicWork.findFirst({
+        where: {
+          userId,
+          canvasId: parsed.data.canvasId,
+          layout: "carousel",
+        },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          details: true,
+          updatedAt: true,
+        },
+      }),
+      prisma.canvas.findFirst({
+        where: { id: parsed.data.canvasId, userId, trashedAt: null },
+        select: { updatedAt: true },
+      }),
+    ]);
+    return {
+      success: true,
+      work: work
+        ? {
+            id: work.id,
+            title: work.title,
+            description: work.description,
+            details: work.details,
+            updatedAt: work.updatedAt.toISOString(),
+          }
+        : null,
+      canvasUpdatedAt: canvas?.updatedAt.toISOString() ?? null,
+    };
+  } catch (err) {
+    console.error("getOwnCarouselPublishState error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+const ownWorkIdSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+});
+
+const ownSlideIndexSchema = ownWorkIdSchema.extend({
+  index: z.number().int().min(0).max(39),
+});
+
+async function loadOwnedCarouselWork(userId: string, id: string) {
+  return prisma.publicWork.findFirst({
+    where: { id, userId, layout: "carousel" },
+    select: {
+      id: true,
+      kind: true,
+      title: true,
+      items: true,
+      canvasId: true,
+    },
+  });
+}
+
+async function ownedFeedItem(userId: string, id: string, kind: string) {
+  const source = await loadPublicWorkSource(
+    isPublicFeedKind(kind) ? kind : "canvas",
+    id,
+    userId,
+  );
+  if (!source) return null;
+  return {
+    id: source.id,
+    kind: source.kind,
+    layout: source.layout,
+    title: source.title,
+    description: source.description,
+    previewSrc: source.previewSrc,
+    itemPreviewSrcs: source.itemPreviewSrcs,
+    itemCount: source.itemCount,
+    slideHidden: source.slideHidden,
+    width: source.width,
+    height: source.height,
+    authorId: source.authorId,
+    authorName: source.authorName,
+    authorImage: source.authorImage,
+    createdAt: new Date().toISOString(),
+    canvasId: source.canvasId,
+    details: source.details,
+    ownedByViewer: source.ownedByViewer,
+  } satisfies PublicFeedItem;
+}
+
+async function saveOwnedCarouselItems(
+  userId: string,
+  work: { id: string; kind: string },
+  items: PublicWorkItem[],
+) {
+  const visible = visiblePublicWorkItems(items);
+  if (visible.length < 1) return null;
+  const snapshot = publicWorkSnapshot(items);
+  await prisma.publicWork.update({
+    where: { id: work.id },
+    data: {
+      coverDataUrl: snapshot.coverDataUrl,
+      width: snapshot.width,
+      height: snapshot.height,
+      itemCount: snapshot.itemCount,
+      objectIds: snapshot.objectIds,
+      items: snapshot.items,
+    },
+  });
+  touchStudioCache(CacheTag.publicFeed);
+  return ownedFeedItem(userId, work.id, work.kind);
+}
+
+export async function setOwnPublicWorkSlideHidden(
+  input: z.infer<typeof ownSlideIndexSchema> & { hidden: boolean },
+): Promise<ActionResult<{ item: PublicFeedItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = ownSlideIndexSchema
+      .extend({ hidden: z.boolean() })
+      .safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const work = await loadOwnedCarouselWork(userId, parsed.data.id);
+    if (!work) return { success: false, error: messages.errors.generic };
+    const items = parsePublicWorkItems(work.items);
+    const current = items[parsed.data.index];
+    if (!current) return { success: false, error: messages.errors.generic };
+    const next = items.map((item, index) =>
+      index === parsed.data.index
+        ? { ...item, hidden: parsed.data.hidden }
+        : item,
+    );
+    const saved = await saveOwnedCarouselItems(userId, work, next);
+    if (!saved) {
+      return { success: false, error: messages.errors.generic };
+    }
+    return { success: true, item: saved };
+  } catch (err) {
+    console.error("setOwnPublicWorkSlideHidden error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function deleteOwnPublicWorkSlide(
+  input: z.infer<typeof ownSlideIndexSchema>,
+): Promise<ActionResult<{ item: PublicFeedItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = ownSlideIndexSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const work = await loadOwnedCarouselWork(userId, parsed.data.id);
+    if (!work) return { success: false, error: messages.errors.generic };
+    const items = parsePublicWorkItems(work.items);
+    if (!items[parsed.data.index] || items.length < 2) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const next = items.filter((_, index) => index !== parsed.data.index);
+    const saved = await saveOwnedCarouselItems(userId, work, next);
+    if (!saved) {
+      return { success: false, error: messages.errors.generic };
+    }
+    return { success: true, item: saved };
+  } catch (err) {
+    console.error("deleteOwnPublicWorkSlide error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function listOwnPublicWorkSlideCandidates(
+  input: z.infer<typeof ownWorkIdSchema>,
+): Promise<
+  ActionResult<{
+    candidates: Array<{ objectId: string; title: string; previewSrc: string }>;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = ownWorkIdSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const work = await loadOwnedCarouselWork(userId, parsed.data.id);
+    if (!work?.canvasId) return { success: true, candidates: [] };
+    const canvas = await prisma.canvas.findFirst({
+      where: { id: work.canvasId, userId, trashedAt: null },
+      select: { canvasJSON: true },
+    });
+    if (!canvas) return { success: true, candidates: [] };
+    const published = new Set(
+      parsePublicWorkItems(work.items)
+        .map((item) => item.objectId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    const frames = listCanvasFramePreviews(canvas.canvasJSON, work.title);
+    const candidates = [];
+    for (const frame of frames) {
+      if (published.has(frame.objectId)) continue;
+      const preview = await rasterPreviewFromFrame(frame.preview);
+      if (!preview) continue;
+      candidates.push({
+        objectId: frame.objectId,
+        title: frame.title,
+        previewSrc: `/api/studio/public-feed/work/${encodeURIComponent(work.id)}/frame?objectId=${encodeURIComponent(frame.objectId)}`,
+      });
+    }
+    return { success: true, candidates };
+  } catch (err) {
+    console.error("listOwnPublicWorkSlideCandidates error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function addOwnPublicWorkSlides(
+  input: { id: string; objectIds: string[] },
+): Promise<ActionResult<{ item: PublicFeedItem }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = ownWorkIdSchema
+      .extend({
+        objectIds: z.array(z.string().trim().min(1).max(120)).min(1).max(40),
+      })
+      .safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const work = await loadOwnedCarouselWork(userId, parsed.data.id);
+    if (!work?.canvasId) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const canvas = await prisma.canvas.findFirst({
+      where: { id: work.canvasId, userId, trashedAt: null },
+      select: { canvasJSON: true },
+    });
+    if (!canvas) return { success: false, error: messages.errors.generic };
+    const items = parsePublicWorkItems(work.items);
+    const published = new Set(
+      items
+        .map((item) => item.objectId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    const frames = listCanvasFramePreviews(canvas.canvasJSON, work.title);
+    const byId = new Map(frames.map((frame) => [frame.objectId, frame]));
+    const next = [...items];
+    for (const objectId of parsed.data.objectIds) {
+      if (published.has(objectId) || next.length >= 40) continue;
+      const frame = byId.get(objectId);
+      if (!frame) continue;
+      const previewDataUrl = await rasterPreviewFromFrame(frame.preview);
+      if (!previewDataUrl) continue;
+      next.push({
+        objectId,
+        title: frame.title,
+        previewDataUrl,
+        width: frame.width,
+        height: frame.height,
+        hidden: false,
+      });
+      published.add(objectId);
+    }
+    if (next.length === items.length) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const saved = await saveOwnedCarouselItems(userId, work, next);
+    if (!saved) {
+      return { success: false, error: messages.errors.generic };
+    }
+    return { success: true, item: saved };
+  } catch (err) {
+    console.error("addOwnPublicWorkSlides error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

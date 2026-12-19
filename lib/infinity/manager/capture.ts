@@ -12,22 +12,41 @@ import type {
 } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
 
+function frameSceneRect(obj: FabricObject): {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+} {
+  const width = Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1));
+  const height = Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1));
+  const left = obj.left ?? 0;
+  const top = obj.top ?? 0;
+  return {
+    left:
+      obj.originX === "center"
+        ? left - width / 2
+        : obj.originX === "right"
+          ? left - width
+          : left,
+    top:
+      obj.originY === "center"
+        ? top - height / 2
+        : obj.originY === "bottom"
+          ? top - height
+          : top,
+    width,
+    height,
+  };
+}
+
 
 export function captureObjectDataUrl(mgr: InfinityManager, obj: FabricObject | null,
     format: "png" | "jpeg" = "jpeg",
     quality = 0.86,): string | null {
     if (!obj || typeof document === "undefined") return null;
     if (isInfinityFrame(obj)) {
-      return mgr.captureSceneRectDataUrl(
-        {
-          left: obj.left ?? 0,
-          top: obj.top ?? 0,
-          width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
-          height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
-        },
-        format,
-        quality,
-      );
+      return mgr.captureSceneRectDataUrl(frameSceneRect(obj), format, quality);
     }
     clearViewportCull(mgr.canvas);
     try {
@@ -76,16 +95,7 @@ export function captureSelectionDataUrl(mgr: InfinityManager, format: "png" | "j
     if (!obj) return null;
 
     if (isInfinityFrame(obj)) {
-      return mgr.captureSceneRectDataUrl(
-        {
-          left: obj.left ?? 0,
-          top: obj.top ?? 0,
-          width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
-          height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
-        },
-        format,
-        quality,
-      );
+      return mgr.captureSceneRectDataUrl(frameSceneRect(obj), format, quality);
     }
 
     clearViewportCull(mgr.canvas);
@@ -129,13 +139,14 @@ export function listFrameRects(mgr: InfinityManager): Array< {
         typeof meta.name === "string" && meta.name && meta.name !== "frame"
           ? meta.name
           : id;
+      const box = frameSceneRect(obj);
       frames.push({
         id,
         name,
-        left: obj.left ?? 0,
-        top: obj.top ?? 0,
-        width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
-        height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: box.height,
       });
     }
     return frames;
@@ -180,9 +191,25 @@ export function captureSceneRectDataUrl(mgr: InfinityManager, rect: { left: numb
           number,
         ]);
     const prevActive = canvas.getActiveObject();
+    const prevSkipOffscreen = canvas.skipOffscreen;
+    const frameStrokes: Array<{
+      obj: FabricObject;
+      stroke: FabricObject["stroke"];
+      strokeWidth: number;
+    }> = [];
 
     canvas.discardActiveObject();
     canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    canvas.skipOffscreen = false;
+    for (const obj of canvas.getObjects()) {
+      if (!isInfinityFrame(obj)) continue;
+      frameStrokes.push({
+        obj,
+        stroke: obj.stroke,
+        strokeWidth: obj.strokeWidth ?? 0,
+      });
+      obj.set({ stroke: null, strokeWidth: 0 });
+    }
 
     try {
       return canvas.toDataURL({
@@ -196,6 +223,10 @@ export function captureSceneRectDataUrl(mgr: InfinityManager, rect: { left: numb
         height: Math.max(1, rect.height),
       });
     } finally {
+      for (const row of frameStrokes) {
+        row.obj.set({ stroke: row.stroke, strokeWidth: row.strokeWidth });
+      }
+      canvas.skipOffscreen = prevSkipOffscreen;
       canvas.setViewportTransform(prevVpt);
       if (prevActive) {
         canvas.setActiveObject(prevActive);

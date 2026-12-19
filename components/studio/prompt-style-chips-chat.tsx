@@ -66,7 +66,6 @@ export function ChatStyleChips({
               {command.styleName ? (
                 <StyleGlyph
                   name={command.styleName}
-                  colored={false}
                   className="size-3.5 shrink-0 stroke-[1.5]"
                 />
               ) : (

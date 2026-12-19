@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { type ChatSessionDto } from "@/actions/chat";
 import type { AiStyleInfo } from "@/actions/generate-canvas";
 import { type PersonalStyleDto } from "@/actions/personal-styles";
+import { getOwnCarouselPublishState } from "@/actions/public-feed";
 import { useGenerationPanelChrome } from "@/hooks/generation-panel/use-generation-chrome";
 import { useGenerationPanelDerived } from "@/hooks/generation-panel/use-generation-derived";
 import { useGenerationPanelEffects } from "@/hooks/use-generation-panel-effects";
@@ -31,9 +32,22 @@ import {
   peekPublishChat,
   subscribePendingPublish,
 } from "@/lib/studio/pending-publish";
-import { chatLocalAssistantSkillId } from "@/lib/keys";
-import { ChatMessageRole } from "@/lib/studio/chat-types";
+import {
+  chatLocalAnswerId,
+  chatLocalAssistantSkillId,
+} from "@/lib/keys";
+import { ChatMessageKind, ChatMessageRole } from "@/lib/studio/chat-types";
 import { useGenerationStore } from "@/store/generation";
+import {
+  carouselPublishSignature,
+  readPublishedCarouselSignature,
+  writePublishedCarouselSignature,
+} from "@/lib/studio/carousel-publish-sync";
+import {
+  buildCarouselPublishDraft,
+  publishDraftWork,
+} from "@/lib/studio/publish-selection";
+import { emitPublicFeed, useBusEvent } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 export function useGenerationPanel(props: {
@@ -104,6 +118,15 @@ export function useGenerationPanel(props: {
     answers: string[];
     sessionId: string;
     replaceLastGeneration?: boolean;
+  } | null>(null);
+  const republishOfferRef = useRef<{
+    signature: string;
+    work: {
+      id: string;
+      title: string;
+      description: string | null;
+      details: string | null;
+    };
   } | null>(null);
   useEffect(() => {
     styleNameRef.current = styleName;
@@ -365,6 +388,52 @@ export function useGenerationPanel(props: {
     }
   }, [studioChatBootstrap]);
 
+  const offerRepublishIfChanged = useCallback(async () => {
+    if (!canvasId || !manager) return;
+    const store = useInfinityStore.getState();
+    if (!store.isOwner || !store.isPublic || store.isGenerating) return;
+    if (store.document.objects.length === 0) return;
+    if (peekPublishChat()) return;
+    const state = await getOwnCarouselPublishState({ canvasId });
+    if (!state.success || !state.work) return;
+    const signature = carouselPublishSignature(manager.snapshot());
+    const published = readPublishedCarouselSignature(canvasId);
+    if (published === signature) return;
+    if (!published) {
+      const canvasAt = state.canvasUpdatedAt
+        ? Date.parse(state.canvasUpdatedAt)
+        : 0;
+      const workAt = Date.parse(state.work.updatedAt);
+      if (!(canvasAt > workAt + 1500)) {
+        writePublishedCarouselSignature(canvasId, signature);
+        return;
+      }
+    }
+    if (republishOfferRef.current?.signature === signature) return;
+    republishOfferRef.current = { signature, work: state.work };
+    store.requestChatOpen();
+    const offerId = `republish-${canvasId}`;
+    setChatMessages((prev) => [
+      ...prev.filter((message) => message.id !== offerId),
+      {
+        id: offerId,
+        role: ChatMessageRole.Assistant,
+        content: t("republishAsk"),
+        suggestions: [t("republishYes"), t("republishNo")],
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+  }, [canvasId, manager, setChatMessages, t]);
+
+  useBusEvent("canvasesChanged", () => {
+    void offerRepublishIfChanged();
+  });
+
+  useEffect(() => {
+    if (!canvasId || !sessionsReady) return;
+    void offerRepublishIfChanged();
+  }, [canvasId, documentEpoch, offerRepublishIfChanged, sessionsReady]);
+
   useEffect(() => {
     const startPublishQuestions = () => {
       const pending = peekPublishChat();
@@ -427,6 +496,70 @@ export function useGenerationPanel(props: {
     },
   });
 
+  const resolveRepublishAnswer = (label: string) => {
+    const offer = republishOfferRef.current;
+    if (!offer || !canvasId || !manager) return false;
+    const yes =
+      label === t("republishYes") || /^(да|yes|так|обнов)/i.test(label);
+    const no =
+      label === t("republishNo") ||
+      /^(нет|no|не|не сейчас|not now)$/i.test(label);
+    if (!yes && !no) return false;
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: chatLocalAnswerId(),
+        role: ChatMessageRole.User,
+        kind: ChatMessageKind.ClarifyingAnswer,
+        content: label,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    republishOfferRef.current = null;
+    if (no) {
+      writePublishedCarouselSignature(canvasId, offer.signature);
+      return true;
+    }
+    void (async () => {
+      const draft = await buildCarouselPublishDraft({
+        manager,
+        canvasId,
+        title: offer.work.title,
+      });
+      if ("error" in draft) {
+        toast.error(t("failed"));
+        return;
+      }
+      const result = await publishDraftWork(
+        { ...draft, existingId: offer.work.id },
+        {
+          title: offer.work.title,
+          description: offer.work.description ?? "",
+          details: offer.work.details ?? "",
+        },
+      );
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      writePublishedCarouselSignature(
+        canvasId,
+        carouselPublishSignature(manager.snapshot()),
+      );
+      emitPublicFeed();
+      toast.success(t("publishUpdated", { title: offer.work.title }));
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: chatLocalAssistantSkillId(),
+          role: ChatMessageRole.Assistant,
+          content: t("publishUpdated", { title: offer.work.title }),
+        },
+      ]);
+    })();
+    return true;
+  };
+
   return {
     chatTitle,
     historyOpen,
@@ -480,13 +613,25 @@ export function useGenerationPanel(props: {
     personalStyles,
     toggleFavorite,
     submit: (override?: string) => {
+      const raw = (override ?? topic).trim();
+      if (raw && resolveRepublishAnswer(raw)) {
+        setTopic("");
+        return;
+      }
       if (override) skipQuestionsOnceRef.current = true;
       return submit(override);
     },
     cancelWork,
     confirmGenerate,
     skipClarifying,
-    answerClarifying,
+    answerClarifying: (answer) => {
+      const label = [
+        ...answer.labels.map((item) => item.trim()).filter(Boolean),
+        ...(answer.other?.trim() ? [answer.other.trim()] : []),
+      ][0];
+      if (label && resolveRepublishAnswer(label)) return;
+      answerClarifying(answer);
+    },
     askConsent,
     editMessage,
     regenerateMessage,

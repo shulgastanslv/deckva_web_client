@@ -13,6 +13,7 @@ import { PublicWorkImage } from "@/components/studio/public-work-image";
 import { publicWorkKey } from "@/components/studio/public-works-masonry";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 
+import { PublicWorkSlideManager } from "@/components/studio/public-work-viewer-slides";
 import { HeaderAction } from "@/components/studio/public-work-viewer-parts";
 
 type Slide = {
@@ -200,6 +201,8 @@ export function PublicWorkPreview({
   slideIndex,
   onSlideIndex,
   onMaximize,
+  owned,
+  onUpdated,
 }: {
   item: PublicFeedItem;
   templates: PublicFeedItem[];
@@ -211,6 +214,8 @@ export function PublicWorkPreview({
   slideIndex: number;
   onSlideIndex: (index: number) => void;
   onMaximize: () => void;
+  owned?: boolean;
+  onUpdated?: (item: PublicFeedItem) => void;
 }) {
   const t = useTranslations("studio.workViewer");
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
@@ -315,6 +320,15 @@ export function PublicWorkPreview({
           />
         ) : null}
       </div>
+
+      {owned && item.layout === "carousel" && onUpdated ? (
+        <PublicWorkSlideManager
+          item={item}
+          slideIndex={slideIndex}
+          onSlideIndex={onSlideIndex}
+          onUpdated={onUpdated}
+        />
+      ) : null}
 
       {related.length > 0 ? (
         <div className="mt-6">

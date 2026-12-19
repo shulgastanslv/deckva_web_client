@@ -135,7 +135,10 @@ export function GenerationChatThread({
     askUseStyle: string;
     askStyle: string;
     askSlides: string;
+    askBrandNeed: string;
     askBrand: string;
+    brandNeedYes: string;
+    brandNeedNo: string;
     useStyleYes: string;
     useStyleAuto: string;
     useStyleKeep: string;
@@ -176,8 +179,22 @@ export function GenerationChatThread({
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const prompt = host.querySelector<HTMLElement>("[data-chat-focus='true']");
+    const target =
+      prompt ?? host.querySelector<HTMLElement>("li:last-of-type");
+    if (target) {
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (prompt) prompt.focus({ preventScroll: true });
+      return;
+    }
     host.scrollTop = host.scrollHeight;
-  }, [chatMessages.length, working, traceSteps.length]);
+  }, [
+    awaitingConsent,
+    chatMessages.length,
+    liveQuestionIndex,
+    traceSteps.length,
+    working,
+  ]);
 
   return (
     <div
@@ -275,8 +292,14 @@ export function GenerationChatThread({
             }
 
             if (item.role === ChatMessageRole.System) {
+              const focusPrompt = index === chatMessages.length - 1;
               return (
-                <li key={item.id}>
+                <li
+                  key={item.id}
+                  className="outline-none"
+                  data-chat-focus={focusPrompt ? "true" : undefined}
+                  tabIndex={focusPrompt ? -1 : undefined}
+                >
                   {date ? (
                     <p className="mb-2 text-[12px] leading-none text-muted-foreground">
                       {date}
@@ -330,8 +353,17 @@ export function GenerationChatThread({
               !awaitingConsent &&
               index === liveQuestionIndex;
 
+            const focusPrompt =
+              isLiveQuestion ||
+              (options.length === 0 && index === chatMessages.length - 1);
+
             return (
-              <li key={item.id} className="space-y-2">
+              <li
+                key={item.id}
+                className="space-y-2 outline-none"
+                data-chat-focus={focusPrompt ? "true" : undefined}
+                tabIndex={focusPrompt ? -1 : undefined}
+              >
                 {date ? (
                   <p className="text-[12px] leading-none text-muted-foreground">
                     {date}
@@ -385,7 +417,7 @@ export function GenerationChatThread({
           ) : null}
 
           {awaitingConsent && !working ? (
-            <li>
+            <li data-chat-focus="true" tabIndex={-1} className="outline-none">
               <GenerationDataPanel
                 skillId={skillId}
                 styleName={activeStyleName ?? null}
@@ -414,7 +446,10 @@ export function GenerationChatThread({
                   askUseStyle: labels.askUseStyle,
                   askStyle: labels.askStyle,
                   askSlides: labels.askSlides,
+                  askBrandNeed: labels.askBrandNeed,
                   askBrand: labels.askBrand,
+                  brandNeedYes: labels.brandNeedYes,
+                  brandNeedNo: labels.brandNeedNo,
                   useStyleYes: labels.useStyleYes,
                   useStyleAuto: labels.useStyleAuto,
                   useStyleKeep: labels.useStyleKeep,

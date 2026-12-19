@@ -101,8 +101,9 @@ export function StudioHomeSkeleton() {
   const phoneRows = [CHIP_WIDTHS.slice(0, 4), CHIP_WIDTHS.slice(4, 7)];
 
   return (
-    <div className="flex min-w-0 w-full flex-col items-center px-4 pb-10 pt-4 sm:px-6 sm:pt-8 md:px-8">
+    <div className="flex min-w-0 w-full flex-col items-center px-4 pb-10 pt-10 sm:px-6 sm:pt-16 md:px-8 md:pt-20">
       <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
+        <Skeleton className="mb-4 size-[6.75rem] rounded-[1.35rem] bg-muted/60 sm:mb-5 sm:size-[7.75rem]" />
         <div className="mb-3 flex w-full justify-center sm:mb-4">
           <Skeleton className="h-[20px] w-[min(100%,11.5rem)] sm:h-[24px] sm:w-[13.5rem]" />
         </div>

@@ -476,6 +476,15 @@ export function StudioPromptInput({
   return (
     <>
       <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand-kit/carousels/deck-chair.svg"
+          alt=""
+          width={128}
+          height={128}
+          draggable={false}
+          className="mb-4 size-[6.75rem] select-none object-contain sm:mb-5 sm:size-[7.75rem]"
+        />
         <h2 className="mb-3 px-1 text-center text-[20px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
           {headline}
         </h2>

@@ -180,6 +180,9 @@ export function StudioWorksPage() {
         </p>
       ) : visible.length === 0 ? (
         <StudioEmptyState
+          illustration={
+            query.trim() || filter !== "all" ? "search" : undefined
+          }
           title={query.trim() || filter !== "all" ? t("nothingMatches") : t("empty")}
           description={
             query.trim() || filter !== "all" ? t("nothingMatchesHint") : t("emptyHint")

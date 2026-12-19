@@ -92,7 +92,11 @@ export function PublicWorksMasonry({
               >
                 <div className="w-full" style={{ aspectRatio: String(ratio) }}>
                   <PublicWorkImage
-                    src={item.previewSrc}
+                    src={
+                      item.layout === "carousel" && item.itemPreviewSrcs[0]
+                        ? item.itemPreviewSrcs[0]
+                        : item.previewSrc
+                    }
                     className="size-full rounded-3xl ring-0 border-none shadow-none"
                     imgClassName="absolute inset-0"
                     onRatio={(width, height) => {

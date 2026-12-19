@@ -3,7 +3,10 @@ import { NextResponse } from "next/server";
 import { getUserId } from "@/lib/auth/session";
 import { parseDataUrl } from "@/lib/infinity/canvas-preview";
 import { prisma } from "@/lib/prisma";
-import { parsePublicWorkItems } from "@/lib/studio/public-feed";
+import {
+  parsePublicWorkItems,
+  visiblePublicWorkItems,
+} from "@/lib/studio/public-feed";
 
 export async function GET(
   request: Request,
@@ -26,7 +29,7 @@ export async function GET(
         id,
         OR: [{ canvasId: null }, { canvas: { trashedAt: null } }],
       },
-      select: { coverDataUrl: true, items: true },
+      select: { coverDataUrl: true, items: true, userId: true },
     });
     if (!work) {
       return new NextResponse(null, { status: 404 });
@@ -36,10 +39,16 @@ export async function GET(
     const indexRaw = url.searchParams.get("i");
     const index = indexRaw == null ? null : Number(indexRaw);
     const items = parsePublicWorkItems(work.items);
+    const owned = work.userId === userId;
+    const shown =
+      owned && url.searchParams.get("all") === "1"
+        ? items
+        : visiblePublicWorkItems(items);
+    const slides = shown.length > 0 ? shown : items.slice(0, 1);
     const dataUrl =
       index != null && Number.isInteger(index) && index >= 0
-        ? (items[index]?.previewDataUrl ?? work.coverDataUrl)
-        : work.coverDataUrl;
+        ? (slides[index]?.previewDataUrl ?? work.coverDataUrl)
+        : (slides[0]?.previewDataUrl ?? work.coverDataUrl);
 
     const parsed = parseDataUrl(dataUrl);
     if (!parsed) {

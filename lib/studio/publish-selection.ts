@@ -6,6 +6,7 @@ import {
 } from "@/actions/public-feed";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
+import { waitForCanvasImages } from "@/lib/infinity/serialize";
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import { shrinkPublicPreview } from "@/lib/studio/public-preview";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
@@ -92,6 +93,7 @@ async function captureItems(
   objects: ReturnType<InfinityManager["getActiveObjects"]>,
   title: string,
 ): Promise<PublishDraftItem[] | { error: string }> {
+  await waitForCanvasImages(manager.canvas);
   const items: PublishDraftItem[] = [];
   for (const [index, object] of objects.entries()) {
     const objectId = manager.ensureObjectId(object);

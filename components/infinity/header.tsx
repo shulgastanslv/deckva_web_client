@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
 import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
-import { PanelLeftCloseIcon as PanelLeftClose } from "@/components/icons/panel-left-close";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
@@ -190,7 +189,7 @@ export function Header({
             onChange={(e) => void importImages(e.target.files)}
           />
 
-          {onToggleChat ? (
+          {onToggleChat && !chatOpen ? (
             <Button
               type="button"
               variant="ghost"
@@ -202,14 +201,9 @@ export function Header({
                 "gap-1.5 px-2 transition-[background-color,opacity] duration-200 delay-75 sm:px-2.5",
               )}
               aria-label={t("toggleChat")}
-              aria-pressed={chatOpen}
               onClick={onToggleChat}
             >
-              {chatOpen ? (
-                <PanelLeftClose className={headerIconClass} />
-              ) : (
-                <PanelLeftOpen className={headerIconClass} />
-              )}
+              <PanelLeftOpen className={headerIconClass} />
               <span className="hidden sm:inline">{t("toggleChat")}</span>
             </Button>
           ) : null}

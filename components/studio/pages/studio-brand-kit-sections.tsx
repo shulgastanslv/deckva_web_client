@@ -300,7 +300,6 @@ export function StudioBrandKitSections({
           {(section === "logos" ? brand.logos : brand.imagery).length ===
           0 ? (
             <StudioEmptyState
-              illustration="brand"
               title={
                 section === "logos" ? t("logosEmpty") : t("imageryEmpty")
               }

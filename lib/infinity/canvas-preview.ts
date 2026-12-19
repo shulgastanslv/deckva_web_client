@@ -62,6 +62,8 @@ function collectFromObjects(
     id: string;
     bgSrc: string | null;
     fill: string | null;
+    left: number;
+    top: number;
   }> = [];
 
   for (const raw of objects) {
@@ -74,8 +76,20 @@ function collectFromObjects(
       typeof obj.infinityFrameBgSrc === "string" && obj.infinityFrameBgSrc.trim()
         ? obj.infinityFrameBgSrc.trim()
         : null;
-    frames.push({ id, bgSrc, fill: frameFill(obj) });
+    frames.push({
+      id,
+      bgSrc,
+      fill: frameFill(obj),
+      left: typeof obj.left === "number" ? obj.left : 0,
+      top: typeof obj.top === "number" ? obj.top : 0,
+    });
   }
+
+  frames.sort((a, b) => {
+    const top = a.top - b.top;
+    if (Math.abs(top) > 8) return top;
+    return a.left - b.left;
+  });
 
   const urls: string[] = [];
 
@@ -151,16 +165,28 @@ export function extractCanvasPreviewUrls(
   const fromHistory: string[] = [];
   if (Array.isArray(doc.generationHistory)) {
     for (const item of doc.generationHistory) {
-      if (!Array.isArray(item.previewUrls)) continue;
-      for (const url of item.previewUrls) {
-        if (typeof url !== "string" || !url.trim()) continue;
-        if (!isPreviewableImage(url, allowLargeData)) continue;
-        fromHistory.push(url);
-        if (fromHistory.length >= max) return fromHistory.slice(0, max);
+      if (!Array.isArray(item.previewUrls) || item.previewUrls.length === 0) {
+        continue;
       }
+      // Keep slide order: an empty first URL must not promote slide 2 to the cover.
+      for (const url of item.previewUrls) {
+        if (fromHistory.length >= max) break;
+        if (typeof url !== "string" || !url.trim()) {
+          fromHistory.push("");
+          continue;
+        }
+        if (!isPreviewableImage(url, allowLargeData)) {
+          fromHistory.push("");
+          continue;
+        }
+        fromHistory.push(url);
+      }
+      break;
     }
   }
-  if (fromHistory.length > 0) return fromHistory.slice(0, max);
+  if (fromHistory[0]) {
+    return fromHistory.filter(Boolean).slice(0, max);
+  }
 
   if (!isInfinityDocument(canvasJSON) && !Array.isArray(doc.objects)) {
     return [];

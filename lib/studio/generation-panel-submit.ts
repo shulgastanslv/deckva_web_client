@@ -179,6 +179,16 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
       );
       return;
     }
+    if (styleNameRef.current?.trim()) {
+      pendingBriefTextRef.current = text;
+      host.pendingGenerateRef.current = {
+        text,
+        answers: [],
+        sessionId,
+      };
+      host.setAwaitingConsent(true);
+      return;
+    }
     const token = ++workTokenRef.current;
     await host.runGenerate(text, panelGenerationAnswers([]), sessionId, token);
   };
@@ -219,6 +229,19 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
         useInfinityStore.getState().setPublic(true);
       }
       emitPublicFeed();
+      const canvasId = pending.draft.canvasId;
+      const doc =
+        host.manager?.snapshot() ??
+        (await import("@/store/useInfinityStore")).useInfinityStore.getState()
+          .document;
+      if (canvasId && doc) {
+        const { carouselPublishSignature, writePublishedCarouselSignature } =
+          await import("@/lib/studio/carousel-publish-sync");
+        writePublishedCarouselSignature(
+          canvasId,
+          carouselPublishSignature(doc),
+        );
+      }
       const doneKey = pending.draft.existingId ? "publishUpdated" : "publishDone";
       const doneTitle = title.trim() || pending.draft.defaultTitle;
       askPublish(host.t(doneKey, { title: doneTitle }));
@@ -288,12 +311,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
       return;
     }
     const text = withSelectedObjectPrompt(
-      composePanelPrompt(
-        raw,
-        host.activeCommand,
-        styleNameRef.current,
-        host.language,
-      ),
+      composePanelPrompt(raw, host.activeCommand),
       selectedNow(),
     );
     host.setAnswers([]);
@@ -358,6 +376,15 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const sessionId = host.activeSession?.id;
     if (!sessionId || seed.length < 2) return;
     host.setBriefField(null);
+    if (styleNameRef.current?.trim()) {
+      host.pendingGenerateRef.current = {
+        text: seed,
+        answers: nextAnswers,
+        sessionId,
+      };
+      host.setAwaitingConsent(true);
+      return;
+    }
     host.setAwaitingConsent(false);
     const token = ++workTokenRef.current;
     void host.runGenerate(

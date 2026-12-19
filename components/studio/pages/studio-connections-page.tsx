@@ -63,9 +63,11 @@ export function StudioConnectionsPage() {
   const [period, setPeriod] = useState<ConnectorPeriod>("30d");
   const [busy, setBusy] = useState<ConnectorProviderId | null>(null);
   const connectorsQuery = useConnectorsQuery(signedIn);
-  const analyticsQuery = useConnectorsAnalyticsQuery(signedIn, period);
-  const invalidate = useInvalidateStudioQueries();
   const connectors = connectorsQuery.data ?? [];
+  const hasConnected = connectors.some((row) => row.status === "connected");
+  const showAnalytics = signedIn && hasConnected;
+  const analyticsQuery = useConnectorsAnalyticsQuery(showAnalytics, period);
+  const invalidate = useInvalidateStudioQueries();
   const analytics = analyticsQuery.data ?? null;
 
   const byId = useMemo(
@@ -98,6 +100,10 @@ export function StudioConnectionsPage() {
     window.history.replaceState({}, "", "/studio/connections");
   }, [searchParams, t]);
 
+  useEffect(() => {
+    if (!showAnalytics && nav === "analytics") setNav("available");
+  }, [nav, showAnalytics]);
+
   const connect = (provider: ConnectorProviderId) => {
     router.push(studioConnectorPath(provider));
   };
@@ -121,20 +127,22 @@ export function StudioConnectionsPage() {
       mobileBar={
         <div>
           <h1 className={gammaMobileTitle}>{t("sideTitle")}</h1>
-          <div className={gammaMobileControls}>
-            <Select
-              value={nav}
-              onValueChange={(value) => setNav(value as ConnNav)}
-            >
-              <SelectTrigger className="w-full min-w-0 flex-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-2xl">
-                <SelectItem value="available">{t("available")}</SelectItem>
-                <SelectItem value="analytics">{t("analyticsTitle")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {showAnalytics ? (
+            <div className={gammaMobileControls}>
+              <Select
+                value={nav}
+                onValueChange={(value) => setNav(value as ConnNav)}
+              >
+                <SelectTrigger className="w-full min-w-0 flex-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl">
+                  <SelectItem value="available">{t("available")}</SelectItem>
+                  <SelectItem value="analytics">{t("analyticsTitle")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
         </div>
       }
       sidebar={
@@ -149,14 +157,16 @@ export function StudioConnectionsPage() {
               <Plug className="size-5 shrink-0 stroke-[1.5]" />
               <span className="truncate">{t("available")}</span>
             </button>
-            <button
-              type="button"
-              className={gammaSideNavItem(nav === "analytics")}
-              onClick={() => setNav("analytics")}
-            >
-              <Chart className="size-5 shrink-0 stroke-[1.5]" />
-              <span className="truncate">{t("analyticsTitle")}</span>
-            </button>
+            {showAnalytics ? (
+              <button
+                type="button"
+                className={gammaSideNavItem(nav === "analytics")}
+                onClick={() => setNav("analytics")}
+              >
+                <Chart className="size-5 shrink-0 stroke-[1.5]" />
+                <span className="truncate">{t("analyticsTitle")}</span>
+              </button>
+            ) : null}
           </nav>
         </>
       }
@@ -164,7 +174,7 @@ export function StudioConnectionsPage() {
       <div className={gammaMainPad}>
         {!signedIn ? (
           <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
-        ) : nav === "analytics" ? (
+        ) : showAnalytics && nav === "analytics" ? (
           <ConnectorAnalyticsPanel
             analytics={analytics}
             period={period}

@@ -252,7 +252,11 @@ export function StudioAssetsLibrary({
             />
           ) : visible.length === 0 && childFolders.length === 0 ? (
             <StudioEmptyState
-              illustration="assets"
+              illustration={
+                nav !== "favorites" && nav !== "graphics" && query.trim()
+                  ? "search"
+                  : "assets"
+              }
               title={
                 nav === "favorites" || nav === "graphics"
                   ? t("sectionEmpty")

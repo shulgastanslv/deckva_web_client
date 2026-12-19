@@ -36,6 +36,7 @@ function KindIcon({ command }: { command: ChatCommand }) {
     return (
       <StyleGlyph
         name={command.styleName ?? command.slash}
+        colored={false}
         className="size-3.5 stroke-[1.5]"
       />
     );

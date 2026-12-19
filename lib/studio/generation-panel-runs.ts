@@ -307,6 +307,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         },
       ]);
       if (result.readyToGenerate) {
+        if (styleNameRef.current?.trim()) {
+          host.askConsent();
+          return;
+        }
         await runGenerate(topic, nextAnswers, sessionId, token);
         return;
       }
