@@ -64,8 +64,12 @@ export type PanelRunHost = {
   askConsent: () => void;
 };
 
-export function createGenerationPanelRunners(host: PanelRunHost) {
-  const isStale = (token: number) => token !== host.workTokenRef.current;
+export function useGenerationPanelRunners(host: PanelRunHost) {
+  const workTokenRef = host.workTokenRef;
+  const slidesCountRef = host.slidesCountRef;
+  const sessionBrandRef = host.sessionBrandRef;
+  const styleNameRef = host.styleNameRef;
+  const isStale = (token: number) => token !== workTokenRef.current;
 
   const ensureSession = async (
     activeSession: ChatSessionDto | undefined,
@@ -124,7 +128,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     text: string,
     nextAnswers: string[],
     sessionId: string,
-    token = host.workTokenRef.current,
+    token = workTokenRef.current,
     replaceLastGeneration = false,
   ) => {
     if (!host.canvasId) return;
@@ -141,7 +145,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
       if (isStale(token)) return;
       const brandState = useInfinityStore.getState();
       const brandHandle =
-        host.sessionBrandRef.current?.trim() ||
+        sessionBrandRef.current?.trim() ||
         brandState.brandKitName ||
         null;
       const { peekPendingAssetIds } = await import(
@@ -155,8 +159,8 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
         questions: [],
-        slidesCount: host.slidesCountRef.current,
-        styleName: host.styleNameRef.current?.trim() || null,
+        slidesCount: slidesCountRef.current,
+        styleName: styleNameRef.current?.trim() || null,
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
@@ -187,7 +191,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
           previewUrls: result.historyItem.previewUrls,
           createdAt: result.historyItem.createdAt,
           styleName:
-            result.historyItem.style || host.styleNameRef.current || undefined,
+            result.historyItem.style || styleNameRef.current || undefined,
           topic: result.historyItem.topic,
           frameCount: result.frameCount,
         },
@@ -242,7 +246,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     const topic = clipPipelineTopic(text);
     const sessionId = await ensureSession(activeSession);
     if (!sessionId) return;
-    const token = ++host.workTokenRef.current;
+    const token = ++workTokenRef.current;
     host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
@@ -258,7 +262,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         topic,
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
-        styleName: host.styleNameRef.current?.trim() || null,
+        styleName: styleNameRef.current?.trim() || null,
         userContent: opts?.userContent,
         clarifyingAnswer: opts?.clarifyingAnswer ?? false,
         skipQuestions: opts?.skipQuestions ?? false,
@@ -314,7 +318,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     text: string,
     kind: typeof MediaKind.Image | typeof MediaKind.Video,
     sessionId: string,
-    token = host.workTokenRef.current,
+    token = workTokenRef.current,
   ) => {
     if (!host.canvasId) return;
     host.setBusy(true);

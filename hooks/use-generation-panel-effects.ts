@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   createChatSession,
@@ -8,11 +9,13 @@ import {
   listChatSessions,
   type ChatSessionDto,
 } from "@/actions/chat";
-import { listAiStyles, type AiStyleInfo } from "@/actions/generate-canvas";
+import { type AiStyleInfo } from "@/actions/generate-canvas";
+import { type PersonalStyleDto } from "@/actions/personal-styles";
 import {
-  listPersonalStyles,
-  type PersonalStyleDto,
-} from "@/actions/personal-styles";
+  useAiStylesQuery,
+  usePersonalStylesQuery,
+} from "@/lib/studio/query-hooks";
+import { queryKeys } from "@/lib/keys";
 import { displayStyleLabel } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
@@ -76,7 +79,6 @@ export function useGenerationPanelEffects(params: {
   setPersonalStyles: Dispatch<SetStateAction<PersonalStyleDto[]>>;
   setStylesLoading: Dispatch<SetStateAction<boolean>>;
   runAnalyze: (text: string, opts?: { skipQuestions?: boolean }) => void;
-  runGenerate: (text: string, sessionId: string) => void;
   runMedia: (text: string, kind: MediaKindT) => void;
 }) {
   const {
@@ -102,7 +104,6 @@ export function useGenerationPanelEffects(params: {
     setPersonalStyles,
     setStylesLoading,
     runAnalyze,
-    runGenerate,
     runMedia,
     skillCreatorTitle,
     skillCreatorHint,
@@ -111,25 +112,23 @@ export function useGenerationPanelEffects(params: {
   } = params;
 
   const pendingBuiltinSlash = useInfinityStore((s) => s.pendingBuiltinSlash);
+  const queryClient = useQueryClient();
+  const aiStylesQuery = useAiStylesQuery();
+  const personalStylesQuery = usePersonalStylesQuery();
 
   useEffect(() => {
-    let cancelled = false;
-    setStylesLoading(true);
-    void Promise.all([listAiStyles(), listPersonalStyles()])
-      .then(([ai, personal]) => {
-        if (cancelled) return;
-        if (ai.success) setStyles(ai.styles);
-        if (personal.success) setPersonalStyles(personal.styles);
-      })
-      .finally(() => {
-        if (!cancelled) setStylesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Load once per panel mount — setters from useState are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setStylesLoading(aiStylesQuery.isLoading || personalStylesQuery.isLoading);
+    if (aiStylesQuery.data) setStyles(aiStylesQuery.data);
+    if (personalStylesQuery.data) setPersonalStyles(personalStylesQuery.data);
+  }, [
+    aiStylesQuery.data,
+    aiStylesQuery.isLoading,
+    personalStylesQuery.data,
+    personalStylesQuery.isLoading,
+    setPersonalStyles,
+    setStyles,
+    setStylesLoading,
+  ]);
 
   useEffect(() => {
     if (!pendingBuiltinSlash) return;
@@ -148,7 +147,10 @@ export function useGenerationPanelEffects(params: {
     let cancelled = false;
     setSessionsReady(false);
     void (async () => {
-      const listed = await listChatSessions({ canvasId });
+      const listed = await queryClient.fetchQuery({
+        queryKey: queryKeys.chats.sessions(canvasId),
+        queryFn: () => listChatSessions({ canvasId }),
+      });
       if (cancelled || !listed.success) return;
       if (listed.sessions.length === 0) {
         const created = await createChatSession({ canvasId });
@@ -164,7 +166,10 @@ export function useGenerationPanelEffects(params: {
       setSessions(listed.sessions);
       const first = listed.sessions[0]!;
       setActiveSessionId(first.id);
-      const msgs = await listChatMessages({ sessionId: first.id });
+      const msgs = await queryClient.fetchQuery({
+        queryKey: queryKeys.chats.messages(first.id),
+        queryFn: () => listChatMessages({ sessionId: first.id }),
+      });
       if (!cancelled && msgs.success) {
         applyPanelMessages(msgs.messages, setChatMessages);
       }
@@ -197,6 +202,12 @@ export function useGenerationPanelEffects(params: {
       return;
     }
     if (busy || isGenerating) return;
+    if (
+      studioChatBootstrap.personalStyleId &&
+      personalStylesQuery.isLoading
+    ) {
+      return;
+    }
 
     if (studioChatBootstrap.mode === "skill-creator") {
       bootstrapStartedRef.current = canvasId;
@@ -221,13 +232,11 @@ export function useGenerationPanelEffects(params: {
       }
       if (studioChatBootstrap.personalStyleId) {
         const personalId = studioChatBootstrap.personalStyleId;
-        void listPersonalStyles().then((result) => {
-          if (!result.success) return;
-          const row = result.styles.find((s) => s.id === personalId);
-          if (!row) return;
-          setPersonalStyles(result.styles);
-          setActiveCommand(personalStyleToCommand(row));
-        });
+        const styles = personalStylesQuery.data ?? [];
+        const row = styles.find((s) => s.id === personalId);
+        if (!row) return;
+        setPersonalStyles(styles);
+        setActiveCommand(personalStyleToCommand(row));
         return;
       }
       if (studioChatBootstrap.builtinSlash) {
@@ -290,5 +299,7 @@ export function useGenerationPanelEffects(params: {
     chatMessagesLength,
     busy,
     isGenerating,
+    personalStylesQuery.data,
+    personalStylesQuery.isLoading,
   ]);
 }

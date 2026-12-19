@@ -1,15 +1,17 @@
 import { LocalStorageKey } from "@/lib/keys";
+import {
+  browserLocalStorage,
+  readStorage,
+  writeStorage,
+} from "@/lib/storage/read";
+import {
+  generationPrefsSchema,
+  type GenerationPrefsParsed,
+} from "@/schemas/storage";
 
 const KEY = LocalStorageKey.generationPrefs;
 
-export type GenerationPrefs = {
-  defaultSkillId: string | null;
-  slidesCount: number;
-  brandHandle: string | null;
-  askChangeEachGen: boolean;
-  themeId: string | null;
-  styleName: string | null;
-};
+export type GenerationPrefs = GenerationPrefsParsed;
 
 const DEFAULTS: GenerationPrefs = {
   defaultSkillId: null,
@@ -25,54 +27,37 @@ function clampSlides(n: number) {
   return Math.max(1, Math.min(20, Math.round(n)));
 }
 
+function normalizePrefs(raw: GenerationPrefs): GenerationPrefs {
+  const brand =
+    typeof raw.brandHandle === "string" && raw.brandHandle.trim()
+      ? raw.brandHandle.trim().slice(0, 80)
+      : null;
+  return {
+    defaultSkillId: raw.defaultSkillId?.trim() ? raw.defaultSkillId.trim() : null,
+    slidesCount: clampSlides(raw.slidesCount),
+    brandHandle: brand,
+    askChangeEachGen: raw.askChangeEachGen,
+    themeId: raw.themeId?.trim() ? raw.themeId.trim() : null,
+    styleName: raw.styleName?.trim() ? raw.styleName.trim() : null,
+  };
+}
+
 export function readGenerationPrefs(): GenerationPrefs {
-  if (typeof window === "undefined") return { ...DEFAULTS };
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULTS };
-    const parsed = JSON.parse(raw) as Partial<GenerationPrefs>;
-    return {
-      defaultSkillId:
-        typeof parsed.defaultSkillId === "string" && parsed.defaultSkillId
-          ? parsed.defaultSkillId
-          : null,
-      slidesCount: clampSlides(
-        typeof parsed.slidesCount === "number" ? parsed.slidesCount : 6,
-      ),
-      brandHandle:
-        typeof parsed.brandHandle === "string" && parsed.brandHandle.trim()
-          ? parsed.brandHandle.trim().slice(0, 80)
-          : null,
-      askChangeEachGen:
-        typeof parsed.askChangeEachGen === "boolean"
-          ? parsed.askChangeEachGen
-          : true,
-      themeId:
-        typeof parsed.themeId === "string" && parsed.themeId.trim()
-          ? parsed.themeId.trim()
-          : null,
-      styleName:
-        typeof parsed.styleName === "string" && parsed.styleName.trim()
-          ? parsed.styleName.trim()
-          : null,
-    };
-  } catch {
-    return { ...DEFAULTS };
-  }
+  const parsed = readStorage(
+    browserLocalStorage(),
+    KEY,
+    generationPrefsSchema,
+    DEFAULTS,
+  );
+  return normalizePrefs(parsed);
 }
 
 export function writeGenerationPrefs(patch: Partial<GenerationPrefs>) {
-  if (typeof window === "undefined") return readGenerationPrefs();
-  const next: GenerationPrefs = {
+  const next = normalizePrefs({
     ...readGenerationPrefs(),
     ...patch,
-  };
-  if (patch.slidesCount != null) next.slidesCount = clampSlides(patch.slidesCount);
-  if (patch.brandHandle != null) {
-    const value = patch.brandHandle.trim();
-    next.brandHandle = value ? value.slice(0, 80) : null;
-  }
-  window.localStorage.setItem(KEY, JSON.stringify(next));
+  });
+  writeStorage(browserLocalStorage(), KEY, next);
   return next;
 }
 

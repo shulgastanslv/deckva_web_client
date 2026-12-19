@@ -4,7 +4,10 @@ import * as React from "react";
 import { ArrowUp } from "lucide-react";
 import { NumberRoll } from "./number-roll";
 
-import type { ClarifyingQuestionProps } from "@/components/clarifying-question-types";
+import type {
+  ClarifyingQuestionProps,
+  QuestionAnswer,
+} from "@/components/clarifying-question-types";
 import {
   DrawnCheck,
   useReducedMotion,

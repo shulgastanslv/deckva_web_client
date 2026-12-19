@@ -2,6 +2,11 @@
 
 import { z } from "zod";
 
+import type { ActionResult } from "@/lib/action-result";
+import { CacheTag } from "@/lib/keys";
+import { publicFeedListSchema } from "@/schemas/actions";
+import { touchStudioCache } from "@/lib/server/revalidate";
+
 import { requireUserId } from "@/lib/auth/session";
 import { MEDIA_ASSET_MAX_PER_USER } from "@/lib/assets/media-asset-schema";
 import { getMessages } from "@/lib/messages";
@@ -11,10 +16,6 @@ import {
   type PublicFeedKind,
 } from "@/lib/studio/public-feed";
 import { loadPublicWorkSource } from "@/lib/studio/public-work-source";
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
 
 export type { PublicFeedKind };
 
@@ -69,7 +70,11 @@ export async function listPublicFeed(input?: {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const take = Math.min(120, Math.max(1, input?.take ?? 48));
+    const parsed = publicFeedListSchema.safeParse(input ?? {});
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const take = parsed.data.take;
 
     const [assets, canvasItems, canvases] = await Promise.all([
       prisma.mediaAsset.findMany({
@@ -248,6 +253,7 @@ export async function publishCanvasItem(
       select: { id: true },
     });
 
+    touchStudioCache(CacheTag.publicFeed);
     return { success: true, id: row.id };
   } catch (err) {
     console.error("publishCanvasItem error:", err);
@@ -273,6 +279,7 @@ export async function unpublishCanvasItem(
         objectId: parsed.data.objectId,
       },
     });
+    touchStudioCache(CacheTag.publicFeed);
     return { success: true };
   } catch (err) {
     console.error("unpublishCanvasItem error:", err);
@@ -303,6 +310,7 @@ export async function setCanvasPublic(
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
+    touchStudioCache(CacheTag.publicFeed, CacheTag.canvases);
     return { success: true };
   } catch (err) {
     console.error("setCanvasPublic error:", err);
@@ -477,6 +485,7 @@ export async function copyPublicWorkAsReference(
       select: { id: true },
     });
 
+    touchStudioCache(CacheTag.assets);
     return { success: true, assetId: row.id };
   } catch (err) {
     console.error("copyPublicWorkAsReference error:", err);

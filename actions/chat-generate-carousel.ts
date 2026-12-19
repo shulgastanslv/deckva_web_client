@@ -2,34 +2,15 @@
 
 import { z } from "zod";
 
-import { analyzeTopicUpstream } from "@/lib/ai/analyze";
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
-import {
-  generateMediaUpstream,
-  mediaResultUrls,
-  pollMediaVideoUpstream,
-} from "@/lib/ai/media";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
-import {
-  readSlideImagesAsDataUrls,
-  urlToDataUrl,
-} from "@/lib/ai/read-slide-images";
+import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import type { GenerateCarouselResult } from "@/lib/ai/types";
-import {
-  MEDIA_ASSET_MAX_DATA_URL,
-  MEDIA_ASSET_MAX_PER_USER,
-} from "@/lib/assets/media-asset-schema";
 import { requireUserId } from "@/lib/auth/session";
-import {
-  analyzeChatTopicSchema,
-  generateChatCarouselSchema,
-  generateChatMediaSchema,
-  pollChatMediaVideoSchema,
-} from "@/lib/canvas/generate-from-prompt-schema";
+import { generateChatCarouselSchema } from "@/lib/canvas/generate-from-prompt-schema";
 import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
-import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
   mergeGeneratedFrames,
@@ -48,11 +29,11 @@ import {
   resolveBrandForUser,
 } from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { CacheTag, canvasCacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
 
-import type { ChatMessageDto } from "@/actions/chat";
 import {
   type ActionResult,
-  toMessageDto,
   clearSkeletonCanvas,
   pipelineParseError,
   recoverSessionTopic,
@@ -287,6 +268,7 @@ export async function generateChatCarousel(
       },
     });
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id), CacheTag.chats);
     return {
       success: true,
       title: result.title || topic,

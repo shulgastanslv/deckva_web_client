@@ -1,7 +1,7 @@
-import { emitReplacePhoto } from "@/store/app-store";
+import { emitReplacePhoto } from "@/store/events";
 
-export function requestReplacePhoto() {
-  emitReplacePhoto();
+export function requestReplacePhoto(photoId: string) {
+  emitReplacePhoto(photoId);
 }
 
 export function readImageFileAsDataUrl(file: File): Promise<string> {

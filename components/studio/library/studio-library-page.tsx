@@ -53,7 +53,7 @@ import {
 import { recentRankMap } from "@/lib/studio/recently-viewed";
 import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
-import { emitCanvasesChanged } from "@/store/app-store";
+import { emitCanvasesChanged } from "@/store/events";
 
 type LibraryNav = "all" | "recent" | "mine" | "starred";
 

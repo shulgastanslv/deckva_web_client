@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
-  listPublicFeed,
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
 import { PublicWorkViewer } from "@/components/studio/public-work-viewer";
 import { PublicWorksMasonry } from "@/components/studio/public-works-masonry";
+import { usePublicFeedQuery } from "@/lib/studio/query-hooks";
 import { cn } from "@/lib/utils";
-import { useAppSelector } from "@/store/app-hooks";
 
 const FILTERS: Array<"all" | PublicFeedKind> = [
   "all",
@@ -24,24 +22,10 @@ const FILTERS: Array<"all" | PublicFeedKind> = [
 
 export function StudioPublicMasonry() {
   const t = useTranslations("studio.home");
-  const [items, setItems] = useState<PublicFeedItem[]>([]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [active, setActive] = useState<PublicFeedItem | null>(null);
-  const publicFeedEpoch = useAppSelector((s) => s.events.publicFeed);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => {
-      void listPublicFeed({ take: 60 }).then((result) => {
-        if (cancelled || result.success === false) return;
-        setItems(result.items);
-      });
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [publicFeedEpoch]);
+  const feedQuery = usePublicFeedQuery(60);
+  const items = feedQuery.data ?? [];
 
   const visible = useMemo(
     () =>
@@ -72,8 +56,6 @@ export function StudioPublicMasonry() {
           );
         })}
       </div>
-
-    
 
       {visible.length === 0 ? (
         <p className="py-10 text-[13px] font-normal text-muted-foreground">

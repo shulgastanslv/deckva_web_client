@@ -1,4 +1,4 @@
-import type { SnowLayout } from "@/components/effects/snowfall-layout";
+import type { Box, SnowLayout } from "@/components/effects/snowfall-layout";
 
 
 export type ShapeMap = {

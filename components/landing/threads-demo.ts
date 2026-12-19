@@ -1,0 +1,76 @@
+import {
+  frames,
+  post,
+  reply,
+  THREADS_CAROUSELS,
+} from "@/components/landing/threads-content";
+import type { ThreadsPostData } from "@/components/landing/threads-types";
+
+export const DEMO_THREADS_POSTS: ThreadsPostData[] = [
+  post({
+    id: "main",
+    author: "deckva",
+    verified: true,
+    time: "1ч",
+    topic: "Примеры",
+    text: "Карусели, готовые к публикации.",
+    media: frames(...THREADS_CAROUSELS.product),
+    likes: "214",
+    replies: "31",
+    reposts: "18",
+    liked: true,
+    insights: true,
+    comments: [
+      reply({
+        id: "c1",
+        author: "deckva",
+        time: "45м",
+        text: "Одна идея — уже по порядку.",
+        likes: "12",
+        replies: "2",
+        liked: true,
+        showFollow: true,
+        children: [
+          reply({
+            id: "c1-r1",
+            author: "mira",
+            time: "20м",
+            text: "И сразу в ZIP 🙌",
+            isAuthor: true,
+            showTranslate: true,
+          }),
+        ],
+      }),
+      reply({
+        id: "c2",
+        author: "deckva",
+        time: "1ч",
+        text: "Первый кадр останавливает скролл.",
+        likes: "4",
+        showTranslate: true,
+      }),
+    ],
+  }),
+  post({
+    id: "ship",
+    author: "deckva",
+    verified: true,
+    time: "2ч",
+    text: "Обложка, середина, финал — уже в нужном порядке.",
+    media: frames(...THREADS_CAROUSELS.launch),
+    likes: "128",
+    replies: "14",
+    reposts: "9",
+    liked: true,
+  }),
+  post({
+    id: "tips",
+    author: "deckva",
+    time: "5ч",
+    text: "Шесть слайдов. Один ZIP. Прямо в тред.",
+    showTranslate: true,
+    media: frames(...THREADS_CAROUSELS.tips),
+    likes: "86",
+    replies: "7",
+  }),
+];

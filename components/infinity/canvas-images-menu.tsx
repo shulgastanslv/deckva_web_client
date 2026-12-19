@@ -11,7 +11,9 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { listMediaAssets, type MediaAssetListItem } from "@/actions/assets";
+import { type MediaAssetListItem } from "@/actions/assets";
+import { useMediaAssetsQuery } from "@/lib/studio/query-hooks";
+import { useSession } from "next-auth/react";
 import { ImageIcon } from "@/components/icons/image";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { ShapesIcon as Shapes } from "@/components/icons/shapes";
@@ -21,7 +23,6 @@ import { messages } from "@/lib/messages";
 const itemClass =
   "cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal";
 
-/** Submenus: images already on the canvas, and library assets to place. */
 export function CanvasImagesMenuItems({
   placePoint,
   onPlaced,
@@ -31,42 +32,38 @@ export function CanvasImagesMenuItems({
 }) {
   const t = useTranslations("infinity.toolbar");
   const manager = useInfinityManager();
+  const { status } = useSession();
   const [canvasImages, setCanvasImages] = useState<
     ReturnType<NonNullable<typeof manager>["listCanvasImages"]>
   >([]);
-  const [library, setLibrary] = useState<MediaAssetListItem[]>([]);
-  const [libraryLoaded, setLibraryLoaded] = useState(false);
-  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const assetsQuery = useMediaAssetsQuery(
+    status === "authenticated" && libraryOpen,
+    24,
+  );
+  const library: MediaAssetListItem[] = assetsQuery.data ?? [];
+  const libraryLoaded = assetsQuery.isFetched;
+  const libraryLoading = assetsQuery.isLoading;
 
   const refreshCanvas = () => {
     setCanvasImages(manager?.listCanvasImages() ?? []);
   };
 
   const loadLibrary = async () => {
-    if (libraryLoaded || libraryLoading) return;
-    setLibraryLoading(true);
-    try {
-      const result = await listMediaAssets({ take: 24 });
-      if (result.success === false) {
-        toast.error(result.error);
-        return;
-      }
-      setLibrary(result.assets);
-      setLibraryLoaded(true);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : messages.errors.generic,
-      );
-    } finally {
-      setLibraryLoading(false);
+    setLibraryOpen(true);
+    if (assetsQuery.isError) {
+      toast.error(assetsQuery.error.message || messages.errors.generic);
     }
   };
 
   useEffect(() => {
-    refreshCanvas();
-    // Snapshot when the parent menu mounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setCanvasImages(manager?.listCanvasImages() ?? []);
   }, [manager]);
+
+  useEffect(() => {
+    if (!assetsQuery.isError) return;
+    toast.error(assetsQuery.error.message || messages.errors.generic);
+  }, [assetsQuery.error, assetsQuery.isError]);
 
   const placeAsset = async (asset: MediaAssetListItem) => {
     if (!manager) return;
@@ -106,7 +103,6 @@ export function CanvasImagesMenuItems({
                   onSelect={() => manager?.selectObjectAt(row.index)}
                 >
                   {row.previewUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={row.previewUrl}
                       alt=""
@@ -155,7 +151,6 @@ export function CanvasImagesMenuItems({
                   className={itemClass}
                   onSelect={() => void placeAsset(asset)}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={asset.dataUrl}
                     alt=""

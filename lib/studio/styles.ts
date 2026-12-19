@@ -21,18 +21,20 @@ import { normalizeStyleKey } from "@/lib/studio/ai-style-label";
 // Locale / themes
 // ─────────────────────────────────────────────────────────────
 
-export type StyleLocale = "en" | "ru" | "be";
-export type LocalizedText = Record<StyleLocale, string>;
-
-export const STYLE_THEME_CATEGORY_IDS = [
-  "education",
-  "sales",
-  "brand",
-  "engage",
-  "viral",
-] as const;
-
-export type StyleThemeCategoryId = (typeof STYLE_THEME_CATEGORY_IDS)[number];
+export type {
+  LocalizedText,
+  StyleLocale,
+  StyleTheme,
+  StyleThemeCategory,
+  StyleThemeCategoryId,
+} from "@/lib/studio/styles-types";
+export { STYLE_THEME_CATEGORY_IDS } from "@/lib/studio/styles-types";
+import type {
+  LocalizedText,
+  StyleTheme,
+  StyleThemeCategory,
+  StyleThemeCategoryId,
+} from "@/lib/studio/styles-types";
 
 // ─────────────────────────────────────────────────────────────
 // 14 style keys
@@ -60,18 +62,6 @@ export type StyleKey = (typeof STYLE_KEYS)[number];
 
 /** Имя стиля карусели. Нормализация (`s_` → без префикса) выполняется в `normalizeStyleKey`. */
 export type CarouselStyleName = StyleKey;
-
-export type StyleTheme = {
-  id: string;
-  text: LocalizedText;
-  style: CarouselStyleName;
-};
-
-export type StyleThemeCategory = {
-  id: StyleThemeCategoryId;
-  label: LocalizedText;
-  themes: StyleTheme[];
-};
 
 // ─────────────────────────────────────────────────────────────
 // Visuals

@@ -6,7 +6,10 @@ type FrameLoopCallback = (time: number, delta: number) => void
 
 export function useFrameLoop(callback: FrameLoopCallback, interval?: number) {
     const ref = useRef(callback)
-    ref.current = callback
+
+    useEffect(() => {
+        ref.current = callback
+    }, [callback])
 
     useEffect(() => {
         let frameId = 0

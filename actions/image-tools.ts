@@ -2,13 +2,11 @@
 
 import { z } from "zod";
 
+import type { ActionResult } from "@/lib/action-result";
+
 import { requireUserId } from "@/lib/auth/session";
 import { getMessages } from "@/lib/messages";
 import { postToolsImage, postToolsJson } from "@/lib/tools/client";
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
 
 const dataUrlSchema = z
   .string()

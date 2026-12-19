@@ -1,5 +1,5 @@
 import type { AwayOptions, GrainStyle } from "@/components/media/image-grains-math";
-import { reducedMotion } from "@/components/media/image-grains-math";
+import { clamp01, reducedMotion } from "@/components/media/image-grains-math";
 import {
   drawGrains,
   drawRemaining,

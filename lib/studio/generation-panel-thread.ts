@@ -1,0 +1,174 @@
+import { toast } from "sonner";
+
+import { deleteChatMessage } from "@/actions/chat";
+import { createPersonalStyle } from "@/actions/personal-styles";
+import {
+  chatLocalUserId,
+  isLocalChatMessageId,
+} from "@/lib/keys";
+import { topicSeed, type LocalChatMessage } from "@/lib/studio/chat-message";
+import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
+import { lastUserPrompt } from "@/lib/studio/generation-panel-helpers";
+import type { GenerationPanelSubmitHost } from "@/lib/studio/generation-panel-submit-host";
+import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
+import {
+  ChatMessageRole,
+  PersonalStyleKind,
+} from "@/lib/studio/chat-types";
+import {
+  type SelectedCanvasObject,
+  withSelectedObjectPrompt,
+} from "@/lib/infinity/selected-object";
+
+export function createGenerationPanelThread(
+  host: GenerationPanelSubmitHost,
+  helpers: {
+    selectedNow: () => SelectedCanvasObject | null;
+    panelGenerationAnswers: (base: string[]) => string[];
+    submit: (override?: string) => Promise<void>;
+  },
+) {
+  const removeMessage = async (messageId: string, andAfter: boolean) => {
+    const localOnly = isLocalChatMessageId(messageId);
+    if (!localOnly) {
+      const result = await deleteChatMessage({ messageId, andAfter });
+      if (result.success === false) {
+        toast.error(result.error);
+        return false;
+      }
+    }
+    host.setChatMessages((prev) => {
+      const index = prev.findIndex((m) => m.id === messageId);
+      if (index < 0) return prev;
+      return andAfter
+        ? prev.slice(0, index)
+        : prev.filter((m) => m.id !== messageId);
+    });
+    return true;
+  };
+
+  const editMessage = async (item: LocalChatMessage) => {
+    if (item.role === ChatMessageRole.User) {
+      const ok = await removeMessage(item.id, true);
+      if (!ok) return;
+      host.setTopic(item.content);
+      host.setAnswers([]);
+      host.setBriefField(null);
+      return;
+    }
+    const prompt = lastUserPrompt(item, host.chatMessages);
+    if (prompt) host.setTopic(prompt);
+  };
+
+  const regenerateMessage = (item: LocalChatMessage) => {
+    const prompt = lastUserPrompt(item, host.chatMessages);
+    if (prompt.trim().length < 2 || host.busy || host.isGenerating) return;
+    const sessionId = host.activeSession?.id;
+    if (!sessionId) {
+      void helpers.submit(prompt);
+      return;
+    }
+    const run = () => {
+      host.setChatMessages((prev) => [
+        ...prev,
+        {
+          id: chatLocalUserId(),
+          role: ChatMessageRole.User,
+          content: host.t("regenerateNow"),
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      const token = ++host.workTokenRef.current;
+      void host.runGenerate(
+        clipPipelineTopic(prompt),
+        helpers.panelGenerationAnswers(host.answers),
+        sessionId,
+        token,
+        true,
+      );
+    };
+    run();
+  };
+
+  const sendFollowUp = (text: string) => {
+    const next = text.trim();
+    if (next.length < 2 || host.busy || host.isGenerating) return;
+    const selected = helpers.selectedNow();
+    const seed = withSelectedObjectPrompt(
+      `${topicSeed(host.topic, host.chatMessages, "")}\n\nRevise the existing carousel: ${next}`,
+      selected,
+    );
+    const sessionId = host.activeSession?.id;
+    if (!sessionId || seed.length < 2) {
+      void helpers.submit(next);
+      return;
+    }
+    const detail = `refine=${next}`.slice(0, 240);
+    const nextAnswers = host.answers.includes(detail)
+      ? host.answers
+      : [...host.answers, detail];
+    const run = () => {
+      host.setAnswers(nextAnswers);
+      host.setChatMessages((prev) => [
+        ...prev,
+        {
+          id: chatLocalUserId(),
+          role: ChatMessageRole.User,
+          content: next,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      const token = ++host.workTokenRef.current;
+      void host.runGenerate(
+        clipPipelineTopic(seed),
+        helpers.panelGenerationAnswers(nextAnswers),
+        sessionId,
+        token,
+        true,
+      );
+    };
+    run();
+  };
+
+  const saveBriefAsSkill = async () => {
+    const seed = topicSeed(host.topic, host.chatMessages, "");
+    if (seed.length < 2) {
+      toast.error(host.t("failed"));
+      return;
+    }
+    const name = seed.slice(0, 48).trim() || host.t("title");
+    const lines = [
+      seed,
+      ...host.answers.map((a) => a.trim()).filter(Boolean),
+      host.sessionBrand ? `brand=${host.sessionBrand}` : "",
+      `slides_count=${host.slidesCountRef.current}`,
+    ].filter(Boolean);
+    const result = await createPersonalStyle({
+      name,
+      description: host.t("saveSkillHint"),
+      prompt: lines.join("\n"),
+      kind: PersonalStyleKind.Carousel,
+      styleName: host.styleName,
+      slidesCount: host.slidesCountRef.current,
+      brandHandle: host.sessionBrand,
+      favorite: true,
+    });
+    if (result.success === false) {
+      toast.error(result.error);
+      return;
+    }
+    host.setPersonalStyles((prev) => [result.style, ...prev]);
+    const command = personalStyleToCommand(result.style);
+    host.pickCommand(command, true);
+    host.setSaveSkillOpen(false);
+    toast.success(host.t("skillCreated", { name: result.style.name }));
+  };
+
+  return {
+    removeMessage,
+    editMessage,
+    regenerateMessage,
+    sendFollowUp,
+    saveBriefAsSkill,
+  };
+}

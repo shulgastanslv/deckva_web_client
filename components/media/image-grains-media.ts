@@ -8,7 +8,7 @@ export function findMedia(el: Element): Media | null {
   return el.querySelector<Media>("img, canvas, video");
 }
 
-const naturalSize = (m: Media) =>
+export const naturalSize = (m: Media) =>
   m instanceof HTMLImageElement ? [m.naturalWidth, m.naturalHeight] : m instanceof HTMLVideoElement ? [m.videoWidth, m.videoHeight] : [m.width, m.height];
 
 /** Draws a picture into a box the way object-fit (cover or contain) and object-position would. */
@@ -24,7 +24,7 @@ export function drawFitted(ctx: CanvasRenderingContext2D, m: Media | CanvasImage
   ctx.drawImage(m as CanvasImageSource, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
-function roundedPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundedPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + rr, y);

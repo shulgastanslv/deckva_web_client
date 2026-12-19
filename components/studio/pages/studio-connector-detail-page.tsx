@@ -16,11 +16,12 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
+import { disconnectConnectorAction } from "@/actions/connectors";
 import {
-  disconnectConnectorAction,
-  getConnectorDetail,
-  getConnectorsAnalytics,
-} from "@/actions/connectors";
+  useConnectorDetailQuery,
+  useConnectorsAnalyticsQuery,
+  useInvalidateStudioQueries,
+} from "@/lib/studio/query-hooks";
 import { BrandIcon, type BrandKey } from "@/components/studio/brand-icon";
 import {
   GammaPageShell,
@@ -57,36 +58,23 @@ export function StudioConnectorDetailPage({ provider }: { provider: string }) {
   const catalog = known ? connectorCatalogItem(provider) : null;
   const catalogLabel = (id: string) =>
     known ? t(`items.${id}.label`) : id;
-  const [connector, setConnector] = useState<ConnectorPublic | null>(null);
-  const [analytics, setAnalytics] = useState<ConnectorAnalytics | null>(null);
   const [period, setPeriod] = useState<ConnectorPeriod>("30d");
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const detailQuery = useConnectorDetailQuery(signedIn && known, provider);
+  const analyticsQuery = useConnectorsAnalyticsQuery(
+    signedIn && known,
+    period,
+    provider,
+  );
+  const invalidate = useInvalidateStudioQueries();
+  const connector = detailQuery.data?.connector ?? null;
+  const analytics = analyticsQuery.data ?? detailQuery.data?.analytics ?? null;
+  const loading = detailQuery.isLoading || analyticsQuery.isLoading;
+  const failed = detailQuery.isError || analyticsQuery.isError;
 
-  const reload = async (nextPeriod = period) => {
-    if (!known) return;
-    setLoading(true);
-    setFailed(false);
-    const [detail, series] = await Promise.all([
-      getConnectorDetail(provider),
-      getConnectorsAnalytics({ period: nextPeriod, provider }),
-    ]);
-    if (detail.success === false || series.success === false) {
-      setFailed(true);
-      setLoading(false);
-      return;
-    }
-    setConnector(detail.connector);
-    setAnalytics(series.analytics);
-    setLoading(false);
+  const reload = async (_nextPeriod = period) => {
+    await invalidate.connectors();
   };
-
-  useEffect(() => {
-    if (!signedIn || !known) return;
-    void reload(period);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, provider, period]);
 
   useEffect(() => {
     const connectStatus = searchParams.get("status");

@@ -1,0 +1,424 @@
+import {
+  Ellipse,
+  FabricObject,
+  Line,
+  Polygon,
+  Rect,
+  Textbox,
+  Triangle
+} from "fabric";
+import {
+  applyFrameChrome,
+  isInfinityFrame
+} from "@/lib/infinity/frame-chrome";
+import {
+  applyFrameBackground,
+  clearFrameBackgroundImage,
+  type FrameBgMeta
+} from "@/lib/infinity/frame-bg";
+import {
+  hydrateFrameClipsOnCanvas
+} from "@/lib/infinity/frame-clip";
+import {
+  applyLineControls
+} from "@/lib/infinity/line-controls";
+import {
+  applyObjectLock,
+  isObjectLocked
+} from "@/lib/infinity/object-lock";
+import {
+  remeasureTextObjects
+} from "@/lib/infinity/remeasure-text";
+import {
+  applyObjectFx,
+  readObjectFx
+} from "@/lib/infinity/object-fx";
+import {
+  FRAME_H,
+  FRAME_W,
+  type InfinityTool
+} from "@/lib/infinity/types";
+import {
+  starPoints,
+  type InfinityMeta
+} from "@/lib/infinity/manager-chrome";
+import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
+
+
+export function addFrame(mgr: InfinityManager, left = 0, top = 0) {
+    mgr.silent = true;
+    try {
+      const frame = new Rect({
+        left,
+        top,
+        width: FRAME_W,
+        height: FRAME_H,
+        fill: "#ffffff",
+        stroke: "#e5e5e5",
+        strokeWidth: 1,
+        rx: 0,
+        ry: 0,
+        selectable: true,
+        name: "frame",
+      });
+      (frame as InfinityMeta).infinityKind = "frame";
+      applyFrameChrome(frame);
+      mgr.canvas.add(frame);
+      mgr.canvas.setActiveObject(frame);
+      mgr.emitSelection();
+    } finally {
+      mgr.silent = false;
+    }
+    mgr.commit();
+  }
+
+
+export function addSection(mgr: InfinityManager, left = 0, top = 0) {
+    mgr.silent = true;
+    try {
+      const section = new Rect({
+        left,
+        top,
+        width: FRAME_W * 2,
+        height: FRAME_H,
+        fill: "rgba(163,163,163,0.08)",
+        stroke: "#d4d4d4",
+        strokeWidth: 1,
+        selectable: true,
+        name: "section",
+      });
+      (section as InfinityMeta).infinityKind = "section";
+      mgr.canvas.add(section);
+      mgr.canvas.setActiveObject(section);
+      mgr.emitSelection();
+    } finally {
+      mgr.silent = false;
+    }
+    mgr.commit();
+  }
+
+
+export function addShape(mgr: InfinityManager, tool: InfinityTool, left = 0, top = 0) {
+    mgr.silent = true;
+    try {
+      const obj = mgr.createShape(tool, left, top);
+      if (!obj) return;
+      mgr.canvas.add(obj);
+      mgr.canvas.setActiveObject(obj);
+      mgr.emitSelection();
+    } finally {
+      mgr.silent = false;
+    }
+    mgr.commit();
+  }
+
+
+export function addRect(mgr: InfinityManager, left = 0, top = 0) {
+    mgr.addShape("rect", left, top);
+  }
+
+
+export function addText(mgr: InfinityManager, left = 0, top = 0, text = "Text") {
+    mgr.silent = true;
+    try {
+      const box = new Textbox(text, {
+        left,
+        top,
+        width: 420,
+        fontSize: 48,
+        fill: "#171717",
+        fontFamily: "Inter, sans-serif",
+        selectable: true,
+        editable: true,
+      });
+      mgr.canvas.add(box);
+      mgr.canvas.setActiveObject(box);
+      mgr.emitSelection();
+    } finally {
+      mgr.silent = false;
+    }
+    mgr.commit();
+  }
+
+
+export function updateActiveText(mgr: InfinityManager, partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+    fontFamily?: string;
+    fontWeight?: string | number;
+    fontSize?: number;
+    textAlign?: string;
+    charSpacing?: number;
+    lineHeight?: number;
+    underline?: boolean;
+    linethrough?: boolean;
+  }) {
+    const obj = mgr.canvas.getActiveObject();
+    if (!obj || (obj.type !== "textbox" && obj.type !== "i-text" && obj.type !== "text")) {
+      return;
+    }
+    obj.set(partial);
+    remeasureTextObjects([obj]);
+    mgr.canvas.requestRenderAll();
+    mgr.scheduleCommit();
+    mgr.maybeOfferApplyAcrossSlides(obj);
+  }
+
+
+/** Apply text style to every text object on the canvas (all slides). */
+export function updateAllText(mgr: InfinityManager, partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+    fontFamily?: string;
+    fontWeight?: string | number;
+    fontSize?: number;
+    textAlign?: string;
+    charSpacing?: number;
+    lineHeight?: number;
+    underline?: boolean;
+    linethrough?: boolean;
+  }) {
+    const texts = mgr.canvas.getObjects().filter(
+      (obj) =>
+        obj.type === "textbox" || obj.type === "i-text" || obj.type === "text",
+    );
+    if (texts.length === 0) return;
+    for (const obj of texts) obj.set(partial);
+    remeasureTextObjects(texts);
+    mgr.canvas.requestRenderAll();
+    mgr.scheduleCommit();
+  }
+
+
+export function updateActiveFrameSize(mgr: InfinityManager, width: number, height: number) {
+    const obj = mgr.canvas.getActiveObject() as InfinityMeta | undefined;
+    if (!isInfinityFrame(obj)) return;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    obj.set({ width: w, height: h, scaleX: 1, scaleY: 1 });
+    obj.setCoords();
+    hydrateFrameClipsOnCanvas(mgr.canvas);
+    const frame = obj as FrameBgMeta;
+    if (typeof frame.infinityFrameBgSrc === "string" && frame.infinityFrameBgSrc) {
+      void applyFrameBackground(frame).then(() => {
+        mgr.canvas.requestRenderAll();
+        mgr.commit();
+        mgr.maybeOfferApplyAcrossSlides(obj);
+      });
+      return;
+    }
+    mgr.canvas.requestRenderAll();
+    mgr.commit();
+    mgr.maybeOfferApplyAcrossSlides(obj);
+  }
+
+
+export function updateActiveFrameStyle(mgr: InfinityManager, partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+  }) {
+    const obj = mgr.canvas.getActiveObject() as InfinityMeta | undefined;
+    if (!isInfinityFrame(obj)) return;
+    const frame = obj as FrameBgMeta;
+    if (typeof partial.fill === "string") {
+      clearFrameBackgroundImage(frame);
+      frame.infinityFrameBgColor = partial.fill;
+      frame.set({
+        fill: partial.fill,
+        stroke: partial.stroke,
+        strokeWidth: partial.strokeWidth,
+      });
+    } else {
+      frame.set(partial);
+    }
+    mgr.canvas.requestRenderAll();
+    mgr.scheduleCommit();
+    mgr.maybeOfferApplyAcrossSlides(frame);
+  }
+
+
+/** Apply frame fill/stroke to every slide frame. */
+export function updateAllFramesStyle(mgr: InfinityManager, partial: {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+  }) {
+    const frames = mgr.canvas
+      .getObjects()
+      .filter((obj) => isInfinityFrame(obj)) as FrameBgMeta[];
+    if (frames.length === 0) return;
+    for (const frame of frames) {
+      if (typeof partial.fill === "string") {
+        clearFrameBackgroundImage(frame);
+        frame.infinityFrameBgColor = partial.fill;
+        frame.set({
+          fill: partial.fill,
+          stroke: partial.stroke,
+          strokeWidth: partial.strokeWidth,
+        });
+      } else {
+        frame.set(partial);
+      }
+    }
+    mgr.canvas.requestRenderAll();
+    mgr.scheduleCommit();
+  }
+
+
+/** Full-bleed photo fill on a frame (`infinityFrameBgSrc`). */
+export async function setFrameBackgroundImage(mgr: InfinityManager, frame: FabricObject,
+    src: string | null,): Promise<boolean> {
+    if (!isInfinityFrame(frame)) return false;
+    const bg = frame as FrameBgMeta;
+    if (!src || !src.trim()) {
+      clearFrameBackgroundImage(bg);
+      await applyObjectFx(bg, readObjectFx(bg));
+      mgr.canvas.requestRenderAll();
+      mgr.commit();
+      mgr.maybeOfferApplyAcrossSlides(bg);
+      return true;
+    }
+    if (typeof bg.infinityBaseFill === "string" && bg.infinityBaseFill.trim()) {
+      bg.infinityFrameBgColor = bg.infinityBaseFill.trim();
+    } else if (typeof bg.fill === "string" && bg.fill.trim()) {
+      bg.infinityFrameBgColor = bg.fill.trim();
+    } else if (!bg.infinityFrameBgColor) {
+      bg.infinityFrameBgColor = "#ffffff";
+    }
+    bg.infinityFrameBgSrc = src.trim();
+    await applyFrameBackground(bg);
+    mgr.canvas.requestRenderAll();
+    mgr.commit();
+    mgr.maybeOfferApplyAcrossSlides(bg);
+    return true;
+  }
+
+
+/** Full-bleed photo fill on the active frame (`infinityFrameBgSrc`). */
+export async function setActiveFrameBackgroundImage(mgr: InfinityManager, src: string | null): Promise<boolean> {
+    const obj = mgr.canvas.getActiveObject();
+    if (!obj) return false;
+    return mgr.setFrameBackgroundImage(obj, src);
+  }
+
+
+export function updateActiveObjectSize(mgr: InfinityManager, width: number, height: number) {
+    const obj = mgr.canvas.getActiveObject();
+    if (!obj || isInfinityFrame(obj)) return;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    if (obj.type === "ellipse") {
+      obj.set({ rx: w / 2, ry: h / 2, scaleX: 1, scaleY: 1 });
+    } else if (obj.type === "line") {
+      return;
+    } else {
+      obj.set({ width: w, height: h, scaleX: 1, scaleY: 1 });
+    }
+    obj.setCoords();
+    mgr.canvas.requestRenderAll();
+    mgr.commit();
+    mgr.maybeOfferApplyAcrossSlides(obj);
+  }
+
+
+export function updateActiveShapeStyle(mgr: InfinityManager, partial: {
+    fill?: string | null;
+    stroke?: string | null;
+    strokeWidth?: number;
+    rx?: number;
+    ry?: number;
+  }) {
+    const obj = mgr.canvas.getActiveObject();
+    if (!obj) return;
+    if (mgr.getSelectionKind() !== "shape") return;
+    obj.set(partial);
+    obj.setCoords();
+    mgr.canvas.requestRenderAll();
+    mgr.scheduleCommit();
+    mgr.maybeOfferApplyAcrossSlides(obj);
+  }
+
+
+export function createShape(mgr: InfinityManager, tool: InfinityTool, left: number, top: number) {
+    const stroke = "#171717";
+    const fill = "#d4d4d4";
+    switch (tool) {
+      case "rect":
+        return new Rect({
+          left,
+          top,
+          width: 240,
+          height: 240,
+          fill,
+          stroke: "transparent",
+          strokeWidth: 0,
+          rx: 0,
+          ry: 0,
+          selectable: true,
+        });
+      case "ellipse":
+        return new Ellipse({
+          left,
+          top,
+          rx: 120,
+          ry: 120,
+          fill,
+          selectable: true,
+        });
+      case "line":
+        return applyLineControls(
+          new Line([left, top, left + 240, top + 240], {
+            stroke,
+            strokeWidth: 2,
+            selectable: true,
+          }),
+          "line",
+        );
+      case "arrow":
+        return applyLineControls(
+          new Line([left, top, left + 240, top + 240], {
+            stroke,
+            strokeWidth: 2,
+            selectable: true,
+          }),
+          "arrow",
+        );
+      case "polygon":
+        return new Triangle({
+          left,
+          top,
+          width: 220,
+          height: 200,
+          fill,
+          selectable: true,
+        });
+      case "star":
+        return new Polygon(starPoints(left + 110, top + 110, 5, 110, 48), {
+          fill,
+          selectable: true,
+        });
+      default:
+        return null;
+    }
+  }
+
+
+export function isActiveObjectLocked(mgr: InfinityManager) {
+    return isObjectLocked(mgr.canvas.getActiveObject());
+  }
+
+
+/** Pin/unpin selection — locks move, scale and rotate. */
+export function toggleActiveObjectLock(mgr: InfinityManager): boolean | null {
+    const active = mgr.canvas.getActiveObjects();
+    if (active.length === 0) return null;
+    const next = !active.every((obj) => isObjectLocked(obj));
+    for (const obj of active) applyObjectLock(obj, next);
+    mgr.canvas.requestRenderAll();
+    mgr.commit();
+    mgr.emitSelection();
+    return next;
+  }

@@ -20,8 +20,6 @@ import {
   type ThinkingStatus,
   type ThinkingStep,
 } from "@/components/thinking-trace";
-import type { AiStyleInfo } from "@/actions/generate-canvas";
-import type { PersonalStyleDto } from "@/actions/personal-styles";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import {
   answerFromFollowUp,
@@ -46,8 +44,6 @@ export function GenerationChatThread({
   emptyCommands,
   activeCommandId,
   activeStyleName,
-  styles,
-  skills,
   skillId,
   slidesCount,
   brandHandle,
@@ -85,8 +81,6 @@ export function GenerationChatThread({
   emptyCommands: ChatCommand[];
   activeCommandId?: string | null;
   activeStyleName?: string | null;
-  styles: AiStyleInfo[];
-  skills: PersonalStyleDto[];
   skillId: string | null;
   slidesCount: number;
   brandHandle: string | null;
@@ -384,8 +378,6 @@ export function GenerationChatThread({
           {awaitingConsent && !working ? (
             <li>
               <GenerationDataPanel
-                styles={styles}
-                skills={skills}
                 skillId={skillId}
                 styleName={activeStyleName ?? null}
                 slidesCount={slidesCount}

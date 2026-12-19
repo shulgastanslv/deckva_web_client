@@ -1,5 +1,6 @@
 "use server";
 
+import type { ActionResult } from "@/lib/action-result";
 import { requireUserId } from "@/lib/auth/session";
 import {
   submitFeedbackSchema,
@@ -7,8 +8,6 @@ import {
 } from "@/lib/feedback/submit-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-
-type ActionResult = { success: true } | { success: false; error: string };
 
 export async function submitFeedback(
   input: SubmitFeedbackInput,

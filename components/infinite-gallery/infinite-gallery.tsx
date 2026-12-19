@@ -51,7 +51,7 @@ export function InfiniteGallery({
 
     const containerRef = useRef<ComponentRef<"div">>(null)
     const measureRef = useRef({ containerWidth: 0, itemWidth: 0 })
-    const scrollRef = useRef({ ...DEFAULT_SCROLL_STATE }).current
+    const scrollStateRef = useRef({ ...DEFAULT_SCROLL_STATE })
 
     const calcItemsPositions = useCallback(
         (scrollOffset: number, velocity: number) => {
@@ -106,6 +106,7 @@ export function InfiniteGallery({
     }, [])
 
     useFrameLoop((_, delta) => {
+        const scrollRef = scrollStateRef.current
         scrollRef.target += scrollRef.momentum
         scrollRef.momentum *= inertia
 
@@ -127,6 +128,7 @@ export function InfiniteGallery({
     useEffect(() => {
         const container = containerRef.current
         if (!container) return
+        const scrollRef = scrollStateRef.current
 
         const resetScroll = () => {
             Object.assign(scrollRef, DEFAULT_SCROLL_STATE)
@@ -180,7 +182,7 @@ export function InfiniteGallery({
             container.removeEventListener("wheel", onWheel)
             resizeObserver.disconnect()
         }
-    }, [calcItemsPositions, perView, scrollRef, inertia, speed, dragMultiplier, measure])
+    }, [calcItemsPositions, perView, scrollStateRef, inertia, speed, dragMultiplier, measure])
 
     return (
         <div

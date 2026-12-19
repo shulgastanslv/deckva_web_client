@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { parseAsBoolean, useQueryState } from "nuqs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -11,10 +12,13 @@ import {
   archiveChatSession,
   deleteChatSession,
   duplicateChatSession,
-  listRecentChats,
   renameChatSession,
   type RecentChatSessionDto,
 } from "@/actions/chat";
+import {
+  useInvalidateStudioQueries,
+  useRecentChatsInfiniteQuery,
+} from "@/lib/studio/query-hooks";
 import { createEmptyCanvas } from "@/actions/canvas";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import {
@@ -35,7 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { studioEditorPath } from "@/lib/keys";
+import { studioEditorPath, UrlParam } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 24;
@@ -51,60 +55,21 @@ export function StudioChatsPage() {
   const router = useRouter();
   const { status } = useSession();
   const signedIn = status === "authenticated";
-  const [sessions, setSessions] = useState<RecentChatSessionDto[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [archivedView, setArchivedView] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [archivedView, setArchivedView] = useQueryState(
+    UrlParam.archived,
+    parseAsBoolean.withDefault(false),
+  );
+  const chatsQuery = useRecentChatsInfiniteQuery(signedIn, archivedView, PAGE_SIZE);
+  const invalidate = useInvalidateStudioQueries();
+  const sessions = chatsQuery.data?.pages.flatMap((page) => page.sessions) ?? [];
+  const loading = chatsQuery.isLoading;
+  const loadingMore = chatsQuery.isFetchingNextPage;
+  const failed = chatsQuery.isError;
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
-
-  const load = async (opts?: { cursor?: string; archived?: boolean }) => {
-    const archived = opts?.archived ?? archivedView;
-    const result = await listRecentChats({
-      take: PAGE_SIZE,
-      cursor: opts?.cursor,
-      archived,
-    });
-    if (result.success === false) {
-      toast.error(result.error);
-      return null;
-    }
-    return result;
-  };
-
-  useEffect(() => {
-    if (!signedIn) {
-      setSessions([]);
-      setFailed(false);
-      setNextCursor(null);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setFailed(false);
-    void load({ archived: archivedView }).then((result) => {
-      if (cancelled) return;
-      if (!result) {
-        setFailed(true);
-        setSessions([]);
-        setLoading(false);
-        return;
-      }
-      setSessions(result.sessions);
-      setNextCursor(result.nextCursor);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // Reload when auth or archive filter changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, archivedView]);
 
   const createChat = async () => {
     if (!signedIn || creating) return;
@@ -138,11 +103,7 @@ export function StudioChatsPage() {
         toast.error(result.error);
         return;
       }
-      setSessions((prev) =>
-        prev.map((row) =>
-          row.id === session.id ? { ...row, title: result.session.title } : row,
-        ),
-      );
+      void invalidate.chats();
       toast.success(t("renamed"));
     } finally {
       setBusyId(null);
@@ -157,10 +118,7 @@ export function StudioChatsPage() {
         toast.error(result.error);
         return;
       }
-      setSessions((prev) => {
-        if (prev.some((row) => row.id === result.session.id)) return prev;
-        return [result.session, ...prev];
-      });
+      void invalidate.chats();
       toast.success(t("duplicated"));
     } finally {
       setBusyId(null);
@@ -178,7 +136,7 @@ export function StudioChatsPage() {
         toast.error(result.error);
         return;
       }
-      setSessions((prev) => prev.filter((row) => row.id !== session.id));
+      void invalidate.chats();
       toast.message(archived ? t("archived") : t("unarchived"));
     } finally {
       setBusyId(null);
@@ -194,7 +152,7 @@ export function StudioChatsPage() {
         toast.error(result.error);
         return;
       }
-      setSessions((prev) => prev.filter((row) => row.id !== deleteId));
+      void invalidate.chats();
       setDeleteId(null);
       toast.message(t("deleted"));
     } finally {
@@ -203,22 +161,8 @@ export function StudioChatsPage() {
   };
 
   const loadMore = async () => {
-    if (!nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const result = await load({ cursor: nextCursor });
-      if (!result) return;
-      setSessions((prev) => {
-        const seen = new Set(prev.map((row) => row.id));
-        return [
-          ...prev,
-          ...result.sessions.filter((row) => !seen.has(row.id)),
-        ];
-      });
-      setNextCursor(result.nextCursor);
-    } finally {
-      setLoadingMore(false);
-    }
+    if (!chatsQuery.hasNextPage || loadingMore) return;
+    await chatsQuery.fetchNextPage();
   };
 
   return (
@@ -244,7 +188,7 @@ export function StudioChatsPage() {
               type="button"
               variant="secondary"
               className="w-full"
-              onClick={() => setArchivedView((prev) => !prev)}
+              onClick={() => void setArchivedView(!archivedView)}
             >
               {archivedView ? t("showActive") : t("showArchived")}
             </Button>
@@ -264,7 +208,7 @@ export function StudioChatsPage() {
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setArchivedView((prev) => !prev)}
+            onClick={() => void setArchivedView(!archivedView)}
           >
             {archivedView ? t("showActive") : t("showArchived")}
           </Button>
@@ -285,18 +229,7 @@ export function StudioChatsPage() {
                 variant="secondary"
                 className="w-full sm:w-auto"
                 onClick={() => {
-                  setLoading(true);
-                  setFailed(false);
-                  void load().then((result) => {
-                    if (!result) {
-                      setFailed(true);
-                      setLoading(false);
-                      return;
-                    }
-                    setSessions(result.sessions);
-                    setNextCursor(result.nextCursor);
-                    setLoading(false);
-                  });
+                  void chatsQuery.refetch();
                 }}
               >
                 {tc("tryAgain")}
@@ -430,7 +363,7 @@ export function StudioChatsPage() {
                 );
               })}
             </ul>
-            {nextCursor ? (
+            {chatsQuery.hasNextPage ? (
               <div className="mt-4 flex justify-center">
                 <Button
                   type="button"

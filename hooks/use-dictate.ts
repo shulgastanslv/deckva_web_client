@@ -51,7 +51,9 @@ export function useDictate({
   const cancelledRef = useRef(false);
   const finalTextRef = useRef("");
   const onTextRef = useRef(onText);
-  onTextRef.current = onText;
+  useEffect(() => {
+    onTextRef.current = onText;
+  }, [onText]);
 
   const cleanupMeter = () => {
     if (meterRef.current != null) {

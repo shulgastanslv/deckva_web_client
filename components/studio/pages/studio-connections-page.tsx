@@ -3,15 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { disconnectConnectorAction } from "@/actions/connectors";
 import {
-  disconnectConnectorAction,
-  getConnectorsAnalytics,
-  listConnectors,
-} from "@/actions/connectors";
+  useConnectorsAnalyticsQuery,
+  useConnectorsQuery,
+  useInvalidateStudioQueries,
+} from "@/lib/studio/query-hooks";
 import { studioConnectorPath, UrlParam } from "@/lib/keys";
 import { BrandIcon, type BrandKey } from "@/components/studio/brand-icon";
 import { ChartColumnIncreasingIcon as Chart } from "@/components/icons/chart-column-increasing";
@@ -57,11 +58,15 @@ export function StudioConnectionsPage() {
   const tc = useTranslations("common");
   const { status } = useSession();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const signedIn = status === "authenticated";
   const [nav, setNav] = useState<ConnNav>("available");
   const [busy, setBusy] = useState<ConnectorProviderId | null>(null);
-  const [connectors, setConnectors] = useState<ConnectorPublic[]>([]);
-  const [analytics, setAnalytics] = useState<ConnectorAnalytics | null>(null);
+  const connectorsQuery = useConnectorsQuery(signedIn);
+  const analyticsQuery = useConnectorsAnalyticsQuery(signedIn, "30d");
+  const invalidate = useInvalidateStudioQueries();
+  const connectors = connectorsQuery.data ?? [];
+  const analytics = analyticsQuery.data ?? null;
 
   const byId = useMemo(
     () => new Map(connectors.map((row) => [row.id, row])),
@@ -69,18 +74,8 @@ export function StudioConnectionsPage() {
   );
 
   const reload = async () => {
-    const [listRes, analyticsRes] = await Promise.all([
-      listConnectors(),
-      getConnectorsAnalytics(),
-    ]);
-    if (listRes.success) setConnectors(listRes.connectors);
-    if (analyticsRes.success) setAnalytics(analyticsRes.analytics);
+    await invalidate.connectors();
   };
-
-  useEffect(() => {
-    if (!signedIn) return;
-    void reload();
-  }, [signedIn]);
 
   useEffect(() => {
     const connectStatus = searchParams.get(UrlParam.status);
@@ -104,7 +99,7 @@ export function StudioConnectionsPage() {
   }, [searchParams, t]);
 
   const connect = (provider: ConnectorProviderId) => {
-    window.location.href = studioConnectorPath(provider);
+    router.push(studioConnectorPath(provider));
   };
 
   const disconnect = async (provider: ConnectorProviderId) => {
@@ -115,7 +110,6 @@ export function StudioConnectionsPage() {
       toast.error(result.error);
       return;
     }
-    setConnectors(result.connectors);
     const item = CONNECTOR_CATALOG.find((entry) => entry.id === provider);
     toast.message(t("toastDisconnected", { name: item?.label ?? provider }));
     void reload();

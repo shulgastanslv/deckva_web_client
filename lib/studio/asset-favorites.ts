@@ -1,29 +1,25 @@
 import { LocalStorageKey } from "@/lib/keys";
+import {
+  browserLocalStorage,
+  readStorage,
+  writeStorage,
+} from "@/lib/storage/read";
+import { stringIdListSchema } from "@/schemas/storage";
 
 const STORAGE_KEY = LocalStorageKey.favoriteAssets;
 
 function readIds(): Set<string> {
-  if (typeof window === "undefined") return new Set();
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(
-      parsed.filter((id): id is string => typeof id === "string" && id.length > 0),
-    );
-  } catch {
-    return new Set();
-  }
+  const ids = readStorage(
+    browserLocalStorage(),
+    STORAGE_KEY,
+    stringIdListSchema,
+    [],
+  );
+  return new Set(ids);
 }
 
 function writeIds(ids: Set<string>) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
-  } catch {
-    // ignore
-  }
+  writeStorage(browserLocalStorage(), STORAGE_KEY, [...ids]);
 }
 
 export function listFavoriteAssetIds(): Set<string> {

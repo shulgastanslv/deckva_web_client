@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
@@ -89,20 +89,39 @@ export function StudioPromptStylesPanel({
     [tGen],
   );
 
-  const suggestions = useMemo(() => {
+  const [suggestionIds, setSuggestionIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
     const { themes } = getStyleThemeCategory(category);
     const seed = seedThemeId
       ? themes.find((theme) => theme.id === seedThemeId)
       : undefined;
-
     const restPool = seed
       ? themes.filter((theme) => theme.id !== seed.id)
       : themes;
     const restCount = seed ? SUGGESTION_TOTAL - 1 : SUGGESTION_TOTAL;
     const rest = pickRandomStyles(restPool, restCount, restCount);
-
-    return seed ? [seed, ...rest] : rest;
+    setSuggestionIds((seed ? [seed, ...rest] : rest).map((theme) => theme.id));
   }, [category, seedThemeId]);
+
+  const suggestions = useMemo(() => {
+    const { themes } = getStyleThemeCategory(category);
+    const seed = seedThemeId
+      ? themes.find((theme) => theme.id === seedThemeId)
+      : undefined;
+    const restPool = seed
+      ? themes.filter((theme) => theme.id !== seed.id)
+      : themes;
+    const restCount = seed ? SUGGESTION_TOTAL - 1 : SUGGESTION_TOTAL;
+    if (!suggestionIds) {
+      const rest = restPool.slice(0, restCount);
+      return seed ? [seed, ...rest] : rest;
+    }
+    const picked = suggestionIds
+      .map((id) => themes.find((theme) => theme.id === id))
+      .filter((theme): theme is StyleTheme => Boolean(theme));
+    return picked.length > 0 ? picked : restPool.slice(0, restCount);
+  }, [category, seedThemeId, suggestionIds]);
 
   return (
     <div className="w-full rounded-3xl border border-border/50 bg-background p-2 shadow-sm dark:bg-card">

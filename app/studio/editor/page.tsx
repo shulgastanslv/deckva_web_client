@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
+import { useUiStore } from "@/store/ui";
 import { messages } from "@/lib/messages";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
@@ -145,7 +146,8 @@ function GeneratingBanner() {
 function EditorShell() {
   const [missing, setMissing] = useState(false);
   const isPhone = useIsPhone();
-  const [chatOpen, setChatOpen] = useState(true);
+  const chatOpen = useUiStore((s) => s.chatOpen);
+  const setChatOpen = useUiStore((s) => s.setChatOpen);
   const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
   const chatOpenRequest = useInfinityStore((s) => s.chatOpenRequest);
   const chatPage = !canvasRevealed;
@@ -161,7 +163,7 @@ function EditorShell() {
 
   useEffect(() => {
     if (chatOpenRequest > 0) setChatOpen(true);
-  }, [chatOpenRequest]);
+  }, [chatOpenRequest, setChatOpen]);
 
   if (missing) {
     return <ForeignOrMissingCanvas />;

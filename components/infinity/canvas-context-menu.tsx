@@ -18,7 +18,7 @@ import { toast } from "sonner";
 
 import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { emitPublicFeed } from "@/store/app-store";
+import { emitPublicFeed } from "@/store/events";
 import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
 import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
@@ -305,7 +305,11 @@ export function InfinityCanvasContextMenu() {
                 )?.infinityFrameBgSrc === "string") ? (
                 <DropdownMenuItem
                   className={itemClass}
-                  onSelect={() => requestReplacePhoto()}
+                  onSelect={() => {
+                    const photoId =
+                      manager?.ensureObjectId(manager.getActiveObject()) ?? "";
+                    requestReplacePhoto(photoId);
+                  }}
                 >
                   {t("replacePhoto")}
                 </DropdownMenuItem>

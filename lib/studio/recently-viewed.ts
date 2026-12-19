@@ -1,28 +1,25 @@
 import { LocalStorageKey } from "@/lib/keys";
+import {
+  browserLocalStorage,
+  readStorage,
+  writeStorage,
+} from "@/lib/storage/read";
+import { stringIdListSchema } from "@/schemas/storage";
 
 const STORAGE_KEY = LocalStorageKey.recentlyViewedCanvases;
 const MAX_ITEMS = 40;
 
 function readIds(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((id): id is string => typeof id === "string" && id.length > 0);
-  } catch {
-    return [];
-  }
+  return readStorage(
+    browserLocalStorage(),
+    STORAGE_KEY,
+    stringIdListSchema,
+    [],
+  ).slice(0, MAX_ITEMS);
 }
 
 function writeIds(ids: string[]) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids.slice(0, MAX_ITEMS)));
-  } catch {
-    // ignore quota / private mode
-  }
+  writeStorage(browserLocalStorage(), STORAGE_KEY, ids.slice(0, MAX_ITEMS));
 }
 
 /** Record a canvas open so Library → Recently viewed can order by it. */

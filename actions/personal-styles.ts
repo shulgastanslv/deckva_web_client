@@ -1,10 +1,14 @@
 "use server";
 
+import type { ActionResult } from "@/lib/action-result";
+
 import { z } from "zod";
 
 import { requireUserId } from "@/lib/auth/session";
+import { CacheTag } from "@/lib/keys";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { touchStudioCache } from "@/lib/server/revalidate";
 import {
   createPersonalStyleSchema,
   personalStyleIdSchema,
@@ -26,10 +30,6 @@ export type PersonalStyleDto = {
   favorite: boolean;
   updatedAt: string;
 };
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
 
 function toDto(row: {
   id: string;
@@ -106,6 +106,7 @@ export async function createPersonalStyle(
         favorite: parsed.data.favorite ?? false,
       },
     });
+    touchStudioCache(CacheTag.personalStyles);
     return { success: true, style: toDto(row) };
   } catch (err) {
     console.error("createPersonalStyle error:", err);
@@ -167,6 +168,7 @@ export async function updatePersonalStyle(
       where: { id: existing.id },
       data,
     });
+    touchStudioCache(CacheTag.personalStyles);
     return { success: true, style: toDto(row) };
   } catch (err) {
     console.error("updatePersonalStyle error:", err);
@@ -193,6 +195,7 @@ export async function deletePersonalStyle(
     if (result.count === 0) {
       return { success: false, error: messages.errors.folderNotFound };
     }
+    touchStudioCache(CacheTag.personalStyles);
     return { success: true };
   } catch (err) {
     console.error("deletePersonalStyle error:", err);
@@ -224,6 +227,7 @@ export async function togglePersonalStyleFavorite(
       where: { id: existing.id },
       data: { favorite: !existing.favorite },
     });
+    touchStudioCache(CacheTag.personalStyles);
     return { success: true, style: toDto(row) };
   } catch (err) {
     console.error("togglePersonalStyleFavorite error:", err);

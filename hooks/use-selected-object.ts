@@ -11,17 +11,20 @@ import {
   readObjectsPublicState,
   readSelectionPublicState,
 } from "@/lib/studio/publish-selection";
-import { useAppSelector } from "@/store/app-hooks";
+import { useBusEvent } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
-/** Live canvas selection for chat: kind, role, text, and apply-across availability. */
 export function useSelectedObject(): SelectedCanvasObject | null {
   const manager = useInfinityManager();
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const canvasId = useInfinityStore((s) => s.canvasId);
-  const feedEpoch = useAppSelector((s) => s.events.publicFeed);
+  const [feedEpoch, setFeedEpoch] = useState(0);
   const [selected, setSelected] = useState<SelectedCanvasObject | null>(null);
+
+  useBusEvent("publicFeed", () => {
+    setFeedEpoch((epoch) => epoch + 1);
+  });
 
   useEffect(() => {
     if (!manager) {

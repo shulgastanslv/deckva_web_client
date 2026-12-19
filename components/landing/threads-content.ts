@@ -1,7 +1,7 @@
 import type {
   ThreadsPostData,
   ThreadsReplyData,
-} from "@/components/landing/threads-ui";
+} from "@/components/landing/threads-types";
 
 /** Phone-sized frames. Full 2160px slides stay on the examples section. */
 const heroFrame = (id: string) => `/landing/examples/${id}.webp`;

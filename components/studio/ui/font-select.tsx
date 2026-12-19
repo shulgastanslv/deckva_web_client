@@ -9,7 +9,6 @@ import { SearchIcon as Search } from "@/components/icons/search";
 import { cn } from "@/lib/utils";
 import { controlField, controlH } from "@/components/ui/control";
 import {
-  fetchGoogleFontFamilies,
   getPopularGoogleFonts,
   getSystemFonts,
   loadGoogleFont,
@@ -22,6 +21,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useIsPhone } from "@/hooks/use-is-phone";
+import { useBrandKitsQuery, useGoogleFontsQuery } from "@/lib/studio/query-hooks";
+import { useSession } from "next-auth/react";
 
 interface FontSelectProps {
   value: string;
@@ -45,55 +46,36 @@ export function FontSelect({
 }: FontSelectProps) {
   const t = useTranslations("editor.typography");
   const isPhone = useIsPhone();
+  const { status } = useSession();
+  const brandKitsQuery = useBrandKitsQuery(status === "authenticated");
   const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [families, setFamilies] = useState<string[]>([]);
-  const [brandFonts, setBrandFonts] = useState<string[]>([]);
+  const fontsQuery = useGoogleFontsQuery(open);
+  const families = useMemo(() => fontsQuery.data ?? [], [fontsQuery.data]);
+  const loadingList = fontsQuery.isLoading;
+  const error = fontsQuery.isError ? t("loadError") : null;
+  const brandFonts = useMemo(() => {
+    const rows = brandKitsQuery.data ?? [];
+    return Array.from(
+      new Set(
+        rows.flatMap((row) =>
+          [row.fonts.display, row.fonts.body]
+            .map((f) => f.trim())
+            .filter(Boolean),
+        ),
+      ),
+    );
+  }, [brandKitsQuery.data]);
   const [recentFonts, setRecentFonts] = useState<string[]>([]);
-  const [loadingList, setLoadingList] = useState(false);
   const [loadingFont, setLoadingFont] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const current = normalizeFontFamily(value);
 
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      return;
-    }
-    if (families.length > 0 || loadingList) return;
-    setLoadingList(true);
-    setError(null);
-    void fetchGoogleFontFamilies()
-      .then((list) => setFamilies(list))
-      .catch(() => setError(t("loadError")))
-      .finally(() => setLoadingList(false));
-  }, [open, families.length, loadingList, t]);
-
-  useEffect(() => {
-    if (!open || brandFonts.length > 0) return;
-    let cancelled = false;
-    void import("@/actions/brand-kit").then(({ listBrandKits }) =>
-      listBrandKits().then((result) => {
-        if (cancelled || !result.success) return;
-        const fonts = Array.from(
-          new Set(
-            result.brands.flatMap((row) =>
-              [row.fonts.display, row.fonts.body]
-                .map((f) => f.trim())
-                .filter(Boolean),
-            ),
-          ),
-        );
-        setBrandFonts(fonts);
-      }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [open, brandFonts.length]);
+    if (!open) setQuery("");
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

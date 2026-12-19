@@ -21,10 +21,10 @@ import {
 } from "@/lib/assets/media-folder-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
+import { CacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
+import { listMediaFoldersForUser } from "@/server/assets";
+import type { ActionResult } from "@/lib/action-result";
 
 export type MediaAssetListItem = {
   id: string;
@@ -123,6 +123,7 @@ export async function setMediaAssetPublic(
       select: assetSelect,
     });
 
+    touchStudioCache(CacheTag.assets, CacheTag.publicFeed);
     return { success: true, asset: mapAsset(row) };
   } catch (err) {
     console.error("setMediaAssetPublic error:", err);
@@ -168,31 +169,8 @@ export async function listMediaFolders(): Promise<
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const rows = await prisma.mediaFolder.findMany({
-      where: { userId },
-      orderBy: { updatedAt: "desc" },
-      take: MEDIA_FOLDER_MAX_PER_USER,
-      select: {
-        id: true,
-        name: true,
-        parentId: true,
-        createdAt: true,
-        updatedAt: true,
-        _count: { select: { assets: true } },
-      },
-    });
-
-    return {
-      success: true,
-      folders: rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        parentId: row.parentId,
-        assetCount: row._count.assets,
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      })),
-    };
+    const folders = await listMediaFoldersForUser(userId);
+    return { success: true, folders };
   } catch (err) {
     console.error("listMediaFolders error:", err);
     return { success: false, error: messages.errors.generic };
@@ -239,6 +217,7 @@ export async function createMediaFolder(
       },
     });
 
+    touchStudioCache(CacheTag.folders, CacheTag.assets);
     return {
       success: true,
       folder: {
@@ -293,6 +272,7 @@ export async function renameMediaFolder(
       },
     });
 
+    touchStudioCache(CacheTag.folders, CacheTag.assets);
     return {
       success: true,
       folder: {
@@ -330,6 +310,7 @@ export async function deleteMediaFolder(
       return { success: false, error: messages.errors.generic };
     }
 
+    touchStudioCache(CacheTag.folders, CacheTag.assets);
     return { success: true };
   } catch (err) {
     console.error("deleteMediaFolder error:", err);
@@ -368,6 +349,7 @@ export async function moveMediaAsset(
       select: assetSelect,
     });
 
+    touchStudioCache(CacheTag.assets, CacheTag.folders);
     return { success: true, asset: mapAsset(row) };
   } catch (err) {
     console.error("moveMediaAsset error:", err);
@@ -478,6 +460,7 @@ export async function createMediaAsset(
       select: assetSelect,
     });
 
+    touchStudioCache(CacheTag.assets);
     return { success: true, asset: mapAsset(row) };
   } catch (err) {
     console.error("createMediaAsset error:", err);
@@ -505,6 +488,7 @@ export async function deleteMediaAsset(
       return { success: false, error: messages.errors.generic };
     }
 
+    touchStudioCache(CacheTag.assets, CacheTag.folders);
     return { success: true };
   } catch (err) {
     console.error("deleteMediaAsset error:", err);

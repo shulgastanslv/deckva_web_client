@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+/** HTTP adapter for the analyze pipeline. UI uses server actions. */
+
 import { analyzeChatTopic } from "@/actions/chat-generate-analyze";
 import { requireUserId } from "@/lib/auth/session";
 import { analyzeChatTopicSchema } from "@/lib/canvas/generate-from-prompt-schema";

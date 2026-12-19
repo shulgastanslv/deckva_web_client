@@ -4,15 +4,25 @@ import {
   MEDIA_ASSET_MAX_BYTES,
 } from "@/lib/assets/media-asset-schema";
 import { SessionStorageKey } from "@/lib/keys";
+import {
+  browserSessionStorage,
+  readStorage,
+  writeStorage,
+} from "@/lib/storage/read";
+import { pendingAssetIdsSchema } from "@/schemas/storage";
 
 const KEY = SessionStorageKey.pendingAssetIds;
 export const MAX_ASSETS = 8;
 export const MAX_BYTES = MEDIA_ASSET_MAX_BYTES;
 
-type StoreRow = {
-  canvasId: string;
-  assetIds: string[];
-};
+function readRow() {
+  return readStorage(
+    browserSessionStorage(),
+    KEY,
+    pendingAssetIdsSchema,
+    { canvasId: "", assetIds: [] },
+  );
+}
 
 export function filterImageFiles(files: FileList | File[]): File[] {
   const out: File[] = [];
@@ -29,59 +39,34 @@ export function stashPendingAssetIds(
   canvasId: string,
   assetIds: string[],
 ): void {
-  if (typeof window === "undefined") return;
   const id = canvasId.trim();
   const ids = assetIds.map((row) => row.trim()).filter(Boolean).slice(0, MAX_ASSETS);
   if (!id || ids.length === 0) return;
-  try {
-    const row: StoreRow = { canvasId: id, assetIds: ids };
-    sessionStorage.setItem(KEY, JSON.stringify(row));
-  } catch {
-    /* quota */
-  }
+  writeStorage(browserSessionStorage(), KEY, { canvasId: id, assetIds: ids });
 }
 
 export function peekPendingAssetIds(canvasId: string): string[] {
-  if (typeof window === "undefined") return [];
   const id = canvasId.trim();
   if (!id) return [];
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as Partial<StoreRow>;
-    if (parsed.canvasId !== id || !Array.isArray(parsed.assetIds)) return [];
-    return parsed.assetIds
-      .filter((row): row is string => typeof row === "string" && Boolean(row.trim()))
-      .map((row) => row.trim())
-      .slice(0, MAX_ASSETS);
-  } catch {
-    return [];
-  }
+  const parsed = readRow();
+  if (parsed.canvasId !== id) return [];
+  return parsed.assetIds.slice(0, MAX_ASSETS);
 }
 
 export function takePendingAssetIds(canvasId: string): string[] {
-  if (typeof window === "undefined") return [];
-  const id = canvasId.trim();
-  if (!id) return [];
+  const ids = peekPendingAssetIds(canvasId);
+  if (ids.length === 0) return [];
   try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as Partial<StoreRow>;
-    if (parsed.canvasId !== id || !Array.isArray(parsed.assetIds)) return [];
-    sessionStorage.removeItem(KEY);
-    return parsed.assetIds
-      .filter((row): row is string => typeof row === "string" && Boolean(row.trim()))
-      .map((row) => row.trim())
-      .slice(0, MAX_ASSETS);
+    browserSessionStorage()?.removeItem(KEY);
   } catch {
-    return [];
+    /* ignore */
   }
+  return ids;
 }
 
 export function clearPendingAssetIds(): void {
-  if (typeof window === "undefined") return;
   try {
-    sessionStorage.removeItem(KEY);
+    browserSessionStorage()?.removeItem(KEY);
   } catch {
     /* ignore */
   }

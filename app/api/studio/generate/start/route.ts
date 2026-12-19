@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+/** HTTP adapter for the same pipeline as the `generateChatCarousel` server action. UI uses the action. */
+
 import { generateChatCarousel } from "@/actions/chat-generate-carousel";
 import { requireUserId } from "@/lib/auth/session";
 import { generateChatCarouselSchema } from "@/lib/canvas/generate-from-prompt-schema";

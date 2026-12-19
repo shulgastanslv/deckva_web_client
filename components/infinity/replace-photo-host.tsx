@@ -1,25 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { readImageFileAsDataUrl } from "@/lib/studio/replace-photo";
-import { useAppSelector } from "@/store/app-hooks";
+import { useBusEvent } from "@/store/events";
 
 /** Hidden file picker used by Replace photo on images and slide backgrounds. */
 export function InfinityReplacePhotoHost() {
   const manager = useInfinityManager();
   const t = useTranslations("infinity.toolbar");
   const inputRef = useRef<HTMLInputElement>(null);
-  const replacePhotoEpoch = useAppSelector((s) => s.events.replacePhoto);
-
-  useEffect(() => {
-    if (replacePhotoEpoch === 0) return;
+  useBusEvent("replacePhoto", () => {
     inputRef.current?.click();
-  }, [replacePhotoEpoch]);
+  });
 
   const onFile = async (files: FileList | null) => {
     const file = files?.[0];

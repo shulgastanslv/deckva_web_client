@@ -10,14 +10,28 @@ import {
 import { extractCanvasPreviewUrls } from "@/lib/infinity/canvas-preview";
 import { emptyInfinityDocument } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
-import { prisma } from "@/lib/prisma";
+import { CacheTag, canvasCacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
+import {
+  createCanvasForUser,
+  createRemixCanvasForUser,
+  deleteTrashedCanvas,
+  emptyTrashForUser,
+  getOwnedCanvas,
+  getPublicCanvasMetaRow,
+  getReadableCanvasJson,
+  getRemixableCanvas,
+  listCanvasesForUser,
+  restoreOwnedCanvas,
+  setOwnedCanvasPinned,
+  trashOwnedCanvas,
+  updateOwnedCanvas,
+} from "@/server/canvases";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import type { ActionResult } from "@/lib/action-result";
+import { canvasIdStringSchema } from "@/schemas/actions";
 
 export type { CreateEmptyCanvasInput };
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
 
 export type CanvasListItem = {
   id: string;
@@ -27,7 +41,6 @@ export type CanvasListItem = {
   createdAt: string;
   updatedAt: string;
   trashedAt: string | null;
-  /** Approximate JSON payload size in bytes (library Size column). */
   sizeBytes: number | null;
 };
 
@@ -49,40 +62,13 @@ export async function listCanvases(
       return { success: false, error: messages.errors.loadCanvases };
     }
 
-    const trashed = parsed.data.scope === "trashed";
-    const rows = await prisma.canvas.findMany({
-      where: {
-        userId,
-        trashedAt: trashed ? { not: null } : null,
-      },
-      orderBy: trashed
-        ? [{ trashedAt: "desc" }]
-        : [{ pinned: "desc" }, { updatedAt: "desc" }],
+    const canvases = await listCanvasesForUser({
+      userId,
       take: parsed.data.take,
-      select: {
-        id: true,
-        title: true,
-        isPublic: true,
-        pinned: true,
-        createdAt: true,
-        updatedAt: true,
-        trashedAt: true,
-      },
+      scope: parsed.data.scope,
     });
 
-    return {
-      success: true,
-      canvases: rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        isPublic: row.isPublic,
-        pinned: row.pinned,
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-        trashedAt: row.trashedAt?.toISOString() ?? null,
-        sizeBytes: null,
-      })),
-    };
+    return { success: true, canvases };
   } catch (err) {
     console.error("listCanvases error:", err);
     return { success: false, error: messages.errors.loadCanvases };
@@ -105,16 +91,14 @@ export async function createEmptyCanvas(
     const title = parsed.data.title;
     const canvasJSON = emptyInfinityDocument() as unknown as Prisma.InputJsonValue;
 
-    const canvas = await prisma.canvas.create({
-      data: {
-        title,
-        isPublic: parsed.data.isPublic,
-        canvasJSON,
-        userId,
-      },
-      select: { id: true, title: true, isPublic: true },
+    const canvas = await createCanvasForUser({
+      userId,
+      title,
+      isPublic: parsed.data.isPublic,
+      canvasJSON,
     });
 
+    touchStudioCache(CacheTag.canvases);
     return {
       success: true,
       id: canvas.id,
@@ -145,16 +129,7 @@ export async function getCanvasPreview(
       return { success: false, error: messages.errors.canvasIdRequired };
     }
 
-    const canvas = await prisma.canvas.findFirst({
-      where: {
-        id: parsed.data.id,
-        OR: [
-          { userId },
-          { isPublic: true, trashedAt: null },
-        ],
-      },
-      select: { id: true, canvasJSON: true },
-    });
+    const canvas = await getReadableCanvasJson(userId, parsed.data.id);
     if (!canvas) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
@@ -184,25 +159,12 @@ export async function getCanvas(id: string): Promise<
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!id.trim()) {
+    const parsed = canvasIdStringSchema.safeParse(id);
+    if (!parsed.success) {
       return { success: false, error: messages.errors.canvasIdRequired };
     }
 
-    const canvas = await prisma.canvas.findFirst({
-      where: {
-        id,
-        userId,
-        trashedAt: null,
-      },
-      select: {
-        id: true,
-        title: true,
-        isPublic: true,
-        canvasJSON: true,
-        userId: true,
-        user: { select: { name: true } },
-      },
-    });
+    const canvas = await getOwnedCanvas(userId, parsed.data);
     if (!canvas) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
@@ -240,14 +202,14 @@ export async function renameCanvas(
       return { success: false, error: messages.errors.saveCanvas };
     }
 
-    const updated = await prisma.canvas.updateMany({
-      where: { id: parsed.data.id, userId, trashedAt: null },
-      data: { title: parsed.data.title },
+    const updated = await updateOwnedCanvas(userId, parsed.data.id, {
+      title: parsed.data.title,
     });
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data.id));
     return { success: true, title: parsed.data.title };
   } catch (err) {
     console.error("renameCanvas error:", err);
@@ -281,14 +243,12 @@ export async function saveCanvas(
     if (parsed.data.title !== undefined) data.title = parsed.data.title;
     if (parsed.data.isPublic !== undefined) data.isPublic = parsed.data.isPublic;
 
-    const updated = await prisma.canvas.updateMany({
-      where: { id: parsed.data.id, userId, trashedAt: null },
-      data,
-    });
+    const updated = await updateOwnedCanvas(userId, parsed.data.id, data);
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data.id));
     return { success: true };
   } catch (err) {
     console.error("saveCanvas error:", err);
@@ -302,18 +262,17 @@ export async function trashCanvas(id: string): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!id.trim()) {
+    const parsed = canvasIdStringSchema.safeParse(id);
+    if (!parsed.success) {
       return { success: false, error: messages.errors.canvasIdRequired };
     }
 
-    const updated = await prisma.canvas.updateMany({
-      where: { id, userId, trashedAt: null },
-      data: { trashedAt: new Date(), pinned: false },
-    });
+    const updated = await trashOwnedCanvas(userId, parsed.data);
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data));
     return { success: true };
   } catch (err) {
     console.error("trashCanvas error:", err);
@@ -326,18 +285,17 @@ export async function restoreCanvas(id: string): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!id.trim()) {
+    const parsed = canvasIdStringSchema.safeParse(id);
+    if (!parsed.success) {
       return { success: false, error: messages.errors.canvasIdRequired };
     }
 
-    const updated = await prisma.canvas.updateMany({
-      where: { id, userId, trashedAt: { not: null } },
-      data: { trashedAt: null },
-    });
+    const updated = await restoreOwnedCanvas(userId, parsed.data);
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data));
     return { success: true };
   } catch (err) {
     console.error("restoreCanvas error:", err);
@@ -351,17 +309,17 @@ export async function deleteCanvas(id: string): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!id.trim()) {
+    const parsed = canvasIdStringSchema.safeParse(id);
+    if (!parsed.success) {
       return { success: false, error: messages.errors.canvasIdRequired };
     }
 
-    const deleted = await prisma.canvas.deleteMany({
-      where: { id, userId, trashedAt: { not: null } },
-    });
+    const deleted = await deleteTrashedCanvas(userId, parsed.data);
     if (deleted.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data));
     return { success: true };
   } catch (err) {
     console.error("deleteCanvas error:", err);
@@ -375,10 +333,9 @@ export async function emptyTrash(): Promise<ActionResult<{ count: number }>> {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const deleted = await prisma.canvas.deleteMany({
-      where: { userId, trashedAt: { not: null } },
-    });
+    const deleted = await emptyTrashForUser(userId);
 
+    touchStudioCache(CacheTag.canvases);
     return { success: true, count: deleted.count };
   } catch (err) {
     console.error("emptyTrash error:", err);
@@ -404,14 +361,16 @@ export async function setCanvasPinned(
       return { success: false, error: messages.errors.saveCanvas };
     }
 
-    const updated = await prisma.canvas.updateMany({
-      where: { id: parsed.data.id, userId, trashedAt: null },
-      data: { pinned: parsed.data.pinned },
-    });
+    const updated = await setOwnedCanvasPinned(
+      userId,
+      parsed.data.id,
+      parsed.data.pinned,
+    );
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data.id));
     return { success: true, pinned: parsed.data.pinned };
   } catch (err) {
     console.error("setCanvasPinned error:", err);
@@ -441,18 +400,7 @@ export async function getPublicCanvasMeta(
     if (!parsed.success) {
       return { success: false, error: messages.errors.canvasIdRequired };
     }
-    const canvas = await prisma.canvas.findFirst({
-      where: {
-        id: parsed.data.id,
-        isPublic: true,
-        trashedAt: null,
-      },
-      select: {
-        id: true,
-        title: true,
-        user: { select: { name: true } },
-      },
-    });
+    const canvas = await getPublicCanvasMetaRow(parsed.data.id);
     if (!canvas) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
@@ -494,35 +442,19 @@ export async function remixCanvas(
       return { success: false, error: messages.errors.canvasIdRequired };
     }
 
-    const source = await prisma.canvas.findFirst({
-      where: {
-        id: parsed.data.id,
-        trashedAt: null,
-        OR: [{ userId }, { isPublic: true }],
-      },
-      select: {
-        id: true,
-        title: true,
-        canvasJSON: true,
-        userId: true,
-        user: { select: { name: true } },
-      },
-    });
+    const source = await getRemixableCanvas(userId, parsed.data.id);
     if (!source) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
     const title = `Remix · ${source.title.trim() || "Canvas"}`.slice(0, 120);
-    const canvas = await prisma.canvas.create({
-      data: {
-        title,
-        isPublic: false,
-        canvasJSON: source.canvasJSON as Prisma.InputJsonValue,
-        userId,
-      },
-      select: { id: true, title: true },
+    const canvas = await createRemixCanvasForUser({
+      userId,
+      title,
+      canvasJSON: source.canvasJSON as Prisma.InputJsonValue,
     });
 
+    touchStudioCache(CacheTag.canvases);
     return {
       success: true,
       id: canvas.id,

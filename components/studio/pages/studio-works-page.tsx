@@ -3,10 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 
 import {
-  getPublicFeedItem,
-  listPublicFeed,
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
@@ -32,8 +31,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { UrlParam } from "@/lib/keys";
+import {
+  usePublicFeedItemQuery,
+  usePublicFeedQuery,
+} from "@/lib/studio/query-hooks";
 import { cn } from "@/lib/utils";
-import { useAppSelector } from "@/store/app-hooks";
 
 const FILTERS: Array<"all" | PublicFeedKind> = [
   "all",
@@ -47,32 +49,22 @@ export function StudioWorksPage() {
   const t = useTranslations("studio.works");
   const tHome = useTranslations("studio.home");
   const tc = useTranslations("common");
-  const [items, setItems] = useState<PublicFeedItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const feedQuery = usePublicFeedQuery(120);
+  const items = useMemo(() => feedQuery.data ?? [], [feedQuery.data]);
+  const loading = feedQuery.isLoading;
+  const [query, setQuery] = useQueryState(
+    UrlParam.q,
+    parseAsString.withDefault(""),
+  );
+  const [filter, setFilter] = useQueryState(
+    UrlParam.filter,
+    parseAsStringEnum([...FILTERS]).withDefault("all"),
+  );
   const [active, setActive] = useState<PublicFeedItem | null>(null);
-  const publicFeedEpoch = useAppSelector((s) => s.events.publicFeed);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => {
-      void listPublicFeed({ take: 120 }).then((result) => {
-        if (cancelled) return;
-        if (result.success === false) {
-          setItems([]);
-          setLoading(false);
-          return;
-        }
-        setItems(result.items);
-        setLoading(false);
-      });
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [publicFeedEpoch]);
+  const [deepLink, setDeepLink] = useState<{
+    kind: PublicFeedKind;
+    id: string;
+  } | null>(null);
 
   useEffect(() => {
     if (loading) return;
@@ -96,15 +88,18 @@ export function StudioWorksPage() {
       setActive(found);
       return;
     }
-    let cancelled = false;
-    void getPublicFeedItem({ kind, id }).then((result) => {
-      if (cancelled || result.success === false) return;
-      setActive(result.item);
-    });
-    return () => {
-      cancelled = true;
-    };
+    setDeepLink({ kind, id });
   }, [items, loading]);
+
+  const deepLinkQuery = usePublicFeedItemQuery(
+    deepLink?.kind ?? null,
+    deepLink?.id ?? null,
+    Boolean(deepLink),
+  );
+
+  useEffect(() => {
+    if (deepLinkQuery.data) setActive(deepLinkQuery.data);
+  }, [deepLinkQuery.data]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -133,7 +128,7 @@ export function StudioWorksPage() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 stroke-[1.5] text-muted-foreground" />
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => void setQuery(event.target.value)}
             placeholder={t("search")}
             className="pl-10"
           />
@@ -159,7 +154,7 @@ export function StudioWorksPage() {
               <DropdownMenuItem
                 key={id}
                 className="cursor-pointer rounded-md px-2.5 py-2.5 text-[13px] font-normal"
-                onSelect={() => setFilter(id)}
+                onSelect={() => void setFilter(id)}
               >
                 <span className="flex-1">{tHome(`feedFilter.${id}`)}</span>
                 {filter === id ? (

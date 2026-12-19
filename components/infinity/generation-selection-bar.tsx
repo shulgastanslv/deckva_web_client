@@ -11,16 +11,12 @@ import {
   type SelectedObjectActionId,
 } from "@/lib/studio/selected-object-actions";
 import { LocalStorageKey } from "@/lib/keys";
+import { browserLocalStorage, readStorageFlag } from "@/lib/storage/read";
 
 const PUBLIC_SUGGEST_KEY = LocalStorageKey.publicSuggest;
 
 function publicSuggestEnabled() {
-  if (typeof window === "undefined") return true;
-  try {
-    return window.localStorage.getItem(PUBLIC_SUGGEST_KEY) !== "0";
-  } catch {
-    return true;
-  }
+  return readStorageFlag(browserLocalStorage(), PUBLIC_SUGGEST_KEY, true);
 }
 
 export function GenerationSelectionBar({

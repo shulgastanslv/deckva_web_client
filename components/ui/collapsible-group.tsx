@@ -3,6 +3,11 @@
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { controlH } from "@/components/ui/control";
 import { collapsibleGroupStorageKey } from "@/lib/keys";
+import {
+  browserLocalStorage,
+  readStorageFlag,
+  writeStorageFlag,
+} from "@/lib/storage/read";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
@@ -27,15 +32,21 @@ export function CollapsibleGroup({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   useEffect(() => {
-    const stored = localStorage.getItem(collapsibleGroupStorageKey(id));
-    if (stored === null) return;
-    setIsOpen(stored === "true");
-  }, [id]);
+    const storage = browserLocalStorage();
+    const key = collapsibleGroupStorageKey(id);
+    if (!storage) return;
+    try {
+      if (storage.getItem(key) == null) return;
+    } catch {
+      return;
+    }
+    setIsOpen(readStorageFlag(storage, key, defaultOpen));
+  }, [defaultOpen, id]);
 
   const toggle = () => {
     const next = !isOpen;
     setIsOpen(next);
-    localStorage.setItem(collapsibleGroupStorageKey(id), String(next));
+    writeStorageFlag(browserLocalStorage(), collapsibleGroupStorageKey(id), next);
   };
 
   return (

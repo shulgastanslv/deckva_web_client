@@ -7,6 +7,7 @@ import { ImageGalleryPreview } from "@/components/export/image-gallery-preview";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 
+import { GenerationPanelProvider } from "@/context/generation-panel";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
 import { useSelectedObject } from "@/hooks/use-selected-object";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/studio/style-chip-themes";
 import { useLocale } from "next-intl";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
-import { emitPublicFeed } from "@/store/app-store";
+import { emitPublicFeed } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
@@ -93,7 +94,7 @@ export function InfinityGenerationPanel({
       return;
     }
     if (id === SelectedObjectActionId.ReplaceImage) {
-      requestReplacePhoto();
+      requestReplacePhoto(selected?.id ?? "");
       return;
     }
     if (
@@ -181,6 +182,7 @@ export function InfinityGenerationPanel({
         : t("placeholder");
 
   return (
+    <GenerationPanelProvider value={panel}>
     <TooltipProvider>
       <aside
         className={cn(
@@ -254,8 +256,6 @@ export function InfinityGenerationPanel({
           emptyCommands={panel.emptyCommands}
           activeCommandId={panel.activeCommand?.id ?? null}
           activeStyleName={panel.styleName}
-          styles={panel.styles}
-          skills={panel.personalStyles}
           skillId={panel.activeCommand?.personalId ?? null}
           slidesCount={panel.slidesCount}
           brandHandle={panel.sessionBrand}
@@ -420,5 +420,6 @@ export function InfinityGenerationPanel({
         title={panel.galleryTitle}
       />
     </TooltipProvider>
+    </GenerationPanelProvider>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { useSession } from "next-auth/react";
 
-import { listBrandKits, type BrandKitListItem } from "@/actions/brand-kit";
+import { type BrandKitListItem } from "@/actions/brand-kit";
+import { useBrandKitsQuery } from "@/lib/studio/query-hooks";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
@@ -26,32 +28,22 @@ export function InfinityBrandKitMenu({
 }) {
   const t = useTranslations("infinity.header");
   const tc = useTranslations("common");
+  const { status } = useSession();
   const brandKitId = useInfinityStore((s) => s.brandKitId);
-  const [brands, setBrands] = useState<BrandKitListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const brandsQuery = useBrandKitsQuery(status === "authenticated");
+  const brands: BrandKitListItem[] = brandsQuery.data ?? [];
+  const loading = brandsQuery.isLoading;
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void listBrandKits()
-      .then((result) => {
-        if (cancelled || !result.success) return;
-        setBrands(result.brands);
-        const state = useInfinityStore.getState();
-        if (
-          state.brandKitId &&
-          !result.brands.some((row) => row.id === state.brandKitId)
-        ) {
-          state.setBrandKit(null, null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!brandsQuery.data) return;
+    const state = useInfinityStore.getState();
+    if (
+      state.brandKitId &&
+      !brandsQuery.data.some((row) => row.id === state.brandKitId)
+    ) {
+      state.setBrandKit(null, null);
+    }
+  }, [brandsQuery.data]);
 
   const select = (id: string | null, name: string | null) => {
     useInfinityStore.getState().setBrandKit(id, name);

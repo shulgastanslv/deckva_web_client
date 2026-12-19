@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 
@@ -22,10 +23,10 @@ import {
   type InfinityDocument,
 } from "@/lib/infinity/types";
 import { peekStudioIntent } from "@/lib/studio/pending-intent";
-import { UrlParam } from "@/lib/keys";
+import { queryKeys, UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
-import { emitCanvasesChanged } from "@/store/app-store";
+import { emitCanvasesChanged } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 function setCanvasInUrl(canvasId: string) {
@@ -52,16 +53,21 @@ function documentFromCanvasPayload(payload: {
 export function useInfinityCanvas() {
   const { status } = useSession();
   const manager = useInfinityManager();
+  const queryClient = useQueryClient();
   const managerRef = useRef(manager);
-  managerRef.current = manager;
+  useEffect(() => {
+    managerRef.current = manager;
+  }, [manager]);
   const savingRef = useRef(false);
 
-  // Stable identity — do not restart CanvasBootstrap when Fabric attaches.
   const loadCanvas = useCallback(async (canvasId: string) => {
     if (!canvasId) return { missing: false as const };
     useInfinityStore.getState().setLoading(true);
     try {
-      const result = await getCanvas(canvasId);
+      const result = await queryClient.fetchQuery({
+        queryKey: queryKeys.canvases.detail(canvasId),
+        queryFn: () => getCanvas(canvasId),
+      });
       if (!result.success) {
         const remix = await getPublicCanvasMeta({ id: canvasId });
         useInfinityStore.getState().reset();
@@ -133,7 +139,7 @@ export function useInfinityCanvas() {
     } finally {
       useInfinityStore.getState().setLoading(false);
     }
-  }, []);
+  }, [queryClient]);
 
   const persist = useCallback(async () => {
     if (status !== "authenticated") {

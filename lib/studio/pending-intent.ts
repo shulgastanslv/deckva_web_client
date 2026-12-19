@@ -1,4 +1,11 @@
 import { SessionStorageKey } from "@/lib/keys";
+import {
+  browserSessionStorage,
+  readStorage,
+  writeStorage,
+} from "@/lib/storage/read";
+import { studioGenerateIntentSchema } from "@/schemas/storage";
+import type { z } from "zod";
 
 export type StudioGenerateFlow = "chat" | "direct";
 export type StudioChatMode = "generate" | "skill-creator";
@@ -31,99 +38,72 @@ export type StudioGenerateIntent = {
 
 const KEY = SessionStorageKey.studioGenerateIntent;
 
-export function stashStudioIntent(intent: StudioGenerateIntent): void {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(intent));
-  } catch {
-    /* ignore quota */
+function normalizeIntent(
+  row: z.infer<typeof studioGenerateIntentSchema>,
+): StudioGenerateIntent | null {
+  const mode = row.mode === "skill-creator" ? "skill-creator" : "generate";
+  const topic = row.topic.trim();
+  const styleName = row.styleName?.trim() ? row.styleName.trim() : null;
+  const personalStyleId = row.personalStyleId?.trim()
+    ? row.personalStyleId.trim()
+    : null;
+  const builtinSlash = row.builtinSlash?.trim() ? row.builtinSlash.trim() : null;
+  if (
+    mode === "generate" &&
+    topic.length < 2 &&
+    !styleName &&
+    !personalStyleId &&
+    !builtinSlash
+  ) {
+    return null;
   }
+
+  return {
+    type: "generate",
+    canvasId: row.canvasId,
+    topic,
+    title: row.title?.trim() ? row.title.trim() : topic.slice(0, 64) || "Chat",
+    slidesCount:
+      typeof row.slidesCount === "number" && row.slidesCount >= 1
+        ? Math.min(20, row.slidesCount)
+        : 6,
+    styleName,
+    language: row.language?.trim() ? row.language.trim() : "ru",
+    brand: row.brand?.trim() ? row.brand.trim() : null,
+    brandKitId: row.brandKitId?.trim() ? row.brandKitId.trim() : null,
+    questions: (row.questions ?? [])
+      .filter((q) => Boolean(q.trim()))
+      .map((q) => q.trim())
+      .slice(0, 12),
+    flow: row.flow === "direct" ? "direct" : "chat",
+    thinking: row.thinking !== false,
+    skipQuestions: row.skipQuestions === true,
+    mode,
+    personalStyleId,
+    builtinSlash,
+  };
+}
+
+export function stashStudioIntent(intent: StudioGenerateIntent): void {
+  writeStorage(browserSessionStorage(), KEY, intent);
 }
 
 export function peekStudioIntent(): StudioGenerateIntent | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") return null;
-    const row = parsed as Partial<StudioGenerateIntent>;
-    if (row.type !== "generate") return null;
-    if (typeof row.canvasId !== "string" || !row.canvasId.trim()) return null;
-
-    const mode = row.mode === "skill-creator" ? "skill-creator" : "generate";
-    const topic =
-      typeof row.topic === "string" ? row.topic.trim() : "";
-    const styleName =
-      typeof row.styleName === "string" && row.styleName.trim()
-        ? row.styleName.trim()
-        : null;
-    const personalStyleId =
-      typeof row.personalStyleId === "string" && row.personalStyleId.trim()
-        ? row.personalStyleId.trim()
-        : null;
-    const builtinSlash =
-      typeof row.builtinSlash === "string" && row.builtinSlash.trim()
-        ? row.builtinSlash.trim()
-        : null;
-    // Allow empty topic for skill-creator or style/command-prefill chats.
-    if (
-      mode === "generate" &&
-      topic.length < 2 &&
-      !styleName &&
-      !personalStyleId &&
-      !builtinSlash
-    ) {
-      return null;
-    }
-
-    return {
-      type: "generate",
-      canvasId: row.canvasId,
-      topic,
-      title:
-        typeof row.title === "string" && row.title.trim()
-          ? row.title.trim()
-          : topic.slice(0, 64) || "Chat",
-      slidesCount:
-        typeof row.slidesCount === "number" && row.slidesCount >= 1
-          ? Math.min(20, row.slidesCount)
-          : 6,
-      styleName,
-      language:
-        typeof row.language === "string" && row.language.trim()
-          ? row.language.trim()
-          : "ru",
-      brand:
-        typeof row.brand === "string" && row.brand.trim()
-          ? row.brand.trim()
-          : null,
-      brandKitId:
-        typeof row.brandKitId === "string" && row.brandKitId.trim()
-          ? row.brandKitId.trim()
-          : null,
-      questions: Array.isArray(row.questions)
-        ? row.questions
-            .filter((q): q is string => typeof q === "string" && Boolean(q.trim()))
-            .map((q) => q.trim())
-            .slice(0, 12)
-        : [],
-      flow: row.flow === "direct" ? "direct" : "chat",
-      thinking: row.thinking !== false,
-      skipQuestions: row.skipQuestions === true,
-      mode,
-      personalStyleId,
-      builtinSlash,
-    };
-  } catch {
-    return null;
-  }
+  const parsed = readStorage(
+    browserSessionStorage(),
+    KEY,
+    studioGenerateIntentSchema.nullable(),
+    null,
+  );
+  if (!parsed) return null;
+  return normalizeIntent(parsed);
 }
 
 export function clearStudioIntent(): void {
-  if (typeof window === "undefined") return;
+  const storage = browserSessionStorage();
+  if (!storage) return;
   try {
-    sessionStorage.removeItem(KEY);
+    storage.removeItem(KEY);
   } catch {
     /* ignore */
   }

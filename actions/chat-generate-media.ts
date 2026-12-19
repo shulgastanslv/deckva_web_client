@@ -2,58 +2,29 @@
 
 import { z } from "zod";
 
-import { analyzeTopicUpstream } from "@/lib/ai/analyze";
-import { applyBrandKitUpstream } from "@/lib/ai/brand";
-import { generateCarouselUpstream } from "@/lib/ai/generate";
 import {
   generateMediaUpstream,
   mediaResultUrls,
   pollMediaVideoUpstream,
 } from "@/lib/ai/media";
-import { asRecord } from "@/lib/ai/json";
-import { readFabricExport } from "@/lib/ai/read-fabric-doc";
-import {
-  readSlideImagesAsDataUrls,
-  urlToDataUrl,
-} from "@/lib/ai/read-slide-images";
-import type { GenerateCarouselResult } from "@/lib/ai/types";
+import { urlToDataUrl } from "@/lib/ai/read-slide-images";
 import {
   MEDIA_ASSET_MAX_DATA_URL,
   MEDIA_ASSET_MAX_PER_USER,
 } from "@/lib/assets/media-asset-schema";
 import { requireUserId } from "@/lib/auth/session";
 import {
-  analyzeChatTopicSchema,
-  generateChatCarouselSchema,
   generateChatMediaSchema,
   pollChatMediaVideoSchema,
 } from "@/lib/canvas/generate-from-prompt-schema";
-import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
-import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
-import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
-import {
-  mergeGeneratedFrames,
-  replaceGeneratedFrames,
-  stampGenerationId,
-} from "@/lib/infinity/merge-generated-frames";
-import {
-  emptyInfinityDocument,
-  type GenerationHistoryItem,
-  type InfinityDocument,
-} from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-import {
-  loadBrandKitPayload,
-  resolveBrandForUser,
-} from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { CacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
 
-import type { ChatMessageDto } from "@/actions/chat";
 import {
   type ActionResult,
-  toMessageDto,
-  clearSkeletonCanvas,
   pipelineParseError,
 } from "@/actions/chat-generate-shared";
 
@@ -183,6 +154,7 @@ export async function generateChatMedia(
       },
     });
 
+    touchStudioCache(CacheTag.chats, CacheTag.assets);
     return {
       success: true,
       kind: result.kind,

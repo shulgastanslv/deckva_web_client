@@ -1,8 +1,16 @@
-import { hash2, noise2 } from "@/components/media/image-grains-math";
+import {
+  hash2,
+  move,
+  noise2,
+  releaseAt,
+  type GrainStyle,
+} from "@/components/media/image-grains-math";
 import {
   drawFitted,
   elementPalette,
   findMedia,
+  naturalSize,
+  roundedPath,
 } from "@/components/media/image-grains-media";
 
 export interface Snapshot {

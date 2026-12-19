@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { listAiStyles, type AiStyleInfo } from "@/actions/generate-canvas";
+import { type AiStyleInfo } from "@/actions/generate-canvas";
+import { type PersonalStyleDto } from "@/actions/personal-styles";
 import {
-  listPersonalStyles,
-  type PersonalStyleDto,
-} from "@/actions/personal-styles";
+  useAiStylesQuery,
+  usePersonalStylesQuery,
+} from "@/lib/studio/query-hooks";
 import { ChatStylesBrowser } from "@/components/infinity/chat-styles-browser";
 import {
   displayStyleLabel,
@@ -43,33 +44,14 @@ export function StudioPromptStylesDropdown({
   const t = useTranslations("infinity.generate");
   const tCommands = useTranslations("infinity.generate.commands");
   const [query, setQuery] = useState("");
-  const [styles, setStyles] = useState<AiStyleInfo[]>([]);
-  const [personalStyles, setPersonalStyles] = useState<PersonalStyleDto[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void Promise.all([listAiStyles(), listPersonalStyles()])
-      .then(([ai, personal]) => {
-        if (cancelled) return;
-        if (ai.success && ai.styles.length > 0) {
-          setStyles(ai.styles);
-        } else {
-          setStyles(fallbackCatalogStyles());
-        }
-        if (personal.success) setPersonalStyles(personal.styles);
-      })
-      .catch(() => {
-        if (!cancelled) setStyles(fallbackCatalogStyles());
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const aiStylesQuery = useAiStylesQuery();
+  const personalStylesQuery = usePersonalStylesQuery();
+  const styles: AiStyleInfo[] =
+    aiStylesQuery.data && aiStylesQuery.data.length > 0
+      ? aiStylesQuery.data
+      : fallbackCatalogStyles();
+  const personalStyles: PersonalStyleDto[] = personalStylesQuery.data ?? [];
+  const loading = aiStylesQuery.isLoading || personalStylesQuery.isLoading;
 
   const localizeStyle = (name: string, label?: string | null) =>
     displayStyleLabel(name, {

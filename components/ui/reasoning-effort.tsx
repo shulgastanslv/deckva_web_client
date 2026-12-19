@@ -28,12 +28,10 @@ import {
   easeOut,
   toIndex,
   shellPath,
+  plateauFor,
+  shellGeom,
 } from "@/components/ui/reasoning-effort-geom";
 
-const STOPS = ["Low", "Medium", "High", "Extra High"] as const;
-const STOP_IDS = ["low", "medium", "high", "xhigh"] as const;
-
-/** The four effort levels, as ids. */
 export type ReasoningEffortLevel = (typeof STOP_IDS)[number];
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -80,11 +78,13 @@ export function ReasoningEffort({
   const draggingRef = useRef(false);
   const settledRef = useRef(initial);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
   const stopsRef = useRef(stopLabels);
-  stopsRef.current = stopLabels;
   const disabledRef = useRef(disabled);
-  disabledRef.current = disabled;
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    stopsRef.current = stopLabels;
+    disabledRef.current = disabled;
+  }, [onChange, stopLabels, disabled]);
   const [settle, setSettle] = useState(0);
   const [display, setDisplay] = useState(initial);
   const [open, setOpen] = useState(0);

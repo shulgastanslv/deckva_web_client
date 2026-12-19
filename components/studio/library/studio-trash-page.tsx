@@ -59,7 +59,7 @@ import {
   useUserCanvases,
 } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
-import { emitCanvasesChanged } from "@/store/app-store";
+import { emitCanvasesChanged } from "@/store/events";
 
 type TrashNav = "all" | "recent";
 

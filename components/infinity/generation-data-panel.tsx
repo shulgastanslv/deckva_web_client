@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-import type { AiStyleInfo } from "@/actions/generate-canvas";
-import type { PersonalStyleDto } from "@/actions/personal-styles";
 import {
   ClarifyingQuestion,
   type QuestionAnswer,
 } from "@/components/clarifying-question";
+import {
+  useAiStylesQuery,
+  usePersonalStylesQuery,
+} from "@/lib/studio/query-hooks";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { Button } from "@/components/ui/button";
 
@@ -20,8 +22,6 @@ const BRAND_NONE = "__none__";
 type Step = "useStyle" | "pickStyle" | "slides" | "brand" | "confirm";
 
 export function GenerationDataPanel({
-  styles,
-  skills,
   skillId,
   styleName,
   slidesCount,
@@ -37,8 +37,6 @@ export function GenerationDataPanel({
   onSaveAsSkill,
   labels,
 }: {
-  styles: AiStyleInfo[];
-  skills: PersonalStyleDto[];
   skillId: string | null;
   styleName: string | null;
   slidesCount: number;
@@ -75,6 +73,10 @@ export function GenerationDataPanel({
     agentWillDecide: string;
   };
 }) {
+  const stylesQuery = useAiStylesQuery();
+  const personalStylesQuery = usePersonalStylesQuery();
+  const styles = stylesQuery.data ?? [];
+  const skills = personalStylesQuery.data ?? [];
   const [step, setStep] = useState<Step>("useStyle");
   const carouselSkills = skills.filter((item) => item.kind === "CAROUSEL");
   const slideChoices = SLIDE_OPTIONS.includes(slidesCount)

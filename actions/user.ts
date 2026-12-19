@@ -1,15 +1,15 @@
 "use server";
 
+import type { ActionResult } from "@/lib/action-result";
+import { CacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
 import { requireUserId } from "@/lib/auth/session";
 import { messages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-
-type ProfileResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
+import { deleteAccountSchema, updateProfileSchema } from "@/schemas/actions";
 
 export async function getProfile(): Promise<
-  ProfileResult<{
+  ActionResult<{
     name: string | null;
     email: string;
     image: string | null;
@@ -44,7 +44,7 @@ export async function getProfile(): Promise<
 export async function updateProfile(input: {
   name?: string;
   image?: string | null;
-}): Promise<ProfileResult<{ name: string | null; image: string | null }>> {
+}): Promise<ActionResult<{ name: string | null; image: string | null }>> {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
@@ -55,19 +55,21 @@ export async function updateProfile(input: {
     });
     if (!user) return { success: false, error: messages.errors.accountNotFound };
 
-    const data: { name?: string; image?: string | null } = {};
-
-    if (typeof input.name === "string") {
-      const name = input.name.trim();
-      if (!name) return { success: false, error: messages.errors.enterName };
-      if (name.length > 80) return { success: false, error: messages.errors.nameTooLong };
-      data.name = name;
+    const parsed = updateProfileSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.enterName };
     }
 
-    if (input.image === null) {
+    const data: { name?: string; image?: string | null } = {};
+
+    if (typeof parsed.data.name === "string") {
+      data.name = parsed.data.name;
+    }
+
+    if (parsed.data.image === null) {
       data.image = null;
-    } else if (typeof input.image === "string") {
-      const image = input.image.trim();
+    } else if (typeof parsed.data.image === "string") {
+      const image = parsed.data.image.trim();
       const isRemote = /^https?:\/\//i.test(image);
       const isData = /^data:image\/(png|jpe?g|webp);base64,/i.test(image);
       if (!isRemote && !isData) {
@@ -89,6 +91,7 @@ export async function updateProfile(input: {
       select: { name: true, image: true },
     });
 
+    touchStudioCache(CacheTag.profile);
     return { success: true, name: updated.name, image: updated.image };
   } catch (err) {
     console.error("updateProfile error:", err);
@@ -98,12 +101,13 @@ export async function updateProfile(input: {
 
 export async function deleteAccount(input: {
   confirm: string;
-}): Promise<ProfileResult> {
+}): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    if (input.confirm.trim().toUpperCase() !== "DELETE") {
+    const parsed = deleteAccountSchema.safeParse(input);
+    if (!parsed.success || parsed.data.confirm.toUpperCase() !== "DELETE") {
       return { success: false, error: "Type DELETE to confirm" };
     }
 
@@ -114,6 +118,7 @@ export async function deleteAccount(input: {
     if (!user) return { success: false, error: messages.errors.accountNotFound };
 
     await prisma.user.delete({ where: { id: user.id } });
+    touchStudioCache(CacheTag.profile);
     return { success: true };
   } catch (err) {
     console.error("deleteAccount error:", err);

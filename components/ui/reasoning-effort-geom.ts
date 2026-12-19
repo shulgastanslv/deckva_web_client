@@ -56,7 +56,7 @@ export const TEXT_SIDE = 20;
 export const PHI_MAX = 0.6;
 export const PHI_REACH = 36;
 
-function plateauFor(textW: number) {
+export function plateauFor(textW: number) {
   return Math.max(8, textW + TEXT_SIDE * 2 - LEFT_SHOULDER * 2);
 }
 
@@ -73,7 +73,7 @@ function capFoot(side: -1 | 1, phi: number) {
   };
 }
 
-function shellGeom(cx: number, plateauW: number) {
+export function shellGeom(cx: number, plateauW: number) {
   const crownL = RADIUS;
   const crownR = TRACK - RADIUS;
   let topL = cx - plateauW / 2;
@@ -143,7 +143,7 @@ function shoulderCmds(
 }
 
 /** One outline: the pill, with the label shoulder grown out of its top edge. */
-function shellPath(cx: number, open: number, plateauW: number) {
+export function shellPath(cx: number, open: number, plateauW: number) {
   const trackTop = BUMP_H;
   const trackBot = BUMP_H + HEIGHT;
   const crownL = RADIUS;

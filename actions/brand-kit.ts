@@ -1,5 +1,9 @@
 "use server";
 
+import type { ActionResult } from "@/lib/action-result";
+import { CacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
+
 import { z } from "zod";
 
 import { requireUserId } from "@/lib/auth/session";
@@ -19,10 +23,6 @@ import {
 import { createPersonalStyle } from "@/actions/personal-styles";
 import type { PersonalStyleDto } from "@/actions/personal-styles";
 import type { Prisma } from "@/lib/generated/prisma/client";
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
 
 export type BrandKitListItem = {
   id: string;
@@ -117,6 +117,7 @@ export async function createBrandKit(
       },
     });
 
+    touchStudioCache(CacheTag.brandKits);
     return { success: true, brand: mapBrand(row) };
   } catch (err) {
     console.error("createBrandKit error:", err);
@@ -161,6 +162,7 @@ export async function updateBrandKit(
       data,
     });
 
+    touchStudioCache(CacheTag.brandKits);
     return { success: true, brand: mapBrand(row) };
   } catch (err) {
     console.error("updateBrandKit error:", err);
@@ -190,6 +192,7 @@ export async function deleteBrandKit(
     }
 
     await prisma.brandKit.delete({ where: { id: parsed.data.id } });
+    touchStudioCache(CacheTag.brandKits);
     return { success: true };
   } catch (err) {
     console.error("deleteBrandKit error:", err);
@@ -238,6 +241,7 @@ export async function saveBrandKitAsSkill(
       .filter(Boolean)
       .join("\n");
 
+    touchStudioCache(CacheTag.brandKits, CacheTag.personalStyles);
     return createPersonalStyle({
       name: mapped.name.slice(0, 80),
       description: `Brand kit skill for ${mapped.name}`.slice(0, 400),

@@ -10,6 +10,8 @@ export const LocalStorageKey = {
   recentlyViewedCanvases: "deckva:recently-viewed-canvases",
   favoriteAssets: "deckva:favorite-assets",
   collapsibleGroupPrefix: "group-",
+  theme: "deckva.theme",
+  onboarding: "deckva.onboarding.v1",
 } as const;
 
 export type LocalStorageKeyName = {
@@ -62,6 +64,13 @@ export const UrlParam = {
   thumb: "thumb",
   lang: "lang",
   folder: "folder",
+  filter: "filter",
+  q: "q",
+  view: "view",
+  sort: "sort",
+  archived: "archived",
+  tab: "tab",
+  nav: "nav",
 } as const;
 
 export function studioAssetsPath(folderId?: string | null): string {
@@ -204,24 +213,120 @@ export function assetLocalId(
   return `${CanvasIdPrefix.assetLocal}${fileName}-${lastModified}-${entropy}`;
 }
 
+export const PersistKey = {
+  ui: "deckva.persist.ui.v1",
+  generation: "deckva.persist.generation.v1",
+  studio: "deckva.persist.studio.v1",
+} as const;
+
+export type PersistKey = (typeof PersistKey)[keyof typeof PersistKey];
+
+export const CacheTag = {
+  canvases: "canvases",
+  assets: "assets",
+  folders: "folders",
+  chats: "chats",
+  publicFeed: "public-feed",
+  brandKits: "brand-kits",
+  connectors: "connectors",
+  personalStyles: "personal-styles",
+  profile: "profile",
+} as const;
+
+export type CacheTag = (typeof CacheTag)[keyof typeof CacheTag];
+
+export function canvasCacheTag(id: string): `canvas:${string}` {
+  return `canvas:${id}`;
+}
+
 export const QueryKeyRoot = {
   studio: "studio",
   canvases: "canvases",
   canvasPreview: "canvas-preview",
+  assets: "assets",
+  folders: "folders",
+  chats: "chats",
+  publicFeed: "public-feed",
+  brandKits: "brand-kits",
+  connectors: "connectors",
+  styles: "styles",
+  personalStyles: "personal-styles",
+  profile: "profile",
+  fonts: "fonts",
 } as const;
 
 export type QueryKeyRoot = (typeof QueryKeyRoot)[keyof typeof QueryKeyRoot];
 
-export const studioCanvasesQueryKey = [
-  QueryKeyRoot.studio,
-  QueryKeyRoot.canvases,
-] as const;
+export const queryKeys = {
+  canvases: {
+    all: [QueryKeyRoot.studio, QueryKeyRoot.canvases] as const,
+    list: (scope: "active" | "trashed", take: number) =>
+      [...queryKeys.canvases.all, scope, take] as const,
+    detail: (id: string) => [...queryKeys.canvases.all, "detail", id] as const,
+    preview: (id: string) =>
+      [QueryKeyRoot.studio, QueryKeyRoot.canvasPreview, id] as const,
+  },
+  assets: {
+    all: [QueryKeyRoot.studio, QueryKeyRoot.assets] as const,
+    list: (filters?: { folderId?: string | null; take?: number }) =>
+      [...queryKeys.assets.all, "list", filters ?? {}] as const,
+    folders: () => [QueryKeyRoot.studio, QueryKeyRoot.folders] as const,
+  },
+  chats: {
+    all: [QueryKeyRoot.studio, QueryKeyRoot.chats] as const,
+    recent: (archived: boolean) =>
+      [...queryKeys.chats.all, "recent", archived] as const,
+    sessions: (canvasId: string) =>
+      [...queryKeys.chats.all, "sessions", canvasId] as const,
+    messages: (sessionId: string) =>
+      [...queryKeys.chats.all, "messages", sessionId] as const,
+  },
+  publicFeed: {
+    all: [QueryKeyRoot.publicFeed] as const,
+    list: (input: { take: number; kind?: string }) =>
+      [...queryKeys.publicFeed.all, "list", input] as const,
+    item: (kind: string, id: string) =>
+      [...queryKeys.publicFeed.all, "item", kind, id] as const,
+    slides: (canvasId: string) =>
+      [...queryKeys.publicFeed.all, "slides", canvasId] as const,
+  },
+  brandKits: {
+    all: [QueryKeyRoot.studio, QueryKeyRoot.brandKits] as const,
+    list: () => [...queryKeys.brandKits.all, "list"] as const,
+  },
+  connectors: {
+    all: [QueryKeyRoot.studio, QueryKeyRoot.connectors] as const,
+    list: () => [...queryKeys.connectors.all, "list"] as const,
+    analytics: (period: string) =>
+      [...queryKeys.connectors.all, "analytics", period] as const,
+    detail: (provider: string) =>
+      [...queryKeys.connectors.all, "detail", provider] as const,
+  },
+  styles: {
+    ai: () => [QueryKeyRoot.studio, QueryKeyRoot.styles] as const,
+    personal: () =>
+      [QueryKeyRoot.studio, QueryKeyRoot.personalStyles] as const,
+  },
+  user: {
+    profile: () => [QueryKeyRoot.profile] as const,
+  },
+  fonts: {
+    google: () => [QueryKeyRoot.fonts, "google"] as const,
+  },
+} as const;
 
+/** @deprecated Use queryKeys.canvases.all */
+export const studioCanvasesQueryKey = queryKeys.canvases.all;
+
+/** @deprecated Use queryKeys.canvases.preview */
 export function canvasPreviewQueryKey(canvasId: string) {
-  return [QueryKeyRoot.studio, QueryKeyRoot.canvasPreview, canvasId] as const;
+  return queryKeys.canvases.preview(canvasId);
 }
 
-/** App-level events dispatched through the Redux store. */
+/**
+ * @deprecated Event names live on the mitt bus in `@/store/events`.
+ * Remove after public feed and canvas lists fully use TanStack Query invalidation.
+ */
 export const AppEventName = {
   publicFeed: "publicFeed",
   replacePhoto: "replacePhoto",

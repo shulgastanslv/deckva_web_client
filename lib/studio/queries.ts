@@ -1,11 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
 
 import { listCanvases, type CanvasListItem } from "@/actions/canvas";
-import { studioCanvasesQueryKey } from "@/lib/keys";
-import { useAppSelector } from "@/store/app-hooks";
+import { queryKeys, studioCanvasesQueryKey } from "@/lib/keys";
+import { useBusEvent } from "@/store/events";
 
 export { studioCanvasesQueryKey };
 
@@ -15,7 +14,7 @@ export function useUserCanvases(
   scope: "active" | "trashed" = "active",
 ) {
   return useQuery({
-    queryKey: [...studioCanvasesQueryKey, scope, take],
+    queryKey: queryKeys.canvases.list(scope, take),
     enabled,
     queryFn: async (): Promise<CanvasListItem[]> => {
       const result = await listCanvases({ take, scope });
@@ -26,12 +25,10 @@ export function useUserCanvases(
   });
 }
 
-/** Invalidate recents when the canvasesChanged Redux event fires. */
+/** Invalidate recents when the canvasesChanged event fires. */
 export function useInvalidateCanvasesOnEvent() {
   const queryClient = useQueryClient();
-  const canvasesChanged = useAppSelector((s) => s.events.canvasesChanged);
-  useEffect(() => {
-    if (canvasesChanged === 0) return;
-    void queryClient.invalidateQueries({ queryKey: studioCanvasesQueryKey });
-  }, [canvasesChanged, queryClient]);
+  useBusEvent("canvasesChanged", () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.canvases.all });
+  });
 }

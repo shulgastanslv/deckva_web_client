@@ -1,0 +1,157 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import type { ChatSessionDto } from "@/actions/chat";
+import type { AiStyleInfo } from "@/actions/generate-canvas";
+import { type PersonalStyleDto } from "@/actions/personal-styles";
+import {
+  normalizeStyleKey,
+  displayStyleLabel,
+} from "@/lib/studio/ai-style-label";
+import {
+  aiStylesToCommands,
+  pickRandomCommands,
+} from "@/lib/studio/ai-style-command";
+import {
+  localizeBuiltinCommands,
+  type ChatCommand,
+} from "@/lib/studio/chat-commands";
+import {
+  filterGenerationSessions,
+  filterGenerationStyles,
+} from "@/lib/studio/generation-panel-helpers";
+import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
+
+export function useGenerationPanelDerived({
+  sessions,
+  activeSessionId,
+  historyQuery,
+  styles,
+  stylesQuery,
+  styleName,
+  personalStyles,
+  t,
+  tCommands,
+}: {
+  sessions: ChatSessionDto[];
+  activeSessionId: string | null;
+  historyQuery: string;
+  styles: AiStyleInfo[];
+  stylesQuery: string;
+  styleName: string | null;
+  personalStyles: PersonalStyleDto[];
+  t: {
+    (key: string): string;
+    has: (key: string) => boolean;
+  };
+  tCommands: (key: string) => string;
+}) {
+  const activeSession = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0],
+    [activeSessionId, sessions],
+  );
+  const chatTitle = activeSession?.title?.trim() || t("title");
+
+  const localizeStyle = (name: string, label?: string | null) =>
+    displayStyleLabel(name, {
+      label,
+      translate: (key) => (t.has(key) ? t(key) : undefined),
+    });
+
+  const localizeStyleHint = (name: string, fallback: string | null) => {
+    const key = normalizeStyleKey(name);
+    if (t.has(`styleHints.${key}`)) return t(`styleHints.${key}`);
+    return fallback;
+  };
+
+  const filteredSessions = useMemo(
+    () => filterGenerationSessions(sessions, historyQuery, t("title")),
+    [sessions, historyQuery, t],
+  );
+
+  const filteredStyles = useMemo(
+    () =>
+      filterGenerationStyles(
+        styles,
+        stylesQuery,
+        localizeStyle,
+        localizeStyleHint,
+      ),
+    [styles, stylesQuery, t],
+  );
+
+  const selectedStyle = useMemo(
+    () => styles.find((item) => item.name === styleName) ?? null,
+    [styles, styleName],
+  );
+
+  const builtinCommands = useMemo(
+    () => localizeBuiltinCommands((key) => tCommands(key)),
+    [tCommands],
+  );
+
+  const styleCommands = useMemo<ChatCommand[]>(
+    () =>
+      aiStylesToCommands(styles, {
+        localizeStyle,
+        localizeHint: localizeStyleHint,
+      }),
+    // localize helpers close over `t`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [styles, t],
+  );
+
+  const personalCommands = useMemo(
+    () => personalStyles.map(personalStyleToCommand),
+    [personalStyles],
+  );
+
+  /** Empty chat: style chips only (media gens live in the canvas toolbar). */
+  const [emptyStyleIds, setEmptyStyleIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (styleCommands.length === 0) return;
+    setEmptyStyleIds((prev) => {
+      if (
+        prev &&
+        !prev.some((id) => !styleCommands.some((cmd) => cmd.id === id))
+      ) {
+        return prev;
+      }
+      return pickRandomCommands(styleCommands, 8).map((cmd) => cmd.id);
+    });
+  }, [styleCommands]);
+  const emptyCommands = useMemo(() => {
+    if (styleCommands.length === 0 || !emptyStyleIds) return [];
+    return emptyStyleIds
+      .map((id) => styleCommands.find((cmd) => cmd.id === id))
+      .filter((cmd): cmd is ChatCommand => Boolean(cmd));
+  }, [emptyStyleIds, styleCommands]);
+
+  /** Explore slash tab: commands first, then unique catalog styles (no repeats). */
+  const exploreCommands = useMemo(
+    () => [...builtinCommands, ...styleCommands],
+    [builtinCommands, styleCommands],
+  );
+
+  const favoriteCommands = useMemo(
+    () => personalCommands.filter((cmd) => cmd.favorite),
+    [personalCommands],
+  );
+
+  return {
+    activeSession,
+    chatTitle,
+    localizeStyle,
+    localizeStyleHint,
+    filteredSessions,
+    filteredStyles,
+    selectedStyle,
+    builtinCommands,
+    styleCommands,
+    personalCommands,
+    emptyCommands,
+    exploreCommands,
+    favoriteCommands,
+  };
+}

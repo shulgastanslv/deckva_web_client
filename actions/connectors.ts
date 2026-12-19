@@ -1,5 +1,7 @@
 "use server";
 
+import type { ActionResult } from "@/lib/action-result";
+
 import {
   createMediaAsset,
   type MediaAssetListItem,
@@ -24,12 +26,16 @@ import type {
   ConnectorProviderId,
   ConnectorPublic,
 } from "@/lib/connectors/types";
+import { CacheTag } from "@/lib/keys";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
+import { touchStudioCache } from "@/lib/server/revalidate";
+import {
+  connectorProviderSchema,
+  connectorsAnalyticsSchema,
+  googleDriveFilesSchema,
+  googleDriveImportSchema,
+} from "@/schemas/actions";
 
 export async function listConnectors(): Promise<
   ActionResult<{ connectors: ConnectorPublic[] }>
@@ -54,11 +60,14 @@ export async function getConnectorsAnalytics(input?: {
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const period =
-      input?.period === "7d" || input?.period === "90d" ? input.period : "30d";
+    const parsed = connectorsAnalyticsSchema.safeParse(input ?? {});
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const period = parsed.data.period ?? "30d";
     const provider =
-      input?.provider && isConnectorProviderId(input.provider)
-        ? input.provider
+      parsed.data.provider && isConnectorProviderId(parsed.data.provider)
+        ? parsed.data.provider
         : undefined;
     const analytics = await getConnectorAnalytics(userId, { period, provider });
     return { success: true, analytics };
@@ -78,14 +87,16 @@ export async function getConnectorDetail(provider: string): Promise<
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!isConnectorProviderId(provider)) {
+    const parsed = connectorProviderSchema.safeParse(provider);
+    if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
     const [connectors, analytics] = await Promise.all([
+
       listConnectorPublic(userId),
-      getConnectorAnalytics(userId, { period: "30d", provider }),
+      getConnectorAnalytics(userId, { period: "30d", provider: parsed.data }),
     ]);
-    const connector = connectors.find((row) => row.id === provider);
+    const connector = connectors.find((row) => row.id === parsed.data);
     if (!connector) {
       return { success: false, error: messages.errors.generic };
     }
@@ -103,10 +114,12 @@ export async function disconnectConnectorAction(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    if (!isConnectorProviderId(provider)) {
+    const parsed = connectorProviderSchema.safeParse(provider);
+    if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
-    await disconnectConnector(userId, provider);
+    await disconnectConnector(userId, parsed.data);
+    touchStudioCache(CacheTag.connectors);
     const connectors = await listConnectorPublic(userId);
     return { success: true, connectors };
   } catch (err) {
@@ -130,6 +143,11 @@ export async function listGoogleDriveFilesAction(input?: {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
+    const parsed = googleDriveFilesSchema.safeParse(input ?? {});
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
     const auth = await resolveGoogleDriveAccess(userId);
     if (!auth) {
       return {
@@ -141,8 +159,8 @@ export async function listGoogleDriveFilesAction(input?: {
     }
 
     const listed = await listGoogleDriveImages(auth.accessToken, {
-      query: input?.query,
-      pageToken: input?.pageToken,
+      query: parsed.data.query,
+      pageToken: parsed.data.pageToken,
     });
 
     await prisma.connectorAccount.update({
@@ -173,16 +191,19 @@ export async function importGoogleDriveFileAction(input: {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const fileId = input.fileId?.trim();
-    if (!fileId) return { success: false, error: messages.errors.generic };
+    const parsed = googleDriveImportSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const fileId = parsed.data.fileId;
 
     const auth = await resolveGoogleDriveAccess(userId);
     if (!auth) {
       return { success: false, error: "Google Drive is not connected" };
     }
 
-    let dataUrl = input.dataUrl?.trim() ?? "";
-    let name = input.name?.trim() || "";
+    let dataUrl = parsed.data.dataUrl?.trim() ?? "";
+    let name = parsed.data.name?.trim() || "";
 
     if (!dataUrl.startsWith("data:image/")) {
       const downloaded = await downloadGoogleDriveFile(
@@ -199,7 +220,7 @@ export async function importGoogleDriveFileAction(input: {
     const created = await createMediaAsset({
       name: name || "Drive image",
       dataUrl,
-      tags: ["google-drive", ...(input.tags ?? [])],
+      tags: ["google-drive", ...(parsed.data.tags ?? [])],
     });
     if (created.success === false) return created;
 
@@ -217,6 +238,7 @@ export async function importGoogleDriveFileAction(input: {
       data: { lastSyncedAt: new Date() },
     });
 
+    touchStudioCache(CacheTag.assets, CacheTag.connectors);
     return { success: true, asset: created.asset };
   } catch (err) {
     console.error("importGoogleDriveFileAction error:", err);

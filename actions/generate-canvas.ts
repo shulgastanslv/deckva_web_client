@@ -1,5 +1,7 @@
 "use server";
 
+import type { ActionResult } from "@/lib/action-result";
+
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { asRecord } from "@/lib/ai/json";
@@ -32,12 +34,10 @@ import {
   resolveBrandForUser,
 } from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { CacheTag, canvasCacheTag } from "@/lib/keys";
+import { touchStudioCache } from "@/lib/server/revalidate";
 
 export type { GenerateFromPromptInput, FinishGenerateCanvasInput, AiStyleInfo };
-
-type ActionResult<T extends object = object> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
 
 function actionErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) {
@@ -99,6 +99,7 @@ export async function startGenerateCanvas(
       select: { id: true, title: true },
     });
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id));
     return {
       success: true,
       id: canvas.id,
@@ -318,6 +319,7 @@ export async function finishGenerateCanvas(
       },
     });
 
+    touchStudioCache(CacheTag.canvases, canvasCacheTag(canvasId));
     // Do not return the full document through the Server Action — large nested
     // objects/strings trip React Flight's nesting guard. Client reloads via getCanvas.
     return {

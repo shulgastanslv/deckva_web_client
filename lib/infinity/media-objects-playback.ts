@@ -5,6 +5,7 @@ import {
   isMediaObject,
   type MediaMeta,
 } from "@/lib/infinity/media-objects-meta";
+import { syncAudioPlayerChrome } from "@/lib/infinity/media-objects-audio";
 
 export function isMediaPlaying(obj: FabricObject | null | undefined): boolean {
   const el = getMediaElement(obj);

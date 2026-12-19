@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { listBrandKits } from "@/actions/brand-kit";
+import { useBrandKitsQuery } from "@/lib/studio/query-hooks";
 import { StudioHeader } from "@/components/studio/header/studio-header";
 import { StudioMobileTabBar } from "@/components/studio/studio-mobile-tab-bar";
 import { StudioSidebar } from "@/components/studio/sidebar/studio-sidebar";
@@ -17,59 +17,39 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useInfinityStore } from "@/store/useInfinityStore";
-import { LocalStorageKey } from "@/lib/keys";
+import { useUiShallow, useUiStore } from "@/store/ui";
 import { cn } from "@/lib/utils";
-
-const SIDEBAR_COLLAPSED_KEY = LocalStorageKey.studioSidebarCollapsed;
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const tn = useTranslations("studio.nav");
   const pathname = usePathname();
   const { status } = useSession();
-  const [navOpen, setNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarReady, setSidebarReady] = useState(false);
+  const { navOpen, sidebarCollapsed, sidebarReady } = useUiShallow((s) => ({
+    navOpen: s.navOpen,
+    sidebarCollapsed: s.sidebarCollapsed,
+    sidebarReady: s.sidebarReady,
+  }));
+  const setNavOpen = useUiStore((s) => s.setNavOpen);
+  const hydrateSidebar = useUiStore((s) => s.hydrateSidebar);
+  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const brandKitsQuery = useBrandKitsQuery(status === "authenticated");
 
   useEffect(() => {
-    try {
-      setSidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
-    } catch {
-      /* ignore */
-    }
-    setSidebarReady(true);
-  }, []);
+    hydrateSidebar();
+  }, [hydrateSidebar]);
 
   /** Validate selected brand kit still exists — never auto-pick one. */
   useEffect(() => {
-    if (status !== "authenticated") return;
-    let cancelled = false;
-    void listBrandKits().then((result) => {
-      if (cancelled || !result.success) return;
-      const state = useInfinityStore.getState();
-      if (!state.brandKitId) return;
-      if (result.brands.some((row) => row.id === state.brandKitId)) return;
-      state.setBrandKit(null, null);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [status]);
-
-  const toggleSidebar = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  };
+    if (!brandKitsQuery.data) return;
+    const state = useInfinityStore.getState();
+    if (!state.brandKitId) return;
+    if (brandKitsQuery.data.some((row) => row.id === state.brandKitId)) return;
+    state.setBrandKit(null, null);
+  }, [brandKitsQuery.data]);
 
   useEffect(() => {
     setNavOpen(false);
-  }, [pathname]);
+  }, [pathname, setNavOpen]);
 
   return (
     <TooltipProvider delayDuration={250}>
