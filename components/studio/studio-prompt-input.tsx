@@ -715,7 +715,7 @@ export function StudioPromptInput() {
             </div>
           ) : (
             <>
-              <div className="relative min-w-0 w-full px-0.5 sm:min-h-12 sm:py-1">
+              <div className="relative min-w-0 w-full px-0.5 sm:min-h-6 sm:py-1">
                 {showPlaceholder ? (
                   <span
                     key={placeholderIndex}

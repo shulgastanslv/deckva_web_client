@@ -14,7 +14,6 @@ import {
 } from "@/components/infinity/chrome-ui";
 import { InfinityBrandKitMenu } from "@/components/infinity/brand-kit-menu";
 import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
-import { LocalHistoryDialog } from "@/components/infinity/local-history-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -401,7 +400,6 @@ export function Header({
       </header>
 
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
-      <LocalHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
     </>
   );
 }

@@ -35,6 +35,7 @@ import { useIsPhone } from "@/hooks/use-is-phone";
 import { normalizeHex, toPickerHex } from "@/lib/color/palette";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
+import { PipetteIcon } from "../icons/pipette";
 
 const menuIconClass = infinityChromeIcon;
 
@@ -51,15 +52,14 @@ const ZOOM_PRESETS = [0.25, 0.5, 1, 2] as const;
 
 /** Always-dark chrome bar — vertical on phone, horizontal from md up. */
 const shell = cn(
-  "pointer-events-auto flex items-center rounded-md bg-foreground text-background shadow-sm",
+  "pointer-events-auto flex items-center rounded-md text-foreground",
   "max-md:flex-col md:flex-row",
   infinityChromeGap,
   infinityChromeShellPad,
 );
 
 const iconBtn = cn(
-  "shrink-0 rounded-md text-background/80 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12 data-[state=open]:text-background",
-  infinityChromeSize,
+  "flex flex-col rounded-md text-foreground hover:text-foreground/50 size-6 gap-2",
 );
 
 export function InfinityZoomChrome() {
@@ -78,8 +78,7 @@ export function InfinityZoomChrome() {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute left-3 z-20 flex flex-col items-start gap-2",
-        // Phone: vertical rail above the tools bar. Desktop: bottom-left strip.
+        "pointer-events-none absolute left-4 z-20 flex flex-col items-start gap-2",
         "bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+3.75rem)] md:bottom-[max(1.25rem,env(safe-area-inset-bottom))]",
       )}
     >
@@ -94,9 +93,9 @@ export function InfinityZoomChrome() {
               variant="ghost"
               aria-label={t("canvasBackground")}
               aria-pressed={bgOpen}
-              className={cn(iconBtn, bgOpen && "bg-background/12 text-background")}
+              className={cn(iconBtn, bgOpen && "bg-background/12 text-foreground")}
             >
-              <Circle className={menuIconClass} />
+              <PipetteIcon className={menuIconClass} />
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -124,7 +123,7 @@ export function InfinityZoomChrome() {
           aria-pressed={sidePanel === "layers"}
           className={cn(
             iconBtn,
-            sidePanel === "layers" && "bg-background/12 text-background",
+            sidePanel === "layers" && "bg-background/12 text-foreground",
           )}
           onClick={() => useInfinityStore.getState().toggleSidePanel("layers")}
         >
@@ -139,7 +138,7 @@ export function InfinityZoomChrome() {
           aria-pressed={sidePanel === "files"}
           className={cn(
             iconBtn,
-            sidePanel === "files" && "bg-background/12 text-background",
+            sidePanel === "files" && "bg-background/12 text-foreground",
           )}
           onClick={() => useInfinityStore.getState().toggleSidePanel("files")}
         >
@@ -154,7 +153,7 @@ export function InfinityZoomChrome() {
           aria-pressed={minimapOpen}
           className={cn(
             iconBtn,
-            minimapOpen && "bg-background/12 text-background",
+            minimapOpen && "bg-background/12 text-foreground",
           )}
           onClick={() => setMinimapOpen((v) => !v)}
         >
@@ -170,7 +169,7 @@ export function InfinityZoomChrome() {
               className={cn(
                 infinityChromeSize,
                 infinityChromeText,
-                "shrink-0 rounded-md px-0 font-normal tabular-nums text-background/90 transition-[opacity,background-color] duration-200 delay-75 hover:bg-background/12 hover:text-background data-[state=open]:bg-background/12 md:h-10 md:min-w-10 md:px-2",
+                "shrink-0 rounded-md px-0 font-normal tabular-nums text-foreground transition-[opacity,background-color] duration-200 delay-75 hover:bg-background/12 hover:text-foreground/50 data-[state=open]:bg-background/12 md:h-10 md:min-w-10 md:px-2",
               )}
             >
               <span
