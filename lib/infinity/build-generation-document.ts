@@ -1,4 +1,5 @@
 import { stampImageFitTarget } from "@/lib/infinity/fit-image";
+import { genFrameId } from "@/lib/keys";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
 import {
   emptyInfinityDocument,
@@ -24,7 +25,7 @@ export function buildGenerationDocument(input: {
   for (let i = 0; i < input.images.length; i += 1) {
     const image = input.images[i]!;
     const left = i * (FRAME_W + SLIDE_GAP);
-    const frameId = `gen_frame_${i + 1}`;
+    const frameId = genFrameId(i + 1);
 
     objects.push({
       type: "rect",

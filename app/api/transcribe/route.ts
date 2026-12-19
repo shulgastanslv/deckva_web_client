@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getUserId } from "@/lib/auth/session";
+import { UrlParam } from "@/lib/keys";
 import { transcribeLocal } from "@/lib/voice/whisper";
 
 export const runtime = "nodejs";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const requested = new URL(request.url).searchParams.get("lang");
+  const requested = new URL(request.url).searchParams.get(UrlParam.lang);
   const language = requested && LANGUAGES.has(requested) ? requested : "russian";
   const buffer = await request.arrayBuffer();
   if (

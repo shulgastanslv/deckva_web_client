@@ -34,13 +34,15 @@ import {
 } from "@/components/ui/responsive-modal";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { compressAvatarFile } from "@/lib/studio/compress-avatar";
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import { locales, type AppLocale } from "@/lib/i18n/config";
+import { LocalStorageKey } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 type SettingsTab = "profile" | "notifications" | "preferences" | "account";
 
-const NOTIFY_KEY = "deckva_notify_prefs";
+const NOTIFY_KEY = LocalStorageKey.notifyPrefs;
 
 type NotifyPrefs = {
   product: boolean;
@@ -115,7 +117,7 @@ export function UserSettingsDialog({
     setImageDirty(false);
     setNotify(readNotifyPrefs());
     try {
-      const raw = localStorage.getItem("deckva_public_suggest");
+      const raw = localStorage.getItem(LocalStorageKey.publicSuggest);
       setPublicSuggest(raw !== "0");
     } catch {
       setPublicSuggest(true);
@@ -165,14 +167,15 @@ export function UserSettingsDialog({
       setError(t("validation.enterName"));
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setImage(reader.result);
+    void compressAvatarFile(file)
+      .then((dataUrl) => {
+        setImage(dataUrl);
         setImageDirty(true);
-      }
-    };
-    reader.readAsDataURL(file);
+        setError(null);
+      })
+      .catch(() => {
+        setError(t("errors.updateProfile"));
+      });
   };
 
   const saveProfile = async () => {
@@ -207,7 +210,10 @@ export function UserSettingsDialog({
 
   const savePreferences = () => {
     try {
-      localStorage.setItem("deckva_public_suggest", publicSuggest ? "1" : "0");
+      localStorage.setItem(
+        LocalStorageKey.publicSuggest,
+        publicSuggest ? "1" : "0",
+      );
     } catch {
       /* ignore */
     }

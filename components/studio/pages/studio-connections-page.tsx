@@ -11,6 +11,7 @@ import {
   getConnectorsAnalytics,
   listConnectors,
 } from "@/actions/connectors";
+import { UrlParam } from "@/lib/keys";
 import { BrandIcon, type BrandKey } from "@/components/studio/brand-icon";
 import { ChartColumnIncreasingIcon as Chart } from "@/components/icons/chart-column-increasing";
 import { PlugIcon as Plug } from "@/components/icons/plug";
@@ -81,9 +82,10 @@ export function StudioConnectionsPage() {
   }, [signedIn]);
 
   useEffect(() => {
-    const connectStatus = searchParams.get("status");
-    const provider = searchParams.get("provider");
-    const error = searchParams.get("error") || searchParams.get("detail");
+    const connectStatus = searchParams.get(UrlParam.status);
+    const provider = searchParams.get(UrlParam.provider);
+    const error =
+      searchParams.get(UrlParam.error) || searchParams.get(UrlParam.detail);
     if (!connectStatus && !error) return;
 
     if (connectStatus === "connected" && provider) {

@@ -7,6 +7,7 @@ import {
 } from "@/lib/connectors/google-drive";
 import { isConnectorProviderId } from "@/lib/connectors/map";
 import { appBaseUrl, verifyOAuthState } from "@/lib/connectors/oauth-state";
+import { connectionsPath, UrlParam } from "@/lib/keys";
 import {
   exchangePinterestCode,
   fetchPinterestProfile,
@@ -23,11 +24,12 @@ function redirectResult(
   status: "connected" | "error",
   detail?: string,
 ) {
-  const params = new URLSearchParams({ provider, status });
-  if (detail) params.set("detail", detail);
-  return NextResponse.redirect(
-    `${appBaseUrl()}/studio/connections?${params.toString()}`,
-  );
+  const params: Record<string, string> = {
+    [UrlParam.provider]: provider,
+    [UrlParam.status]: status,
+  };
+  if (detail) params[UrlParam.detail] = detail;
+  return NextResponse.redirect(`${appBaseUrl()}${connectionsPath(params)}`);
 }
 
 export async function GET(
@@ -37,14 +39,14 @@ export async function GET(
   const { provider: raw } = await context.params;
   if (!isConnectorProviderId(raw)) {
     return NextResponse.redirect(
-      `${appBaseUrl()}/studio/connections?error=unknown_provider`,
+      `${appBaseUrl()}${connectionsPath({ [UrlParam.error]: "unknown_provider" })}`,
     );
   }
   const provider = raw as ConnectorProviderId;
   const url = new URL(request.url);
-  const error = url.searchParams.get("error");
-  const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state");
+  const error = url.searchParams.get(UrlParam.error);
+  const code = url.searchParams.get(UrlParam.code);
+  const state = url.searchParams.get(UrlParam.state);
 
   if (error) return redirectResult(provider, "error", error);
   if (!code || !state) {

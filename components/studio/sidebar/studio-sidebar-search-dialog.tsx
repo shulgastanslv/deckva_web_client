@@ -13,11 +13,12 @@ import {
   ResponsiveModalHeader,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
+import { studioEditorPath } from "@/lib/keys";
 import { useUserCanvases } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
 
 function canvasEditorPath(id: string) {
-  return `/studio/editor?canvas=${encodeURIComponent(id)}`;
+  return studioEditorPath(id);
 }
 
 export function StudioSidebarSearchDialog({

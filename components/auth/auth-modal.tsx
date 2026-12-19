@@ -19,6 +19,7 @@ import { controlSize } from "@/components/ui/control";
 import Logo from "@/components/logo/logo";
 import { AUTH_PROVIDERS_UI } from "@/lib/auth/oauth/catalog";
 import type { AuthProviderId } from "@/lib/auth/oauth/types";
+import { UrlParam } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 interface AuthModalProps {
@@ -27,20 +28,20 @@ interface AuthModalProps {
   required?: boolean;
 }
 
-function queryParam(name: string): string | null {
+function queryParam(name: UrlParam): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get(name);
 }
 
 function callbackUrlFromQuery(): string {
-  return queryParam("callbackUrl") || "/studio";
+  return queryParam(UrlParam.callbackUrl) || "/studio";
 }
 
 function stripAuthParams() {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   let changed = false;
-  for (const key of ["error", "auth"] as const) {
+  for (const key of [UrlParam.error, UrlParam.auth] as const) {
     if (!url.searchParams.has(key)) continue;
     url.searchParams.delete(key);
     changed = true;
@@ -66,7 +67,7 @@ export function AuthModal({
 
   useEffect(() => {
     if (status === "loading") return;
-    const code = queryParam("error");
+    const code = queryParam(UrlParam.error);
     if (!code || shownAuthError.current) return;
     shownAuthError.current = true;
     if (status === "authenticated") {

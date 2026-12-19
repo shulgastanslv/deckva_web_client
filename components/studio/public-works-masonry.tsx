@@ -116,13 +116,12 @@ export function PublicWorksMasonry({
           {column.map((item) => {
             const key = publicWorkKey(item);
             const ratio = ratioOf(item, ratios[key]);
-            const author = item.authorName?.trim() || null;
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => onOpen(item)}
-                className="block w-full rounded-xl text-left outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
+                className="block w-full rounded-3xl text-left outline-none border border-border/50 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
               >
                 <FeedPreview
                   src={item.previewSrc}
@@ -141,24 +140,6 @@ export function PublicWorksMasonry({
                     });
                   }}
                 />
-                <div className="mt-2.5 min-w-0 px-0.5">
-                  <p className="truncate text-[14px] font-normal text-foreground">
-                    {item.title}
-                  </p>
-                  <p className="mt-0.5 truncate text-[12px] font-normal text-muted-foreground">
-                    {kindLabel(item.kind)}
-                  </p>
-                  <div className="mt-2 flex min-w-0 items-center gap-1.5">
-                    <StudioAvatar
-                      src={item.authorImage}
-                      name={author}
-                      className="size-5 text-[10px] font-normal"
-                    />
-                    <span className="truncate text-[12px] font-normal text-muted-foreground">
-                      {author ?? kindLabel(item.kind)}
-                    </span>
-                  </div>
-                </div>
               </button>
             );
           })}

@@ -1,0 +1,271 @@
+"use server";
+
+import { z } from "zod";
+
+import { analyzeTopicUpstream } from "@/lib/ai/analyze";
+import { applyBrandKitUpstream } from "@/lib/ai/brand";
+import { generateCarouselUpstream } from "@/lib/ai/generate";
+import {
+  generateMediaUpstream,
+  mediaResultUrls,
+  pollMediaVideoUpstream,
+} from "@/lib/ai/media";
+import { asRecord } from "@/lib/ai/json";
+import { readFabricExport } from "@/lib/ai/read-fabric-doc";
+import {
+  readSlideImagesAsDataUrls,
+  urlToDataUrl,
+} from "@/lib/ai/read-slide-images";
+import type { GenerateCarouselResult } from "@/lib/ai/types";
+import {
+  MEDIA_ASSET_MAX_DATA_URL,
+  MEDIA_ASSET_MAX_PER_USER,
+} from "@/lib/assets/media-asset-schema";
+import { requireUserId } from "@/lib/auth/session";
+import {
+  analyzeChatTopicSchema,
+  generateChatCarouselSchema,
+  generateChatMediaSchema,
+  pollChatMediaVideoSchema,
+} from "@/lib/canvas/generate-from-prompt-schema";
+import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
+import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
+import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
+import {
+  mergeGeneratedFrames,
+  replaceGeneratedFrames,
+  stampGenerationId,
+} from "@/lib/infinity/merge-generated-frames";
+import {
+  emptyInfinityDocument,
+  type GenerationHistoryItem,
+  type InfinityDocument,
+} from "@/lib/infinity/types";
+import { getMessages } from "@/lib/messages";
+import { prisma } from "@/lib/prisma";
+import {
+  loadBrandKitPayload,
+  resolveBrandForUser,
+} from "@/lib/studio/resolve-brand";
+import type { Prisma } from "@/lib/generated/prisma/client";
+
+import type { ChatMessageDto } from "@/actions/chat";
+import {
+  type ActionResult,
+  toMessageDto,
+  clearSkeletonCanvas,
+} from "@/actions/chat-generate-shared";
+
+export async function generateChatCarousel(
+  input: z.input<typeof generateChatCarouselSchema>,
+): Promise<
+  ActionResult<{
+    title: string;
+    historyItem: GenerationHistoryItem;
+    frameCount: number;
+  }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const parsed = generateChatCarouselSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.topicRequired };
+    }
+
+    const canvas = await prisma.canvas.findFirst({
+      where: { id: parsed.data.canvasId, userId },
+      select: { id: true, title: true, canvasJSON: true },
+    });
+    if (!canvas) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const session = await prisma.canvasChatSession.findFirst({
+      where: {
+        id: parsed.data.sessionId,
+        canvasId: canvas.id,
+      },
+      select: { id: true },
+    });
+    if (!session) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
+    const existing =
+      canvas.canvasJSON &&
+      typeof canvas.canvasJSON === "object" &&
+      !Array.isArray(canvas.canvasJSON) &&
+      (canvas.canvasJSON as { format?: string }).format === "infinity"
+        ? (canvas.canvasJSON as unknown as InfinityDocument)
+        : emptyInfinityDocument();
+
+    const resolvedBrand = await resolveBrandForUser(
+      userId,
+      parsed.data.brand,
+      parsed.data.brandKitId,
+    );
+    const brandKit = await loadBrandKitPayload(
+      userId,
+      parsed.data.brandKitId,
+    );
+
+    const assetIds = parsed.data.assetIds ?? [];
+    let assetUrls: string[] = [];
+    if (assetIds.length > 0) {
+      const rows = await prisma.mediaAsset.findMany({
+        where: { userId, id: { in: assetIds } },
+        select: { id: true, dataUrl: true },
+      });
+      const byId = new Map(rows.map((row) => [row.id, row.dataUrl]));
+      assetUrls = assetIds
+        .map((id) => byId.get(id))
+        .filter((url): url is string => Boolean(url?.trim()))
+        .slice(0, 8);
+    }
+
+    let result: GenerateCarouselResult;
+    try {
+      result = await generateCarouselUpstream({
+        topic: parsed.data.topic,
+        language: parsed.data.language,
+        slidesCount: parsed.data.slidesCount,
+        styleName: parsed.data.styleName ?? null,
+        brand: resolvedBrand,
+        answers: parsed.data.answers,
+        questions: parsed.data.questions,
+        assets: assetUrls,
+      });
+
+      if (brandKit) {
+        const applied = await applyBrandKitUpstream(
+          result.content as Record<string, unknown>,
+          brandKit,
+        );
+        const contentOut = asRecord(applied.content) ?? {};
+        const slidesRaw = Array.isArray(contentOut.slides)
+          ? contentOut.slides
+          : result.slidesContent;
+        result = {
+          ...result,
+          brand: applied.brand ?? brandKit.name,
+          content: contentOut as GenerateCarouselResult["content"],
+          slidesContent: slidesRaw as GenerateCarouselResult["slidesContent"],
+          fabricDoc: applied.fabric ?? result.fabricDoc,
+        };
+      }
+    } catch (err) {
+      await clearSkeletonCanvas({
+        canvasId: canvas.id,
+        userId,
+        existing,
+      });
+      throw err;
+    }
+
+    const fabric = await readFabricExport(result);
+    let generated = fabric ? infinityDocumentFromFabricExport(fabric) : null;
+
+    const previewUrls = result.slidesContent
+      .map((s) => s.imageUrl?.trim() ?? "")
+      .filter(
+        (url) =>
+          /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
+      )
+      .slice(0, 8);
+
+    if (!generated) {
+      if (previewUrls.length > 0) {
+        generated = buildGenerationDocument({
+          images: previewUrls.map((src) => ({ src })),
+        });
+      } else {
+        const dataUrls = await readSlideImagesAsDataUrls(result);
+        if (dataUrls.length > 0) {
+          generated = buildGenerationDocument({
+            images: dataUrls.map((src) => ({ src })),
+          });
+        }
+      }
+    }
+
+    if (!generated) {
+      await clearSkeletonCanvas({
+        canvasId: canvas.id,
+        userId,
+        existing,
+      });
+      return { success: false, error: messages.errors.emptyCarousel };
+    }
+
+    const historyItem: GenerationHistoryItem = {
+      id: crypto.randomUUID(),
+      topic: parsed.data.topic,
+      style: result.style,
+      language: result.language,
+      brand: result.brand,
+      createdAt: new Date().toISOString(),
+      frameCount: Math.max(
+        1,
+        generated.objects.filter((o) => o.infinityKind === "frame").length,
+      ),
+      previewUrls,
+    };
+
+    const stamped = {
+      ...generated,
+      objects: stampGenerationId(generated.objects, historyItem.id),
+      generationHistory: [historyItem],
+    };
+    const merged = parsed.data.replaceLastGeneration
+      ? replaceGeneratedFrames(existing, stamped)
+      : mergeGeneratedFrames(existing, stamped);
+
+    await prisma.canvas.updateMany({
+      where: { id: canvas.id, userId },
+      data: {
+        canvasJSON: merged as unknown as Prisma.InputJsonValue,
+        title: canvas.title || result.title || parsed.data.topic.slice(0, 72),
+      },
+    });
+
+    await prisma.canvasChatMessage.create({
+      data: {
+        sessionId: session.id,
+        role: "generation",
+        content: result.title || parsed.data.topic,
+        meta: {
+          historyItem,
+          frameCount: historyItem.frameCount,
+          previewUrls,
+        } as Prisma.InputJsonValue,
+      },
+    });
+
+    await prisma.canvasChatSession.update({
+      where: { id: session.id },
+      data: {
+        updatedAt: new Date(),
+        title: parsed.data.topic.slice(0, 72),
+      },
+    });
+
+    return {
+      success: true,
+      title: result.title || parsed.data.topic,
+      historyItem,
+      frameCount: historyItem.frameCount,
+    };
+  } catch (err) {
+    console.error("generateChatCarousel error:", err);
+    return {
+      success: false,
+      error:
+        err instanceof Error && err.message.trim()
+          ? err.message.trim()
+          : messages.errors.generateCarousel,
+    };
+  }
+}

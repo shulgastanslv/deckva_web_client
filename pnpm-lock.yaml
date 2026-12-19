@@ -23,6 +23,9 @@ importers:
       '@react-three/fiber':
         specifier: ^9.8.2
         version: 9.8.2(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.187.0)
+      '@reduxjs/toolkit':
+        specifier: ^2.16.0
+        version: 2.16.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.2.8)(redux@5.0.1))(react@19.2.8)
       '@tabler/icons-react':
         specifier: ^3.49.0
         version: 3.55.0(react@19.2.8)
@@ -128,6 +131,9 @@ importers:
       react-markdown:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.3)(react@19.2.8)(supports-color@7.2.0)
+      react-redux:
+        specifier: ^9.3.1
+        version: 9.3.1(@types/react@19.3.3)(react@19.2.8)(redux@5.0.1)
       recharts:
         specifier: ^3.8.0
         version: 3.11.3(@types/react@19.3.3)(react-dom@19.2.8(react@19.2.8))(react-is@16.13.1)(react@19.2.8)(redux@5.0.1)

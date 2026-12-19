@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { afterEach, before, describe, it } from "node:test";
 
+import { LocalStorageKey } from "@/lib/keys";
+
 import {
   listRecentlyViewedIds,
   markCanvasViewed,
   recentRankMap,
 } from "./recently-viewed";
 
-const KEY = "deckva:recently-viewed-canvases";
+const KEY = LocalStorageKey.recentlyViewedCanvases;
 
 before(() => {
   const store = new Map<string, string>();

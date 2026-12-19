@@ -64,7 +64,13 @@ export function ExportModal({
       setBusy(false);
       return;
     }
-    setHasSelection(Boolean(manager?.captureSelectionDataUrl("png")));
+    const frames = manager?.listSelectedFrameRects() ?? [];
+    setHasSelection(
+      Boolean(manager?.captureSelectionDataUrl("png")) || frames.length > 0,
+    );
+    if ((manager?.getActiveObjects().length ?? 0) > 1 && frames.length > 1) {
+      setFormat("zip");
+    }
   }, [open, manager]);
 
   const baseName = safeFilename(canvasTitle || "canvas");
@@ -111,7 +117,9 @@ export function ExportModal({
         return;
       }
 
-      const frames = manager.listFrameRects();
+      const selectedFrames = manager.listSelectedFrameRects();
+      const frames =
+        selectedFrames.length > 0 ? selectedFrames : manager.listFrameRects();
       if (frames.length === 0) {
         toast.error(t("noFrames"));
         return;

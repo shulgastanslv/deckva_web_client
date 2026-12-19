@@ -1,4 +1,6 @@
-const KEY = "deckva-public-work-favorites";
+import { LocalStorageKey, publicWorkPath } from "@/lib/keys";
+
+const KEY = LocalStorageKey.publicWorkFavorites;
 
 function readIds(): Set<string> {
   if (typeof window === "undefined") return new Set();
@@ -38,5 +40,5 @@ export function togglePublicWorkFavorite(key: string): boolean {
 }
 
 export function publicWorkSharePath(kind: string, id: string) {
-  return `/studio/works?work=${encodeURIComponent(`${kind}:${id}`)}`;
+  return publicWorkPath(`${kind}:${id}`);
 }

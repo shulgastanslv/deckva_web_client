@@ -1,4 +1,6 @@
-const STORAGE_KEY = "deckva:favorite-assets";
+import { LocalStorageKey } from "@/lib/keys";
+
+const STORAGE_KEY = LocalStorageKey.favoriteAssets;
 
 function readIds(): Set<string> {
   if (typeof window === "undefined") return new Set();

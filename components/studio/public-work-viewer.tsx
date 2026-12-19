@@ -37,6 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { studioEditorPath } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import {
   fileToDataUrl,
@@ -290,7 +291,7 @@ export function PublicWorkViewer({
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
       onOpenChange(false);
-      router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
+      router.push(studioEditorPath(result.id));
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : tErrors("generateCarousel"),
@@ -354,28 +355,6 @@ export function PublicWorkViewer({
             >
               <X className="size-5 stroke-[1.5]" />
             </button>
-
-            {items.length > 1 ? (
-              <>
-                <button
-                  type="button"
-                  aria-label={t("previous")}
-                  onClick={() => go(-1)}
-                  className="absolute top-1/2 left-2 z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-md bg-background/80 text-foreground hover:bg-muted/60 md:inline-flex"
-                >
-                  <ChevronLeft className="size-5 stroke-[1.5]" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={t("next")}
-                  onClick={() => go(1)}
-                  className="absolute top-1/2 right-[min(22.5rem,38%)] z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-md bg-background/80 text-foreground hover:bg-muted/60 md:inline-flex"
-                >
-                  <ChevronRight className="size-5 stroke-[1.5]" />
-                </button>
-              </>
-            ) : null}
-
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-5 sm:px-6 sm:pt-5">
               <div className="pr-12">
                 <div className="flex items-start justify-between gap-3">
@@ -462,36 +441,6 @@ export function PublicWorkViewer({
                   className="mx-auto max-h-[min(52vh,520px)] w-full object-contain"
                 />
               </div>
-
-              {related.length > 0 ? (
-                <div className="mt-6">
-                  <p className="mb-3 text-[13px] font-normal text-foreground">
-                    {t("templates")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {related.map((row) => (
-                      <button
-                        key={publicWorkKey(row)}
-                        type="button"
-                        onClick={() => onSelect(row)}
-                        className="overflow-hidden rounded-xl text-left outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/20"
-                      >
-                        <div className="aspect-[4/5] overflow-hidden rounded-xl bg-muted/40">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={row.previewSrc}
-                            alt=""
-                            className="size-full object-cover"
-                          />
-                        </div>
-                        <p className="mt-1.5 truncate text-[12px] font-normal text-muted-foreground">
-                          {row.title}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
             </div>
 
             <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-border/50 md:w-[22.5rem] md:border-t-0 md:border-l">

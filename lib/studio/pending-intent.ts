@@ -1,3 +1,5 @@
+import { SessionStorageKey } from "@/lib/keys";
+
 export type StudioGenerateFlow = "chat" | "direct";
 export type StudioChatMode = "generate" | "skill-creator";
 
@@ -25,7 +27,7 @@ export type StudioGenerateIntent = {
   builtinSlash?: string | null;
 };
 
-const KEY = "deckva_studio_generate_intent";
+const KEY = SessionStorageKey.studioGenerateIntent;
 
 export function stashStudioIntent(intent: StudioGenerateIntent): void {
   if (typeof window === "undefined") return;

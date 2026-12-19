@@ -4,85 +4,22 @@ import * as React from "react";
 import { ArrowUp } from "lucide-react";
 import { NumberRoll } from "./number-roll";
 
-/* ─────────────────────────────────────────────────────────
- * CLARIFYING QUESTION: the agent pauses to ask
- *
- *   asking    the question and its options; press 1–9 or click
- *   other     "Something else" turns into a field in place
- *   multiple  options toggle (their checks draw themselves), then
- *             "Continue · 3", the count rolling as you pick
- *   answered  the card folds into one line: question · answer
- *   skipped   "Skipped, the agent will decide"
- *
- * Pair it with a client-side tool that has no execute: render it
- * for the tool's input and send the answer back as the output.
- * ───────────────────────────────────────────────────────── */
+import type { ClarifyingQuestionProps } from "@/components/clarifying-question-types";
+import {
+  DrawnCheck,
+  useReducedMotion,
+} from "@/components/clarifying-question-bits";
 
-export interface QuestionOption {
-  id: string;
-  label: string;
-  description?: string;
-}
-
-export interface QuestionAnswer {
-  ids: string[];
-  labels: string[];
-  /** What they typed under "Something else". */
-  other?: string;
-}
-
-export interface ClarifyingQuestionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSubmit"> {
-  question: string;
-  detail?: string;
-  options: QuestionOption[];
-  /** Allow several answers, confirmed with Continue. */
-  multiple?: boolean;
-  /** Offer "Something else" with a field. */
-  allowOther?: boolean;
-  otherLabel?: string;
-  /** The answer once given, e.g. the tool's output. */
-  answer?: QuestionAnswer | null;
-  onAnswer: (answer: QuestionAnswer) => void;
-  /** Shows Skip; the agent continues with its own choice. */
-  onSkip?: () => void;
-  skipLabel?: string;
-  skipped?: boolean;
-  skippedText?: string;
-  autoFocus?: boolean;
-  /** When false (default), keep the full question + options visible after answer. */
-  collapseOnAnswer?: boolean;
-}
+export type {
+  QuestionOption,
+  QuestionAnswer,
+  ClarifyingQuestionProps,
+} from "@/components/clarifying-question-types";
 
 const OTHER = "__other__";
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (onChange: () => void) => {
-  const query = window.matchMedia(reducedQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
-
-function DrawnCheck({ drawn, reduced, className = "size-3" }: { drawn: boolean; reduced: boolean; className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className={className}>
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{ strokeDashoffset: drawn ? 0 : 1, transition: drawn && !reduced ? `stroke-dashoffset 320ms ${MORPH} 60ms` : "none" }}
-      />
-    </svg>
-  );
-}
 
 export function ClarifyingQuestion({
   question,

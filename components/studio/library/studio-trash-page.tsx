@@ -58,6 +58,7 @@ import {
   useUserCanvases,
 } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
+import { emitCanvasesChanged } from "@/store/app-store";
 
 type TrashNav = "all" | "recent";
 
@@ -120,7 +121,7 @@ export function StudioTrashPage() {
         toast.error(messages.errors.restoreCanvas);
         return;
       }
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setBusyId(null);
     }
@@ -134,7 +135,7 @@ export function StudioTrashPage() {
         toast.error(messages.errors.deleteCanvas);
         return;
       }
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setBusyId(null);
     }
@@ -149,7 +150,7 @@ export function StudioTrashPage() {
         toast.error(result.error || messages.errors.generic);
         return;
       }
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setEmptying(false);
     }

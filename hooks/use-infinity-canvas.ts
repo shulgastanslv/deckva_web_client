@@ -21,21 +21,22 @@ import {
   type InfinityDocument,
 } from "@/lib/infinity/types";
 import { peekStudioIntent } from "@/lib/studio/pending-intent";
+import { UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import { reportError } from "@/lib/report-error";
+import { emitCanvasesChanged } from "@/store/app-store";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 function setCanvasInUrl(canvasId: string) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
-  url.searchParams.delete("project");
-  url.searchParams.set("canvas", canvasId);
+  url.searchParams.delete(UrlParam.project);
+  url.searchParams.set(UrlParam.canvas, canvasId);
   window.history.replaceState({}, "", url.toString());
 }
 
 function notifyCanvasesChanged() {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+  emitCanvasesChanged();
 }
 
 function documentFromCanvasPayload(payload: {

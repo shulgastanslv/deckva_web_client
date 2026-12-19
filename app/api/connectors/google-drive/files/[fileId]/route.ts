@@ -6,6 +6,7 @@ import {
   downloadGoogleDriveFile,
   fetchGoogleDriveThumbnail,
 } from "@/lib/connectors/google-drive";
+import { UrlParam } from "@/lib/keys";
 
 export async function GET(
   request: Request,
@@ -31,7 +32,7 @@ export async function GET(
   }
 
   const url = new URL(request.url);
-  const thumb = url.searchParams.get("thumb") === "1";
+  const thumb = url.searchParams.get(UrlParam.thumb) === "1";
 
   try {
     if (thumb) {

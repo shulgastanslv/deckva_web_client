@@ -1,4 +1,6 @@
-const KEY = "deckva.generationPrefs.v1";
+import { LocalStorageKey } from "@/lib/keys";
+
+const KEY = LocalStorageKey.generationPrefs;
 
 export type GenerationPrefs = {
   defaultSkillId: string | null;

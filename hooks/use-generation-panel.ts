@@ -44,6 +44,13 @@ import {
   slashQuery,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
+import {
+  chatLocalAnswerId,
+  chatLocalSkillId,
+  chatLocalUserId,
+  isLocalChatMessageId,
+  isLocalUserChatMessageId,
+} from "@/lib/keys";
 import { topicSeed, type LocalChatMessage } from "@/lib/studio/chat-message";
 import { createGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
 import {
@@ -125,6 +132,7 @@ export function useGenerationPanel(props: {
     text: string;
     answers: string[];
     sessionId: string;
+    replaceLastGeneration?: boolean;
   } | null>(null);
   styleNameRef.current = styleName;
   sessionBrandRef.current = sessionBrand;
@@ -300,12 +308,14 @@ export function useGenerationPanel(props: {
     text: string,
     nextAnswers: string[],
     sessionId: string,
+    replaceLastGeneration = false,
   ) => {
     pendingBriefTextRef.current = text;
     pendingGenerateRef.current = {
       text,
       answers: nextAnswers,
       sessionId,
+      replaceLastGeneration,
     };
     setAwaitingConsent(true);
     endTrace("done");
@@ -459,14 +469,14 @@ export function useGenerationPanel(props: {
       }
       setPersonalStyles((prev) => [result.style, ...prev]);
       setChatMessages((prev) => [
-        ...prev.filter((m) => !m.id.startsWith("local-user-")),
+        ...prev.filter((m) => !isLocalUserChatMessageId(m.id)),
         {
-          id: `local-user-${Date.now()}`,
+          id: chatLocalUserId(),
           role: ChatMessageRole.User,
           content: text,
         },
         {
-          id: `local-skill-${result.style.id}`,
+          id: chatLocalSkillId(result.style.id),
           role: ChatMessageRole.Assistant,
           content: t("skillCreated", { name: result.style.name }),
         },
@@ -491,9 +501,9 @@ export function useGenerationPanel(props: {
 
   const startCarouselOrMedia = async (text: string) => {
     setChatMessages((prev) => [
-      ...prev.filter((m) => !m.id.startsWith("local-user-")),
+      ...prev.filter((m) => !isLocalUserChatMessageId(m.id)),
       {
-        id: `local-user-${Date.now()}`,
+        id: chatLocalUserId(),
         role: ChatMessageRole.User,
         content: text,
         createdAt: new Date().toISOString(),
@@ -576,6 +586,7 @@ export function useGenerationPanel(props: {
       generationAnswers(pending?.answers ?? answers),
       sessionId,
       token,
+      pending?.replaceLastGeneration ?? false,
     );
   };
 
@@ -612,7 +623,7 @@ export function useGenerationPanel(props: {
       setChatMessages((prev) => [
         ...prev,
         {
-          id: `local-answer-${Date.now()}`,
+          id: chatLocalAnswerId(),
           role: ChatMessageRole.User,
           kind: ChatMessageKind.ClarifyingAnswer,
           content: label,
@@ -630,7 +641,7 @@ export function useGenerationPanel(props: {
 
   const removeMessage = async (messageId: string, andAfter: boolean) => {
     const localOnly =
-      messageId.startsWith("local-") || messageId.startsWith("finish-");
+      isLocalChatMessageId(messageId);
     if (!localOnly) {
       const result = await deleteChatMessage({ messageId, andAfter });
       if (result.success === false) {
@@ -679,13 +690,13 @@ export function useGenerationPanel(props: {
       setChatMessages((prev) => [
         ...prev,
         {
-          id: `local-user-${Date.now()}`,
+          id: chatLocalUserId(),
           role: ChatMessageRole.User,
           content: t("regenerateNow"),
           createdAt: new Date().toISOString(),
         },
       ]);
-      showGeneratePanel(prompt, answers, sessionId);
+      showGeneratePanel(prompt, answers, sessionId, true);
     };
     run();
   };
@@ -695,7 +706,7 @@ export function useGenerationPanel(props: {
     if (next.length < 2 || busy || isGenerating) return;
     const selected = selectedNow();
     const seed = withSelectedObjectPrompt(
-      topicSeed(topic, chatMessages, ""),
+      `${topicSeed(topic, chatMessages, "")}\n\nRevise the existing carousel: ${next}`,
       selected,
     );
     const sessionId = activeSession?.id;
@@ -710,13 +721,13 @@ export function useGenerationPanel(props: {
       setChatMessages((prev) => [
         ...prev,
         {
-          id: `local-user-${Date.now()}`,
+          id: chatLocalUserId(),
           role: ChatMessageRole.User,
           content: next,
           createdAt: new Date().toISOString(),
         },
       ]);
-      showGeneratePanel(seed, nextAnswers, sessionId);
+      showGeneratePanel(seed, nextAnswers, sessionId, true);
     };
     run();
   };

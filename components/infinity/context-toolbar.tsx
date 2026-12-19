@@ -8,7 +8,8 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
-import type { FabricObject, Rect } from "fabric";
+import type { FabricObject } from "fabric";
+import type { Rect } from "fabric";
 import { toast } from "sonner";
 
 import {
@@ -44,6 +45,9 @@ import { CircleIcon as Circle } from "@/components/icons/circle";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { CornerUpLeftIcon as CornerUpLeft } from "@/components/icons/corner-up-left";
 import { DownloadIcon as Download } from "@/components/icons/download";
+import { GroupIcon as Group } from "@/components/icons/group";
+import { UngroupIcon as Ungroup } from "@/components/icons/ungroup";
+import { TrashIcon as Trash } from "@/components/icons/trash";
 import { EqualIcon as Equal } from "@/components/icons/equal";
 import { CircleDashedIcon as CircleDashed } from "@/components/icons/circle-dashed";
 import { CloudFogIcon as CloudFog } from "@/components/icons/cloud-fog";
@@ -92,6 +96,7 @@ import {
 import { ExportModal } from "@/components/export/export-modal";
 import { FontSelect } from "@/components/studio/ui/font-select";
 import { useInfinityManager } from "@/context/infinity-canvas";
+import { LocalStorageKey } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -183,6 +188,8 @@ export function InfinityContextToolbar() {
   } else if (selectionKind === "image") bar = <ImageBar />;
   else if (selectionKind === "video" || selectionKind === "audio") {
     bar = <MediaBar />;
+  } else if (selectionKind === "multi") {
+    bar = <MultiBar onExport={() => setExportOpen(true)} />;
   }
 
   return (
@@ -308,6 +315,51 @@ function FloatingAboveSelection({
     >
       {children}
     </div>
+  );
+}
+
+function MultiBar({ onExport }: { onExport: () => void }) {
+  const t = useTranslations("infinity.toolbar");
+  const tc = useTranslations("common");
+  const manager = useInfinityManager();
+  const grouped = Boolean(manager?.selectionIsGrouped());
+
+  return (
+    <FloatingAboveSelection>
+      <div className={shell}>
+        <button
+          type="button"
+          className={cn(chip, "gap-1.5")}
+          onClick={() =>
+            grouped ? manager?.ungroupSelection() : manager?.groupSelection()
+          }
+        >
+          {grouped ? (
+            <Ungroup className={menuIconClass} />
+          ) : (
+            <Group className={menuIconClass} />
+          )}
+          <span>{grouped ? tc("ungroup") : tc("group")}</span>
+        </button>
+        <button
+          type="button"
+          className={cn(chip, "gap-1.5")}
+          aria-label={t("export")}
+          onClick={onExport}
+        >
+          <Download className={menuIconClass} />
+          <span>{t("export")}</span>
+        </button>
+        <button
+          type="button"
+          className={cn(chipIcon, "text-destructive")}
+          aria-label={tc("delete")}
+          onClick={() => manager?.deleteSelection()}
+        >
+          <Trash className={menuIconClass} />
+        </button>
+      </div>
+    </FloatingAboveSelection>
   );
 }
 
@@ -1450,7 +1502,7 @@ function MediaBar() {
   );
 }
 
-const MORE_CROP_BADGE_KEY = "deckva-image-more-crop-seen";
+const MORE_CROP_BADGE_KEY = LocalStorageKey.imageMoreCropSeen;
 
 function ImageBar() {
   const t = useTranslations("infinity.toolbar");

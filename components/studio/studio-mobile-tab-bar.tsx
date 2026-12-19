@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 type TabIcon = ComponentType<{ className?: string }>;
@@ -101,7 +102,7 @@ export function StudioMobileTabBar() {
         return;
       }
       setNameOpen(false);
-      router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
+      router.push(studioEditorPath(result.id));
     } catch {
       toast.error(tErrors("createCanvas"));
     } finally {

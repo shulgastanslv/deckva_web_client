@@ -5,6 +5,7 @@ import {
   type InfinityDocument,
 } from "@/lib/infinity/types";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
+import { skeletonFrameId } from "@/lib/keys";
 
 function isSkeletonObject(obj: Record<string, unknown>): boolean {
   return obj.infinitySkeleton === true;
@@ -44,7 +45,7 @@ export function buildSkeletonDocument(
       name: "frame",
       infinityKind: "frame",
       infinitySkeleton: true,
-      infinityObjectId: `skeleton_frame_${i + 1}`,
+      infinityObjectId: skeletonFrameId(i + 1),
     });
   }
 

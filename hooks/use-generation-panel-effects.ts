@@ -24,6 +24,10 @@ import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { applyPanelMessages } from "@/lib/studio/generation-panel-sessions";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
+  chatLocalAssistantSkillId,
+  chatLocalUserId,
+} from "@/lib/keys";
+import {
   ChatMessageRole,
   MediaKind,
   RunKind,
@@ -202,7 +206,7 @@ export function useGenerationPanelEffects(params: {
       setThinking(false);
       setChatMessages([
         {
-          id: `local-assistant-skill-${Date.now()}`,
+          id: chatLocalAssistantSkillId(),
           role: ChatMessageRole.Assistant,
           content: skillCreatorWelcome,
         },
@@ -252,7 +256,7 @@ export function useGenerationPanelEffects(params: {
     applyBootstrapCommand();
     setChatMessages([
       {
-        id: `local-user-${Date.now()}`,
+        id: chatLocalUserId(),
         role: ChatMessageRole.User,
         content: text,
       },

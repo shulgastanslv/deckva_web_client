@@ -1,4 +1,5 @@
 import type { GenerationHistoryItem } from "@/lib/infinity/types";
+import { chatFallbackSessionId } from "@/lib/keys";
 
 export type InfinityChatSession = {
   id: string;
@@ -11,7 +12,7 @@ export function newChatSessionId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
   }
-  return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  return chatFallbackSessionId();
 }
 
 export function truncateChatTitle(topic: string, max = 48): string {

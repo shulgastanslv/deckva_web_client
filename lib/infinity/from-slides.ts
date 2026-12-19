@@ -1,4 +1,5 @@
 import { stampImageFitTarget } from "@/lib/infinity/fit-image";
+import { genFrameId } from "@/lib/keys";
 import {
   emptyInfinityDocument,
   FRAME_H,
@@ -113,7 +114,7 @@ export function infinityDocumentFromSlides(
       continue;
     }
 
-    const frameId = `gen_frame_${i + 1}`;
+    const frameId = genFrameId(i + 1);
     const slideObjects = extractObjects(raw);
     const bg = slideObjects.find(isFullBleedBackground);
     const fill =

@@ -18,7 +18,7 @@ import { toast } from "sonner";
 
 import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { PUBLIC_FEED_EVENT } from "@/hooks/use-selected-object";
+import { emitPublicFeed } from "@/store/app-store";
 import type { InfinityContextMenuPayload } from "@/lib/infinity/manager";
 import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
@@ -323,7 +323,7 @@ export function InfinityCanvasContextMenu() {
                           toast.error(t("publicFailed"));
                           return;
                         }
-                        window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+                        emitPublicFeed();
                         toast.message(
                           selectionPublic ? t("madePrivate") : t("madePublic"),
                         );
@@ -343,7 +343,7 @@ export function InfinityCanvasContextMenu() {
                     onSelect={() => {
                       const store = useInfinityStore.getState();
                       store.setPublic(!canvasIsPublic);
-                      window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+                      emitPublicFeed();
                       toast.message(
                         canvasIsPublic
                           ? t("carouselPrivate")

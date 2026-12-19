@@ -12,11 +12,20 @@ enum UserRole {
   ADMIN = "ADMIN",
 }
 
+const MAX_AVATAR_DATA_URL = 450_000;
+
 /** Session JWT is stored in cookies — never put data URLs or OAuth secrets in it. */
 function cookieSafeImage(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (!/^https?:\/\//i.test(value)) return null;
   return value;
+}
+
+function isStoredAvatar(value: string): boolean {
+  return (
+    /^https?:\/\//i.test(value) ||
+    /^data:image\/(png|jpe?g|webp);base64,/i.test(value)
+  );
 }
 
 function slimJwt(token: Record<string, unknown>) {
@@ -52,13 +61,44 @@ export const authOptions: AuthOptions = {
       return true;
     },
     async jwt({ token, user, account, profile, trigger, session }) {
-      if (trigger === "update" && session) {
-        if (typeof session.name === "string") token.name = session.name;
-        if (session.name === null) token.name = null;
-        if (typeof session.image === "string" || session.image === null) {
-          const image = cookieSafeImage(session.image);
-          token.picture = image;
-          token.image = image;
+      if (trigger === "update" && session && token.id) {
+        const data: { name?: string | null; image?: string | null } = {};
+
+        if (typeof session.name === "string") {
+          const name = session.name.trim();
+          if (name && name.length <= 80) {
+            data.name = name;
+          }
+        }
+        if (session.name === null) {
+          data.name = null;
+        }
+
+        if (session.image === null) {
+          data.image = null;
+        } else if (typeof session.image === "string") {
+          const image = session.image.trim();
+          if (!image) {
+            data.image = null;
+          } else if (isStoredAvatar(image) && image.length <= MAX_AVATAR_DATA_URL) {
+            data.image = image;
+          }
+        }
+
+        if (Object.keys(data).length > 0) {
+          try {
+            const updated = await prisma.user.update({
+              where: { id: token.id as string },
+              data,
+              select: { name: true, image: true },
+            });
+            token.name = updated.name;
+            const image = cookieSafeImage(updated.image);
+            token.image = image;
+            token.picture = image;
+          } catch (err) {
+            console.error("session update profile error:", err);
+          }
         }
       }
 
@@ -88,6 +128,8 @@ export const authOptions: AuthOptions = {
           select: {
             role: true,
             email: true,
+            name: true,
+            image: true,
           },
         });
         if (!row) {
@@ -95,6 +137,11 @@ export const authOptions: AuthOptions = {
           delete token.role;
         } else {
           token.banned = false;
+          token.email = row.email;
+          token.name = row.name;
+          const image = cookieSafeImage(row.image);
+          token.image = image;
+          token.picture = image;
           if (user || account || !token.role) {
             const role = emailIsAdmin(row.email) ? UserRole.ADMIN : UserRole.USER;
             token.role = role as unknown as UserRole;
@@ -108,11 +155,24 @@ export const authOptions: AuthOptions = {
         return { ...session, user: undefined as never, expires: session.expires };
       }
       if (session.user) {
-        session.user.id = token.id;
+        session.user.id = token.id as string;
         session.user.role = token.role as unknown as UserRole;
         if (token.email) session.user.email = token.email;
         session.user.name = token.name ?? null;
         session.user.image = cookieSafeImage(token.picture ?? token.image);
+
+        if (token.id) {
+          const row = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: { name: true, email: true, image: true },
+          });
+          if (row) {
+            session.user.name = row.name;
+            session.user.email = row.email;
+            const image = row.image?.trim() ?? "";
+            session.user.image = image || null;
+          }
+        }
       }
       return session;
     },

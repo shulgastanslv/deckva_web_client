@@ -9,6 +9,7 @@ import { createEmptyCanvas } from "@/actions/canvas";
 import { CreateCanvasNameDialog } from "@/components/studio/create-canvas-name-dialog";
 import { FeedbackMenu } from "@/components/studio/feedback-menu";
 import { Button } from "@/components/ui/button";
+import { studioEditorPath } from "@/lib/keys";
 
 /** Right-side home actions — lives in StudioHeader so nothing drops a row. */
 export function StudioHomeHeaderActions() {
@@ -32,7 +33,7 @@ export function StudioHomeHeaderActions() {
         return;
       }
       setNameOpen(false);
-      router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
+      router.push(studioEditorPath(result.id));
     } catch {
       toast.error(tErrors("createCanvas"));
     } finally {

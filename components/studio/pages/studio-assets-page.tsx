@@ -67,6 +67,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MEDIA_ASSET_MAX_BYTES } from "@/lib/assets/media-asset-schema";
+import { assetLocalId } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import {
   listFavoriteAssetIds,
@@ -228,7 +229,10 @@ export function StudioAssetsPage() {
     }
 
     for (const file of batch) {
-      const localId = `local-${file.name}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`;
+      const localId = assetLocalId(
+        file.name,
+        file.lastModified,
+      );
       const previewUrl = URL.createObjectURL(file);
       setAssets((prev) => [
         {

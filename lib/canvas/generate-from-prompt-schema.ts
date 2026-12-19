@@ -82,6 +82,8 @@ export const generateChatCarouselSchema = z.object({
   answers: clarifyingAnswersField,
   /** Extra free-text rules mixed into the generate prompt. */
   questions: clarifyingAnswersField,
+  /** Follow-up / regenerate: replace the last generated slides in place. */
+  replaceLastGeneration: z.boolean().optional().default(false),
 });
 
 export type GenerateChatCarouselInput = z.input<

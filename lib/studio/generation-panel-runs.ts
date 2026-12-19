@@ -19,6 +19,10 @@ import {
   type LocalChatMessage,
 } from "@/lib/studio/chat-message";
 import {
+  chatUserMessageId,
+  isLocalUserChatMessageId,
+} from "@/lib/keys";
+import {
   ChatMessageKind,
   ChatMessageRole,
   isVideoDoneStatus,
@@ -117,6 +121,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
     nextAnswers: string[],
     sessionId: string,
     token = host.workTokenRef.current,
+    replaceLastGeneration = false,
   ) => {
     if (!host.canvasId) return;
     host.setBusy(true);
@@ -149,6 +154,7 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
+        replaceLastGeneration,
       });
       if (isStale(token)) {
         await reloadBoard();
@@ -342,9 +348,9 @@ export function createGenerationPanelRunners(host: PanelRunHost) {
         return;
       }
       host.setChatMessages((prev) => [
-        ...prev.filter((m) => !m.id.startsWith("local-user-")),
+        ...prev.filter((m) => !isLocalUserChatMessageId(m.id)),
         {
-          id: `user-${result.messageId}`,
+          id: chatUserMessageId(result.messageId),
           role: ChatMessageRole.User,
           content: text,
         },

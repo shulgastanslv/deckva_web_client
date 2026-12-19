@@ -16,6 +16,7 @@ import {
   isInfinityDocument,
   type InfinityDocument,
 } from "@/lib/infinity/types";
+import { UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
 import {
   clearStudioIntent,
@@ -32,7 +33,7 @@ function asInfinityDocument(payload: unknown): InfinityDocument {
 export function InfinityGenerateBootstrap() {
   const searchParams = useSearchParams();
   const canvasId =
-    searchParams.get("canvas") ?? searchParams.get("project");
+    searchParams.get(UrlParam.canvas) ?? searchParams.get(UrlParam.project);
   const manager = useInfinityManager();
   const isLoading = useInfinityStore((s) => s.isLoading);
   const storeCanvasId = useInfinityStore((s) => s.canvasId);

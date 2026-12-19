@@ -154,7 +154,7 @@ const CarouselControl = ({
   return (
     <button
       type="button"
-      className={`mx-2 flex size-10 items-center justify-center rounded-full border-2 border-transparent bg-land-card transition duration-200 hover:-translate-y-0.5 active:translate-y-0.5 focus:border-land-blue focus:outline-none dark:bg-neutral-800 ${
+      className={`mx-2 flex size-10 items-center justify-center rounded-full border-2 border-transparent bg-land-card transition duration-200 hover:-translate-y-0.5 active:translate-y-0.5 focus:border-primary focus:outline-none dark:bg-neutral-800 ${
         type === "previous" ? "rotate-180" : ""
       }`}
       title={title}

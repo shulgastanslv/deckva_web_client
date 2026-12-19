@@ -9,12 +9,10 @@ import { toast } from "sonner";
 
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
-import {
-  PUBLIC_FEED_EVENT,
-  useSelectedObject,
-} from "@/hooks/use-selected-object";
+import { useSelectedObject } from "@/hooks/use-selected-object";
 import { toggleSelectionPublic } from "@/lib/studio/publish-selection";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
+import { emitPublicFeed } from "@/store/app-store";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
@@ -58,7 +56,9 @@ export function InfinityGenerationPanel({
     : null;
   const selectedLabel = selected
     ? selected.kind === "multi"
-      ? t("selectionMulti", { count: selected.count })
+      ? selected.frameCount && selected.frameCount === selected.count
+        ? t("selectionSlides", { count: selected.frameCount })
+        : t("selectionMulti", { count: selected.count })
       : selectedRoleKey && t.has(selectedRoleKey)
         ? t(selectedRoleKey)
         : selectedKindLabel
@@ -89,7 +89,7 @@ export function InfinityGenerationPanel({
     ) {
       const next = id === SelectedObjectActionId.MakePublicCarousel;
       useInfinityStore.getState().setPublic(next);
-      window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+      emitPublicFeed();
       toast.message(
         next ? t("selectionCarouselPublic") : t("selectionCarouselPrivate"),
       );
@@ -112,7 +112,7 @@ export function InfinityGenerationPanel({
           toast.error(t("selectionPublicFailed"));
           return;
         }
-        window.dispatchEvent(new Event(PUBLIC_FEED_EVENT));
+        emitPublicFeed();
         toast.message(
           id === SelectedObjectActionId.MakePublic
             ? t("selectionMadePublic")
@@ -273,7 +273,7 @@ export function InfinityGenerationPanel({
             askBrand: t("askBrand"),
             useStyleYes: t("useStyleYes"),
             useStyleAuto: t("useStyleAuto"),
-            useStyleKeep: t("useStyleKeep"),
+            useStyleKeep: String(t.raw("useStyleKeep")),
             styleAuto: t("styleAuto"),
             tryCommands: t.has("tryStyles") ? t("tryStyles") : t("styles"),
             allStyles: t.has("allStyles") ? t("allStyles") : t("styles"),

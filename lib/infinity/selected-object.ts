@@ -5,6 +5,7 @@ import {
   slideRoleKey,
   type SlideObjectMeta,
 } from "@/lib/infinity/apply-across-slides";
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import type { InfinitySelectionKind } from "@/lib/infinity/types";
 
@@ -16,6 +17,7 @@ export type SelectedCanvasObject = {
   text: string | null;
   frameId: string | null;
   count: number;
+  frameCount: number;
   canApplyAcross: boolean;
   isPublic: boolean;
   hasBgPhoto: boolean;
@@ -63,6 +65,7 @@ export function snapshotSelectedObject(
     text: kind === "text" ? objectText(primary) : null,
     frameId: primary ? frameIdOf(primary) : null,
     count: Math.max(1, objects.length),
+    frameCount: objects.filter((obj) => isInfinityFrame(obj)).length,
     canApplyAcross: manager.canApplyActiveAcrossSlides(),
     isPublic: false,
     hasBgPhoto: kind === "frame" ? hasBgPhoto(primary) : false,

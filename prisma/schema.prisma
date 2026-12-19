@@ -270,8 +270,6 @@ model PublicCanvasItem {
   width          Int?
   height         Int?
   objectId       String
-  slides         Json?
-  slideCount     Int      @default(0)
 
   canvasId String
   canvas   Canvas @relation(fields: [canvasId], references: [id], onDelete: Cascade)

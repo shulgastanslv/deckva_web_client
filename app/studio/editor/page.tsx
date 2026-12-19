@@ -4,6 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { UrlParam } from "@/lib/keys";
 import { markCanvasViewed } from "@/lib/studio/recently-viewed";
 
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
@@ -34,7 +35,7 @@ function CanvasBootstrap({
 }) {
   const searchParams = useSearchParams();
   const canvasId =
-    searchParams.get("canvas") ?? searchParams.get("project");
+    searchParams.get(UrlParam.canvas) ?? searchParams.get(UrlParam.project);
   const { loadCanvas, persist } = useInfinityCanvas();
   useInfinityAutoSave(persist);
 

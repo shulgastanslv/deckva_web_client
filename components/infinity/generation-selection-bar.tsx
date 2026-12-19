@@ -10,8 +10,9 @@ import {
   publicSaveKindLabel,
   type SelectedObjectActionId,
 } from "@/lib/studio/selected-object-actions";
+import { LocalStorageKey } from "@/lib/keys";
 
-const PUBLIC_SUGGEST_KEY = "deckva_public_suggest";
+const PUBLIC_SUGGEST_KEY = LocalStorageKey.publicSuggest;
 
 function publicSuggestEnabled() {
   if (typeof window === "undefined") return true;

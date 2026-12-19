@@ -8,9 +8,8 @@ import {
   type SelectedCanvasObject,
 } from "@/lib/infinity/selected-object";
 import { readSelectionPublicState } from "@/lib/studio/publish-selection";
+import { useAppSelector } from "@/store/app-hooks";
 import { useInfinityStore } from "@/store/useInfinityStore";
-
-export const PUBLIC_FEED_EVENT = "deckva-public-feed";
 
 /** Live canvas selection for chat: kind, role, text, and apply-across availability. */
 export function useSelectedObject(): SelectedCanvasObject | null {
@@ -18,14 +17,8 @@ export function useSelectedObject(): SelectedCanvasObject | null {
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const canvasId = useInfinityStore((s) => s.canvasId);
+  const feedEpoch = useAppSelector((s) => s.events.publicFeed);
   const [selected, setSelected] = useState<SelectedCanvasObject | null>(null);
-  const [feedEpoch, setFeedEpoch] = useState(0);
-
-  useEffect(() => {
-    const onFeed = () => setFeedEpoch((n) => n + 1);
-    window.addEventListener(PUBLIC_FEED_EVENT, onFeed);
-    return () => window.removeEventListener(PUBLIC_FEED_EVENT, onFeed);
-  }, []);
 
   useEffect(() => {
     if (!manager) {

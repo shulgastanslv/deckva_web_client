@@ -1,3 +1,5 @@
+import { CookieName } from "@/lib/keys";
+
 export const locales = ["en", "ru", "be"] as const;
 
 export type AppLocale = (typeof locales)[number];
@@ -5,7 +7,7 @@ export type AppLocale = (typeof locales)[number];
 /** Product default — matches current root `<html lang>` and .by audience. */
 export const defaultLocale: AppLocale = "ru";
 
-export const localeCookieName = "NEXT_LOCALE";
+export const localeCookieName = CookieName.locale;
 
 export const localeLabels: Record<AppLocale, string> = {
   en: "English",

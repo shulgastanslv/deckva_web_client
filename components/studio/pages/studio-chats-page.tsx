@@ -18,9 +18,10 @@ import {
 } from "@/components/studio/ui/gamma-page-shell";
 import { StudioEmptyState } from "@/components/studio/ui/studio-empty-state";
 import { Button } from "@/components/ui/button";
+import { studioEditorPath } from "@/lib/keys";
 
 function chatHref(session: RecentChatSessionDto) {
-  return `/studio/editor?canvas=${encodeURIComponent(session.canvasId)}&chat=${encodeURIComponent(session.id)}`;
+  return studioEditorPath(session.canvasId, session.id);
 }
 
 export function StudioChatsPage() {

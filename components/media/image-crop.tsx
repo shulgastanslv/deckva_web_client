@@ -11,22 +11,11 @@
  * image's own pixels; cropImage() turns that into a Blob.
  * ───────────────────────────────────────────────────────── */
 
-import * as React from "react";
-import { RotateCcw, RotateCw } from "lucide-react";
-import { createSpring, projectInertia, rubberBand, type Spring } from "@/components/effects/ui-interaction-motion";
+import { cropImage, type CropArea } from "@/components/media/image-crop-encode";
+import { clampPan, coverScale, DEG } from "@/components/media/image-crop-math";
 
-export interface CropArea {
-  /** Top-left of the crop in the image's own pixels (exact when rotation is 0). */
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /** Degrees clockwise the image is turned under the crop, quarter turns included. */
-  rotation: number;
-  /** The crop's centre in the image's own pixels, before rotation. */
-  centerX: number;
-  centerY: number;
-}
+export type { CropArea };
+export { cropImage } from "@/components/media/image-crop-encode";
 
 export interface CropAspect {
   label: string;
@@ -49,7 +38,6 @@ export interface ImageCropProps {
   onReset?: () => void;
   className?: string;
 }
-
 const ASPECTS: CropAspect[] = [
   { label: "Original", value: null },
   { label: "1:1", value: 1 },
@@ -59,59 +47,6 @@ const ASPECTS: CropAspect[] = [
 const SNAP = { stiffness: 380, damping: 38 };
 const DEG = Math.PI / 180;
 const TICK = 6; // px per degree on the dial
-
-/** The smallest scale at which the image, turned by theta, still covers a W × H window. */
-function coverScale(w: number, h: number, W: number, H: number, theta: number) {
-  const c = Math.abs(Math.cos(theta));
-  const s = Math.abs(Math.sin(theta));
-  return Math.max((W * c + H * s) / w, (W * s + H * c) / h);
-}
-
-/** How far the window's centre may sit from the image's centre, in the image's own turned frame. */
-function slack(w: number, h: number, W: number, H: number, theta: number, scale: number) {
-  const c = Math.abs(Math.cos(theta));
-  const s = Math.abs(Math.sin(theta));
-  return { u: Math.max(0, (w * scale - (W * c + H * s)) / 2), v: Math.max(0, (h * scale - (W * s + H * c)) / 2) };
-}
-
-/** Keeps a pan inside what the window allows, worked out in the image's frame and turned back. */
-function clampPan(px: number, py: number, w: number, h: number, W: number, H: number, theta: number, scale: number) {
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
-  // The window's offset from the image centre is -pan; into the image frame by -theta.
-  let u = -px * cos - py * sin;
-  let v = px * sin - py * cos;
-  const lim = slack(w, h, W, H, theta, scale);
-  u = Math.max(-lim.u, Math.min(lim.u, u));
-  v = Math.max(-lim.v, Math.min(lim.v, v));
-  return { x: -(u * cos - v * sin), y: -(u * sin + v * cos) };
-}
-
-/** Draws the cropped picture into a Blob, at the image's own resolution (or capped by maxSize on the longer side). */
-export async function cropImage(source: string | HTMLImageElement, area: CropArea, options: { type?: string; quality?: number; maxSize?: number } = {}): Promise<Blob> {
-  const img =
-    typeof source === "string"
-      ? await new Promise<HTMLImageElement>((resolve, reject) => {
-          const i = new Image();
-          i.crossOrigin = "anonymous";
-          i.onload = () => resolve(i);
-          i.onerror = reject;
-          i.src = source;
-        })
-      : source;
-  const k = options.maxSize ? Math.min(1, options.maxSize / Math.max(area.width, area.height)) : 1;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(area.width * k));
-  canvas.height = Math.max(1, Math.round(area.height * k));
-  const ctx = canvas.getContext("2d")!;
-  ctx.imageSmoothingQuality = "high";
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.scale(k, k);
-  ctx.rotate(area.rotation * DEG);
-  ctx.drawImage(img, -area.centerX, -area.centerY);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The crop couldn’t be encoded."))), options.type ?? "image/jpeg", options.quality ?? 0.92));
-}
-
 export function ImageCrop({ src, alt, aspects = ASPECTS, defaultAspect = 0, onChange, onReset, crossOrigin, maxZoom = 5, labels, className = "" }: ImageCropProps) {
   const stage = React.useRef<HTMLDivElement>(null);
   const photo = React.useRef<HTMLImageElement>(null);

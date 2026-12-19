@@ -1,0 +1,10 @@
+---
+description: Verify changes with syntax checks only; do not launch the app or browser
+alwaysApply: true
+---
+
+# Verification
+
+- After code changes, check **syntax only**: TypeScript/`tsc`, ESLint, and similar static checks.
+- Do **not** start the dev server, open the browser, click through the UI, curl pages, or otherwise run the app to verify work.
+- Report what the syntax check showed. If a check cannot run, say so.

@@ -1,8 +1,10 @@
+import type { CookieName } from "@/lib/keys";
+
 /** Tiny client cookie helpers (path `/`, 1y, SameSite=Lax). */
 
 const YEAR = 60 * 60 * 24 * 365;
 
-export function getCookie(name: string): string | null {
+export function getCookie(name: CookieName): string | null {
   if (typeof document === "undefined") return null;
   const prefix = `${encodeURIComponent(name)}=`;
   for (const part of document.cookie.split(";")) {
@@ -15,7 +17,7 @@ export function getCookie(name: string): string | null {
 }
 
 export function setCookie(
-  name: string,
+  name: CookieName,
   value: string,
   options?: { maxAge?: number },
 ): void {
@@ -29,6 +31,6 @@ export function setCookie(
   ].join("; ");
 }
 
-export function removeCookie(name: string): void {
+export function removeCookie(name: CookieName): void {
   setCookie(name, "", { maxAge: 0 });
 }

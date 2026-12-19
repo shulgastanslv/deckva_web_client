@@ -86,6 +86,7 @@ import {
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { startSkillCreatorChat } from "@/lib/studio/start-skill-creator";
 import { useInfinityStore } from "@/store/useInfinityStore";
+import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 import { messages } from "@/lib/messages";
 
@@ -354,9 +355,7 @@ export function StudioPromptInput() {
       }
       useInfinityStore.getState().setCanvasRevealed(false);
       useInfinityStore.getState().setGenerating(false);
-      router.push(
-        `/studio/editor?canvas=${encodeURIComponent(result.canvasId)}`,
-      );
+      router.push(studioEditorPath(result.canvasId));
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : tCommands("create"),
@@ -552,7 +551,7 @@ export function StudioPromptInput() {
         }
       }
       setAttached([]);
-      router.push(`/studio/editor?canvas=${encodeURIComponent(result.id)}`);
+      router.push(studioEditorPath(result.id));
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : tPrompt("generating"),
@@ -1086,7 +1085,7 @@ export function StudioPromptInput() {
                       variant="ghost"
                       className={cn(
                         controlSize,
-                        "shrink-0 rounded-full bg-land-blue text-white transition-transform hover:bg-land-blue/90 hover:text-white active:scale-[0.96] dark:bg-land-blue dark:hover:bg-land-blue/90 motion-reduce:transform-none",
+                        "shrink-0 rounded-full bg-primary text-primary-foreground transition-transform hover:bg-primary/90 hover:text-primary-foreground active:scale-[0.96] motion-reduce:transform-none",
                       )}
                       disabled={busy}
                       aria-label={tAi("dictate")}

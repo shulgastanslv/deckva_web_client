@@ -54,9 +54,13 @@ async function mergeOAuthProfile(
   input: Pick<OAuthProfileInput, "name" | "image">,
   signedInAt: Date,
 ): Promise<DbUser> {
-  // Keep admin-set name when present; still refresh avatar from the IdP.
+  // Keep admin-set name when present. Custom uploads stay; otherwise refresh IdP photo.
   const name = existing.name ?? input.name ?? null;
-  const image = input.image ?? existing.image ?? null;
+  const customAvatar =
+    typeof existing.image === "string" && existing.image.startsWith("data:image/");
+  const image = customAvatar
+    ? existing.image
+    : (input.image ?? existing.image ?? null);
   return prisma.user.update({
     where: { id: existing.id },
     data: { name, image, lastSignedInAt: signedInAt },

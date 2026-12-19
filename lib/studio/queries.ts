@@ -4,8 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { listCanvases, type CanvasListItem } from "@/actions/canvas";
+import { studioCanvasesQueryKey } from "@/lib/keys";
+import { useAppSelector } from "@/store/app-hooks";
 
-export const studioCanvasesQueryKey = ["studio", "canvases"] as const;
+export { studioCanvasesQueryKey };
 
 export function useUserCanvases(
   enabled: boolean,
@@ -24,14 +26,12 @@ export function useUserCanvases(
   });
 }
 
-/** Invalidate recents when editor/home dispatches `core:canvases-changed`. */
+/** Invalidate recents when the canvasesChanged Redux event fires. */
 export function useInvalidateCanvasesOnEvent() {
   const queryClient = useQueryClient();
+  const canvasesChanged = useAppSelector((s) => s.events.canvasesChanged);
   useEffect(() => {
-    const onChange = () => {
-      void queryClient.invalidateQueries({ queryKey: studioCanvasesQueryKey });
-    };
-    window.addEventListener("core:canvases-changed", onChange);
-    return () => window.removeEventListener("core:canvases-changed", onChange);
-  }, [queryClient]);
+    if (canvasesChanged === 0) return;
+    void queryClient.invalidateQueries({ queryKey: studioCanvasesQueryKey });
+  }, [canvasesChanged, queryClient]);
 }

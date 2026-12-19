@@ -2,6 +2,7 @@
 
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { controlH } from "@/components/ui/control";
+import { collapsibleGroupStorageKey } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
@@ -26,7 +27,7 @@ export function CollapsibleGroup({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   useEffect(() => {
-    const stored = localStorage.getItem(`group-${id}`);
+    const stored = localStorage.getItem(collapsibleGroupStorageKey(id));
     if (stored === null) return;
     setIsOpen(stored === "true");
   }, [id]);
@@ -34,7 +35,7 @@ export function CollapsibleGroup({
   const toggle = () => {
     const next = !isOpen;
     setIsOpen(next);
-    localStorage.setItem(`group-${id}`, String(next));
+    localStorage.setItem(collapsibleGroupStorageKey(id), String(next));
   };
 
   return (

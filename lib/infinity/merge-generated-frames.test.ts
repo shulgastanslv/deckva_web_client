@@ -7,6 +7,7 @@ import {
   maxFrameRight,
   mergeGeneratedFrames,
   remapGeneratedFrameIds,
+  replaceGeneratedFrames,
 } from "./merge-generated-frames";
 import { emptyInfinityDocument, FRAME_W } from "./types";
 
@@ -160,6 +161,83 @@ describe("mergeGeneratedFrames", () => {
     assert.equal(merged.objects.length, 1);
     assert.equal(merged.objects[0]?.infinityObjectId, "only");
     assert.equal(merged.objects[0]?.left, 0);
+  });
+});
+
+describe("replaceGeneratedFrames", () => {
+  it("replaces the last carousel in place instead of appending", () => {
+    const existing = {
+      ...emptyInfinityDocument(),
+      objects: [
+        {
+          infinityKind: "frame",
+          infinityObjectId: "old_1",
+          infinityGenerationId: "h1",
+          name: "frame",
+          left: 0,
+          width: FRAME_W,
+        },
+        {
+          type: "textbox",
+          infinityFrameId: "old_1",
+          infinityGenerationId: "h1",
+          left: 12,
+          text: "old",
+        },
+      ],
+      generationHistory: [
+        {
+          id: "h1",
+          topic: "old",
+          style: "s_base",
+          language: "en",
+          brand: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          frameCount: 1,
+          previewUrls: [],
+        },
+      ],
+    };
+    const generated = {
+      ...emptyInfinityDocument(),
+      objects: [
+        {
+          infinityKind: "frame",
+          infinityObjectId: "gen_frame_1",
+          name: "frame",
+          left: 0,
+          width: FRAME_W,
+        },
+        {
+          type: "textbox",
+          infinityFrameId: "gen_frame_1",
+          left: 8,
+          text: "new",
+        },
+      ],
+      generationHistory: [
+        {
+          id: "h2",
+          topic: "new",
+          style: "s_quiz",
+          language: "en",
+          brand: null,
+          createdAt: "2026-01-02T00:00:00.000Z",
+          frameCount: 1,
+          previewUrls: [],
+        },
+      ],
+    };
+
+    const replaced = replaceGeneratedFrames(existing, generated, () => "fresh");
+    const frames = replaced.objects.filter((o) => o.infinityKind === "frame");
+    assert.equal(frames.length, 1);
+    assert.equal(frames[0]?.infinityObjectId, "fresh");
+    assert.equal(frames[0]?.left, 0);
+    const texts = replaced.objects.filter((o) => o.type === "textbox");
+    assert.equal(texts.length, 1);
+    assert.equal(texts[0]?.text, "new");
+    assert.equal(replaced.generationHistory?.[0]?.id, "h2");
   });
 });
 

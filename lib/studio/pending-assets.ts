@@ -3,8 +3,9 @@
 import {
   MEDIA_ASSET_MAX_BYTES,
 } from "@/lib/assets/media-asset-schema";
+import { SessionStorageKey } from "@/lib/keys";
 
-const KEY = "deckva_pending_asset_ids";
+const KEY = SessionStorageKey.pendingAssetIds;
 export const MAX_ASSETS = 8;
 export const MAX_BYTES = MEDIA_ASSET_MAX_BYTES;
 

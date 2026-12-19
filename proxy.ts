@@ -5,12 +5,14 @@ import { getToken } from "next-auth/jwt";
 import {
   AUTH_USER_ID_HEADER,
   AUTH_USER_ROLE_HEADER,
+  PATHNAME_HEADER,
 } from "@/lib/auth/headers";
 import {
   isAppLocale,
   localeCookieName,
   negotiateLocale,
 } from "@/lib/i18n/config";
+import { UrlParam } from "@/lib/keys";
 /**
  * Verifies the session JWT once, injects user headers for Server Actions / RSC,
  * and redirects anonymous users away from studio.
@@ -24,7 +26,7 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(AUTH_USER_ID_HEADER);
   requestHeaders.delete(AUTH_USER_ROLE_HEADER);
-  requestHeaders.set("x-deckva-pathname", pathname);
+  requestHeaders.set(PATHNAME_HEADER, pathname);
 
   const token = await getToken({
     req: request,
@@ -54,8 +56,8 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
-    url.searchParams.set("auth", "1");
-    url.searchParams.set("callbackUrl", `${pathname}${search}`);
+    url.searchParams.set(UrlParam.auth, "1");
+    url.searchParams.set(UrlParam.callbackUrl, `${pathname}${search}`);
     return NextResponse.redirect(url);
   }
 
@@ -64,7 +66,7 @@ export async function proxy(request: NextRequest) {
   if (userId && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/studio";
-    const keep = ["verify", "reset"] as const;
+    const keep = [UrlParam.verify, UrlParam.reset] as const;
     for (const key of [...url.searchParams.keys()]) {
       if (!(keep as readonly string[]).includes(key)) url.searchParams.delete(key);
     }

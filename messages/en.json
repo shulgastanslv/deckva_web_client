@@ -3337,11 +3337,11 @@
       "pdf": "PDF",
       "pdfHint": "Selected frame as a single PDF page.",
       "zip": "ZIP",
-      "zipHint": "Every frame on the board as PNGs in one archive.",
+      "zipHint": "Selected frames as a carousel archive. If nothing is selected, every frame on the board.",
       "files": "Files",
       "preview": "Preview",
       "previewEmpty": "Select a frame on the canvas",
-      "selectionHint": "Export the selected frame. ZIP exports all frames.",
+      "selectionHint": "Export the selected frame. ZIP saves the selected frames as a carousel.",
       "nothingSelected": "Select a frame first",
       "noFrames": "No frames on the canvas",
       "failed": "Export failed",
@@ -3720,7 +3720,8 @@
       "enhancing": "Upscaling…",
       "splittingLayers": "Splitting layers…",
       "toolFailed": "Couldn't run the image tool",
-      "soon": "Coming soon"
+      "soon": "Coming soon",
+      "delete": "Delete"
     },
     "contextMenu": {
       "copy": "Copy",
@@ -4046,6 +4047,7 @@
       "selectionSelected": "Selected",
       "selectionClear": "Clear selection",
       "selectionMulti": "{count} objects",
+      "selectionSlides": "{count} slides",
       "selectionKind": {
         "frame": "Slide",
         "text": "Text",
@@ -4088,6 +4090,9 @@
       "selectionCarouselPrivate": "Carousel is private again",
       "publicSuggestTitle": "How should this be saved publicly?",
       "publicSuggestNotNow": "Not now",
+      "publicDialogBody": "Publish this selection, or save every frame as a carousel.",
+      "deleteDialogTitle": "Delete selection?",
+      "deleteDialogBody": "Selected frames and their contents will be removed from the canvas.",
       "selectionPrompt": {
         "shorter": "Make the selected text shorter",
         "rewrite": "Rewrite the selected text",
@@ -4215,6 +4220,9 @@
       "undo": "Undo",
       "redo": "Redo",
       "duplicate": "Duplicate",
+      "selectAll": "Select all frames",
+      "group": "Group",
+      "ungroup": "Ungroup",
       "delete": "Delete"
     },
     "preview": {

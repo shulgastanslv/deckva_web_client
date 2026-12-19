@@ -11,8 +11,8 @@ import {
 } from "@/actions/public-feed";
 import { PublicWorkViewer } from "@/components/studio/public-work-viewer";
 import { PublicWorksMasonry } from "@/components/studio/public-works-masonry";
-import { PUBLIC_FEED_EVENT } from "@/hooks/use-selected-object";
 import { cn } from "@/lib/utils";
+import { useAppSelector } from "@/store/app-hooks";
 
 const FILTERS: Array<"all" | PublicFeedKind> = [
   "all",
@@ -27,6 +27,7 @@ export function StudioPublicMasonry() {
   const [items, setItems] = useState<PublicFeedItem[]>([]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [active, setActive] = useState<PublicFeedItem | null>(null);
+  const publicFeedEpoch = useAppSelector((s) => s.events.publicFeed);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,12 +38,10 @@ export function StudioPublicMasonry() {
       });
     };
     load();
-    window.addEventListener(PUBLIC_FEED_EVENT, load);
     return () => {
       cancelled = true;
-      window.removeEventListener(PUBLIC_FEED_EVENT, load);
     };
-  }, []);
+  }, [publicFeedEpoch]);
 
   const visible = useMemo(
     () =>

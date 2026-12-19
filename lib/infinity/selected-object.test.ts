@@ -16,6 +16,7 @@ const heading: SelectedCanvasObject = {
   text: "Hello world",
   frameId: "frame_1",
   count: 1,
+  frameCount: 0,
   canApplyAcross: true,
   isPublic: false,
   hasBgPhoto: false,

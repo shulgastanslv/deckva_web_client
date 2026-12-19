@@ -1,8 +1,7 @@
-export const REPLACE_PHOTO_EVENT = "deckva-replace-photo";
+import { emitReplacePhoto } from "@/store/app-store";
 
 export function requestReplacePhoto() {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(REPLACE_PHOTO_EVENT));
+  emitReplacePhoto();
 }
 
 export function readImageFileAsDataUrl(file: File): Promise<string> {

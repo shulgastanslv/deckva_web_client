@@ -130,7 +130,7 @@ export function HeroSection() {
 
   return (
     <section
-      className="land-wash relative min-h-[70svh] overflow-x-clip text-white"
+      className="land-wash relative min-h-[70svh] overflow-x-clip text-foreground"
       style={landWash(0, 1)}
     >
       <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col px-4 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-16 sm:px-6 sm:pb-20 lg:min-h-[100svh] lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:px-8 lg:pb-28 lg:pt-[calc(7rem+env(safe-area-inset-top))] xl:gap-16">
@@ -138,19 +138,19 @@ export function HeroSection() {
           <h1 className="whitespace-pre-line text-[2.35rem] font-semibold tracking-[-0.03em] leading-[1.02] sm:text-5xl lg:text-[4.25rem] lg:leading-[1.05]">
             {t("hero.title")}
           </h1>
-          <p className="mt-4 max-w-[28rem] text-base leading-snug text-white/80 sm:mt-5 sm:text-xl">
+          <p className="mt-4 max-w-[28rem] text-base leading-snug text-muted-foreground sm:mt-5 sm:text-xl">
             {t("hero.sub")}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-start gap-x-5 gap-y-3 sm:mt-7">
             <Button
               asChild
-              className="h-12 rounded-full bg-white px-6 text-land-blue hover:bg-white/90"
+              className="h-12 rounded-full  px-6"
             >
               <a href="/studio">{t("ctaStudio")}</a>
             </Button>
             <a
               href="#features"
-              className="text-sm font-medium text-white/75 hover:text-white"
+              className="text-sm font-medium text-foreground hover:text-foreground/50"
             >
               {t("hero.howLink")}
             </a>

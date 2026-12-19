@@ -86,7 +86,10 @@ export async function listPublicFeed(input?: {
         },
       }),
       prisma.publicCanvasItem.findMany({
-        where: { canvas: { trashedAt: null } },
+        where: {
+          canvas: { trashedAt: null },
+          kind: { in: ["frame", "element"] },
+        },
         orderBy: { updatedAt: "desc" },
         take,
         select: {

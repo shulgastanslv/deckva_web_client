@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { StudioHome } from "@/components/studio/studio-home";
 import { StudioShell } from "@/components/studio/studio-shell";
+import { UrlParam, studioEditorPath } from "@/lib/keys";
 
 function StudioHomeRedirects() {
   const router = useRouter();
@@ -12,9 +13,9 @@ function StudioHomeRedirects() {
 
   useEffect(() => {
     const canvas =
-      searchParams.get("canvas") ?? searchParams.get("project");
+      searchParams.get(UrlParam.canvas) ?? searchParams.get(UrlParam.project);
     if (canvas) {
-      router.replace(`/studio/editor?canvas=${encodeURIComponent(canvas)}`);
+      router.replace(studioEditorPath(canvas));
     }
   }, [router, searchParams]);
 

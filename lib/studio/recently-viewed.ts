@@ -1,4 +1,6 @@
-const STORAGE_KEY = "deckva:recently-viewed-canvases";
+import { LocalStorageKey } from "@/lib/keys";
+
+const STORAGE_KEY = LocalStorageKey.recentlyViewedCanvases;
 const MAX_ITEMS = 40;
 
 function readIds(): string[] {

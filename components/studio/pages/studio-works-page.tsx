@@ -31,8 +31,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { PUBLIC_FEED_EVENT } from "@/hooks/use-selected-object";
+import { UrlParam } from "@/lib/keys";
 import { cn } from "@/lib/utils";
+import { useAppSelector } from "@/store/app-hooks";
 
 const FILTERS: Array<"all" | PublicFeedKind> = [
   "all",
@@ -51,6 +52,7 @@ export function StudioWorksPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [active, setActive] = useState<PublicFeedItem | null>(null);
+  const publicFeedEpoch = useAppSelector((s) => s.events.publicFeed);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,16 +69,14 @@ export function StudioWorksPage() {
       });
     };
     load();
-    window.addEventListener(PUBLIC_FEED_EVENT, load);
     return () => {
       cancelled = true;
-      window.removeEventListener(PUBLIC_FEED_EVENT, load);
     };
-  }, []);
+  }, [publicFeedEpoch]);
 
   useEffect(() => {
     if (loading) return;
-    const raw = new URLSearchParams(window.location.search).get("work");
+    const raw = new URLSearchParams(window.location.search).get(UrlParam.work);
     if (!raw) return;
     const split = raw.indexOf(":");
     if (split <= 0) return;

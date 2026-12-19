@@ -17,9 +17,10 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useInfinityStore } from "@/store/useInfinityStore";
+import { LocalStorageKey } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
-const SIDEBAR_COLLAPSED_KEY = "deckva-studio-sidebar-collapsed";
+const SIDEBAR_COLLAPSED_KEY = LocalStorageKey.studioSidebarCollapsed;
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const tn = useTranslations("studio.nav");

@@ -1,6 +1,10 @@
 import type { ChatMessageDto } from "@/actions/chat";
 import type { QuestionAnswer } from "@/components/clarifying-question";
 import {
+  isLocalAnswerChatMessageId,
+  isLocalUserChatMessageId,
+} from "@/lib/keys";
+import {
   ChatMessageKind,
   ChatMessageRole,
   isChatMessageKind,
@@ -154,7 +158,7 @@ export function mergeAnalyzeMessages(params: {
   });
   const withoutLocal = params.prev.filter(
     (m) =>
-      !m.id.startsWith("local-user-") && !m.id.startsWith("local-answer-"),
+      !isLocalUserChatMessageId(m.id) && !isLocalAnswerChatMessageId(m.id),
   );
 
   if (params.clarifyingAnswer) {
@@ -174,10 +178,10 @@ export function mergeAnalyzeMessages(params: {
   );
   const rest = incoming.filter((m) => m.id !== serverUser?.id);
   const kept = params.prev.flatMap((message) => {
-    if (message.id.startsWith("local-user-")) {
+    if (isLocalUserChatMessageId(message.id)) {
       return serverUser ? [serverUser] : [];
     }
-    if (message.id.startsWith("local-answer-")) return [];
+    if (isLocalAnswerChatMessageId(message.id)) return [];
     return [message];
   });
   const seen = new Set(kept.map((message) => message.id));

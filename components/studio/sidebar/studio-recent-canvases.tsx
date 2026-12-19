@@ -63,7 +63,9 @@ import {
   useInvalidateCanvasesOnEvent,
   useUserCanvases,
 } from "@/lib/studio/queries";
+import { canvasPreviewQueryKey, studioEditorPath, UrlParam } from "@/lib/keys";
 import { cn } from "@/lib/utils";
+import { emitCanvasesChanged } from "@/store/app-store";
 
 const RECENT_LIMIT = 8;
 const FILTER_LIMIT = 80;
@@ -79,7 +81,7 @@ type SortMode = "updated" | "manual";
 type ShowMode = "all" | "pinned" | "recents";
 
 function canvasEditorPath(id: string) {
-  return `/studio/editor?canvas=${encodeURIComponent(id)}`;
+  return studioEditorPath(id);
 }
 
 function canvasEditorUrl(id: string) {
@@ -93,7 +95,7 @@ async function copyCanvasLink(id: string) {
 
 function RecentCanvasPreview({ canvasId }: { canvasId: string }) {
   const previewQuery = useQuery({
-    queryKey: ["studio", "canvas-preview", canvasId],
+    queryKey: canvasPreviewQueryKey(canvasId),
     queryFn: async () => {
       const result = await getCanvasPreview({ id: canvasId });
       if (!result.success) throw new Error("Get canvas preview failed");
@@ -172,7 +174,7 @@ function RecentCanvasRow({
         return;
       }
       onRenamed(id, result.title);
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setBusy(false);
     }
@@ -187,7 +189,7 @@ function RecentCanvasRow({
         return;
       }
       onPinned(id, result.pinned);
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setBusy(false);
     }
@@ -211,7 +213,7 @@ function RecentCanvasRow({
         return;
       }
       onDeleted(id);
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
       if (active) router.push("/studio");
     } finally {
       setBusy(false);
@@ -569,7 +571,7 @@ export function StudioRecentCanvases() {
   const [sortMode, setSortMode] = useState<SortMode>("updated");
   const [showMode, setShowMode] = useState<ShowMode>("recents");
   const activeId =
-    searchParams.get("canvas") ?? searchParams.get("project") ?? "";
+    searchParams.get(UrlParam.canvas) ?? searchParams.get(UrlParam.project) ?? "";
   const homeActive = pathname === "/studio" || pathname === "/studio/";
   const brandKitActive =
     pathname === "/studio/brand-kit" ||

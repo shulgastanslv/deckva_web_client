@@ -7,6 +7,7 @@ import {
 } from "@/lib/connectors/google-drive";
 import { isConnectorProviderId } from "@/lib/connectors/map";
 import { appBaseUrl, signOAuthState } from "@/lib/connectors/oauth-state";
+import { authLandingPath, connectionsPath, UrlParam } from "@/lib/keys";
 import {
   pinterestAuthUrl,
   pinterestConfigured,
@@ -20,27 +21,26 @@ export async function GET(
   const { provider: raw } = await context.params;
   if (!isConnectorProviderId(raw)) {
     return NextResponse.redirect(
-      `${appBaseUrl()}/studio/connections?error=unknown_provider`,
+      `${appBaseUrl()}${connectionsPath({ [UrlParam.error]: "unknown_provider" })}`,
     );
   }
   const provider = raw as ConnectorProviderId;
 
   const userId = await getUserId();
   if (!userId) {
-    const callback = encodeURIComponent(`/api/connectors/${provider}/connect`);
     return NextResponse.redirect(
-      `${appBaseUrl()}/?auth=1&callbackUrl=${callback}`,
+      `${appBaseUrl()}${authLandingPath(`/api/connectors/${provider}/connect`)}`,
     );
   }
 
   if (provider === "google-drive" && !googleDriveConfigured()) {
     return NextResponse.redirect(
-      `${appBaseUrl()}/studio/connections?error=google_not_configured`,
+      `${appBaseUrl()}${connectionsPath({ [UrlParam.error]: "google_not_configured" })}`,
     );
   }
   if (provider === "pinterest" && !pinterestConfigured()) {
     return NextResponse.redirect(
-      `${appBaseUrl()}/studio/connections?error=pinterest_not_configured`,
+      `${appBaseUrl()}${connectionsPath({ [UrlParam.error]: "pinterest_not_configured" })}`,
     );
   }
 

@@ -27,6 +27,7 @@ import {
   ThreadsIcon,
 } from "@/components/landing/brand-icons";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
+import { UrlParam } from "@/lib/keys";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -145,10 +146,10 @@ export function LandingPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const openAuth =
-      params.get("auth") === "1" ||
-      params.has("verify") ||
-      params.has("reset") ||
-      params.has("error");
+      params.get(UrlParam.auth) === "1" ||
+      params.has(UrlParam.verify) ||
+      params.has(UrlParam.reset) ||
+      params.has(UrlParam.error);
     if (!openAuth) return;
     setAuthOpen(true);
   }, []);

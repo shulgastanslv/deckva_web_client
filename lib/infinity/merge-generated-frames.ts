@@ -1,4 +1,5 @@
 import { stripSkeletonFrames } from "@/lib/infinity/build-skeleton-document";
+import { uniqueGenFrameId } from "@/lib/keys";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
 import {
   FRAME_W,
@@ -14,6 +15,69 @@ function frameRight(obj: Record<string, unknown>): number {
   const width = typeof obj.width === "number" ? obj.width : FRAME_W;
   const scaleX = typeof obj.scaleX === "number" ? obj.scaleX : 1;
   return left + width * scaleX;
+}
+
+function frameLeft(obj: Record<string, unknown>): number {
+  return typeof obj.left === "number" ? obj.left : 0;
+}
+
+function objectFrameKey(obj: Record<string, unknown>): string | null {
+  if (isFrameObject(obj)) {
+    return typeof obj.infinityObjectId === "string" && obj.infinityObjectId.trim()
+      ? obj.infinityObjectId.trim()
+      : null;
+  }
+  return typeof obj.infinityFrameId === "string" && obj.infinityFrameId.trim()
+    ? obj.infinityFrameId.trim()
+    : null;
+}
+
+function generationIdOf(obj: Record<string, unknown>): string | null {
+  return typeof obj.infinityGenerationId === "string" &&
+    obj.infinityGenerationId.trim()
+    ? obj.infinityGenerationId.trim()
+    : null;
+}
+
+export function stampGenerationId(
+  objects: Record<string, unknown>[],
+  generationId: string,
+): Record<string, unknown>[] {
+  return objects.map((obj) => ({ ...obj, infinityGenerationId: generationId }));
+}
+
+function listFrames(objects: Record<string, unknown>[]) {
+  return objects
+    .filter(isFrameObject)
+    .slice()
+    .sort((a, b) => frameLeft(a) - frameLeft(b));
+}
+
+/** Frames that belong to the latest generation, including untagged older boards. */
+export function lastGenerationFrameIds(
+  existing: InfinityDocument,
+): Set<string> {
+  const frames = listFrames(existing.objects);
+  const last = existing.generationHistory?.[0];
+  const tagged = new Set<string>();
+  if (last?.id) {
+    for (const frame of frames) {
+      if (generationIdOf(frame) !== last.id) continue;
+      const id = objectFrameKey(frame);
+      if (id) tagged.add(id);
+    }
+  }
+  if (tagged.size > 0) return tagged;
+
+  const count = Math.max(0, last?.frameCount ?? 0);
+  const pick =
+    count > 0 && frames.length >= count ? frames.slice(-count) : frames;
+  const ids = new Set<string>();
+  for (const frame of pick) {
+    const id = objectFrameKey(frame);
+    if (id) ids.add(id);
+  }
+  return ids;
 }
 
 export function maxFrameRight(objects: Record<string, unknown>[]): number {
@@ -32,7 +96,7 @@ export function maxFrameRight(objects: Record<string, unknown>[]): number {
  */
 export function remapGeneratedFrameIds(
   objects: Record<string, unknown>[],
-  newId: () => string = () => `gen_frame_${crypto.randomUUID()}`,
+  newId: () => string = uniqueGenFrameId,
 ): Record<string, unknown>[] {
   const idMap = new Map<string, string>();
 
@@ -90,6 +154,52 @@ export function mergeGeneratedFrames(
     generationHistory: [
       ...(generated.generationHistory ?? []),
       ...(existing.generationHistory ?? []),
+    ],
+  };
+}
+
+/**
+ * Follow-up / regenerate: swap the last generated slides in place instead of
+ * appending a second carousel to the right.
+ */
+export function replaceGeneratedFrames(
+  existing: InfinityDocument,
+  generated: InfinityDocument,
+  newId?: () => string,
+): InfinityDocument {
+  const stripped = stripSkeletonFrames(existing);
+  const replaceIds = lastGenerationFrameIds(stripped);
+  if (replaceIds.size === 0) {
+    return mergeGeneratedFrames(stripped, generated, newId);
+  }
+
+  const replaced = stripped.objects.filter((obj) => {
+    const key = objectFrameKey(obj);
+    return key != null && replaceIds.has(key);
+  });
+  const kept = stripped.objects.filter((obj) => {
+    const key = objectFrameKey(obj);
+    return !key || !replaceIds.has(key);
+  });
+
+  const origin = replaced
+    .filter(isFrameObject)
+    .reduce((min, obj) => Math.min(min, frameLeft(obj)), Number.POSITIVE_INFINITY);
+  const offsetX = Number.isFinite(origin) ? origin : 0;
+
+  const remapped = remapGeneratedFrameIds(generated.objects, newId);
+  const shifted = remapped.map((obj) => {
+    const next = { ...obj };
+    if (typeof next.left === "number") next.left = next.left + offsetX;
+    return next;
+  });
+
+  return {
+    ...stripped,
+    objects: [...kept, ...shifted],
+    generationHistory: [
+      ...(generated.generationHistory ?? []),
+      ...(stripped.generationHistory ?? []),
     ],
   };
 }

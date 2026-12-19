@@ -163,7 +163,10 @@ export function GenerationDataPanel({
             ? [
                 {
                   id: STYLE_KEEP,
-                  label: labels.useStyleKeep.replace("{style}", currentStyleLabel),
+                  label: labels.useStyleKeep.replaceAll(
+                    "{style}",
+                    currentStyleLabel,
+                  ),
                 },
                 { id: STYLE_YES, label: labels.useStyleYes },
                 { id: STYLE_AUTO, label: labels.useStyleAuto },

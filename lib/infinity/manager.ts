@@ -20,6 +20,7 @@ import {
   type AlignGuide,
 } from "@/lib/infinity/align-guides";
 import { HistoryStack } from "@/lib/infinity/history";
+import { canvasGroupId, canvasObjectId } from "@/lib/keys";
 import {
   frameIdOf,
   matchingObjectsAcrossSlides,
@@ -39,6 +40,12 @@ import {
 } from "@/lib/infinity/frame-bg";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { translateFrameChildren } from "@/lib/infinity/frame-move";
+import {
+  collapseSelectionToFrames,
+  expandSelectionMembers,
+  framesInSelection,
+  objectGroupId,
+} from "@/lib/infinity/frame-selection";
 import {
   applyLineControls,
   hydrateLineControls,
@@ -130,6 +137,8 @@ type InfinityMeta = FabricObject & {
   infinityLocked?: boolean;
   infinityMediaKind?: string;
   infinityFrameBgSrc?: string;
+  infinityGroupId?: string;
+  infinityGenerationId?: string;
 };
 
 type FrameDragState = {
@@ -160,6 +169,8 @@ function applySelectionChrome() {
       "infinityImageFx",
       "infinityMediaSrc",
       "infinityMediaKind",
+      "infinityGroupId",
+      "infinityGenerationId",
     ]),
   ];
   FabricObject.ownDefaults = {
@@ -235,6 +246,8 @@ export class InfinityManager {
   private clipboard: FabricObject[] = [];
   private alignGuides: AlignGuide[] = [];
   private frameDrag: FrameDragState | null = null;
+  private frameDrags = new Map<string, { lastLeft: number; lastTop: number }>();
+  private normalizingSelection = false;
   private stopVideoLoop: (() => void) | null = null;
 
   constructor(element: HTMLCanvasElement) {
@@ -572,7 +585,7 @@ export class InfinityManager {
     const current =
       typeof obj.infinityObjectId === "string" ? obj.infinityObjectId.trim() : "";
     if (current) return current;
-    const id = `obj_${crypto.randomUUID()}`;
+    const id = canvasObjectId();
     obj.infinityObjectId = id;
     this.scheduleCommit();
     return id;
@@ -648,6 +661,136 @@ export class InfinityManager {
     this.canvas.setActiveObject(obj);
     this.canvas.requestRenderAll();
     this.emitSelection();
+  }
+
+  selectAllFrames() {
+    if (this.disposed) return;
+    const frames = this.canvas.getObjects().filter((obj) => isInfinityFrame(obj));
+    const targets =
+      frames.length > 0
+        ? frames
+        : this.canvas.getObjects().filter((obj) => obj.selectable !== false);
+    this.setActiveObjects(targets);
+  }
+
+  listSelectedFrameRects(): Array<{
+    id: string;
+    name: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }> {
+    const selected = new Set(framesInSelection(this.canvas.getActiveObjects()));
+    if (selected.size === 0) return [];
+    const frames: Array<{
+      id: string;
+      name: string;
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    }> = [];
+    for (const obj of this.canvas.getObjects()) {
+      if (!isInfinityFrame(obj) || !selected.has(obj)) continue;
+      const meta = obj as InfinityMeta;
+      const id =
+        typeof meta.infinityObjectId === "string" && meta.infinityObjectId
+          ? meta.infinityObjectId
+          : `frame_${frames.length + 1}`;
+      const name =
+        typeof meta.name === "string" && meta.name && meta.name !== "frame"
+          ? meta.name
+          : id;
+      frames.push({
+        id,
+        name,
+        left: obj.left ?? 0,
+        top: obj.top ?? 0,
+        width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
+        height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+      });
+    }
+    return frames;
+  }
+
+  groupSelection() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length < 2) return;
+    const members = expandSelectionMembers(active, this.canvas.getObjects());
+    const groupId = canvasGroupId();
+    for (const obj of members) {
+      (obj as InfinityMeta).infinityGroupId = groupId;
+    }
+    this.setActiveObjects(collapseSelectionToFrames(members));
+    this.commit();
+  }
+
+  ungroupSelection() {
+    const active = this.canvas.getActiveObjects();
+    const groupIds = new Set(
+      active.map((obj) => objectGroupId(obj)).filter((id): id is string => Boolean(id)),
+    );
+    if (groupIds.size === 0) return;
+    for (const obj of this.canvas.getObjects()) {
+      const id = objectGroupId(obj);
+      if (id && groupIds.has(id)) {
+        delete (obj as InfinityMeta).infinityGroupId;
+      }
+    }
+    this.canvas.requestRenderAll();
+    this.commit();
+    this.emitSelection();
+  }
+
+  selectionIsGrouped() {
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return false;
+    const ids = active.map((obj) => objectGroupId(obj));
+    return ids.every((id) => Boolean(id)) && new Set(ids).size === 1;
+  }
+
+  private setActiveObjects(objects: FabricObject[]) {
+    if (objects.length === 0) {
+      this.canvas.discardActiveObject();
+    } else if (objects.length === 1) {
+      this.canvas.setActiveObject(objects[0]!);
+    } else {
+      this.canvas.setActiveObject(new ActiveSelection(objects, { canvas: this.canvas }));
+    }
+    this.canvas.requestRenderAll();
+    this.emitSelection();
+  }
+
+  private normalizeCurrentSelection() {
+    if (this.normalizingSelection || this.disposed) return;
+    const active = this.canvas.getActiveObjects();
+    if (active.length === 0) return;
+
+    let next = collapseSelectionToFrames(active);
+    const groupIds = new Set(
+      next.map((obj) => objectGroupId(obj)).filter((id): id is string => Boolean(id)),
+    );
+    if (groupIds.size > 0) {
+      const grouped = this.canvas.getObjects().filter((obj) => {
+        const id = objectGroupId(obj);
+        return Boolean(id && groupIds.has(id));
+      });
+      next = collapseSelectionToFrames([...new Set([...next, ...grouped])]);
+    }
+
+    if (
+      next.length === active.length &&
+      next.every((obj) => active.includes(obj))
+    ) {
+      return;
+    }
+    this.normalizingSelection = true;
+    try {
+      this.setActiveObjects(next);
+    } finally {
+      this.normalizingSelection = false;
+    }
   }
 
   selectObjectAt(index: number) {
@@ -1674,10 +1817,11 @@ export class InfinityManager {
   }
 
   captureFrameDataUrl(
-    rect: { left: number; top: number; width: number; height: number },
+    rect: { left: number; top: number; width: number; height: number } | null,
     format: "png" | "jpeg" = "png",
     quality = 0.92,
   ): string | null {
+    if (!rect) return null;
     return this.captureSceneRectDataUrl(rect, format, quality);
   }
 
@@ -1690,7 +1834,7 @@ export class InfinityManager {
     format: "png" | "jpeg",
     quality: number,
   ): string | null {
-    if (typeof document === "undefined") return null;
+    if (typeof document === "undefined" || !rect) return null;
 
     clearViewportCull(this.canvas);
 
@@ -1765,10 +1909,11 @@ export class InfinityManager {
   deleteSelection() {
     const active = this.canvas.getActiveObjects();
     if (active.length === 0) return;
+    const removing = expandSelectionMembers(active, this.canvas.getObjects());
     this.silent = true;
     try {
       this.canvas.discardActiveObject();
-      for (const obj of active) this.canvas.remove(obj);
+      for (const obj of removing) this.canvas.remove(obj);
       this.emitSelection();
     } finally {
       this.silent = false;
@@ -1964,10 +2109,12 @@ export class InfinityManager {
     });
     this.canvas.on("path:created", () => this.commit());
     this.canvas.on("selection:created", () => {
+      this.normalizeCurrentSelection();
       this.emitSelection();
       this.emitApplyOffer(null);
     });
     this.canvas.on("selection:updated", () => {
+      this.normalizeCurrentSelection();
       this.emitSelection();
       this.emitApplyOffer(null);
     });
@@ -1999,6 +2146,7 @@ export class InfinityManager {
     this.canvas.on("mouse:up", () => {
       this.clearAlignGuides();
       this.frameDrag = null;
+      this.frameDrags.clear();
     });
 
     this.canvas.on("after:render", (opt) => {
@@ -2105,7 +2253,21 @@ export class InfinityManager {
     }
 
     if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
       this.deleteSelection();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      this.selectAllFrames();
+      return;
+    }
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "g") {
+      event.preventDefault();
+      if (event.shiftKey) this.ungroupSelection();
+      else this.groupSelection();
       return;
     }
 
@@ -2205,54 +2367,60 @@ export class InfinityManager {
   };
 
   private moveFrameChildrenWithFrame(target: FabricObject) {
-    // ActiveSelection already moves every selected child — don't double-apply.
-    if (target instanceof ActiveSelection) {
+    const selected = new Set(this.canvas.getActiveObjects());
+    const frames =
+      target instanceof ActiveSelection
+        ? target.getObjects().filter((obj) => isInfinityFrame(obj))
+        : isInfinityFrame(target)
+          ? [target]
+          : [];
+    if (frames.length === 0) {
+      this.frameDrags.clear();
       this.frameDrag = null;
       return;
     }
-    if (!isInfinityFrame(target)) {
-      this.frameDrag = null;
-      return;
+
+    for (const frame of frames) {
+      const frameId = (frame as InfinityMeta).infinityObjectId;
+      if (typeof frameId !== "string" || !frameId) continue;
+      const left = frame.left ?? 0;
+      const top = frame.top ?? 0;
+      const prev = this.frameDrags.get(frameId);
+      if (!prev) {
+        this.frameDrags.set(frameId, { lastLeft: left, lastTop: top });
+        continue;
+      }
+      const dx = left - prev.lastLeft;
+      const dy = top - prev.lastTop;
+      prev.lastLeft = left;
+      prev.lastTop = top;
+      if (dx === 0 && dy === 0) continue;
+      const children = this.canvas.getObjects().filter((obj) => {
+        if (selected.has(obj)) return false;
+        return (obj as InfinityMeta).infinityFrameId === frameId;
+      });
+      translateFrameChildren(children, frameId, dx, dy);
     }
-
-    const meta = target as InfinityMeta;
-    const frameId = meta.infinityObjectId;
-    if (typeof frameId !== "string" || !frameId) return;
-
-    const left = target.left ?? 0;
-    const top = target.top ?? 0;
-    // Seed from pointer-down when possible; otherwise accept first moving tick
-    // as the origin so we don't invent a false delta.
-    if (!this.frameDrag || this.frameDrag.frameId !== frameId) {
-      this.frameDrag = { frameId, lastLeft: left, lastTop: top };
-      return;
-    }
-
-    const dx = left - this.frameDrag.lastLeft;
-    const dy = top - this.frameDrag.lastTop;
-    this.frameDrag.lastLeft = left;
-    this.frameDrag.lastTop = top;
-    if (dx === 0 && dy === 0) return;
-
-    // Clips refresh on object:modified — skipping per-tick hydrate keeps drag smooth.
-    translateFrameChildren(this.canvas.getObjects(), frameId, dx, dy);
   }
 
   private beginFrameDragFromPointer(target: FabricObject | undefined) {
-    if (!target || target instanceof ActiveSelection || !isInfinityFrame(target)) {
-      this.frameDrag = null;
-      return;
+    this.frameDrags.clear();
+    this.frameDrag = null;
+    if (!target) return;
+    const frames =
+      target instanceof ActiveSelection
+        ? this.canvas.getActiveObjects().filter((obj) => isInfinityFrame(obj))
+        : isInfinityFrame(target)
+          ? [target]
+          : [];
+    for (const frame of frames) {
+      const frameId = (frame as InfinityMeta).infinityObjectId;
+      if (typeof frameId !== "string" || !frameId) continue;
+      this.frameDrags.set(frameId, {
+        lastLeft: frame.left ?? 0,
+        lastTop: frame.top ?? 0,
+      });
     }
-    const frameId = (target as InfinityMeta).infinityObjectId;
-    if (typeof frameId !== "string" || !frameId) {
-      this.frameDrag = null;
-      return;
-    }
-    this.frameDrag = {
-      frameId,
-      lastLeft: target.left ?? 0,
-      lastTop: target.top ?? 0,
-    };
   }
 
   private onPointerDown(opt: TPointerEventInfo) {

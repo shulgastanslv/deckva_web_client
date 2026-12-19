@@ -51,12 +51,14 @@ import {
   useUserCanvases,
 } from "@/lib/studio/queries";
 import { recentRankMap } from "@/lib/studio/recently-viewed";
+import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
+import { emitCanvasesChanged } from "@/store/app-store";
 
 type LibraryNav = "all" | "recent" | "mine" | "starred";
 
 function canvasEditorPath(id: string) {
-  return `/studio/editor?canvas=${encodeURIComponent(id)}`;
+  return studioEditorPath(id);
 }
 
 function compareCanvases(
@@ -158,7 +160,7 @@ export function StudioLibraryPage() {
         toast.error(result.error);
         return;
       }
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setBusyId(null);
     }
@@ -172,7 +174,7 @@ export function StudioLibraryPage() {
         toast.error(result.error);
         return;
       }
-      window.dispatchEvent(new CustomEvent("core:canvases-changed"));
+      emitCanvasesChanged();
     } finally {
       setBusyId(null);
     }
