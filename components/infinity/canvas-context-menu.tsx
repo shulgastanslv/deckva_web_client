@@ -128,6 +128,12 @@ export function InfinityCanvasContextMenu() {
     const { left, top } = placePoint();
     try {
       await manager.addVideoFromUrl(objectUrl, left, top);
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message === "video-too-long"
+          ? tt("videoTooLong")
+          : tt("videoUploadFailed"),
+      );
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
@@ -350,7 +356,9 @@ export function InfinityCanvasContextMenu() {
                             toast.error(
                               result.error === "selection"
                                 ? tGenerate("markItemsFirst")
-                                : t("publicFailed"),
+                                : result.error === "video-too-long"
+                                  ? tGenerate("videoTooLong")
+                                  : t("publicFailed"),
                             );
                             return;
                           }
@@ -375,11 +383,13 @@ export function InfinityCanvasContextMenu() {
                   >
                     {selectionPublic
                       ? t("makePrivate")
-                      : manager?.getSelectionKind() === "image"
-                        ? t("publicAsImage")
-                        : manager?.getSelectionKind() === "frame"
-                          ? t("publicAsSlide")
-                          : t("publicAsElement")}
+                      : manager?.getSelectionKind() === "video"
+                        ? t("publicAsVideo")
+                        : manager?.getSelectionKind() === "image"
+                          ? t("publicAsImage")
+                          : manager?.getSelectionKind() === "frame"
+                            ? t("publicAsSlide")
+                            : t("publicAsElement")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={itemClass}

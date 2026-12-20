@@ -21,6 +21,10 @@ function frameLeft(obj: Record<string, unknown>): number {
   return typeof obj.left === "number" ? obj.left : 0;
 }
 
+function frameTop(obj: Record<string, unknown>): number {
+  return typeof obj.top === "number" ? obj.top : 0;
+}
+
 function objectFrameKey(obj: Record<string, unknown>): string | null {
   if (isFrameObject(obj)) {
     return typeof obj.infinityObjectId === "string" && obj.infinityObjectId.trim()
@@ -99,6 +103,25 @@ export function lastGenerationFrameIds(
     if (id) ids.add(id);
   }
   return ids;
+}
+
+/** Shared generation id of the given frames, when they belong to one carousel. */
+export function groupIdForFrameIds(
+  existing: InfinityDocument,
+  frameIds: Iterable<string>,
+): string | null {
+  const wanted = new Set(
+    [...frameIds].map((id) => id.trim()).filter(Boolean),
+  );
+  const groups = new Set<string>();
+  for (const frame of listFrames(existing.objects)) {
+    const id = objectFrameKey(frame);
+    if (!id || !wanted.has(id)) continue;
+    const group = generationIdOf(frame);
+    if (group) groups.add(group);
+  }
+  if (groups.size === 1) return [...groups][0] ?? null;
+  return null;
 }
 
 /** Carousel group that a follow-up should replace, if those slides share one id. */
@@ -228,6 +251,65 @@ export function replaceGeneratedFrames(
   const shifted = remapped.map((obj) => {
     const next = { ...obj };
     if (typeof next.left === "number") next.left = next.left + offsetX;
+    return next;
+  });
+
+  return {
+    ...stripped,
+    objects: [...kept, ...shifted],
+    generationHistory: [
+      ...(generated.generationHistory ?? []),
+      ...(stripped.generationHistory ?? []),
+    ],
+  };
+}
+
+/** Replace only the listed slides, keeping each one in its current place. */
+export function replaceFramesByIds(
+  existing: InfinityDocument,
+  generated: InfinityDocument,
+  frameIds: string[],
+  newId?: () => string,
+): InfinityDocument {
+  const stripped = stripSkeletonFrames(existing);
+  const replaceIds = new Set(frameIds.map((id) => id.trim()).filter(Boolean));
+  if (replaceIds.size === 0) {
+    return mergeGeneratedFrames(stripped, generated, newId);
+  }
+
+  const targets = listFrames(stripped.objects).filter((frame) => {
+    const id = objectFrameKey(frame);
+    return id != null && replaceIds.has(id);
+  });
+  if (targets.length === 0) {
+    return mergeGeneratedFrames(stripped, generated, newId);
+  }
+
+  const kept = stripped.objects.filter((obj) => {
+    const key = objectFrameKey(obj);
+    return !key || !replaceIds.has(key);
+  });
+
+  const remapped = remapGeneratedFrameIds(generated.objects, newId);
+  const generatedFrames = listFrames(remapped);
+  const shifts = new Map<string, { dx: number; dy: number }>();
+  generatedFrames.forEach((frame, index) => {
+    const target = targets[Math.min(index, targets.length - 1)];
+    const id = objectFrameKey(frame);
+    if (!target || !id) return;
+    shifts.set(id, {
+      dx: frameLeft(target) - frameLeft(frame),
+      dy: frameTop(target) - frameTop(frame),
+    });
+  });
+
+  const shifted = remapped.map((obj) => {
+    const key = objectFrameKey(obj);
+    const shift = key ? shifts.get(key) : null;
+    if (!shift) return { ...obj };
+    const next = { ...obj };
+    if (typeof next.left === "number") next.left = next.left + shift.dx;
+    if (typeof next.top === "number") next.top = next.top + shift.dy;
     return next;
   });
 

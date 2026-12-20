@@ -18,8 +18,17 @@ export type SceneBox = {
 export function objectSceneBox(obj: FabricObject): SceneBox {
   const width = Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1));
   const height = Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1));
-  const left = obj.left ?? 0;
-  const top = obj.top ?? 0;
+  // ActiveSelection stores child left/top relative to the group.
+  // Scene coords keep frame children, clips, and hit tests aligned while several frames move together.
+  let left = obj.left ?? 0;
+  let top = obj.top ?? 0;
+  try {
+    const point = obj.getXY();
+    left = point.x;
+    top = point.y;
+  } catch {
+    /* object is not on a canvas yet */
+  }
   return {
     left:
       obj.originX === "center"

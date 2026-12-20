@@ -7,6 +7,10 @@ import { formatBriefAnswer } from "@/lib/ai/chat-rules";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
 import {
+  isNewCarouselRequest,
+  isRevisionRequest,
+} from "@/lib/studio/generation-intent";
+import {
   isSkillCreatorCommand,
   resolveRunKind,
 } from "@/lib/studio/chat-commands";
@@ -264,11 +268,13 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const canvasHasCarousel = Boolean(
       host.manager?.getObjects().some((obj) => isInfinityFrame(obj)),
     );
-    if (
+    const revising =
       hasGeneratedOutput(host.chatMessages) &&
       lastLiveQuestionIndex(host.chatMessages) < 0 &&
-      (selectedNow() || canvasHasCarousel)
-    ) {
+      canvasHasCarousel &&
+      isRevisionRequest(raw) &&
+      !isNewCarouselRequest(raw);
+    if (revising) {
       sendFollowUp(raw);
       return;
     }

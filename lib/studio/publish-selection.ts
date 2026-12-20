@@ -8,6 +8,10 @@ import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import { applyFrameBackgrounds } from "@/lib/infinity/frame-bg";
 import {
+  getMediaElement,
+  type MediaMeta,
+} from "@/lib/infinity/media-objects";
+import {
   prepareCanvasObjectsForPaint,
   waitForCanvasImages,
 } from "@/lib/infinity/serialize";
@@ -16,6 +20,12 @@ import {
   beginCanvasCapture,
   captureFrameCompositeDataUrl,
 } from "@/lib/infinity/manager/capture";
+import {
+  readVideoDuration,
+  videoDurationTooLong,
+  VIDEO_TOO_LONG,
+} from "@/lib/infinity/video-duration";
+import { compressVideoToDataUrl } from "@/lib/infinity/compress-video";
 import {
   previewLooksFlat,
   shrinkPublicPreview,
@@ -26,7 +36,12 @@ import {
   publishWasCancelled,
   setPublishBusy,
 } from "@/lib/studio/pending-publish";
-import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
+import {
+  isPublicVideoDataUrl,
+  PUBLIC_VIDEO_MAX_CHARS,
+  type PublicFeedKind,
+  type PublicWorkLayout,
+} from "@/lib/studio/public-feed";
 import {
   carouselGroupFromSlides,
   listCarouselSlideObjects,
@@ -44,9 +59,10 @@ export type PublishDraftItem = {
   objectId: string;
   title: string;
   previewDataUrl: string;
+  mediaDataUrl?: string | null;
   width: number | null;
   height: number | null;
-  kind: "frame" | "element";
+  kind: "frame" | "element" | "video";
 };
 
 export type PublishDraft = {
@@ -106,6 +122,44 @@ export async function readObjectsPublicState(
 
 function isPublishImage(object: { type?: string }) {
   return object.type === "image" || object.type === "Image";
+}
+
+function isPublishVideo(object: MediaMeta) {
+  return object.infinityMediaKind === "video" || object.infinityKind === "video";
+}
+
+async function capturePublishVideo(
+  object: MediaMeta,
+): Promise<string | { error: string }> {
+  const src =
+    typeof object.infinityMediaSrc === "string"
+      ? object.infinityMediaSrc.trim()
+      : "";
+  const element = getMediaElement(object);
+  const playable = src || element?.currentSrc || element?.src || "";
+  if (!playable) return { error: "preview" };
+  const liveDuration =
+    element && Number.isFinite(element.duration) && element.duration > 0
+      ? element.duration
+      : await readVideoDuration(playable);
+  if (videoDurationTooLong(liveDuration)) return { error: VIDEO_TOO_LONG };
+
+  let media = playable;
+  if (!isPublicVideoDataUrl(media) || media.length > PUBLIC_VIDEO_MAX_CHARS) {
+    try {
+      const blob = await fetch(playable).then((response) => {
+        if (!response.ok) throw new Error("video");
+        return response.blob();
+      });
+      media = await compressVideoToDataUrl(blob);
+    } catch {
+      return { error: "preview" };
+    }
+  }
+  if (!isPublicVideoDataUrl(media) || media.length > PUBLIC_VIDEO_MAX_CHARS) {
+    return { error: "preview" };
+  }
+  return media;
 }
 
 function sortCanvasObjects<T extends { top?: number; left?: number }>(
@@ -224,7 +278,19 @@ async function captureItems(
       const preview = await captureSlidePreview(manager, object);
       if (publishWasCancelled(epoch)) return { error: "cancelled" };
       if (!preview) return { error: "preview" };
-      const kind = isInfinityFrame(object) ? "frame" : "element";
+      const video = isPublishVideo(object as MediaMeta);
+      let mediaDataUrl: string | null = null;
+      if (video) {
+        const captured = await capturePublishVideo(object as MediaMeta);
+        if (publishWasCancelled(epoch)) return { error: "cancelled" };
+        if (typeof captured !== "string") return captured;
+        mediaDataUrl = captured;
+      }
+      const kind = isInfinityFrame(object)
+        ? "frame"
+        : video
+          ? "video"
+          : "element";
       items.push({
         objectId,
         title:
@@ -232,6 +298,7 @@ async function captureItems(
             ? `${String(index + 1).padStart(2, "0")} · ${title}`
             : title,
         previewDataUrl: preview.dataUrl,
+        mediaDataUrl,
         width: preview.width,
         height: preview.height,
         kind,
@@ -259,15 +326,25 @@ export async function buildSelectionPublishDraft(options: {
   const items = await captureItems(manager, objects, title);
   if ("error" in items) return items;
   const framesOnly = items.every((item) => item.kind === "frame");
-  const imagesOnly = objects.every((object) => isPublishImage(object));
-  const layout: PublicWorkLayout =
-    items.length === 1
+  const videosOnly = items.every((item) => item.kind === "video");
+  const imagesOnly =
+    !videosOnly &&
+    objects.every(
+      (object) =>
+        isPublishImage(object) && !isPublishVideo(object as MediaMeta),
+    );
+  const layout: PublicWorkLayout = videosOnly
+    ? items.length === 1
+      ? "video"
+      : "elements"
+    : items.length === 1
       ? "single"
       : framesOnly || imagesOnly
         ? "carousel"
         : "elements";
-  const kind: PublicFeedKind =
-    layout === "carousel"
+  const kind: PublicFeedKind = videosOnly
+    ? "video"
+    : layout === "carousel"
       ? "canvas"
       : items[0]?.kind === "frame"
         ? "frame"
@@ -327,6 +404,7 @@ export async function publishDraftWork(
       objectId: item.objectId,
       title: item.title,
       previewDataUrl: item.previewDataUrl,
+      mediaDataUrl: item.mediaDataUrl ?? null,
       width: item.width,
       height: item.height,
     })),

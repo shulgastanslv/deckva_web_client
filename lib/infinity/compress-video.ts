@@ -83,7 +83,7 @@ export async function compressVideoBlob(source: Blob): Promise<Blob> {
     video.currentTime = 0;
     await video.play().catch(() => undefined);
     const limitMs = Math.min(
-      20_000,
+      30_000,
       Math.max(2_000, Math.round(((video.duration || 6) + 0.4) * 1000)),
     );
     await new Promise<void>((resolve) => {

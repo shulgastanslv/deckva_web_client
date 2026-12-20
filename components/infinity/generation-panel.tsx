@@ -179,7 +179,9 @@ export function InfinityGenerationPanel({
             toast.error(
               result.error === "selection"
                 ? t("markItemsFirst")
-                : t("selectionPublicFailed"),
+                : result.error === "video-too-long"
+                  ? t("videoTooLong")
+                  : t("selectionPublicFailed"),
             );
             return;
           }

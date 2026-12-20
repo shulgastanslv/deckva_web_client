@@ -173,13 +173,15 @@
         "canvas": "Carousels",
         "frame": "Slides",
         "element": "Elements",
-        "asset": "Assets"
+        "asset": "Assets",
+        "video": "Videos"
       },
       "feedKind": {
         "canvas": "Carousel",
         "frame": "Slide",
         "element": "Element",
-        "asset": "Asset"
+        "asset": "Asset",
+        "video": "Video"
       },
       "seeAllWorks": "See all",
       "dockPlaceholder": "Start with a creative idea or task",
@@ -247,9 +249,10 @@
         "canvas": "A public carousel. Use it as a visual reference and generate your own version.",
         "frame": "A public slide. Use the layout and mood as a starting point for your carousel.",
         "element": "A public element. Use it as a style reference while you make a new carousel.",
-        "asset": "A public asset. Use it as a product or style reference for a new carousel."
+        "asset": "A public asset. Use it as a product or style reference for a new carousel.",
+        "video": "A public video. Watch the clip and use it as a visual reference."
       },
-      "topicInspired": "Create a carousel inspired by the public {kind} \"{title}\" by {author}. Use the attached image as a visual style and layout reference.",
+      "topicInspired": "Take style and composition from the selected public work. Use only the user's brief as the carousel topic, and do not repeat the source work's subject.",
       "topicBrief": "Brief: {brief}.",
       "topicAssets": "Needed assets: {assets}.",
       "topicDetails": "Details: {details}.",
@@ -3777,6 +3780,8 @@
       "uploadImage": "Upload image",
       "uploadVideo": "Upload video",
       "uploadAudio": "Upload audio",
+      "videoTooLong": "Videos can be up to 30 seconds.",
+      "videoUploadFailed": "Couldn't upload the video.",
       "canvasImages": "On canvas",
       "canvasImagesEmpty": "No images on the canvas yet.",
       "libraryImages": "Library",
@@ -3910,6 +3915,7 @@
       "replacePhoto": "Replace photo",
       "savePublic": "Save publicly",
       "publicAsImage": "Save as image",
+      "publicAsVideo": "Save as video",
       "publicAsSlide": "Save as slide",
       "publicAsElement": "Save as element",
       "publicAsCarousel": "Save carousel",
@@ -4254,6 +4260,7 @@
       "selectionMadePublic": "Item is public",
       "selectionMadePrivate": "Item is private again",
       "selectionPublicFailed": "Couldn't update visibility",
+      "videoTooLong": "Videos can be up to 30 seconds.",
       "selectionCarouselPublic": "Carousel is public",
       "selectionCarouselPrivate": "Carousel is private again",
       "publicSuggestTitle": "How should this be saved publicly?",

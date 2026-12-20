@@ -20,6 +20,11 @@ import {
   PersonalStyleKind,
 } from "@/lib/studio/chat-types";
 import { type SelectedCanvasObject } from "@/lib/infinity/selected-object";
+import {
+  lastCarouselFrameIds,
+  selectedFrameIds,
+  topicForFrameIds,
+} from "@/lib/studio/generation-intent";
 
 export function createGenerationPanelThread(
   host: GenerationPanelSubmitHost,
@@ -98,12 +103,14 @@ export function createGenerationPanelThread(
         },
       ]);
       const token = ++host.workTokenRef.current;
+      const frameIds = host.manager ? lastCarouselFrameIds(host.manager) : [];
       void host.runGenerate(
         clipPipelineTopic(applySkillToTopic(prompt, host.activeCommand)),
         helpers.panelGenerationAnswers(host.answers),
         sessionId,
         token,
-        true,
+        frameIds.length === 0,
+        frameIds,
       );
     };
     run();
@@ -112,11 +119,18 @@ export function createGenerationPanelThread(
   const sendFollowUp = (text: string) => {
     const next = text.trim();
     if (next.length < 2 || host.busy || host.isGenerating) return;
-    const topic = topicSeed(
-      host.pendingBriefTextRef.current,
-      host.chatMessages,
-      "",
-    );
+    const selectedIds = host.manager ? selectedFrameIds(host.manager) : [];
+    const frameIds =
+      selectedIds.length > 0
+        ? selectedIds
+        : host.manager
+          ? lastCarouselFrameIds(host.manager)
+          : [];
+    const topic =
+      (host.manager
+        ? topicForFrameIds(host.manager, frameIds, host.chatMessages)
+        : "") ||
+      topicSeed(host.pendingBriefTextRef.current, host.chatMessages, "");
     const seed = topic;
     const sessionId = host.activeSession?.id;
     if (!sessionId || seed.length < 2) {
@@ -148,7 +162,8 @@ export function createGenerationPanelThread(
         helpers.panelGenerationAnswers(nextAnswers),
         sessionId,
         token,
-        true,
+        frameIds.length === 0,
+        frameIds,
       );
     };
     run();

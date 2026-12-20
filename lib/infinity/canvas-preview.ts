@@ -207,18 +207,22 @@ export function parseDataUrl(dataUrl: string): {
   bytes: Buffer;
 } | null {
   const trimmed = dataUrl.trim();
-  const base64 = /^data:([^;,]+)?(?:;charset=[^;,]+)?;base64,([\s\S]+)$/i.exec(
-    trimmed,
-  );
-  if (base64) {
-    const mimeType = (base64[1] || "application/octet-stream").trim();
-    try {
-      return {
-        mimeType,
-        bytes: Buffer.from(base64[2]!.replace(/\s+/g, ""), "base64"),
-      };
-    } catch {
-      return null;
+  const comma = trimmed.indexOf(",");
+  if (trimmed.startsWith("data:") && comma > 5) {
+    const meta = trimmed.slice(5, comma);
+    const payload = trimmed.slice(comma + 1);
+    const parts = meta.split(";").map((part) => part.trim()).filter(Boolean);
+    const mimeType = (parts[0] || "application/octet-stream").trim();
+    const isBase64 = parts.some((part) => part.toLowerCase() === "base64");
+    if (isBase64) {
+      try {
+        return {
+          mimeType,
+          bytes: Buffer.from(payload.replace(/\s+/g, ""), "base64"),
+        };
+      } catch {
+        return null;
+      }
     }
   }
 

@@ -170,6 +170,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     sessionId: string,
     token = workTokenRef.current,
     replaceLastGeneration = false,
+    replaceFrameIds: string[] = [],
   ) => {
     if (!host.canvasId) return;
     host.setBusy(true);
@@ -213,22 +214,36 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         topic: cleanTopic,
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
-        questions: selectedHint
-          ? [selectedObjectHint(selectedHint).slice(0, 240)]
-          : [],
-        slidesCount: slidesCountRef.current,
+        questions: [
+          selectedHint ? selectedObjectHint(selectedHint).slice(0, 240) : "",
+          replaceFrameIds.length > 0
+            ? `scope=only these slides (${replaceFrameIds.length}). Do not change other slides.`
+            : "",
+          useInfinityStore.getState().publicWorkSourceId
+            ? "Keep the user brief as the carousel topic. Use the public work only for style."
+            : "",
+        ].filter(Boolean),
+        slidesCount:
+          replaceFrameIds.length > 0
+            ? replaceFrameIds.length
+            : slidesCountRef.current,
         styleName: styleNameRef.current?.trim() || null,
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
         publicWorkId: useInfinityStore.getState().publicWorkSourceId,
-        replaceLastGeneration,
+        replaceLastGeneration:
+          replaceFrameIds.length > 0 ? false : replaceLastGeneration,
+        replaceFrameIds,
         requestId: pipelineRequestId(
           sessionId,
           generateRequestStamp(
             cleanTopic,
-            replaceLastGeneration,
-            normalizeBriefAnswers(nextAnswers),
+            replaceLastGeneration || replaceFrameIds.length > 0,
+            [
+              ...normalizeBriefAnswers(nextAnswers),
+              replaceFrameIds.join(","),
+            ],
           ),
         ),
       });
@@ -276,7 +291,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           host.manager,
           priorTarget,
           result.historyItem.groupId ?? result.historyItem.id,
-          replaceLastGeneration || priorTarget != null,
+          replaceLastGeneration ||
+            replaceFrameIds.length > 0 ||
+            priorTarget != null,
         );
         host.manager.zoomToFit();
       }

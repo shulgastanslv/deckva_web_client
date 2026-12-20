@@ -19,8 +19,10 @@ import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
+  groupIdForFrameIds,
   lastGenerationGroupId,
   mergeGeneratedFrames,
+  replaceFramesByIds,
   replaceGeneratedFrames,
   stampGenerationId,
 } from "@/lib/infinity/merge-generated-frames";
@@ -163,12 +165,18 @@ export async function generateChatCarousel(
     const assetUrls = split.assets;
     const references = lookChoice.references;
 
+    const replaceFrameIds = parsed.data.replaceFrameIds ?? [];
+    const slidesCount =
+      replaceFrameIds.length > 0
+        ? replaceFrameIds.length
+        : parsed.data.slidesCount;
+
     let result: GenerateCarouselResult;
     try {
       result = await generateCarouselUpstream({
         topic,
         language: parsed.data.language,
-        slidesCount: parsed.data.slidesCount,
+        slidesCount,
         styleName: lookChoice.styleName,
         brand: resolvedBrand,
         answers: parsed.data.answers,
@@ -239,9 +247,14 @@ export async function generateChatCarousel(
     }
 
     const historyId = crypto.randomUUID();
-    const groupId = parsed.data.replaceLastGeneration
-      ? (lastGenerationGroupId(existing) ?? historyId)
-      : historyId;
+    const groupId =
+      replaceFrameIds.length > 0
+        ? (groupIdForFrameIds(existing, replaceFrameIds) ??
+          lastGenerationGroupId(existing) ??
+          historyId)
+        : parsed.data.replaceLastGeneration
+          ? (lastGenerationGroupId(existing) ?? historyId)
+          : historyId;
     const historyItem: GenerationHistoryItem = {
       id: historyId,
       topic,
@@ -262,9 +275,12 @@ export async function generateChatCarousel(
       objects: stampGenerationId(generated.objects, groupId),
       generationHistory: [historyItem],
     };
-    const merged = parsed.data.replaceLastGeneration
-      ? replaceGeneratedFrames(existing, stamped)
-      : mergeGeneratedFrames(existing, stamped);
+    const merged =
+      replaceFrameIds.length > 0
+        ? replaceFramesByIds(existing, stamped, replaceFrameIds)
+        : parsed.data.replaceLastGeneration
+          ? replaceGeneratedFrames(existing, stamped)
+          : mergeGeneratedFrames(existing, stamped);
 
     await prisma.canvas.updateMany({
       where: { id: canvas.id, userId },

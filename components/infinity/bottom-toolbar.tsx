@@ -133,6 +133,12 @@ export function InfinityBottomToolbar() {
         URL.revokeObjectURL(objectUrl);
       }
       setTool("select");
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message === "video-too-long"
+          ? t("videoTooLong")
+          : t("videoUploadFailed"),
+      );
     } finally {
       if (videoRef.current) videoRef.current.value = "";
     }

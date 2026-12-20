@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { PublicFeedItem, PublicFeedKind } from "@/actions/public-feed";
-import { PublicWorkImage } from "@/components/studio/public-work-image";
+import { PublicWorkMedia } from "@/components/studio/public-work-media";
 
 const CAPTION_H = 72;
 const GAP = 8;
@@ -29,6 +29,7 @@ function ratioOf(item: PublicFeedItem, measured?: { w: number; h: number }) {
   }
   if (item.kind === "canvas" || item.kind === "frame") return 3 / 4;
   if (item.kind === "asset") return 1;
+  if (item.kind === "video") return 9 / 16;
   return 4 / 5;
 }
 
@@ -92,12 +93,14 @@ export function PublicWorksMasonry({
                 className="block w-full rounded-3xl hover:opacity-90"
               >
                 <div className="w-full" style={{ aspectRatio: String(ratio) }}>
-                  <PublicWorkImage
+                  <PublicWorkMedia
                     src={
                       item.layout === "carousel" && item.itemPreviewSrcs[0]
                         ? item.itemPreviewSrcs[0]
                         : item.previewSrc
                     }
+                    mediaSrc={item.mediaSrc ?? item.itemMediaSrcs?.[0]}
+                    playback={item.kind === "video" ? "tile" : "still"}
                     className="size-full rounded-3xl ring-0 border-none shadow-none"
                     imgClassName="absolute inset-0"
                     onRatio={(width, height) => {

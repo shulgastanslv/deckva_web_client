@@ -19,6 +19,7 @@ const FILTERS: Array<"all" | PublicFeedKind> = [
   "frame",
   "element",
   "asset",
+  "video",
 ];
 
 const HOME_FEED_PAGE = 24;

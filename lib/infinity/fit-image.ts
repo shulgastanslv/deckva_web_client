@@ -1,6 +1,7 @@
 import type { Canvas, FabricImage, FabricObject } from "fabric";
 
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { objectSceneBox } from "@/lib/infinity/frame-parent";
 
 export type ImageFitTarget = {
   width: number;
@@ -41,24 +42,8 @@ function isFabricImage(obj: FabricObject): obj is ImageMeta {
 }
 
 function frameOrigin(frame: FabricObject): { left: number; top: number } {
-  const width = Math.max(1, (frame.width ?? 0) * (frame.scaleX ?? 1));
-  const height = Math.max(1, (frame.height ?? 0) * (frame.scaleY ?? 1));
-  const left = frame.left ?? 0;
-  const top = frame.top ?? 0;
-  return {
-    left:
-      frame.originX === "center"
-        ? left - width / 2
-        : frame.originX === "right"
-          ? left - width
-          : left,
-    top:
-      frame.originY === "center"
-        ? top - height / 2
-        : frame.originY === "bottom"
-          ? top - height
-          : top,
-  };
+  const box = objectSceneBox(frame);
+  return { left: box.left, top: box.top };
 }
 
 function near(a: number, b: number, eps = 0.75) {

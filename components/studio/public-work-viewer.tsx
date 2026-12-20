@@ -279,20 +279,15 @@ export function PublicWorkViewer({
         assetIds.push(await uploadOne(row, ["reference"]));
       }
 
-      const author = item.authorName?.trim();
       const topic = [
-        t("topicInspired", {
-          title: item.title,
-          kind: kindLabel(item.kind),
-          author: author || t("unknownAuthor"),
-        }),
-        t("topicBrief", { brief: topicBrief }),
+        topicBrief,
+        details.trim() ? t("topicDetails", { details: details.trim() }) : "",
         t("topicAssets", {
           assets: assets.map((id) => t(`assetNeed.${id}`)).join(", "),
         }),
-        details.trim() ? t("topicDetails", { details: details.trim() }) : "",
         products.length > 0 ? t("topicProducts") : "",
         references.length > 0 ? t("topicReferences") : "",
+        t("topicInspired"),
       ]
         .filter(Boolean)
         .join(" ")
@@ -317,7 +312,7 @@ export function PublicWorkViewer({
 
       const brandState = useInfinityStore.getState();
       const questions = [
-        clipAnswer(`reference=${item.title}`),
+        clipAnswer("style_source=public_work"),
         clipAnswer(`kind=${item.kind}`),
         clipAnswer(`assets=${assets.join(",")}`),
         details.trim() ? clipAnswer(details) : "",

@@ -63,6 +63,7 @@ export type GenerationPanelSubmitHost = {
     sessionId: string,
     token: number,
     replaceLastGeneration?: boolean,
+    replaceFrameIds?: string[],
   ) => Promise<void> | void;
   runAnalyze: (
     text: string,

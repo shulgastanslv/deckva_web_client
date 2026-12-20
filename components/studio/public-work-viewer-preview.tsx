@@ -10,7 +10,7 @@ import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left"
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { ExpandIcon as Expand } from "@/components/icons/expand";
 import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
-import { PublicWorkImage } from "@/components/studio/public-work-image";
+import { PublicWorkMedia } from "@/components/studio/public-work-media";
 import { publicWorkKey } from "@/components/studio/public-works-masonry";
 import { StudioAvatar } from "@/components/studio/ui/studio-avatar";
 
@@ -21,6 +21,7 @@ type Slide = {
   id: string;
   title: string;
   previewSrc: string;
+  mediaSrc?: string;
 };
 
 const FAN = [
@@ -36,6 +37,7 @@ function workSlides(work: PublicFeedItem): Slide[] {
     id: `${work.id}:${index}`,
     title: `${work.title} ${index + 1}`,
     previewSrc,
+    mediaSrc: work.itemMediaSrcs?.[index] ?? (index === 0 ? work.mediaSrc : undefined),
   }));
 }
 
@@ -45,16 +47,21 @@ function workRatio(work: PublicFeedItem) {
   }
   if (work.kind === "asset") return 1;
   if (work.kind === "canvas" || work.kind === "frame") return 3 / 4;
+  if (work.kind === "video") return 9 / 16;
   return 4 / 5;
 }
 
 function FittedPreview({
   src,
+  mediaSrc,
   ratio,
+  playback = "still",
   onRatio,
 }: {
   src: string;
+  mediaSrc?: string;
   ratio: number;
+  playback?: "still" | "tile" | "viewer";
   onRatio?: (width: number, height: number) => void;
 }) {
   return (
@@ -66,8 +73,10 @@ function FittedPreview({
         height: "auto",
       }}
     >
-      <PublicWorkImage
+      <PublicWorkMedia
         src={src}
+        mediaSrc={mediaSrc}
+        playback={playback}
         objectFit="contain"
         className="size-full rounded-md bg-transparent"
         imgClassName="absolute inset-0"
@@ -117,8 +126,10 @@ function RelatedCard({
                   className="flex items-center justify-center overflow-hidden rounded-md bg-muted/40 p-1.5"
                 >
                   <div className="w-full" style={{ aspectRatio: String(ratio) }}>
-                    <PublicWorkImage
+                    <PublicWorkMedia
                       src={slide.previewSrc}
+                      mediaSrc={slide.mediaSrc}
+                      playback={slide.mediaSrc ? "tile" : "still"}
                       objectFit="contain"
                       className="size-full rounded-md bg-transparent"
                       imgClassName="absolute inset-0"
@@ -149,6 +160,8 @@ function RelatedCard({
                   >
                     <FittedPreview
                       src={slide.previewSrc}
+                      mediaSrc={slide.mediaSrc}
+                      playback={slide.mediaSrc ? "tile" : "still"}
                       ratio={ratio}
                       onRatio={index === 0 ? rememberRatio : undefined}
                     />
@@ -158,6 +171,8 @@ function RelatedCard({
             ) : (
               <FittedPreview
                 src={work.previewSrc}
+                mediaSrc={work.mediaSrc ?? work.itemMediaSrcs?.[0]}
+                playback={work.kind === "video" ? "tile" : "still"}
                 ratio={ratio}
                 onRatio={rememberRatio}
               />
@@ -325,8 +340,10 @@ export function PublicWorkPreview({
           </>
         ) : null}
         {current ? (
-          <PublicWorkImage
+          <PublicWorkMedia
             src={current.previewSrc}
+            mediaSrc={current.mediaSrc}
+            playback={current.mediaSrc ? "viewer" : "still"}
             objectFit="contain"
             className="h-[26rem] w-full max-w-[22rem] rounded-3xl bg-transparent sm:h-[30rem]"
           />

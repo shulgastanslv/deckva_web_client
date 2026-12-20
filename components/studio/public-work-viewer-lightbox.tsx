@@ -13,7 +13,7 @@ import { FlipHorizontalIcon as FlipHorizontal } from "@/components/icons/flip-ho
 import { XIcon as X } from "@/components/icons/x";
 import { ZoomInIcon as ZoomIn } from "@/components/icons/zoom-in";
 import { ZoomOutIcon as ZoomOut } from "@/components/icons/zoom-out";
-import { PublicWorkImage } from "@/components/studio/public-work-image";
+import { PublicWorkMedia } from "@/components/studio/public-work-media";
 import { cn } from "@/lib/utils";
 
 const ZOOM_MIN = 0.5;
@@ -26,6 +26,8 @@ function workSlides(work: PublicFeedItem) {
   return srcs.map((previewSrc, index) => ({
     id: `${work.id}:${index}`,
     previewSrc,
+    mediaSrc:
+      work.itemMediaSrcs?.[index] ?? (index === 0 ? work.mediaSrc : undefined),
   }));
 }
 
@@ -80,7 +82,9 @@ export function PublicWorkLightbox({
       ? item.width / item.height
       : item.kind === "asset"
         ? 1
-        : 3 / 4;
+        : item.kind === "video"
+          ? 9 / 16
+          : 3 / 4;
 
   useEffect(() => {
     setMounted(true);
@@ -170,8 +174,10 @@ export function PublicWorkLightbox({
                 width: "auto",
               }}
             >
-              <PublicWorkImage
+              <PublicWorkMedia
                 src={current.previewSrc}
+                mediaSrc={current.mediaSrc}
+                playback={current.mediaSrc ? "viewer" : "still"}
                 alt={item.title}
                 objectFit="contain"
                 className="size-full bg-transparent"
@@ -229,8 +235,8 @@ export function PublicWorkLightbox({
             onClick={() => {
               if (!current) return;
               void downloadPreview(
-                current.previewSrc,
-                `${item.title || "work"}-${safeIndex + 1}.png`,
+                current.mediaSrc ?? current.previewSrc,
+                `${item.title || "work"}-${safeIndex + 1}.${current.mediaSrc ? "webm" : "png"}`,
               );
             }}
           >

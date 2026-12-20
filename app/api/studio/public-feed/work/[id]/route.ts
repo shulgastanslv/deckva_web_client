@@ -8,6 +8,48 @@ import {
   visiblePublicWorkItems,
 } from "@/lib/studio/public-feed";
 
+function bytesResponse(
+  bytes: Uint8Array,
+  mimeType: string,
+  request: Request,
+): NextResponse {
+  const headers = {
+    "Content-Type": mimeType,
+    "Cache-Control": "private, max-age=120",
+    "Accept-Ranges": "bytes",
+    "Content-Length": String(bytes.byteLength),
+  };
+  const range = request.headers.get("range");
+  if (!range) {
+    return new NextResponse(Buffer.from(bytes), { headers });
+  }
+  const match = /^bytes=(\d+)-(\d*)$/i.exec(range.trim());
+  if (!match) {
+    return new NextResponse(Buffer.from(bytes), { headers });
+  }
+  const start = Number(match[1]);
+  const end = match[2] ? Number(match[2]) : bytes.byteLength - 1;
+  if (!Number.isInteger(start) || start < 0 || start >= bytes.byteLength) {
+    return new NextResponse(null, {
+      status: 416,
+      headers: { "Content-Range": `bytes */${bytes.byteLength}` },
+    });
+  }
+  const safeEnd = Math.min(
+    Number.isInteger(end) ? end : bytes.byteLength - 1,
+    bytes.byteLength - 1,
+  );
+  const slice = bytes.subarray(start, safeEnd + 1);
+  return new NextResponse(Buffer.from(slice), {
+    status: 206,
+    headers: {
+      ...headers,
+      "Content-Length": String(slice.byteLength),
+      "Content-Range": `bytes ${start}-${safeEnd}/${bytes.byteLength}`,
+    },
+  });
+}
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -57,22 +99,28 @@ export async function GET(
         ? items
         : visiblePublicWorkItems(items);
     const slides = shown.length > 0 ? shown : items.slice(0, 1);
-    const dataUrl =
+    const slide =
       index != null && Number.isInteger(index) && index >= 0
-        ? (slides[index]?.previewDataUrl ?? work.coverDataUrl)
-        : (slides[0]?.previewDataUrl ?? work.coverDataUrl);
+        ? (slides[index] ?? null)
+        : (slides[0] ?? null);
+    const wantClip = url.searchParams.get("clip") === "1";
+    const dataUrl = wantClip
+      ? (slide?.mediaDataUrl ?? null)
+      : (slide?.previewDataUrl ?? work.coverDataUrl);
 
-    const parsed = parseDataUrl(dataUrl);
+    const parsed = dataUrl ? parseDataUrl(dataUrl) : null;
     if (!parsed) {
       return new NextResponse(null, { status: 404 });
     }
+    if (wantClip && !parsed.mimeType.startsWith("video/")) {
+      return new NextResponse(null, { status: 404 });
+    }
 
-    return new NextResponse(new Uint8Array(parsed.bytes), {
-      headers: {
-        "Content-Type": parsed.mimeType,
-        "Cache-Control": "private, max-age=120",
-      },
-    });
+    return bytesResponse(
+      new Uint8Array(parsed.bytes),
+      parsed.mimeType,
+      request,
+    );
   } catch {
     return new NextResponse(null, { status: 404 });
   }

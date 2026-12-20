@@ -1,6 +1,7 @@
 import { Rect, type Canvas, type FabricImage, type FabricObject } from "fabric";
 
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { objectSceneBox } from "@/lib/infinity/frame-parent";
 
 type FrameMeta = FabricObject & {
   infinityObjectId?: string;
@@ -18,12 +19,7 @@ function frameSize(frame: FabricObject): {
   width: number;
   height: number;
 } {
-  return {
-    left: frame.left ?? 0,
-    top: frame.top ?? 0,
-    width: Math.max(1, (frame.width ?? 0) * (frame.scaleX ?? 1)),
-    height: Math.max(1, (frame.height ?? 0) * (frame.scaleY ?? 1)),
-  };
+  return objectSceneBox(frame);
 }
 
 function buildFrameIndex(objects: FabricObject[]): Map<string, FabricObject> {

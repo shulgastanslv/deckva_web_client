@@ -3,6 +3,7 @@ import { snapBoundsToGuides } from "@/lib/infinity/align-guides";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { translateFrameChildren } from "@/lib/infinity/frame-move";
+import { objectSceneBox } from "@/lib/infinity/frame-parent";
 import { isObjectInViewportForMath } from "@/lib/infinity/viewport-cull";
 import type { InfinityMeta } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
@@ -24,8 +25,9 @@ export function moveFrameChildrenWithFrame(mgr: InfinityManager, target: FabricO
     for (const frame of frames) {
       const frameId = (frame as InfinityMeta).infinityObjectId;
       if (typeof frameId !== "string" || !frameId) continue;
-      const left = frame.left ?? 0;
-      const top = frame.top ?? 0;
+      const box = objectSceneBox(frame);
+      const left = box.left;
+      const top = box.top;
       const prev = mgr.frameDrags.get(frameId);
       if (!prev) {
         mgr.frameDrags.set(frameId, { lastLeft: left, lastTop: top });
@@ -59,9 +61,10 @@ export function beginFrameDragFromPointer(mgr: InfinityManager, target: FabricOb
     for (const frame of frames) {
       const frameId = (frame as InfinityMeta).infinityObjectId;
       if (typeof frameId !== "string" || !frameId) continue;
+      const box = objectSceneBox(frame);
       mgr.frameDrags.set(frameId, {
-        lastLeft: frame.left ?? 0,
-        lastTop: frame.top ?? 0,
+        lastLeft: box.left,
+        lastTop: box.top,
       });
     }
   }

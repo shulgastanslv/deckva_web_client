@@ -1,4 +1,5 @@
 import { compressVideoToDataUrl } from "@/lib/infinity/compress-video";
+import { assertCanvasVideoDuration } from "@/lib/infinity/video-duration";
 
 function needsProxy(src: string): boolean {
   return /^https?:\/\//i.test(src) || src.startsWith("/media/");
@@ -22,8 +23,20 @@ export async function prepareCanvasVideo(src: string): Promise<string> {
   if (!value) throw new Error("empty video");
   if (value.startsWith("data:video/")) {
     const blob = await fetch(value).then((res) => res.blob());
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      await assertCanvasVideoDuration(objectUrl);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
     return compressVideoToDataUrl(blob);
   }
   const blob = await fetchVideoBlob(value);
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    await assertCanvasVideoDuration(objectUrl);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
   return compressVideoToDataUrl(blob);
 }

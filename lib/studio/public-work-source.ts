@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import {
   isPublicFeedKind,
   parsePublicWorkItems,
+  publicWorkMediaSrcs,
   publicWorkPreviewSrc,
   visiblePublicWorkItems,
   type PublicFeedKind,
@@ -23,6 +24,8 @@ export type PublicWorkSource = {
   description: string | null;
   previewSrc: string;
   itemPreviewSrcs: string[];
+  mediaSrc?: string;
+  itemMediaSrcs?: string[];
   itemCount: number;
   slideHidden: boolean[];
   dataUrl: string | null;
@@ -43,7 +46,8 @@ function toLayout(value: string): PublicWorkLayout {
     value === "elements" ||
     value === "carousel" ||
     value === "asset" ||
-    value === "single"
+    value === "single" ||
+    value === "video"
   ) {
     return value;
   }
@@ -142,6 +146,18 @@ export async function loadPublicWorkSource(
     itemPreviewSrcs: Array.from({ length: count }, (_, index) =>
       publicWorkPreviewSrc(row.id, index, { all: owned, version }),
     ),
+    mediaSrc:
+      rowKind === "video"
+        ? publicWorkPreviewSrc(row.id, undefined, {
+            all: owned,
+            clip: true,
+            version,
+          })
+        : undefined,
+    itemMediaSrcs:
+      rowKind === "video"
+        ? publicWorkMediaSrcs(row.id, count, { all: owned, version })
+        : undefined,
     itemCount: count,
     slideHidden: slides.map((item) => item.hidden === true),
     dataUrl: await rasterDataUrlFromSrc(row.coverDataUrl),

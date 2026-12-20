@@ -45,6 +45,7 @@ const FILTERS: Array<"all" | "mine" | PublicFeedKind> = [
   "frame",
   "element",
   "asset",
+  "video",
 ];
 
 export function StudioWorksPage() {

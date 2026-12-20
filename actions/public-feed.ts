@@ -14,9 +14,12 @@ import { prisma } from "@/lib/prisma";
 import { getAppSettings } from "@/lib/admin/settings";
 import {
   isPublicFeedKind,
+  isPublicVideoDataUrl,
   parsePublicWorkItems,
+  publicWorkMediaSrcs,
   publicWorkPreviewSrc,
   publicWorkSnapshot,
+  PUBLIC_VIDEO_MAX_CHARS,
   visiblePublicWorkItems,
   type PublicFeedKind,
   type PublicWorkItem,
@@ -45,6 +48,8 @@ export type PublicFeedItem = {
   description: string | null;
   previewSrc: string;
   itemPreviewSrcs: string[];
+  mediaSrc?: string;
+  itemMediaSrcs?: string[];
   itemCount: number;
   slideHidden?: boolean[];
   width: number | null;
@@ -68,27 +73,61 @@ const previewSchema = z
     "Invalid preview",
   );
 
+const mediaSchema = z
+  .string()
+  .min(32)
+  .max(PUBLIC_VIDEO_MAX_CHARS)
+  .refine((value) => isPublicVideoDataUrl(value), "Invalid video");
+
 const workItemSchema = z.object({
   objectId: z.string().trim().min(1).max(120).nullable(),
   title: z.string().trim().min(1).max(160),
   previewDataUrl: previewSchema,
+  mediaDataUrl: mediaSchema.nullable().optional(),
   width: z.number().int().positive().max(10_000).nullable().optional(),
   height: z.number().int().positive().max(10_000).nullable().optional(),
 });
 
-const publishPublicWorkSchema = z.object({
-  canvasId: z.string().trim().min(1).nullable().optional(),
-  assetId: z.string().trim().min(1).nullable().optional(),
-  layout: z.enum(["single", "elements", "carousel", "asset"]),
-  kind: z.enum(["asset", "frame", "element", "canvas"]),
-  title: z.string().trim().min(1).max(160),
-  description: z.string().trim().max(2000).nullable().optional(),
-  details: z.string().trim().max(2000).nullable().optional(),
-  items: z.array(workItemSchema).min(1).max(40),
-});
+const publicFeedKindSchema = z.enum([
+  "asset",
+  "frame",
+  "element",
+  "canvas",
+  "video",
+]);
+
+const publicWorkLayoutSchema = z.enum([
+  "single",
+  "elements",
+  "carousel",
+  "asset",
+  "video",
+]);
+
+const publishPublicWorkSchema = z
+  .object({
+    canvasId: z.string().trim().min(1).nullable().optional(),
+    assetId: z.string().trim().min(1).nullable().optional(),
+    layout: publicWorkLayoutSchema,
+    kind: publicFeedKindSchema,
+    title: z.string().trim().min(1).max(160),
+    description: z.string().trim().max(2000).nullable().optional(),
+    details: z.string().trim().max(2000).nullable().optional(),
+    items: z.array(workItemSchema).min(1).max(40),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind !== "video" && value.layout !== "video") return;
+    if (value.items.some((item) => !item.mediaDataUrl)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Video work needs a clip",
+        path: ["items"],
+      });
+    }
+  });
 
 const publicWorkKeySchema = z.object({
-  kind: z.enum(["asset", "frame", "element", "canvas"]),
+  kind: publicFeedKindSchema,
   id: z.string().trim().min(1).max(80),
   index: z.number().int().min(0).max(39).optional(),
 });
@@ -104,7 +143,8 @@ function toLayout(value: string): PublicWorkLayout {
     value === "elements" ||
     value === "carousel" ||
     value === "asset" ||
-    value === "single"
+    value === "single" ||
+    value === "video"
   ) {
     return value;
   }
@@ -142,6 +182,14 @@ function mapFeedItem(
     itemPreviewSrcs: Array.from({ length: count }, (_, index) =>
       publicWorkPreviewSrc(row.id, index, { version }),
     ),
+    mediaSrc:
+      kind === "video"
+        ? publicWorkPreviewSrc(row.id, undefined, { clip: true, version })
+        : undefined,
+    itemMediaSrcs:
+      kind === "video"
+        ? publicWorkMediaSrcs(row.id, count, { version })
+        : undefined,
     itemCount: count,
     width: row.width,
     height: row.height,
@@ -188,7 +236,7 @@ async function findExistingPublicWork(
   }
   if (!input.canvasId) return null;
   const rows = await prisma.publicWork.findMany({
-    where: { userId, canvasId: input.canvasId, layout: input.layout },
+    where: { userId, canvasId: input.canvasId },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
@@ -196,22 +244,24 @@ async function findExistingPublicWork(
       description: true,
       details: true,
       objectIds: true,
+      layout: true,
     },
   });
   const exact = rows.find((row) => sameObjectIds(row.objectIds, input.objectIds));
   if (exact) return exact;
+  const sameLayout = rows.filter((row) => row.layout === input.layout);
 
   const groupId = input.groupId?.trim() || null;
   if (groupId) {
-    const byGroup = rows.find(
+    const byGroup = sameLayout.find(
       (row) => publicWorkCarouselId(row.details) === groupId,
     );
     if (byGroup) return byGroup;
   }
 
-  let best: (typeof rows)[number] | null = null;
+  let best: (typeof sameLayout)[number] | null = null;
   let bestOverlap = 0;
-  for (const row of rows) {
+  for (const row of sameLayout) {
     const overlap = overlapCount(row.objectIds, input.objectIds);
     if (overlap > bestOverlap) {
       best = row;
@@ -376,6 +426,7 @@ export async function publishPublicWork(
       objectId: item.objectId,
       title: item.title,
       previewDataUrl: item.previewDataUrl,
+      mediaDataUrl: item.mediaDataUrl ?? null,
       width: item.width ?? null,
       height: item.height ?? null,
     }));
@@ -646,6 +697,8 @@ export async function getPublicFeedItem(
         description: source.description,
         previewSrc: source.previewSrc,
         itemPreviewSrcs: source.itemPreviewSrcs,
+        mediaSrc: source.mediaSrc,
+        itemMediaSrcs: source.itemMediaSrcs,
         itemCount: source.itemCount,
         slideHidden: source.slideHidden,
         width: source.width,
@@ -800,7 +853,7 @@ export async function syncAssetPublicWork(input: {
 const ownPublishedWorkSchema = z.object({
   canvasId: z.string().trim().min(1).nullable().optional(),
   assetId: z.string().trim().min(1).nullable().optional(),
-  layout: z.enum(["single", "elements", "carousel", "asset"]),
+  layout: publicWorkLayoutSchema,
   objectIds: z.array(z.string().trim().min(1).max(120)).max(80),
   groupId: z.string().trim().min(1).max(80).nullable().optional(),
 });
@@ -840,7 +893,7 @@ export async function findOwnPublishedWork(
 }
 
 const updatePublicWorkSchema = z.object({
-  kind: z.enum(["asset", "frame", "element", "canvas"]),
+  kind: publicFeedKindSchema,
   id: z.string().trim().min(1).max(80),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(2000).nullable().optional(),
@@ -1057,6 +1110,8 @@ async function ownedFeedItem(userId: string, id: string, kind: string) {
     description: source.description,
     previewSrc: source.previewSrc,
     itemPreviewSrcs: source.itemPreviewSrcs,
+    mediaSrc: source.mediaSrc,
+    itemMediaSrcs: source.itemMediaSrcs,
     itemCount: source.itemCount,
     slideHidden: source.slideHidden,
     width: source.width,

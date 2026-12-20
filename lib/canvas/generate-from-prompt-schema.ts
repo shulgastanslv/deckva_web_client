@@ -90,6 +90,12 @@ export const generateChatCarouselSchema = z.object({
   questions: clarifyingAnswersField,
   /** Follow-up / regenerate: replace the last generated slides in place. */
   replaceLastGeneration: z.boolean().optional().default(false),
+  /** Replace only these frame ids, leaving the rest of the canvas untouched. */
+  replaceFrameIds: z
+    .array(z.string().trim().min(1).max(120))
+    .max(20)
+    .optional()
+    .default([]),
   /** Idempotency key for retries of the same generate call. */
   requestId: z.string().trim().min(1).max(200).optional(),
 });
