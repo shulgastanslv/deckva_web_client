@@ -333,7 +333,6 @@ export function InfinityCanvasContextMenu() {
                       const snap = snapshotSelectedObject(manager);
                       if (!snap) return;
                       if (!selectionPublic) {
-                        toast.message(tGenerate("publishChatStarted"));
                         void beginSelectionPublish({
                           manager,
                           canvasId,
@@ -346,7 +345,9 @@ export function InfinityCanvasContextMenu() {
                                 ? tGenerate("markItemsFirst")
                                 : t("publicFailed"),
                             );
+                            return;
                           }
+                          toast.message(tGenerate("publishChatStarted"));
                         });
                         return;
                       }
@@ -378,7 +379,6 @@ export function InfinityCanvasContextMenu() {
                     className={itemClass}
                     onSelect={() => {
                       if (!manager) return;
-                      toast.message(tGenerate("publishChatStarted"));
                       void beginCarouselPublish({
                         manager,
                         canvasId,
@@ -390,7 +390,9 @@ export function InfinityCanvasContextMenu() {
                               ? tGenerate("markItemsFirst")
                               : t("publicFailed"),
                           );
+                          return;
                         }
+                        toast.message(tGenerate("publishChatStarted"));
                       });
                     }}
                   >

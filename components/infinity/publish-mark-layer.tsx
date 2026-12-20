@@ -7,6 +7,7 @@ import type { FabricObject } from "fabric";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import {
+  isObjectPublishIncluded,
   readObjectMarkId,
   togglePublishMark,
 } from "@/lib/studio/publish-marks";
@@ -42,6 +43,7 @@ export function PublishMarkLayer() {
   const manager = useInfinityManager();
   const isOwner = useInfinityStore((s) => s.isOwner);
   const marks = useInfinityStore((s) => s.publishMarks);
+  const excluded = useInfinityStore((s) => s.publishExcluded);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const [badges, setBadges] = useState<MarkBadge[]>([]);
@@ -63,8 +65,8 @@ export function PublishMarkLayer() {
         const next: MarkBadge[] = [];
         manager.getObjects().forEach((obj, index) => {
           const id = readObjectMarkId(obj);
-          const isMarked = Boolean(id && marked.has(id));
-          if (!isMarked && !selected.has(obj)) return;
+          const isMarked = isObjectPublishIncluded(manager, obj);
+          if (!isMarked && !selected.has(obj) && !(id && marked.has(id))) return;
           if (obj.visible === false) return;
           const box = sceneToScreen(obj.getBoundingRect(), vpt);
           next.push({
@@ -104,7 +106,7 @@ export function PublishMarkLayer() {
       canvas.off("selection:updated", update);
       canvas.off("selection:cleared", update);
     };
-  }, [manager, isOwner, marks, selectionKind, documentEpoch]);
+  }, [manager, isOwner, marks, excluded, selectionKind, documentEpoch]);
 
   if (!manager || !isOwner || badges.length === 0) return null;
 

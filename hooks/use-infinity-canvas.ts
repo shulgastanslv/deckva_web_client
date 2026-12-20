@@ -106,6 +106,7 @@ export function useInfinityCanvas() {
         ownerName: result.ownerName,
         remixOffer: null,
         publishMarks: [],
+        publishExcluded: [],
       });
       useInfinityStore.getState().setDocument(doc, false);
       useInfinityStore.getState().markClean();

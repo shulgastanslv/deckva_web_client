@@ -391,18 +391,23 @@ export function PublicWorkViewer({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && lightboxOpen) {
-          setLightboxOpen(false);
-          return;
-        }
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        onPointerDownOutside={(event) => {
+          if (lightboxOpen || shareOpen) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (lightboxOpen || shareOpen) event.preventDefault();
+        }}
+        onFocusOutside={(event) => {
+          if (lightboxOpen || shareOpen) event.preventDefault();
+        }}
+        onEscapeKeyDown={(event) => {
+          if (!lightboxOpen) return;
+          event.preventDefault();
+          setLightboxOpen(false);
+        }}
         className={cn(
           "flex h-[min(900px,calc(100dvh-1.25rem))] w-full max-w-[min(1180px,calc(100%-1.25rem))] flex-col gap-0 overflow-hidden p-0",
           "sm:max-w-[min(1180px,calc(100%-1.25rem))]",

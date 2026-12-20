@@ -109,7 +109,16 @@ export function PublicWorkLightbox({
   if (!mounted || !open) return null;
 
   return createPortal(
-    <div className="pointer-events-auto fixed inset-0 z-[80] bg-black/75 supports-backdrop-filter:backdrop-blur-sm">
+    <div
+      className="pointer-events-auto fixed inset-0 z-[80] bg-black/75 supports-backdrop-filter:backdrop-blur-sm"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        const node = event.target;
+        if (!(node instanceof HTMLElement)) return;
+        if (node.closest("button, [data-lightbox-stage]")) return;
+        onClose();
+      }}
+    >
       <button
         type="button"
         aria-label={t("close")}
@@ -153,6 +162,7 @@ export function PublicWorkLightbox({
             }}
           >
             <div
+              data-lightbox-stage=""
               className="w-auto max-h-[min(78dvh,52rem)] max-w-[min(100%,42rem)] shrink-0"
               style={{
                 aspectRatio: String(ratio),
@@ -172,7 +182,10 @@ export function PublicWorkLightbox({
         ) : null}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4">
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4"
+        onClick={(event) => event.stopPropagation()}
+      >
         {manySlides ? (
           <p className="text-[13px] font-normal text-white/80">
             {t("slideOf", { current: safeIndex + 1, total: slides.length })}

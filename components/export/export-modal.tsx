@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { jsPDF } from "jspdf";
 import JSZip from "jszip";
+import type { FabricObject } from "fabric";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,26 +14,25 @@ import {
   ResponsiveModalHeader,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
+import { CheckIcon as Check } from "@/components/icons/check";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
-import { objectSceneBox } from "@/lib/infinity/frame-parent";
-import { listMarkedObjects } from "@/lib/studio/publish-marks";
+import {
+  listPublishObjects,
+  readObjectMarkId,
+} from "@/lib/studio/publish-marks";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 type ExportFormat = "png" | "jpeg" | "pdf" | "zip";
-type ExportScope = "frame" | "carousel";
 
 const FORMAT_ORDER: ExportFormat[] = ["png", "jpeg", "pdf", "zip"];
 
-type FrameRect = {
+type ExportItem = {
   id: string;
-  name: string;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+  label: string;
+  obj: FabricObject;
 };
 
 function safeFilename(base: string) {
@@ -75,6 +75,23 @@ async function loadImage(url: string) {
   return img;
 }
 
+function objectLabel(obj: FabricObject, index: number) {
+  const meta = obj as FabricObject & { name?: string; text?: string };
+  if (typeof meta.text === "string" && meta.text.trim()) {
+    return meta.text.replace(/\s+/g, " ").trim().slice(0, 42);
+  }
+  if (
+    typeof meta.name === "string" &&
+    meta.name.trim() &&
+    meta.name !== "frame"
+  ) {
+    return meta.name.trim();
+  }
+  if (isInfinityFrame(obj)) return `Frame ${index + 1}`;
+  if (obj.type === "image" || obj.type === "Image") return `Image ${index + 1}`;
+  return `Item ${index + 1}`;
+}
+
 export function ExportModal({
   open,
   onOpenChange,
@@ -88,94 +105,51 @@ export function ExportModal({
   const manager = useInfinityManager();
   const canvasTitle = useInfinityStore((s) => s.canvasTitle);
   const [format, setFormat] = useState<ExportFormat>("png");
-  const [scope, setScope] = useState<ExportScope>("frame");
   const [busy, setBusy] = useState(false);
-  const [hasSelection, setHasSelection] = useState(false);
-  const [frameCount, setFrameCount] = useState(0);
-  const [selectedFrameCount, setSelectedFrameCount] = useState(0);
+  const [items, setItems] = useState<ExportItem[]>([]);
+  const [checked, setChecked] = useState<string[]>([]);
 
   useEffect(() => {
     if (!open) {
       setBusy(false);
       return;
     }
-    const frames = manager?.listFrameRects() ?? [];
-    const selectedFrames = manager?.listSelectedFrameRects() ?? [];
-    const marked = manager ? listMarkedObjects(manager) : [];
-    const selection = Boolean(manager?.captureSelectionDataUrl("png"));
-    setFrameCount(Math.max(frames.length, marked.length));
-    setSelectedFrameCount(marked.length > 0 ? marked.length : selectedFrames.length);
-    setHasSelection(selection || selectedFrames.length > 0 || marked.length > 0);
-    const carouselReady = marked.length > 1 || selectedFrames.length > 1;
-    setScope(
-      carouselReady || marked.length > 0 || (!selection && frames.length > 0)
-        ? "carousel"
-        : "frame",
-    );
-    if (carouselReady || marked.length > 1) setFormat("zip");
-    else setFormat("png");
+    const objects = manager ? listPublishObjects(manager) : [];
+    const next = objects.map((obj, index) => ({
+      id: manager?.ensureObjectId(obj) || readObjectMarkId(obj) || `item-${index}`,
+      label: objectLabel(obj, index),
+      obj,
+    }));
+    setItems(next);
+    setChecked(next.map((item) => item.id));
+    setFormat(next.length > 1 ? "zip" : "png");
   }, [open, manager]);
 
   const baseName = safeFilename(canvasTitle || "canvas");
-  const carouselFrames = (): FrameRect[] => {
-    if (!manager) return [];
-    const marked = listMarkedObjects(manager);
-    if (marked.length > 0) {
-      return marked.map((obj, index) => {
-        const box = objectSceneBox(obj);
-        const meta = obj as { name?: string; infinityObjectId?: string };
-        return {
-          id: meta.infinityObjectId || `slide_${index + 1}`,
-          name:
-            typeof meta.name === "string" && meta.name && meta.name !== "frame"
-              ? meta.name
-              : `slide-${index + 1}`,
-          left: box.left,
-          top: box.top,
-          width: box.width,
-          height: box.height,
-        };
-      });
-    }
-    const selected = manager.listSelectedFrameRects();
-    if (selected.length > 1) return selected;
-    return manager.listFrameRects();
-  };
+  const selectedItems = items.filter((item) => checked.includes(item.id));
 
-  const captureSlide = (frame: FrameRect, nextFormat: "png" | "jpeg") => {
-    if (!manager) return null;
-    const marked = listMarkedObjects(manager).find((obj) => {
-      const id = (obj as { infinityObjectId?: string }).infinityObjectId;
-      return id === frame.id;
-    });
-    if (marked && !isInfinityFrame(marked)) {
-      return manager.captureObjectDataUrl(marked, nextFormat);
-    }
-    return manager.captureFrameDataUrl(frame, nextFormat);
-  };
+  const captureItem = (item: ExportItem, nextFormat: "png" | "jpeg") =>
+    manager?.captureObjectDataUrl(item.obj, nextFormat) ?? null;
 
-  const downloadCarouselZip = async (nextFormat: "png" | "jpeg") => {
-    if (!manager) return false;
-    const frames = carouselFrames();
-    if (frames.length === 0) {
-      toast.error(t("noFrames"));
+  const downloadZip = async (nextFormat: "png" | "jpeg") => {
+    if (selectedItems.length === 0) {
+      toast.error(t("nothingSelected"));
       return false;
     }
     const zip = new JSZip();
     let index = 0;
     const ext = nextFormat === "jpeg" ? "jpg" : "png";
-    for (const frame of frames) {
-      const url = captureSlide(frame, nextFormat);
+    for (const item of selectedItems) {
+      const url = captureItem(item, nextFormat);
       if (!url) continue;
       index += 1;
-      const name = safeFilename(frame.name || `slide-${index}`);
       zip.file(
-        `${String(index).padStart(2, "0")}-${name}.${ext}`,
+        `${String(index).padStart(2, "0")}-${safeFilename(item.label)}.${ext}`,
         dataUrlToBytes(url),
       );
     }
     if (index === 0) {
-      toast.error(t("noFrames"));
+      toast.error(t("nothingSelected"));
       return false;
     }
     const blob = await zip.generateAsync({ type: "blob" });
@@ -183,16 +157,14 @@ export function ExportModal({
     return true;
   };
 
-  const downloadCarouselPdf = async () => {
-    if (!manager) return false;
-    const frames = carouselFrames();
-    if (frames.length === 0) {
-      toast.error(t("noFrames"));
+  const downloadPdf = async () => {
+    if (selectedItems.length === 0) {
+      toast.error(t("nothingSelected"));
       return false;
     }
     let pdf: jsPDF | null = null;
-    for (const frame of frames) {
-      const url = captureSlide(frame, "png");
+    for (const item of selectedItems) {
+      const url = captureItem(item, "png");
       if (!url) continue;
       const img = await loadImage(url);
       const orientation = img.width >= img.height ? "landscape" : "portrait";
@@ -209,7 +181,7 @@ export function ExportModal({
       pdf.addImage(url, "PNG", 0, 0, img.width, img.height);
     }
     if (!pdf) {
-      toast.error(t("noFrames"));
+      toast.error(t("nothingSelected"));
       return false;
     }
     pdf.save(`${baseName}.pdf`);
@@ -220,51 +192,31 @@ export function ExportModal({
     if (!manager || busy) return;
     setBusy(true);
     try {
-      if (scope === "carousel") {
-        if (format === "pdf") {
-          if (await downloadCarouselPdf()) onOpenChange(false);
-          return;
-        }
-        if (await downloadCarouselZip(format === "jpeg" ? "jpeg" : "png")) {
+      if (selectedItems.length === 0) {
+        toast.error(t("nothingSelected"));
+        return;
+      }
+      if (format === "pdf") {
+        if (await downloadPdf()) onOpenChange(false);
+        return;
+      }
+      if (format === "zip" || selectedItems.length > 1) {
+        if (await downloadZip(format === "jpeg" ? "jpeg" : "png")) {
           onOpenChange(false);
         }
         return;
       }
-
-      if (format === "png" || format === "jpeg") {
-        const url = manager.captureSelectionDataUrl(format);
-        if (!url) {
-          toast.error(t("nothingSelected"));
-          return;
-        }
-        manager.downloadDataUrl(
-          url,
-          `${baseName}.${format === "jpeg" ? "jpg" : "png"}`,
-        );
-        onOpenChange(false);
+      const item = selectedItems[0]!;
+      const url = captureItem(item, format === "jpeg" ? "jpeg" : "png");
+      if (!url) {
+        toast.error(t("nothingSelected"));
         return;
       }
-
-      if (format === "pdf") {
-        const url = manager.captureSelectionDataUrl("png");
-        if (!url) {
-          toast.error(t("nothingSelected"));
-          return;
-        }
-        const img = await loadImage(url);
-        const pdf = new jsPDF({
-          orientation: img.width >= img.height ? "landscape" : "portrait",
-          unit: "px",
-          format: [img.width, img.height],
-          hotfixes: ["px_scaling"],
-        });
-        pdf.addImage(url, "PNG", 0, 0, img.width, img.height);
-        pdf.save(`${baseName}.pdf`);
-        onOpenChange(false);
-        return;
-      }
-
-      if (await downloadCarouselZip("png")) onOpenChange(false);
+      manager.downloadDataUrl(
+        url,
+        `${safeFilename(item.label)}.${format === "jpeg" ? "jpg" : "png"}`,
+      );
+      onOpenChange(false);
     } catch {
       toast.error(t("failed"));
     } finally {
@@ -272,108 +224,117 @@ export function ExportModal({
     }
   };
 
-  const canDownload =
-    scope === "carousel" ? frameCount > 0 : hasSelection || format === "zip";
-
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
       contentClassName="border-0 p-5 shadow-none md:max-w-sm"
     >
-        <ResponsiveModalHeader>
-          <ResponsiveModalTitle className="text-[15px] font-normal tracking-tight">
-            {t("title")}
-          </ResponsiveModalTitle>
-          <ResponsiveModalDescription className="text-[13px] text-muted-foreground">
-            {scope === "carousel" ? t("carouselHint") : t("selectionHint")}
-          </ResponsiveModalDescription>
-        </ResponsiveModalHeader>
+      <ResponsiveModalHeader>
+        <ResponsiveModalTitle className="text-[15px] font-normal tracking-tight">
+          {t("title")}
+        </ResponsiveModalTitle>
+        <ResponsiveModalDescription className="text-[13px] text-muted-foreground">
+          {t("itemsHint")}
+        </ResponsiveModalDescription>
+      </ResponsiveModalHeader>
 
-        {frameCount > 0 ? (
-          <div className="mt-2">
-            <p className="mb-1.5 text-[12px] text-muted-foreground">{t("scope")}</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  ["frame", t("scopeFrame")],
-                  ["carousel", t("scopeCarousel")],
-                ] as const
-              ).map(([id, label]) => (
+      <div className="mt-2">
+        <p className="mb-1.5 text-[12px] text-muted-foreground">{t("items")}</p>
+        {items.length === 0 ? (
+          <p className="rounded-md bg-muted/40 px-3 py-2.5 text-[13px] font-normal text-muted-foreground">
+            {t("previewEmpty")}
+          </p>
+        ) : (
+          <div className="flex max-h-52 flex-col gap-1 overflow-y-auto">
+            {items.map((item) => {
+              const on = checked.includes(item.id);
+              return (
                 <button
-                  key={id}
+                  key={item.id}
                   type="button"
+                  aria-pressed={on}
                   className={cn(
-                    "rounded-md px-2 py-2 text-[13px] font-normal transition-colors",
-                    scope === id
-                      ? "bg-muted/60 text-foreground"
-                      : "bg-muted/40 text-foreground hover:bg-muted/50",
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-normal transition-colors",
+                    on
+                      ? "bg-muted/50 text-foreground"
+                      : "bg-muted/30 text-muted-foreground hover:bg-muted/40",
                   )}
-                  onClick={() => setScope(id)}
+                  onClick={() =>
+                    setChecked((prev) =>
+                      prev.includes(item.id)
+                        ? prev.filter((id) => id !== item.id)
+                        : [...prev, item.id],
+                    )
+                  }
                 >
-                  {label}
+                  <span
+                    className={cn(
+                      "inline-flex size-5 shrink-0 items-center justify-center rounded-md",
+                      on
+                        ? "bg-foreground text-background"
+                        : "bg-background text-muted-foreground",
+                    )}
+                  >
+                    {on ? <Check className="size-3.5 stroke-[1.5]" /> : null}
+                  </span>
+                  <span className="min-w-0 truncate">{item.label}</span>
                 </button>
-              ))}
-            </div>
-            {scope === "carousel" ? (
-              <p className="mt-2 text-[12px] text-muted-foreground">
-                {selectedFrameCount > 1
-                  ? t("carouselSelectedHint", { count: selectedFrameCount })
-                  : t("carouselAllHint", { count: frameCount })}
-              </p>
-            ) : null}
+              );
+            })}
           </div>
+        )}
+      </div>
+
+      <div className="mt-3">
+        <p className="mb-1.5 text-[12px] text-muted-foreground">{t("format")}</p>
+        <div className="grid grid-cols-4 gap-1.5">
+          {FORMAT_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={cn(
+                "rounded-md px-2 py-2 text-[13px] font-normal transition-colors",
+                format === id
+                  ? "bg-muted/60 text-foreground"
+                  : "bg-muted/40 text-foreground hover:bg-muted/50",
+              )}
+              onClick={() => setFormat(id)}
+            >
+              {t(id)}
+            </button>
+          ))}
+        </div>
+        {format === "pdf" ? (
+          <p className="mt-2 text-[12px] text-muted-foreground">
+            {selectedItems.length > 1 ? t("pdfCarouselHint") : t("pdfHint")}
+          </p>
         ) : null}
+        {format === "zip" || selectedItems.length > 1 ? (
+          <p className="mt-2 text-[12px] text-muted-foreground">{t("zipHint")}</p>
+        ) : null}
+      </div>
 
-        <div className="mt-2">
-          <p className="mb-1.5 text-[12px] text-muted-foreground">{t("format")}</p>
-          <div className="grid grid-cols-4 gap-1.5">
-            {FORMAT_ORDER.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={cn(
-                  "rounded-md px-2 py-2 text-[13px] font-normal transition-colors",
-                  format === id
-                    ? "bg-muted/60 text-foreground"
-                    : "bg-muted/40 text-foreground hover:bg-muted/50",
-                )}
-                onClick={() => setFormat(id)}
-              >
-                {t(id)}
-              </button>
-            ))}
-          </div>
-          {format === "pdf" ? (
-            <p className="mt-2 text-[12px] text-muted-foreground">
-              {scope === "carousel" ? t("pdfCarouselHint") : t("pdfHint")}
-            </p>
-          ) : null}
-          {format === "zip" || (scope === "carousel" && format !== "pdf") ? (
-            <p className="mt-2 text-[12px] text-muted-foreground">{t("zipHint")}</p>
-          ) : null}
-        </div>
-
-        <div className="mt-4 flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            {tc("cancel")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="gap-1.5"
-            disabled={busy || !canDownload}
-            onClick={() => void runExport()}
-          >
-            <Download className="size-5 stroke-[1.5]" />
-            {busy ? t("exporting") : t("download")}
-          </Button>
-        </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => onOpenChange(false)}
+        >
+          {tc("cancel")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="gap-1.5"
+          disabled={busy || selectedItems.length === 0}
+          onClick={() => void runExport()}
+        >
+          <Download className="size-5 stroke-[1.5]" />
+          {busy ? t("exporting") : t("download")}
+        </Button>
+      </div>
     </ResponsiveModal>
   );
 }

@@ -14,7 +14,7 @@ import {
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import { shrinkPublicPreview } from "@/lib/studio/public-preview";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
-import { listMarkedObjects } from "@/lib/studio/publish-marks";
+import { listPublishObjects } from "@/lib/studio/publish-marks";
 
 export type PublishDraftItem = {
   objectId: string;
@@ -110,7 +110,7 @@ export function listCarouselSlideObjects(manager: InfinityManager) {
 }
 
 function slidesForCarouselPublish(manager: InfinityManager) {
-  return listMarkedObjects(manager);
+  return listPublishObjects(manager);
 }
 
 async function captureItems(
@@ -152,10 +152,9 @@ export async function buildSelectionPublishDraft(options: {
 }): Promise<PublishDraft | { error: string }> {
   const { manager, canvasId, selected, title } = options;
   if (!canvasId) return { error: "canvas" };
+  const marked = listPublishObjects(manager);
   const objects =
-    selected.kind === "multi"
-      ? listMarkedObjects(manager)
-      : selectedObjects(manager, selected);
+    marked.length > 0 ? marked : selectedObjects(manager, selected);
   if (objects.length === 0) return { error: "selection" };
   const items = await captureItems(manager, objects, title);
   if ("error" in items) return items;
@@ -306,7 +305,7 @@ export async function publishCarouselFrames(options: {
 > {
   if (!options.canvasId) return { success: false, error: "canvas" };
   if (!options.makePublic) {
-    const slides = listMarkedObjects(options.manager);
+    const slides = listPublishObjects(options.manager);
     const objectIds = slides
       .map((slide) => options.manager.ensureObjectId(slide))
       .filter((id): id is string => Boolean(id));

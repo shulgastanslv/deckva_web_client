@@ -124,7 +124,6 @@ export function InfinityGenerationPanel({
       const next = id === SelectedObjectActionId.MakePublicCarousel;
       const canvasId = useInfinityStore.getState().canvasId;
       if (next) {
-        toast.message(t("publishChatStarted"));
         void beginCarouselPublish({
           manager,
           canvasId,
@@ -136,7 +135,9 @@ export function InfinityGenerationPanel({
                 ? t("markItemsFirst")
                 : t("selectionPublicFailed"),
             );
+            return;
           }
+          toast.message(t("publishChatStarted"));
         });
         return;
       }
@@ -164,7 +165,6 @@ export function InfinityGenerationPanel({
       if (!selected) return;
       const canvasId = useInfinityStore.getState().canvasId;
       if (id === SelectedObjectActionId.MakePublic) {
-        toast.message(t("publishChatStarted"));
         void beginSelectionPublish({
           manager,
           canvasId,
@@ -177,7 +177,9 @@ export function InfinityGenerationPanel({
                 ? t("markItemsFirst")
                 : t("selectionPublicFailed"),
             );
+            return;
           }
+          toast.message(t("publishChatStarted"));
         });
         return;
       }

@@ -19,6 +19,17 @@ function sortCanvasObjects<T extends FabricObject>(objects: T[]) {
   });
 }
 
+export function isObjectPublishIncluded(
+  manager: InfinityManager,
+  obj: FabricObject,
+): boolean {
+  const store = useInfinityStore.getState();
+  const id = readObjectMarkId(obj);
+  if (id && store.publishExcluded.includes(id)) return false;
+  if (id && store.publishMarks.includes(id)) return true;
+  return manager.getActiveObjects().includes(obj);
+}
+
 export function listMarkedObjects(manager: InfinityManager): FabricObject[] {
   const marks = new Set(useInfinityStore.getState().publishMarks);
   if (marks.size === 0) return [];
@@ -26,6 +37,15 @@ export function listMarkedObjects(manager: InfinityManager): FabricObject[] {
     manager.getObjects().filter((obj) => {
       const id = readObjectMarkId(obj);
       return Boolean(id && marks.has(id));
+    }),
+  );
+}
+
+export function listPublishObjects(manager: InfinityManager): FabricObject[] {
+  return sortCanvasObjects(
+    manager.getObjects().filter((obj) => {
+      if (obj.visible === false) return false;
+      return isObjectPublishIncluded(manager, obj);
     }),
   );
 }
@@ -40,9 +60,9 @@ export function hydratePublishMarks(
       .map((obj) => readObjectMarkId(obj))
       .filter((id): id is string => Boolean(id)),
   );
-  useInfinityStore
-    .getState()
-    .setPublishMarks(objectIds.filter((id) => live.has(id)));
+  const store = useInfinityStore.getState();
+  store.setPublishMarks(objectIds.filter((id) => live.has(id)));
+  store.setPublishExcluded([]);
 }
 
 export function unmarkPublishIds(objectIds: string[]) {
@@ -50,12 +70,40 @@ export function unmarkPublishIds(objectIds: string[]) {
   const drop = new Set(objectIds);
   const store = useInfinityStore.getState();
   store.setPublishMarks(store.publishMarks.filter((id) => !drop.has(id)));
+  store.setPublishExcluded([
+    ...new Set([...store.publishExcluded, ...objectIds]),
+  ]);
 }
 
 export function syncPublishMarks(objectIds: string[]) {
-  useInfinityStore
-    .getState()
-    .setPublishMarks([...new Set(objectIds.filter((id) => id.trim()))]);
+  const store = useInfinityStore.getState();
+  store.setPublishMarks([...new Set(objectIds.filter((id) => id.trim()))]);
+  store.setPublishExcluded([]);
+}
+
+function excludeChildOrFrame(
+  manager: InfinityManager,
+  obj: FabricObject,
+  marks: Set<string>,
+  excluded: Set<string>,
+) {
+  if (isInfinityFrame(obj)) {
+    const frameId = objectFrameId(obj);
+    for (const child of manager.getObjects()) {
+      if (isInfinityFrame(child)) continue;
+      if (frameId && objectFrameId(child) === frameId) {
+        const childId = manager.ensureObjectId(child);
+        if (!childId) continue;
+        marks.delete(childId);
+        excluded.add(childId);
+      }
+    }
+    return;
+  }
+  const parentId = objectFrameId(obj);
+  if (!parentId) return;
+  marks.delete(parentId);
+  excluded.add(parentId);
 }
 
 export function togglePublishMark(manager: InfinityManager, obj: FabricObject) {
@@ -63,24 +111,16 @@ export function togglePublishMark(manager: InfinityManager, obj: FabricObject) {
   if (!id) return;
   const store = useInfinityStore.getState();
   const marks = new Set(store.publishMarks);
-  const turningOn = !marks.has(id);
+  const excluded = new Set(store.publishExcluded);
+  const turningOn = !isObjectPublishIncluded(manager, obj);
   if (turningOn) {
+    excluded.delete(id);
     marks.add(id);
-    if (isInfinityFrame(obj)) {
-      const frameId = objectFrameId(obj);
-      for (const child of manager.getObjects()) {
-        if (isInfinityFrame(child)) continue;
-        if (frameId && objectFrameId(child) === frameId) {
-          const childId = readObjectMarkId(child);
-          if (childId) marks.delete(childId);
-        }
-      }
-    } else {
-      const parentId = objectFrameId(obj);
-      if (parentId) marks.delete(parentId);
-    }
+    excludeChildOrFrame(manager, obj, marks, excluded);
   } else {
     marks.delete(id);
+    excluded.add(id);
   }
   store.setPublishMarks([...marks]);
+  store.setPublishExcluded([...excluded]);
 }
