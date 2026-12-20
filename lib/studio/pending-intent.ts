@@ -34,6 +34,8 @@ export type StudioGenerateIntent = {
   personalStyleId?: string | null;
   /** Prefill builtin slash command (image | video | carousel). */
   builtinSlash?: string | null;
+  /** Public work used as the style source. Slides are not copied into assets. */
+  publicWorkId?: string | null;
 };
 
 const KEY = SessionStorageKey.studioGenerateIntent;
@@ -81,6 +83,7 @@ function normalizeIntent(
     mode,
     personalStyleId,
     builtinSlash,
+    publicWorkId: row.publicWorkId?.trim() ? row.publicWorkId.trim() : null,
   };
 }
 

@@ -15,6 +15,7 @@ import {
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
 import { GenerationResultCard } from "@/components/infinity/generation-result-card";
 import {
@@ -38,6 +39,7 @@ import {
 export function GenerationChatThread({
   chatMessages,
   working,
+  publishBusy = false,
   traceStatus,
   traceSteps,
   traceStartedAt,
@@ -76,6 +78,7 @@ export function GenerationChatThread({
 }: {
   chatMessages: LocalChatMessage[];
   working: boolean;
+  publishBusy?: boolean;
   traceStatus: ThinkingStatus;
   traceSteps: ThinkingStep[];
   traceStartedAt: number | undefined;
@@ -161,8 +164,11 @@ export function GenerationChatThread({
 }) {
   const locale = useLocale();
   const hostRef = useRef<HTMLDivElement>(null);
+  const locked = working || publishBusy;
   const empty =
-    chatMessages.length === 0 && !working && traceSteps.length === 0;
+    chatMessages.length === 0 &&
+    !locked &&
+    traceSteps.length === 0;
   const liveQuestionIndex = lastLiveQuestionIndex(chatMessages);
   const hasGeneratedOutput = chatMessages.some(
     (m) =>
@@ -172,7 +178,10 @@ export function GenerationChatThread({
   );
   /** Only after real slides/media exist — not after clarifying alone. */
   const showOpenCanvas =
-    Boolean(onOpenCanvas) && !working && !awaitingConsent && hasGeneratedOutput;
+    Boolean(onOpenCanvas) &&
+    !locked &&
+    !awaitingConsent &&
+    hasGeneratedOutput;
 
   const toolbarLabels = {
     edit: labels.editMessage,
@@ -206,6 +215,7 @@ export function GenerationChatThread({
     liveQuestionIndex,
     traceSteps.length,
     working,
+    publishBusy,
   ]);
 
   return (
@@ -281,7 +291,7 @@ export function GenerationChatThread({
                         : styleFallback
                     }
                     followUps={followUps}
-                    working={working}
+                    working={locked}
                     onOpenGallery={onOpenGallery}
                     onFollowUp={onFollowUp}
                     onOpenCanvas={showOpenCanvas ? onOpenCanvas : undefined}
@@ -322,7 +332,7 @@ export function GenerationChatThread({
                     {item.content}
                   </p>
                   <ChatMessageToolbar
-                    disabled={working}
+                    disabled={locked}
                     onEdit={() => onEditMessage(item)}
                     onRefresh={() => onRegenerateMessage(item)}
                     onCopy={() => copyText(item.content)}
@@ -344,7 +354,7 @@ export function GenerationChatThread({
                     {item.content}
                   </p>
                   <ChatMessageToolbar
-                    disabled={working}
+                    disabled={locked}
                     onEdit={() => onEditMessage(item)}
                     onRefresh={() => onRegenerateMessage(item)}
                     onCopy={() => copyText(item.content)}
@@ -366,7 +376,7 @@ export function GenerationChatThread({
               options.length > 0 &&
               !folded &&
               !closed &&
-              !working &&
+              !locked &&
               !awaitingConsent &&
               index === liveQuestionIndex;
 
@@ -405,7 +415,7 @@ export function GenerationChatThread({
                   <ChatMessageBody content={item.content} />
                 )}
                 <ChatMessageToolbar
-                  disabled={working}
+                  disabled={locked}
                   onEdit={() => onEditMessage(item)}
                   onRefresh={() => onRegenerateMessage(item)}
                   onCopy={() =>
@@ -440,9 +450,24 @@ export function GenerationChatThread({
           <PublishCarouselChat
             styles={publishStyles}
             localizeStyle={localizeStyle}
+            copyLabel={labels.copyMessage}
+            toolbarLabels={toolbarLabels}
           />
 
-          {awaitingConsent && !working ? (
+          {publishBusy ? (
+            <li aria-hidden className="space-y-2">
+              <Skeleton className="h-4 w-[78%] bg-muted/60" />
+              <Skeleton className="h-4 w-[52%] bg-muted/60" />
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Skeleton className="h-14 rounded-md bg-muted/60" />
+                <Skeleton className="h-14 rounded-md bg-muted/60" />
+                <Skeleton className="h-14 rounded-md bg-muted/60" />
+                <Skeleton className="h-14 rounded-md bg-muted/60" />
+              </div>
+            </li>
+          ) : null}
+
+          {awaitingConsent && !locked ? (
             <li data-chat-focus="true" tabIndex={-1} className="outline-none">
               <GenerationDataPanel
                 skillId={skillId}

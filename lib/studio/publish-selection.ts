@@ -12,7 +12,15 @@ import {
   waitForCanvasImages,
 } from "@/lib/infinity/serialize";
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
-import { shrinkPublicPreview } from "@/lib/studio/public-preview";
+import { captureFrameCompositeDataUrl } from "@/lib/infinity/manager/capture";
+import {
+  previewLooksFlat,
+  shrinkPublicPreview,
+} from "@/lib/studio/public-preview";
+import {
+  peekPublishBusy,
+  setPublishBusy,
+} from "@/lib/studio/pending-publish";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
 
 export type PublishDraftItem = {
@@ -143,35 +151,86 @@ function slidesForCarouselPublish(manager: InfinityManager) {
   return filled.length > 0 ? filled : frames;
 }
 
+function waitForPaint() {
+  return new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame !== "function") {
+      resolve();
+      return;
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
+}
+
+async function captureSlidePreview(
+  manager: InfinityManager,
+  object: ReturnType<InfinityManager["getActiveObjects"]>[number],
+) {
+  let raw = manager.captureObjectDataUrl(object, "png");
+  if (!raw) return null;
+  let preview = await shrinkPublicPreview(raw);
+  if (!isInfinityFrame(object) || !frameHasSlideContent(manager, object)) {
+    return preview;
+  }
+  if (!(await previewLooksFlat(preview.dataUrl))) return preview;
+
+  await waitForPaint();
+  prepareCanvasObjectsForPaint(manager.canvas);
+  raw = manager.captureObjectDataUrl(object, "png");
+  if (raw) preview = await shrinkPublicPreview(raw);
+  if (!(await previewLooksFlat(preview.dataUrl))) return preview;
+
+  const rebuilt = captureFrameCompositeDataUrl(manager, object, "png");
+  if (!rebuilt) return preview;
+  return shrinkPublicPreview(rebuilt);
+}
+
 async function captureItems(
   manager: InfinityManager,
   objects: ReturnType<InfinityManager["getActiveObjects"]>,
   title: string,
 ): Promise<PublishDraftItem[] | { error: string }> {
-  await applyFrameBackgrounds(manager.canvas);
-  await waitForCanvasImages(manager.canvas);
-  prepareCanvasObjectsForPaint(manager.canvas);
-  const items: PublishDraftItem[] = [];
-  for (const [index, object] of objects.entries()) {
-    const objectId = manager.ensureObjectId(object);
-    if (!objectId) return { error: "selection" };
-    const raw = manager.captureObjectDataUrl(object, "png");
-    if (!raw) return { error: "preview" };
-    const preview = await shrinkPublicPreview(raw);
-    const kind = isInfinityFrame(object) ? "frame" : "element";
-    items.push({
-      objectId,
-      title:
-        objects.length > 1
-          ? `${String(index + 1).padStart(2, "0")} · ${title}`
-          : title,
-      previewDataUrl: preview.dataUrl,
-      width: preview.width,
-      height: preview.height,
-      kind,
-    });
+  const canvas = manager.canvas;
+  const prevSelection = canvas.selection;
+  const prevSkipTargetFind = canvas.skipTargetFind;
+  canvas.selection = false;
+  canvas.skipTargetFind = true;
+  canvas.discardActiveObject();
+  try {
+    await applyFrameBackgrounds(canvas);
+    await waitForCanvasImages(canvas);
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+    prepareCanvasObjectsForPaint(canvas);
+    canvas.renderAll();
+    await waitForPaint();
+    const items: PublishDraftItem[] = [];
+    for (const [index, object] of objects.entries()) {
+      const objectId = manager.ensureObjectId(object);
+      if (!objectId) return { error: "selection" };
+      const preview = await captureSlidePreview(manager, object);
+      if (!preview) return { error: "preview" };
+      const kind = isInfinityFrame(object) ? "frame" : "element";
+      items.push({
+        objectId,
+        title:
+          objects.length > 1
+            ? `${String(index + 1).padStart(2, "0")} · ${title}`
+            : title,
+        previewDataUrl: preview.dataUrl,
+        width: preview.width,
+        height: preview.height,
+        kind,
+      });
+    }
+    return items;
+  } finally {
+    canvas.selection = prevSelection;
+    canvas.skipTargetFind = prevSkipTargetFind;
+    canvas.requestRenderAll();
   }
-  return items;
 }
 
 export async function buildSelectionPublishDraft(options: {
@@ -289,17 +348,40 @@ export async function beginCarouselPublish(options: {
   canvasId: string | null;
   title: string;
 }): Promise<{ success: true } | { success: false; error: string }> {
-  const draft = await buildCarouselPublishDraft(options);
-  if ("error" in draft) return { success: false, error: draft.error };
-  const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
-  stashPendingPublish(await attachExistingPublish(draft));
+  if (peekPublishBusy()) return { success: false, error: "busy" };
+  setPublishBusy(true);
   const { useInfinityStore } = await import("@/store/useInfinityStore");
   useInfinityStore.getState().requestChatOpen();
-  return { success: true };
+  try {
+    const draft = await buildCarouselPublishDraft(options);
+    if ("error" in draft) return { success: false, error: draft.error };
+    const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
+    stashPendingPublish(await attachExistingPublish(draft));
+    return { success: true };
+  } finally {
+    setPublishBusy(false);
+  }
 }
 
 /** Republish an already public carousel with its current title and copy. */
 export async function republishCarouselNow(options: {
+  manager: InfinityManager;
+  canvasId: string | null;
+  title: string;
+}): Promise<
+  | { success: true; title: string }
+  | { success: false; error: string }
+> {
+  if (peekPublishBusy()) return { success: false, error: "busy" };
+  setPublishBusy(true);
+  try {
+    return await republishCarouselDraft(options);
+  } finally {
+    setPublishBusy(false);
+  }
+}
+
+async function republishCarouselDraft(options: {
   manager: InfinityManager;
   canvasId: string | null;
   title: string;

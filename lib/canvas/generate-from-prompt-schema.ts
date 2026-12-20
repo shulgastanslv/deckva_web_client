@@ -44,6 +44,7 @@ export const finishGenerateCanvasSchema = z.object({
   brand: brandField,
   brandKitId: brandKitIdField,
   assetIds: assetIdsField,
+  publicWorkId: z.string().trim().min(1).max(80).optional().nullable(),
   questions: clarifyingAnswersField,
 });
 
@@ -81,6 +82,7 @@ export const generateChatCarouselSchema = z.object({
   brand: brandField,
   brandKitId: brandKitIdField,
   assetIds: assetIdsField,
+  publicWorkId: z.string().trim().min(1).max(80).optional().nullable(),
   slidesCount: slidesCountField,
   /** Answers for `/generate` (`field=value` or free text). */
   answers: clarifyingAnswersField,

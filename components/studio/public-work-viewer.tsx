@@ -15,12 +15,12 @@ import { toast } from "sonner";
 import { createMediaAsset } from "@/actions/assets";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
-  copyPublicWorkSlidesAsReferences,
   getPublicFeedItem,
   savePublicWorkToLibrary,
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
+import { publicWorkStyleId } from "@/lib/studio/public-work-style";
 import { XIcon as X } from "@/components/icons/x";
 import { publicWorkKey } from "@/components/studio/public-works-masonry";
 import {
@@ -262,13 +262,13 @@ export function PublicWorkViewer({
     setBusy(true);
     try {
       const assetIds: string[] = [];
-      const copied = await copyPublicWorkSlidesAsReferences({
+      const source = await getPublicFeedItem({
         kind: item.kind,
         id: item.id,
       });
-      if (copied.success) {
-        assetIds.push(...copied.assetIds);
-      }
+      const styleName = source.success
+        ? publicWorkStyleId(source.item.style, source.item.details)
+        : null;
 
       for (const row of products) {
         if (assetIds.length >= MAX_ASSETS) break;
@@ -329,7 +329,8 @@ export function PublicWorkViewer({
         topic,
         title: result.title,
         slidesCount,
-        styleName: null,
+        styleName,
+        publicWorkId: item.id,
         language,
         brand: brandState.brandKitName,
         brandKitId: brandState.brandKitId,

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { GenerationChatComposer } from "@/components/infinity/generation-chat-composer";
 import { GenerationChatHeader } from "@/components/infinity/generation-chat-header";
 import { GenerationChatThread } from "@/components/infinity/generation-chat-thread";
@@ -10,7 +12,7 @@ import { toast } from "sonner";
 import { GenerationPanelProvider } from "@/context/generation-panel";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
-import { usePublishChat } from "@/hooks/use-publish-chat";
+import { usePublishBusy, usePublishChat } from "@/hooks/use-publish-chat";
 import { useSelectedObject } from "@/hooks/use-selected-object";
 import {
   beginCarouselPublish,
@@ -55,6 +57,7 @@ export function InfinityGenerationPanel({
 }) {
   const panel = useGenerationPanel({ onStudioGenerateComplete });
   const publishChat = usePublishChat();
+  const publishBusy = usePublishBusy();
   const t = panel.t;
   const manager = useInfinityManager();
   const selected = useSelectedObject();
@@ -85,8 +88,18 @@ export function InfinityGenerationPanel({
             : t(`selectionAction.${id}`),
       }))
     : [];
+  useEffect(() => {
+    if (!publishBusy) return;
+    const toastId = toast.loading(
+      publishChat ? t("selectionPublishing") : t("publishPreparing"),
+    );
+    return () => {
+      toast.dismiss(toastId);
+    };
+  }, [publishBusy, publishChat, t]);
+
   const runSelectionAction = (id: SelectedObjectActionId) => {
-    if (!manager) return;
+    if (!manager || publishBusy) return;
     if (id === SelectedObjectActionId.Delete) {
       manager.deleteSelection();
       return;
@@ -106,12 +119,14 @@ export function InfinityGenerationPanel({
       const next = id === SelectedObjectActionId.MakePublicCarousel;
       const canvasId = useInfinityStore.getState().canvasId;
       if (next) {
+        if (publishBusy) return;
         void beginCarouselPublish({
           manager,
           canvasId,
           title: useInfinityStore.getState().canvasTitle,
         }).then((result) => {
           if (result.success === false) {
+            if (result.error === "busy") return;
             toast.error(
               result.error === "selection"
                 ? t("markItemsFirst")
@@ -275,6 +290,7 @@ export function InfinityGenerationPanel({
         <GenerationChatThread
           chatMessages={panel.chatMessages}
           working={panel.working}
+          publishBusy={publishBusy}
           traceStatus={panel.traceStatus}
           traceSteps={panel.traceSteps}
           traceStartedAt={panel.traceStartedAt}
@@ -305,9 +321,18 @@ export function InfinityGenerationPanel({
           ]}
           onPickCommand={panel.pickCommand}
           onOpenAllStyles={() => panel.setStylesOpen(true)}
-          onEditMessage={(item) => void panel.editMessage(item)}
-          onRegenerateMessage={panel.regenerateMessage}
-          onFollowUp={panel.sendFollowUp}
+          onEditMessage={(item) => {
+            if (publishBusy) return;
+            void panel.editMessage(item);
+          }}
+          onRegenerateMessage={(item) => {
+            if (publishBusy) return;
+            panel.regenerateMessage(item);
+          }}
+          onFollowUp={(text) => {
+            if (publishBusy) return;
+            panel.sendFollowUp(text);
+          }}
           onOpenGallery={panel.openGallery}
           onAnswerClarifying={panel.answerClarifying}
           onSkipToConsent={panel.skipClarifying}
@@ -411,6 +436,7 @@ export function InfinityGenerationPanel({
               : null
           }
           onSubmit={() => {
+            if (publishBusy) return;
             if (publishChat) {
               const text = panel.topic;
               panel.setTopic("");
@@ -430,6 +456,7 @@ export function InfinityGenerationPanel({
           onCancel={panel.cancelWork}
           submitMinLength={publishChat ? 0 : 2}
           working={panel.working}
+          locked={publishBusy}
           thinking={panel.thinking}
           onThinkingToggle={() => panel.setThinking((prev) => !prev)}
           stylesOpen={panel.stylesOpen}
@@ -453,7 +480,10 @@ export function InfinityGenerationPanel({
           selected={selected}
           canvasPublic={canvasPublic}
           selectionActions={selectionActions}
-          onClearSelection={() => manager?.clearSelection()}
+          onClearSelection={() => {
+            if (publishBusy) return;
+            manager?.clearSelection();
+          }}
           onSelectionAction={runSelectionAction}
           labels={{
             clearCommand: t("clearCommand"),

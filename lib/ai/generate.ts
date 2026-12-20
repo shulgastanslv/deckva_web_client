@@ -34,10 +34,12 @@ export async function generateCarouselUpstream(
     .map((a) => a.trim())
     .filter(Boolean)
     .slice(0, 8);
-  const references = (input.references ?? [])
-    .map((a) => a.trim())
-    .filter(Boolean)
-    .slice(0, 8);
+  const references = styleName
+    ? []
+    : (input.references ?? [])
+        .map((a) => a.trim())
+        .filter(Boolean)
+        .slice(0, 8);
 
   const payload = await fetchAiJson(
     "/generate",

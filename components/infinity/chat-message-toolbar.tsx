@@ -59,7 +59,6 @@ export function ChatMessageToolbar({
           className={iconBtn}
           aria-label={labels.copy}
           title={labels.copy}
-          disabled={disabled}
           onClick={() => onCopy()}
         >
           <Copy className="size-4 stroke-[1.5]" />

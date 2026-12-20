@@ -388,6 +388,7 @@ export function InfinityCanvasContextMenu() {
                         title: useInfinityStore.getState().canvasTitle,
                       }).then((result) => {
                         if (result.success === false) {
+                          if (result.error === "busy") return;
                           toast.error(
                             result.error === "selection"
                               ? tGenerate("markItemsFirst")

@@ -4369,6 +4369,7 @@
       "topicRequired": "Укажите тему карусели",
       "theme": "Тема",
       "selectionPublishing": "Публикуем…",
+      "publishPreparing": "Готовим слайды…",
       "publishChatStarted": "Заполните данные в чате: название, описание и детали.",
       "markItemsFirst": "Выделите элементы для публикации.",
       "publishFillHint": "Публикация · {step}",

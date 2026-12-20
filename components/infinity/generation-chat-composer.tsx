@@ -39,6 +39,7 @@ export function GenerationChatComposer({
   onSubmit,
   onCancel,
   working,
+  locked = false,
   thinking,
   onThinkingToggle,
   stylesOpen,
@@ -79,6 +80,7 @@ export function GenerationChatComposer({
   onSubmit: () => void;
   onCancel: () => void;
   working: boolean;
+  locked?: boolean;
   thinking: boolean;
   onThinkingToggle: () => void;
   stylesOpen: boolean;
@@ -143,7 +145,7 @@ export function GenerationChatComposer({
       )}
     >
       <ChatCommandsMenu
-        open={slashMenuOpen && !working}
+        open={slashMenuOpen && !working && !locked}
         query={slashFilter}
         explore={exploreCommands}
         favorites={favoriteCommands}
@@ -173,7 +175,7 @@ export function GenerationChatComposer({
             selected={selected}
             canvasPublic={canvasPublic}
             actions={selectionActions}
-            disabled={working}
+            disabled={working || locked}
             onClear={() => onClearSelection?.()}
             onAction={(id) => onSelectionAction?.(id)}
             labels={{
@@ -217,7 +219,8 @@ export function GenerationChatComposer({
             publishHint || activeCommand ? placeholder : placeholderWithSlash
           }
           rows={compact ? 2 : 3}
-          className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground"
+          disabled={locked}
+          className="w-full resize-none rounded-md border-none bg-transparent px-1.5 py-1.5 text-[13px] leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:opacity-60"
           onKeyDown={(e) => {
             if (e.key === "Escape" && slashMenuOpen) {
               e.preventDefault();
@@ -229,15 +232,18 @@ export function GenerationChatComposer({
               (submitOnEnter ? !e.shiftKey : e.metaKey || e.ctrlKey)
             ) {
               e.preventDefault();
-              if (working) return;
+              if (working || locked) return;
               void onSubmit();
             }
           }}
         />
         <div className="mt-1 flex items-center gap-0.5">
           <GenerationStylePopover
-            open={stylesOpen}
-            onOpenChange={onStylesOpenChange}
+            open={stylesOpen && !locked}
+            onOpenChange={(open) => {
+              if (locked) return;
+              onStylesOpenChange(open);
+            }}
             stylesQuery={stylesQuery}
             onStylesQueryChange={onStylesQueryChange}
             exploreCommands={exploreCommands}
@@ -267,6 +273,7 @@ export function GenerationChatComposer({
                 )}
                 aria-label={thinking ? labels.thinkingOn : labels.thinkingOff}
                 aria-pressed={thinking}
+                disabled={locked}
                 onClick={onThinkingToggle}
               >
                 <Lightbulb className="size-4 stroke-[1.5]" />
@@ -309,7 +316,11 @@ export function GenerationChatComposer({
                 controlSize,
                 "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
               )}
-              disabled={topic.trim().length < submitMinLength || slashMenuOpen}
+              disabled={
+                locked ||
+                topic.trim().length < submitMinLength ||
+                slashMenuOpen
+              }
               aria-label={labels.generate}
               onClick={() => void onSubmit()}
             >

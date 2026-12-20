@@ -10,7 +10,7 @@ export type GenerateCarouselInput = {
   questions?: string[];
   /** Image URLs / data-URLs baked into mode-A slides. */
   assets?: string[];
-  /** Public-work slides / visual references for Gemini Vision. */
+  /** Slide references for Vision. Ignored when `styleName` is a catalog style. */
   references?: string[];
 };
 

@@ -5,6 +5,10 @@ import { z } from "zod";
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { splitGenerationAssets } from "@/lib/studio/generation-assets";
+import {
+  mergePublicWorkLook,
+  resolvePublicWorkLook,
+} from "@/lib/studio/public-work-look";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
@@ -145,10 +149,17 @@ export async function generateChatCarousel(
     );
 
     const assetIds = parsed.data.assetIds ?? [];
-    const { assets: assetUrls, references } = await splitGenerationAssets(
-      userId,
-      assetIds,
-    );
+    const split = await splitGenerationAssets(userId, assetIds);
+    const look = parsed.data.publicWorkId
+      ? await resolvePublicWorkLook(userId, parsed.data.publicWorkId)
+      : null;
+    const lookChoice = mergePublicWorkLook({
+      styleName: parsed.data.styleName ?? null,
+      references: split.references,
+      look,
+    });
+    const assetUrls = split.assets;
+    const references = lookChoice.references;
 
     let result: GenerateCarouselResult;
     try {
@@ -156,7 +167,7 @@ export async function generateChatCarousel(
         topic,
         language: parsed.data.language,
         slidesCount: parsed.data.slidesCount,
-        styleName: parsed.data.styleName ?? null,
+        styleName: lookChoice.styleName,
         brand: resolvedBrand,
         answers: parsed.data.answers,
         questions: parsed.data.questions,

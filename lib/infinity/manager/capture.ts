@@ -274,6 +274,94 @@ export function captureSceneRectDataUrl(
   }
 }
 
+/**
+ * Rebuild one frame from its fill and children.
+ * Used when a live-canvas crop comes back as an empty plate.
+ */
+export function captureFrameCompositeDataUrl(
+  mgr: InfinityManager,
+  frame: FabricObject | null,
+  format: "png" | "jpeg" = "jpeg",
+  quality = 0.86,
+): string | null {
+  if (!frame || !isInfinityFrame(frame) || typeof document === "undefined") {
+    return null;
+  }
+
+  prepareCanvasObjectsForPaint(mgr.canvas);
+  const canvas = mgr.canvas;
+  const prevVpt = canvas.viewportTransform
+    ? ([...canvas.viewportTransform] as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ])
+    : ([1, 0, 0, 1, 0, 0] as [number, number, number, number, number, number]);
+  const prevSkipOffscreen = canvas.skipOffscreen;
+  canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+  canvas.skipOffscreen = false;
+
+  try {
+    const rect = frameSceneRect(frame);
+    const frameId =
+      typeof (frame as InfinityMeta).infinityObjectId === "string"
+        ? (frame as InfinityMeta).infinityObjectId!.trim()
+        : "";
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(rect.width * CAPTURE_MULTIPLIER));
+    out.height = Math.max(1, Math.round(rect.height * CAPTURE_MULTIPLIER));
+    const ctx = out.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = framePreviewFill(frame);
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, out.width, out.height);
+    ctx.clip();
+
+    for (const child of canvas.getObjects()) {
+      if (child === frame) continue;
+      const childFrameId = (child as InfinityMeta).infinityFrameId;
+      if (!frameId || childFrameId !== frameId) continue;
+      const wasVisible = child.visible;
+      const clipPath = child.clipPath;
+      child.visible = true;
+      child.clipPath = undefined;
+      child.setCoords();
+      try {
+        const bound = child.getBoundingRect();
+        const piece = child.toCanvasElement({
+          multiplier: CAPTURE_MULTIPLIER,
+          enableRetinaScaling: false,
+        });
+        ctx.drawImage(
+          piece,
+          (bound.left - rect.left) * CAPTURE_MULTIPLIER,
+          (bound.top - rect.top) * CAPTURE_MULTIPLIER,
+        );
+      } finally {
+        child.clipPath = clipPath;
+        child.visible = wasVisible;
+        child.setCoords();
+      }
+    }
+
+    ctx.restore();
+    return format === "png"
+      ? out.toDataURL("image/png")
+      : out.toDataURL("image/jpeg", quality);
+  } finally {
+    canvas.skipOffscreen = prevSkipOffscreen;
+    canvas.setViewportTransform(prevVpt);
+    mgr.cullViewport(false);
+    canvas.requestRenderAll();
+  }
+}
+
 export function downloadDataUrl(
   mgr: InfinityManager,
   dataUrl: string,

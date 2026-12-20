@@ -15,6 +15,7 @@ export type PublishChatState = {
 type Listener = () => void;
 
 let chat: PublishChatState | null = null;
+let busy = false;
 const listeners = new Set<Listener>();
 
 function emit() {
@@ -30,6 +31,16 @@ export function subscribePendingPublish(listener: Listener) {
 
 export function peekPublishChat(): PublishChatState | null {
   return chat;
+}
+
+export function peekPublishBusy(): boolean {
+  return busy;
+}
+
+export function setPublishBusy(next: boolean) {
+  if (busy === next) return;
+  busy = next;
+  emit();
 }
 
 export function stashPendingPublish(draft: PublishDraft) {

@@ -94,3 +94,97 @@ export function withSelectedObjectPrompt(
   if (body.includes("selected_object ")) return body;
   return `${body}\n\n${hint}`;
 }
+
+export type CanvasTargetSnapshot = {
+  selected: SelectedCanvasObject;
+  frameIndex: number;
+};
+
+function frameLeft(obj: FabricObject): number {
+  return typeof obj.left === "number" ? obj.left : 0;
+}
+
+function generationIdOf(obj: FabricObject): string | null {
+  const id = (obj as SlideObjectMeta & { infinityGenerationId?: string })
+    .infinityGenerationId;
+  return typeof id === "string" && id.trim() ? id.trim() : null;
+}
+
+function sortedFrames(manager: InfinityManager): FabricObject[] {
+  return manager
+    .getObjects()
+    .filter((obj) => isInfinityFrame(obj))
+    .slice()
+    .sort((a, b) => frameLeft(a) - frameLeft(b));
+}
+
+/** Remember the current carousel slide or element before a replace regenerates ids. */
+export function snapshotCanvasTarget(
+  manager: InfinityManager,
+): CanvasTargetSnapshot | null {
+  const selected = snapshotSelectedObject(manager);
+  if (!selected) return null;
+  const frames = sortedFrames(manager);
+  const frameIndex = selected.frameId
+    ? frames.findIndex((frame) => frameIdOf(frame) === selected.frameId)
+    : -1;
+  return { selected, frameIndex };
+}
+
+function framesForGeneration(
+  manager: InfinityManager,
+  generationId: string | null,
+): FabricObject[] {
+  const frames = sortedFrames(manager);
+  if (!generationId) return frames;
+  const tagged = frames.filter((frame) => generationIdOf(frame) === generationId);
+  return tagged.length > 0 ? tagged : frames;
+}
+
+/**
+ * After slides are replaced, ids change. Point selection back at the same
+ * slide or the same role so the next clarification still sees the carousel.
+ */
+export function restoreCanvasTarget(
+  manager: InfinityManager,
+  prior: CanvasTargetSnapshot | null,
+  generationId: string | null,
+  keepCarousel: boolean,
+): void {
+  const frames = framesForGeneration(manager, generationId);
+  if (frames.length === 0) return;
+
+  if (prior?.selected.id) {
+    const same = manager
+      .getObjects()
+      .find((obj) => objectId(obj) === prior.selected.id);
+    if (same) {
+      manager.selectObject(same);
+      return;
+    }
+  }
+
+  const index =
+    prior && prior.frameIndex >= 0
+      ? Math.min(prior.frameIndex, frames.length - 1)
+      : 0;
+  const frame = frames[index] ?? frames[0];
+  if (!frame) return;
+
+  const role = prior?.selected.role;
+  if (prior && role && role !== "frame" && prior.selected.kind !== "frame") {
+    const frameId = frameIdOf(frame);
+    const match = manager.getObjects().find((obj) => {
+      if (slideRoleKey(obj) !== role) return false;
+      return frameId ? frameIdOf(obj) === frameId : false;
+    });
+    if (match) {
+      manager.selectObject(match);
+      return;
+    }
+  }
+
+  if (prior?.selected.kind === "frame" || keepCarousel) {
+    manager.setActiveObjects(prior?.selected.kind === "frame" ? [frame] : frames);
+  }
+}

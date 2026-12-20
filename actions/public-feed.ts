@@ -30,6 +30,7 @@ import {
   loadPublicWorkSource,
   rasterDataUrlFromSrc,
 } from "@/lib/studio/public-work-source";
+import { publicWorkStyleId } from "@/lib/studio/public-work-style";
 
 export type { PublicFeedKind };
 
@@ -364,6 +365,7 @@ export async function publishPublicWork(
       title: parsed.data.title,
       description: parsed.data.description ?? null,
       details: parsed.data.details ?? null,
+      style: publicWorkStyleId(null, parsed.data.details ?? null),
       coverDataUrl: cover.previewDataUrl,
       width: cover.width,
       height: cover.height,
@@ -586,6 +588,7 @@ export async function getPublicFeedItem(
     item: PublicFeedItem & {
       canvasId: string | null;
       details: string | null;
+      style: string | null;
       ownedByViewer: boolean;
     };
   }>
@@ -626,135 +629,12 @@ export async function getPublicFeedItem(
         createdAt: new Date().toISOString(),
         canvasId: source.canvasId,
         details: source.details,
+        style: source.style,
         ownedByViewer: source.ownedByViewer,
       },
     };
   } catch (err) {
     console.error("getPublicFeedItem error:", err);
-    return { success: false, error: messages.errors.generic };
-  }
-}
-
-export async function copyPublicWorkAsReference(
-  input: z.infer<typeof publicWorkKeySchema>,
-): Promise<ActionResult<{ assetId: string | null }>> {
-  const messages = await getMessages();
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = publicWorkKeySchema.safeParse(input);
-    if (!parsed.success) {
-      return { success: false, error: messages.errors.generic };
-    }
-
-    const source = await loadPublicWorkSource(
-      parsed.data.kind,
-      parsed.data.id,
-      userId,
-    );
-    if (!source) {
-      return { success: false, error: messages.errors.generic };
-    }
-    const selected =
-      typeof parsed.data.index === "number"
-        ? (source.itemDataUrls[parsed.data.index] ?? source.dataUrl)
-        : source.dataUrl;
-    if (!selected) {
-      return { success: true, assetId: null };
-    }
-
-    const count = await prisma.mediaAsset.count({ where: { userId } });
-    if (count >= MEDIA_ASSET_MAX_PER_USER) {
-      return { success: true, assetId: null };
-    }
-
-    const mimeFromData =
-      selected.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
-      "image/jpeg";
-    const row = await prisma.mediaAsset.create({
-      data: {
-        userId,
-        name: `${source.title}`.slice(0, 240) || "Reference",
-        dataUrl: selected,
-        mimeType: mimeFromData.toLowerCase(),
-        width: source.width,
-        height: source.height,
-        tags: ["reference"],
-      },
-      select: { id: true },
-    });
-
-    touchStudioCache(CacheTag.assets);
-    return { success: true, assetId: row.id };
-  } catch (err) {
-    console.error("copyPublicWorkAsReference error:", err);
-    return { success: false, error: messages.errors.generic };
-  }
-}
-
-export async function copyPublicWorkSlidesAsReferences(
-  input: z.infer<typeof publicWorkKeySchema>,
-): Promise<ActionResult<{ assetIds: string[] }>> {
-  const messages = await getMessages();
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = publicWorkKeySchema.safeParse(input);
-    if (!parsed.success) {
-      return { success: false, error: messages.errors.generic };
-    }
-
-    const source = await loadPublicWorkSource(
-      parsed.data.kind,
-      parsed.data.id,
-      userId,
-    );
-    if (!source) {
-      return { success: false, error: messages.errors.generic };
-    }
-
-    const slides = (
-      source.itemDataUrls.length > 0
-        ? source.itemDataUrls
-        : source.dataUrl
-          ? [source.dataUrl]
-          : []
-    )
-      .map((url) => url?.trim() ?? "")
-      .filter((url) => url.startsWith("data:image/"))
-      .slice(0, 6);
-    if (slides.length === 0) {
-      return { success: true, assetIds: [] };
-    }
-
-    const existing = await prisma.mediaAsset.count({ where: { userId } });
-    let slots = Math.max(0, MEDIA_ASSET_MAX_PER_USER - existing);
-    const assetIds: string[] = [];
-    for (const [index, dataUrl] of slides.entries()) {
-      if (slots <= 0 || assetIds.length >= 6) break;
-      const mimeFromData =
-        dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
-        "image/jpeg";
-      const row = await prisma.mediaAsset.create({
-        data: {
-          userId,
-          name: `${source.title} · ${index + 1}`.slice(0, 240) || "Reference",
-          dataUrl,
-          mimeType: mimeFromData.toLowerCase(),
-          width: source.width,
-          height: source.height,
-          tags: ["reference"],
-        },
-        select: { id: true },
-      });
-      assetIds.push(row.id);
-      slots -= 1;
-    }
-
-    touchStudioCache(CacheTag.assets);
-    return { success: true, assetIds };
-  } catch (err) {
-    console.error("copyPublicWorkSlidesAsReferences error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import {
+  peekPublishBusy,
   peekPublishChat,
   subscribePendingPublish,
   type PublishChatState,
@@ -20,4 +21,16 @@ export function usePublishChat(): PublishChatState | null {
   }, []);
 
   return chat?.draft.layout === "carousel" ? chat : null;
+}
+
+export function usePublishBusy(): boolean {
+  const [busy, setBusy] = useState(() => peekPublishBusy());
+
+  useEffect(() => {
+    const sync = () => setBusy(peekPublishBusy());
+    sync();
+    return subscribePendingPublish(sync);
+  }, []);
+
+  return busy;
 }

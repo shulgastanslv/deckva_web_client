@@ -339,6 +339,8 @@ model PublicWork {
   title        String
   description  String?  @db.Text
   details      String?  @db.Text
+  /// Catalog style id chosen at publish, e.g. s_faq. Empty means Vision fallback.
+  style        String?
   coverDataUrl String   @db.Text
   width        Int?
   height       Int?

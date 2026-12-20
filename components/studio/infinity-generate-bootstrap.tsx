@@ -61,6 +61,9 @@ export function InfinityGenerateBootstrap() {
           .getState()
           .setBrandKit(intent.brandKitId, intent.brand);
       }
+      useInfinityStore
+        .getState()
+        .setPublicWorkSourceId(intent.publicWorkId ?? null);
       useInfinityStore.getState().setStudioChatBootstrap({
         topic: intent.topic,
         title: intent.title,
@@ -73,6 +76,7 @@ export function InfinityGenerateBootstrap() {
         mode: intent.mode === "skill-creator" ? "skill-creator" : "generate",
         personalStyleId: intent.personalStyleId ?? null,
         builtinSlash: intent.builtinSlash ?? null,
+        publicWorkId: intent.publicWorkId ?? null,
       });
       useInfinityStore.getState().setGenerating(false);
       return;
@@ -104,6 +108,7 @@ export function InfinityGenerateBootstrap() {
             brand: intent.brand,
             brandKitId: intent.brandKitId ?? null,
             assetIds,
+            publicWorkId: intent.publicWorkId ?? null,
             questions: intent.questions ?? [],
           }),
           fontsWarm,

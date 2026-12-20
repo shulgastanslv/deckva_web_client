@@ -4,6 +4,7 @@ import { type ChatSessionDto } from "@/actions/chat";
 import { createPersonalStyle } from "@/actions/personal-styles";
 import type { QuestionAnswer } from "@/components/clarifying-question";
 import { formatBriefAnswer } from "@/lib/ai/chat-rules";
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import {
   snapshotSelectedObject,
   withSelectedObjectPrompt,
@@ -266,10 +267,13 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     }
 
     host.setTopic("");
+    const canvasHasCarousel = Boolean(
+      host.manager?.getObjects().some((obj) => isInfinityFrame(obj)),
+    );
     if (
-      selectedNow() &&
       hasGeneratedOutput(host.chatMessages) &&
-      lastLiveQuestionIndex(host.chatMessages) < 0
+      lastLiveQuestionIndex(host.chatMessages) < 0 &&
+      (selectedNow() || canvasHasCarousel)
     ) {
       sendFollowUp(raw);
       return;

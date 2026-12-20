@@ -7,7 +7,9 @@ import {
 import {
   clearPendingPublish,
   isPublishSkip,
+  peekPublishBusy,
   peekPublishChat,
+  setPublishBusy,
   updatePublishChat,
   type PublishChatStep,
 } from "@/lib/studio/pending-publish";
@@ -27,7 +29,9 @@ export async function answerPublishChat(
   styleId?: string,
 ): Promise<"ignored" | "step" | { published: true; title: string; updated: boolean }> {
   const chat = peekPublishChat();
-  if (!chat || chat.draft.layout !== "carousel") return "ignored";
+  if (!chat || chat.draft.layout !== "carousel" || peekPublishBusy()) {
+    return "ignored";
+  }
   const publishedTitle = chat.title.trim() || chat.draft.defaultTitle;
   const updated = Boolean(chat.draft.existingId);
 
@@ -55,11 +59,17 @@ export async function answerPublishChat(
   const style = (styleId || text).trim();
   if (!style) return "step";
   const details = [`style=${style}`, chat.details].filter(Boolean).join("\n");
-  const result = await publishDraftWork(chat.draft, {
-    title: publishedTitle,
-    description: chat.description,
-    details,
-  });
+  setPublishBusy(true);
+  let result: Awaited<ReturnType<typeof publishDraftWork>>;
+  try {
+    result = await publishDraftWork(chat.draft, {
+      title: publishedTitle,
+      description: chat.description,
+      details,
+    });
+  } finally {
+    setPublishBusy(false);
+  }
   if (result.success === false) {
     toast.error(result.error);
     return "step";

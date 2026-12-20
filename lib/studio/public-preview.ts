@@ -12,6 +12,26 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** True when a preview is a flat plate with no slide content. */
+export async function previewLooksFlat(dataUrl: string): Promise<boolean> {
+  const img = await loadImage(dataUrl);
+  const canvas = document.createElement("canvas");
+  canvas.width = 24;
+  canvas.height = 30;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let min = 255;
+  let max = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const luma = (pixels[i]! + pixels[i + 1]! + pixels[i + 2]!) / 3;
+    if (luma < min) min = luma;
+    if (luma > max) max = luma;
+  }
+  return max - min < 14;
+}
+
 /** Shrink a canvas/asset snapshot so the public feed stays light. */
 export async function shrinkPublicPreview(dataUrl: string): Promise<{
   dataUrl: string;

@@ -5,6 +5,10 @@ import type { ActionResult } from "@/lib/action-result";
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { splitGenerationAssets } from "@/lib/studio/generation-assets";
+import {
+  mergePublicWorkLook,
+  resolvePublicWorkLook,
+} from "@/lib/studio/public-work-look";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
@@ -296,10 +300,17 @@ export async function finishGenerateCanvas(
     );
 
     const assetIds = parsed.data.assetIds ?? [];
-    const { assets: assetUrls, references } = await splitGenerationAssets(
-      userId,
-      assetIds,
-    );
+    const split = await splitGenerationAssets(userId, assetIds);
+    const look = parsed.data.publicWorkId
+      ? await resolvePublicWorkLook(userId, parsed.data.publicWorkId)
+      : null;
+    const merged = mergePublicWorkLook({
+      styleName: styleName ?? null,
+      references: split.references,
+      look,
+    });
+    const assetUrls = split.assets;
+    const references = merged.references;
 
     let built;
     try {
@@ -307,7 +318,7 @@ export async function finishGenerateCanvas(
         topic,
         language,
         slidesCount,
-        styleName: styleName ?? null,
+        styleName: merged.styleName,
         brand: resolvedBrand,
         brandKitId: parsed.data.brandKitId,
         userId,

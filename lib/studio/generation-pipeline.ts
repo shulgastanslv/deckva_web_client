@@ -7,6 +7,19 @@ export function clipPipelineAnswer(value: string) {
   return value.trim().slice(0, 240);
 }
 
+/** Generate idempotency stamp. Follow-ups share a topic, so answers must be part of the key. */
+export function generateRequestStamp(
+  topic: string,
+  replaceLastGeneration: boolean,
+  answers: readonly string[],
+) {
+  const revise = answers
+    .map((answer) => answer.trim())
+    .filter(Boolean)
+    .join("|");
+  return `${clipPipelineTopic(topic)}:${replaceLastGeneration ? "r" : "n"}:${revise}`;
+}
+
 /** Stable short idempotency key; schema max is 80. */
 export function pipelineRequestId(sessionId: string, stamp: string) {
   const raw = `${sessionId}|${stamp}`;

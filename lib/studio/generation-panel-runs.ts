@@ -15,8 +15,13 @@ import type { InfinityManager } from "@/lib/infinity/manager";
 import { normalizeBriefAnswers } from "@/lib/ai/chat-rules";
 import {
   clipPipelineTopic,
+  generateRequestStamp,
   pipelineRequestId,
 } from "@/lib/studio/generation-pipeline";
+import {
+  restoreCanvasTarget,
+  snapshotCanvasTarget,
+} from "@/lib/infinity/selected-object";
 import {
   dtoToLocal,
   mergeAnalyzeMessages,
@@ -143,6 +148,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       "@/lib/infinity/discard-skeleton-placeholders"
     );
     stripLiveSkeletonFrames(host.manager);
+    const priorTarget = host.manager ? snapshotCanvasTarget(host.manager) : null;
     useInfinityStore.getState().setCanvasRevealed(true);
     useInfinityStore.getState().requestChatOpen();
     host.beginTrace([
@@ -173,10 +179,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
+        publicWorkId: useInfinityStore.getState().publicWorkSourceId,
         replaceLastGeneration,
         requestId: pipelineRequestId(
           sessionId,
-          `${clipPipelineTopic(text)}:${replaceLastGeneration ? "r" : "n"}`,
+          generateRequestStamp(
+            text,
+            replaceLastGeneration,
+            normalizeBriefAnswers(nextAnswers),
+          ),
         ),
       });
       if (isStale(token)) {
@@ -217,6 +228,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           "@/lib/studio/apply-asset-backgrounds"
         );
         await applyPendingAssetsAsBackgrounds(host.manager, host.canvasId);
+        restoreCanvasTarget(
+          host.manager,
+          priorTarget,
+          result.historyItem.id,
+          replaceLastGeneration || priorTarget != null,
+        );
         host.manager.zoomToFit();
       }
       host.endTrace("done");
@@ -224,6 +241,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       if (useInfinityStore.getState().studioChatBootstrap) {
         useInfinityStore.getState().clearStudioChatBootstrap();
       }
+      useInfinityStore.getState().setPublicWorkSourceId(null);
       // Stay on chat page — user opens the canvas via CTA.
       host.onStudioGenerateComplete?.();
     } catch (error) {
@@ -439,6 +457,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       if (useInfinityStore.getState().studioChatBootstrap) {
         useInfinityStore.getState().clearStudioChatBootstrap();
       }
+      useInfinityStore.getState().setPublicWorkSourceId(null);
       host.onStudioGenerateComplete?.();
     } catch (error) {
       if (isStale(token)) return;

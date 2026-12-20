@@ -42,4 +42,5 @@ export const studioGenerateIntentSchema = z.object({
   mode: z.enum(["generate", "skill-creator"]).optional(),
   personalStyleId: z.string().nullable().optional(),
   builtinSlash: z.string().nullable().optional(),
+  publicWorkId: z.string().trim().min(1).max(80).nullable().optional(),
 });

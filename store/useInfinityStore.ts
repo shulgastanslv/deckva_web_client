@@ -42,6 +42,7 @@ export type StudioChatBootstrap = {
   personalStyleId?: string | null;
   /** Prefill builtin slash (image / video / carousel). */
   builtinSlash?: string | null;
+  publicWorkId?: string | null;
 };
 
 const NEW_CHAT_TITLE = "New chat";
@@ -62,6 +63,8 @@ type InfinityStore = {
    */
   canvasRevealed: boolean;
   studioChatBootstrap: StudioChatBootstrap | null;
+  /** Public work that started this generation. Cleared after a successful run. */
+  publicWorkSourceId: string | null;
   /** Bumped to ask the editor shell to open the chat panel. */
   chatOpenRequest: number;
   /** Prefill builtin slash (image / video) once chat is open. */
@@ -102,6 +105,7 @@ type InfinityStore = {
   setCanvasRevealed: (revealed: boolean) => void;
   setStudioChatBootstrap: (bootstrap: StudioChatBootstrap | null) => void;
   clearStudioChatBootstrap: () => void;
+  setPublicWorkSourceId: (publicWorkSourceId: string | null) => void;
   /** Open chat and optionally preselect image / video skill. */
   requestChatWithSlash: (slash: "image" | "video" | "carousel") => void;
   requestChatOpen: () => void;
@@ -169,6 +173,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   isGenerating: false,
   canvasRevealed: true,
   studioChatBootstrap: null,
+  publicWorkSourceId: null,
   chatOpenRequest: 0,
   pendingBuiltinSlash: null,
   remixOffer: null,
@@ -203,6 +208,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setCanvasRevealed: (canvasRevealed) => set({ canvasRevealed }),
   setStudioChatBootstrap: (studioChatBootstrap) => set({ studioChatBootstrap }),
   clearStudioChatBootstrap: () => set({ studioChatBootstrap: null }),
+  setPublicWorkSourceId: (publicWorkSourceId) => set({ publicWorkSourceId }),
   requestChatOpen: () =>
     set((state) => ({
       chatOpenRequest: state.chatOpenRequest + 1,
@@ -374,6 +380,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       isGenerating: false,
       canvasRevealed: true,
       studioChatBootstrap: null,
+      publicWorkSourceId: null,
       chatOpenRequest: 0,
       pendingBuiltinSlash: null,
       remixOffer: null,
