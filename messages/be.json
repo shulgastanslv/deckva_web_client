@@ -4256,7 +4256,6 @@
         "replaceImage": "Замяніць фота",
         "restyleSlide": "Перааформіць слайд",
         "recolor": "Змяніць колер",
-        "applyAcross": "На ўсе слайды",
         "makePublic": "Зрабіць публічным",
         "makePrivate": "Зрабіць прыватным",
         "makePublicImage": "Як выяву",
@@ -4264,8 +4263,7 @@
         "makePublicCarousel": "Як карусель",
         "updateCarousel": "Абнавіць карусель",
         "makePrivateCarousel": "Зрабіць карусель прыватнай",
-        "delete": "Выдаліць",
-        "remix": "Зрабіць гэтак жа з маімі данымі"
+        "delete": "Выдаліць"
       },
       "selectionMadePublic": "Элемент апублікаваны",
       "selectionMadePrivate": "Элемент зноў прыватны",

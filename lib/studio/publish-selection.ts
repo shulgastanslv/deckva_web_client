@@ -52,6 +52,8 @@ import {
   type CarouselGroup,
 } from "@/lib/studio/carousel-groups";
 import {
+  clipPublishText,
+  clipPublishTitle,
   composePublishDetails,
   publicWorkCarouselId,
   publicWorkStyleId,
@@ -320,10 +322,12 @@ async function captureItems(
           : "element";
       items.push({
         objectId,
-        title:
+        title: clipPublishTitle(
           objects.length > 1
             ? `${String(index + 1).padStart(2, "0")} · ${title}`
             : title,
+          "slide",
+        ),
         previewDataUrl: preview.dataUrl,
         mediaDataUrl,
         width: preview.width,
@@ -382,7 +386,7 @@ export async function buildSelectionPublishDraft(options: {
     canvasId,
     layout,
     kind,
-    defaultTitle: group?.topic || title.trim() || kind,
+    defaultTitle: clipPublishTitle(group?.topic || title.trim() || kind, kind),
     items,
     style: layout === "carousel" ? group?.style ?? null : null,
     groupId: layout === "carousel" ? group?.generationId ?? null : null,
@@ -410,7 +414,9 @@ export async function buildCarouselPublishDraft(options: {
     canvasId,
     layout: "carousel",
     kind: "canvas",
-    defaultTitle: group?.topic?.trim() || title.trim() || "carousel",
+    defaultTitle: clipPublishTitle(
+      group?.topic?.trim() || title.trim() || "carousel",
+    ),
     items,
     style: group?.style ?? null,
     groupId: group?.generationId ?? null,
@@ -425,12 +431,12 @@ export async function publishDraftWork(
     canvasId: draft.canvasId,
     layout: draft.layout,
     kind: draft.kind,
-    title: meta.title.trim() || draft.defaultTitle,
-    description: meta.description.trim() || null,
-    details: meta.details.trim() || null,
+    title: clipPublishTitle(meta.title.trim() || draft.defaultTitle),
+    description: clipPublishText(meta.description),
+    details: clipPublishText(meta.details),
     items: draft.items.map((item) => ({
       objectId: item.objectId,
-      title: item.title,
+      title: clipPublishTitle(item.title, "slide"),
       previewDataUrl: item.previewDataUrl,
       mediaDataUrl: item.mediaDataUrl ?? null,
       width: item.width,
@@ -543,7 +549,9 @@ async function republishCarouselDraft(options: {
   if (publishWasCancelled(epoch)) return { success: false, error: "cancelled" };
   const attached = await attachExistingPublish(draft);
   if (!attached.existingId) return { success: false, error: "selection" };
-  const title = attached.defaultTitle.trim() || options.title.trim() || "carousel";
+  const title = clipPublishTitle(
+    attached.defaultTitle.trim() || options.title.trim() || "carousel",
+  );
   const style =
     attached.style || publicWorkStyleId(null, attached.existingDetails);
   const result = await publishDraftWork(attached, {

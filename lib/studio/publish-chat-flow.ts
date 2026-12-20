@@ -17,6 +17,7 @@ import {
 } from "@/lib/studio/pending-publish";
 import { publishDraftWork } from "@/lib/studio/publish-selection";
 import {
+  clipPublishTitle,
   composePublishDetails,
   publicWorkStyleId,
 } from "@/lib/studio/public-work-style";
@@ -34,7 +35,9 @@ async function finishPublishChat(
   chat: NonNullable<ReturnType<typeof peekPublishChat>>,
   details: string,
 ) {
-  const publishedTitle = chat.title.trim() || chat.draft.defaultTitle;
+  const publishedTitle = clipPublishTitle(
+    chat.title.trim() || chat.draft.defaultTitle,
+  );
   const updated = Boolean(chat.draft.existingId);
   const style =
     chat.draft.style?.trim() ||
@@ -90,7 +93,7 @@ export async function answerPublishChat(
   const text = raw.trim();
   if (chat.step === "title") {
     const title = text || chat.title || chat.draft.defaultTitle;
-    updatePublishChat({ title: title.slice(0, 160), step: "description" });
+    updatePublishChat({ title: clipPublishTitle(title), step: "description" });
     return "step";
   }
   if (chat.step === "description") {

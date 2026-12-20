@@ -4256,7 +4256,6 @@
         "replaceImage": "Replace photo",
         "restyleSlide": "Restyle this slide",
         "recolor": "Change color",
-        "applyAcross": "Apply to all slides",
         "makePublic": "Make public",
         "makePrivate": "Make private",
         "makePublicImage": "Save as image",
@@ -4264,8 +4263,7 @@
         "makePublicCarousel": "Save as carousel",
         "updateCarousel": "Update carousel",
         "makePrivateCarousel": "Make carousel private",
-        "delete": "Delete",
-        "remix": "Make the same with my data"
+        "delete": "Delete"
       },
       "selectionMadePublic": "Item is public",
       "selectionMadePrivate": "Item is private again",

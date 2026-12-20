@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { Button } from "@/components/ui/button";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { PauseIcon as Pause } from "@/components/icons/pause";
@@ -97,10 +96,6 @@ export function MediaBar() {
           <Download className={menuIconClass} />
         </Button>
         <OpacityControl />
-        <ApplyAcrossSlidesButton
-          className={chipIcon}
-          iconClassName={menuIconClass}
-        />
         <Button
           type="button"
           size="icon"

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FabricObject } from "fabric";
 
-import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { AlignCenterIcon as AlignCenter } from "@/components/icons/align-center";
 import { AlignJustifyIcon as AlignJustify } from "@/components/icons/align-justify";
 import { AlignLeftIcon as AlignLeft } from "@/components/icons/align-left";
@@ -471,11 +470,6 @@ export function TextBar() {
         <OpacityControl />
 
         <span className={divider} aria-hidden />
-
-        <ApplyAcrossSlidesButton
-          className={chipIcon}
-          iconClassName={menuIconClass}
-        />
 
         <button
           type="button"

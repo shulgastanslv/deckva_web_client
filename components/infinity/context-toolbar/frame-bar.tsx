@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { FabricObject } from "fabric";
 import { toast } from "sonner";
 
-import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { CircleIcon as Circle } from "@/components/icons/circle";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { ImageIcon as ImageIcon } from "@/components/icons/image";
@@ -290,11 +289,6 @@ export function FrameBar({ onExport }: { onExport: () => void }) {
         <OpacityControl />
 
         <span className={divider} aria-hidden />
-
-        <ApplyAcrossSlidesButton
-          className={chipIcon}
-          iconClassName={menuIconClass}
-        />
 
         <button
           type="button"

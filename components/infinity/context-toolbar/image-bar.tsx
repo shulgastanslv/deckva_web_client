@@ -9,7 +9,6 @@ import {
   removeBackgroundAction,
   upscaleImageAction,
 } from "@/actions/image-tools";
-import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { ImageCropPanel } from "@/components/infinity/image-crop-panel";
 import { CircleDashedIcon as CircleDashed } from "@/components/icons/circle-dashed";
 import { CloudFogIcon as CloudFog } from "@/components/icons/cloud-fog";
@@ -250,10 +249,6 @@ export function ImageBar({
           {t("magicLayer")}
         </button>
         <span className={divider} aria-hidden />
-        <ApplyAcrossSlidesButton
-          className={chipIcon}
-          iconClassName={menuIconClass}
-        />
         <button
           type="button"
           className={chipIcon}

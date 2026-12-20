@@ -34,6 +34,8 @@ import {
   rasterDataUrlFromSrc,
 } from "@/lib/studio/public-work-source";
 import {
+  clipPublishText,
+  clipPublishTitle,
   publicWorkCarouselId,
   publicWorkStyleId,
 } from "@/lib/studio/public-work-style";
@@ -403,8 +405,20 @@ export async function publishPublicWork(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const parsed = publishPublicWorkSchema.safeParse(input);
+    const parsed = publishPublicWorkSchema.safeParse({
+      ...input,
+      title: clipPublishTitle(input.title),
+      description: clipPublishText(input.description),
+      details: clipPublishText(input.details),
+      items: Array.isArray(input.items)
+        ? input.items.map((item) => ({
+            ...item,
+            title: clipPublishTitle(item.title, "slide"),
+          }))
+        : input.items,
+    });
     if (!parsed.success) {
+      console.error("publishPublicWork invalid:", parsed.error.flatten());
       return { success: false, error: messages.errors.generic };
     }
 

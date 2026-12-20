@@ -18,7 +18,6 @@ export type SelectedCanvasObject = {
   frameId: string | null;
   count: number;
   frameCount: number;
-  canApplyAcross: boolean;
   isPublic: boolean;
   hasBgPhoto: boolean;
 };
@@ -66,7 +65,6 @@ export function snapshotSelectedObject(
     frameId: primary ? frameIdOf(primary) : null,
     count: Math.max(1, objects.length),
     frameCount: objects.filter((obj) => isInfinityFrame(obj)).length,
-    canApplyAcross: manager.canApplyActiveAcrossSlides(),
     isPublic: false,
     hasBgPhoto: kind === "frame" ? hasBgPhoto(primary) : false,
   };

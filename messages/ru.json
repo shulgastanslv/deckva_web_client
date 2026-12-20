@@ -4256,7 +4256,6 @@
         "replaceImage": "Заменить фото",
         "restyleSlide": "Переоформить слайд",
         "recolor": "Поменять цвет",
-        "applyAcross": "На все слайды",
         "makePublic": "Сделать публичным",
         "makePrivate": "Сделать приватным",
         "makePublicImage": "Как картинку",
@@ -4264,8 +4263,7 @@
         "makePublicCarousel": "Как карусель",
         "updateCarousel": "Обновить карусель",
         "makePrivateCarousel": "Сделать карусель приватной",
-        "delete": "Удалить",
-        "remix": "Сделать так же с моими данными"
+        "delete": "Удалить"
       },
       "selectionMadePublic": "Элемент опубликован",
       "selectionMadePrivate": "Элемент снова приватный",

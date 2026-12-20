@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { FabricObject } from "fabric";
 import type { Rect } from "fabric";
 
-import { ApplyAcrossSlidesButton } from "@/components/infinity/apply-across-slides-offer";
 import { CornerUpLeftIcon as CornerUpLeft } from "@/components/icons/corner-up-left";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -168,11 +167,6 @@ export function ShapeBar() {
         <OpacityControl />
 
         <span className={divider} aria-hidden />
-
-        <ApplyAcrossSlidesButton
-          className={chipIcon}
-          iconClassName={menuIconClass}
-        />
 
         <button
           type="button"

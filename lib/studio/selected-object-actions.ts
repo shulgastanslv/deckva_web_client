@@ -6,12 +6,10 @@ export const SelectedObjectActionId = {
   ReplaceImage: "replaceImage",
   RestyleSlide: "restyleSlide",
   Recolor: "recolor",
-  ApplyAcross: "applyAcross",
   MakePublic: "makePublic",
   MakePrivate: "makePrivate",
   MakePublicCarousel: "makePublicCarousel",
   MakePrivateCarousel: "makePrivateCarousel",
-  Remix: "remix",
   Delete: "delete",
 } as const;
 
@@ -35,9 +33,6 @@ export function selectedObjectActions(
   } else if (selected.kind === "shape" || selected.kind === "path") {
     actions.push(SelectedObjectActionId.Recolor);
   }
-  if (selected.canApplyAcross) {
-    actions.push(SelectedObjectActionId.ApplyAcross);
-  }
   actions.push(
     selected.isPublic
       ? SelectedObjectActionId.MakePrivate
@@ -47,7 +42,6 @@ export function selectedObjectActions(
   if (options?.carouselPublic) {
     actions.push(SelectedObjectActionId.MakePrivateCarousel);
   }
-  actions.push(SelectedObjectActionId.Remix);
   actions.push(SelectedObjectActionId.Delete);
   return actions;
 }

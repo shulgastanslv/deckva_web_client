@@ -22,10 +22,6 @@ import {
   publishCarouselFrames,
   toggleSelectionPublic,
 } from "@/lib/studio/publish-selection";
-import {
-  collectSelectionRemixPayload,
-  selectionRemixPrompt,
-} from "@/lib/studio/selection-remix";
 import { answerPublishChat } from "@/lib/studio/publish-chat-flow";
 import { cancelPendingPublish } from "@/lib/studio/pending-publish";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
@@ -109,10 +105,6 @@ export function InfinityGenerationPanel({
     if (!manager || publishBusy) return;
     if (id === SelectedObjectActionId.Delete) {
       manager.deleteSelection();
-      return;
-    }
-    if (id === SelectedObjectActionId.ApplyAcross) {
-      void manager.applyActiveAcrossSlides();
       return;
     }
     if (id === SelectedObjectActionId.ReplaceImage) {
@@ -206,24 +198,6 @@ export function InfinityGenerationPanel({
         emitPublicFeed();
         toast.message(t("selectionMadePrivate"));
       });
-      return;
-    }
-    if (id === SelectedObjectActionId.Remix) {
-      if (!selected) return;
-      const payload = collectSelectionRemixPayload(
-        manager,
-        selected,
-        panel.styleName,
-      );
-      const owner = useInfinityStore.getState().ownerName;
-      const prompt = selectionRemixPrompt(
-        payload,
-        panel.topic.trim() || selectedLabel || selected.kind,
-      );
-      const withAuthor = owner
-        ? `${prompt}\nsource_author=${owner}`
-        : prompt;
-      void panel.submit(withAuthor);
       return;
     }
     panel.sendFollowUp(t(`selectionPrompt.${id}`));
