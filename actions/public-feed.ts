@@ -259,9 +259,16 @@ async function findExistingPublicWork(
     if (byGroup) return byGroup;
   }
 
-  let best: (typeof sameLayout)[number] | null = null;
+  const candidates = groupId
+    ? sameLayout.filter((row) => {
+        const rowGroup = publicWorkCarouselId(row.details);
+        return !rowGroup || rowGroup === groupId;
+      })
+    : sameLayout;
+
+  let best: (typeof candidates)[number] | null = null;
   let bestOverlap = 0;
-  for (const row of sameLayout) {
+  for (const row of candidates) {
     const overlap = overlapCount(row.objectIds, input.objectIds);
     if (overlap > bestOverlap) {
       best = row;

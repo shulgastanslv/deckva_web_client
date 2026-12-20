@@ -1,6 +1,7 @@
 import {
   findOwnPublishedWork,
   getCanvasItemPublicState,
+  getOwnCarouselPublishState,
   publishPublicWork,
   unpublishCanvasObjects,
 } from "@/actions/public-feed";
@@ -43,13 +44,16 @@ import {
   type PublicWorkLayout,
 } from "@/lib/studio/public-feed";
 import {
+  carouselGroupForWork,
   carouselGroupFromSlides,
   listCarouselSlideObjects,
   publishableCarouselSlides,
   resolvePublishCarouselGroup,
+  type CarouselGroup,
 } from "@/lib/studio/carousel-groups";
 import {
   composePublishDetails,
+  publicWorkCarouselId,
   publicWorkStyleId,
 } from "@/lib/studio/public-work-style";
 
@@ -118,6 +122,29 @@ export async function readObjectsPublicState(
   if (!canvasId || objectIds.length === 0) return false;
   const result = await getCanvasItemPublicState({ canvasId, objectIds });
   return result.success ? result.isPublic : false;
+}
+
+/** True when the carousel group under the current selection is already public. */
+export async function readSelectionCarouselPublic(
+  manager: InfinityManager,
+  canvasId: string | null,
+): Promise<boolean> {
+  if (!canvasId) return false;
+  const group = resolvePublishCarouselGroup(manager);
+  if (!group) return false;
+  const objectIds = group.slides
+    .map((slide) => manager.ensureObjectId(slide))
+    .filter((id): id is string => Boolean(id));
+  if (objectIds.length === 0) return false;
+  const result = await getOwnCarouselPublishState({ canvasId });
+  if (!result.success) return false;
+  const wanted = new Set(objectIds);
+  return result.works.some((work) => {
+    if (group.generationId && publicWorkCarouselId(work.details) === group.generationId) {
+      return true;
+    }
+    return work.objectIds.some((id) => wanted.has(id));
+  });
 }
 
 function isPublishImage(object: { type?: string }) {
@@ -366,10 +393,11 @@ export async function buildCarouselPublishDraft(options: {
   manager: InfinityManager;
   canvasId: string | null;
   title: string;
+  group?: CarouselGroup | null;
 }): Promise<PublishDraft | { error: string }> {
   const { manager, canvasId, title } = options;
   if (!canvasId) return { error: "canvas" };
-  const group = resolvePublishCarouselGroup(manager);
+  const group = options.group ?? resolvePublishCarouselGroup(manager);
   const slides = group?.slides ?? slidesForCarouselPublish(manager);
   if (slides.length === 0) return { error: "selection" };
   const items = await captureItems(
@@ -433,7 +461,14 @@ export async function beginSelectionPublish(options: {
   selected: SelectedCanvasObject;
   title: string;
 }): Promise<{ success: true } | { success: false; error: string }> {
-  const draft = await buildSelectionPublishDraft(options);
+  if (peekPublishBusy()) return { success: false, error: "busy" };
+  setPublishBusy(true);
+  let draft: Awaited<ReturnType<typeof buildSelectionPublishDraft>>;
+  try {
+    draft = await buildSelectionPublishDraft(options);
+  } finally {
+    setPublishBusy(false);
+  }
   if ("error" in draft) return { success: false, error: draft.error };
   const attached = await attachExistingPublish(draft);
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
@@ -482,7 +517,12 @@ export async function republishCarouselNow(options: {
   if (peekPublishBusy()) return { success: false, error: "busy" };
   setPublishBusy(true);
   try {
-    return await republishCarouselDraft(options);
+    if (!options.canvasId) return { success: false, error: "canvas" };
+    return await republishPublishedGroups({
+      manager: options.manager,
+      canvasId: options.canvasId,
+      title: options.title,
+    });
   } finally {
     setPublishBusy(false);
   }
@@ -492,6 +532,7 @@ async function republishCarouselDraft(options: {
   manager: InfinityManager;
   canvasId: string | null;
   title: string;
+  group?: CarouselGroup | null;
 }): Promise<
   | { success: true; title: string }
   | { success: false; error: string }
@@ -530,6 +571,61 @@ async function republishCarouselDraft(options: {
   );
   emitPublicFeed();
   return { success: true, title };
+}
+
+async function republishPublishedGroups(options: {
+  manager: InfinityManager;
+  canvasId: string;
+  title: string;
+}): Promise<
+  | { success: true; title: string }
+  | { success: false; error: string }
+> {
+  const selected = options.manager.getActiveObjects().length
+    ? resolvePublishCarouselGroup(options.manager)
+    : null;
+  if (selected) {
+    const selectedResult = await republishCarouselDraft({
+      ...options,
+      group: selected,
+    });
+    if (selectedResult.success === false) {
+      if (selectedResult.error !== "selection") return selectedResult;
+    } else {
+      return selectedResult;
+    }
+  }
+
+  const state = await getOwnCarouselPublishState({ canvasId: options.canvasId });
+  if (!state.success || state.works.length === 0) {
+    return { success: false, error: "selection" };
+  }
+  const { carouselPublishSignature, readPublishedCarouselSignature } =
+    await import("@/lib/studio/carousel-publish-sync");
+  const doc = options.manager.snapshot();
+  let lastTitle = options.title.trim() || "carousel";
+  let updated = 0;
+  for (const work of state.works) {
+    const group = carouselGroupForWork(options.manager, work);
+    if (!group) continue;
+    const groupId = publicWorkCarouselId(work.details) ?? group.generationId;
+    const signature = carouselPublishSignature(doc, work.objectIds);
+    if (readPublishedCarouselSignature(options.canvasId, groupId) === signature) {
+      continue;
+    }
+    const result = await republishCarouselDraft({
+      ...options,
+      group,
+    });
+    if (result.success === false) return result;
+    lastTitle = result.title;
+    updated += 1;
+  }
+  if (updated === 0) {
+    const fallback = carouselGroupForWork(options.manager, state.works[0]!);
+    return republishCarouselDraft({ ...options, group: fallback });
+  }
+  return { success: true, title: lastTitle };
 }
 
 export async function toggleSelectionPublic(options: {

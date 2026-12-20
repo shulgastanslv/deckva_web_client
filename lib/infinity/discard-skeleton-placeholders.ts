@@ -11,6 +11,7 @@ import {
   isInfinityDocument,
   type InfinityDocument,
 } from "@/lib/infinity/types";
+import { withCanvasBatch } from "@/lib/infinity/canvas-batch";
 import { CanvasIdPrefix } from "@/lib/keys";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -43,9 +44,10 @@ export function stripLiveSkeletonFrames(
   if (manager && !manager.disposed) {
     const doomed = manager.canvas.getObjects().filter(isLiveSkeleton);
     if (doomed.length > 0) {
-      manager.canvas.discardActiveObject();
-      for (const obj of doomed) manager.canvas.remove(obj);
-      manager.canvas.requestRenderAll();
+      withCanvasBatch(manager.canvas, () => {
+        manager.canvas.discardActiveObject();
+        for (const obj of doomed) manager.canvas.remove(obj);
+      });
     }
   }
 

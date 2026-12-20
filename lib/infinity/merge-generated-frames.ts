@@ -264,6 +264,86 @@ export function replaceGeneratedFrames(
   };
 }
 
+function layerRole(obj: Record<string, unknown>) {
+  return typeof obj.infinityLayerRole === "string"
+    ? obj.infinityLayerRole.trim()
+    : "";
+}
+
+function objectIdOf(obj: Record<string, unknown>) {
+  return typeof obj.infinityObjectId === "string"
+    ? obj.infinityObjectId.trim()
+    : "";
+}
+
+const PATCH_KEYS = [
+  "text",
+  "src",
+  "fill",
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "fontStyle",
+  "textAlign",
+  "styles",
+] as const;
+
+/** Keep unselected objects and copy generated content onto the selected ones. */
+export function patchSelectedObjects(
+  existing: InfinityDocument,
+  generated: InfinityDocument,
+  frameIds: string[],
+  objectIds: string[],
+): InfinityDocument {
+  const wantedFrames = frameIds.map((id) => id.trim()).filter(Boolean);
+  const wantedObjects = new Set(objectIds.map((id) => id.trim()).filter(Boolean));
+  if (wantedFrames.length === 0 || wantedObjects.size === 0) {
+    return replaceFramesByIds(existing, generated, frameIds);
+  }
+
+  const generatedFrames = listFrames(generated.objects);
+  const generatedByFrame = new Map<string, Record<string, unknown>[]>();
+  wantedFrames.forEach((frameId, index) => {
+    const generatedFrame = generatedFrames[Math.min(index, generatedFrames.length - 1)];
+    const generatedId = generatedFrame ? objectFrameKey(generatedFrame) : null;
+    generatedByFrame.set(
+      frameId,
+      generated.objects.filter((obj) => objectFrameKey(obj) === generatedId),
+    );
+  });
+
+  const objects = existing.objects.map((obj) => {
+    const id = objectIdOf(obj);
+    if (!id || !wantedObjects.has(id)) return obj;
+    const frameId = objectFrameKey(obj);
+    const pool = frameId ? generatedByFrame.get(frameId) ?? [] : [];
+    const role = layerRole(obj);
+    const match =
+      pool.find((item) => role && layerRole(item) === role) ??
+      pool.find(
+        (item) =>
+          typeof item.type === "string" &&
+          item.type === obj.type &&
+          layerRole(item) !== "bg",
+      );
+    if (!match) return obj;
+    const next = { ...obj };
+    for (const key of PATCH_KEYS) {
+      if (match[key] !== undefined) next[key] = match[key];
+    }
+    return next;
+  });
+
+  return {
+    ...existing,
+    objects,
+    generationHistory: [
+      ...(generated.generationHistory ?? []),
+      ...(existing.generationHistory ?? []),
+    ],
+  };
+}
+
 /** Replace only the listed slides, keeping each one in its current place. */
 export function replaceFramesByIds(
   existing: InfinityDocument,

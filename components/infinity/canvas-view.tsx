@@ -9,6 +9,7 @@ import {
   canvasBackgroundForTheme,
   isThemeCanvasBackground,
 } from "@/lib/infinity/canvas-background";
+import { CanvasBusySkeletons } from "@/components/infinity/canvas-busy-skeletons";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +88,7 @@ export function InfinityCanvasView({ className }: { className?: string }) {
     >
       {/* Size comes from Fabric setDimensions — CSS stretch causes a flash. */}
       <canvas ref={canvasRef} className="absolute left-0 top-0 block" />
+      <CanvasBusySkeletons />
     </div>
   );
 }

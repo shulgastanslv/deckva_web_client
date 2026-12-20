@@ -10,6 +10,7 @@ import {
 } from "@/lib/infinity/merge-generated-frames";
 import type { GenerationHistoryItem } from "@/lib/infinity/types";
 import { toCatalogAiStyleId } from "@/lib/studio/style-keys";
+import { publicWorkCarouselId } from "@/lib/studio/public-work-style";
 
 export {
   composePublishDetails,
@@ -249,6 +250,35 @@ export function resolvePublishCarouselGroup(
   }
 
   return groups[groups.length - 1] ?? null;
+}
+
+/** Published work belongs to the group with the same generation id, then overlapping slides. */
+export function carouselGroupForWork(
+  manager: InfinityManager,
+  work: { details?: string | null; objectIds: string[] },
+): CarouselGroup | null {
+  const groups = listCarouselGroups(manager);
+  if (groups.length === 0) return null;
+  const groupId = publicWorkCarouselId(work.details);
+  if (groupId) {
+    const match = groups.find((group) => group.generationId === groupId);
+    if (match) return match;
+  }
+  const wanted = new Set(work.objectIds.filter(Boolean));
+  if (wanted.size === 0) return null;
+  let best: CarouselGroup | null = null;
+  let bestCount = 0;
+  for (const group of groups) {
+    const count = group.slides.filter((slide) => {
+      const id = (slide as SlideMeta).infinityObjectId;
+      return typeof id === "string" && wanted.has(id);
+    }).length;
+    if (count > bestCount) {
+      best = group;
+      bestCount = count;
+    }
+  }
+  return bestCount > 0 ? best : null;
 }
 
 export function carouselGroupFromSlides(

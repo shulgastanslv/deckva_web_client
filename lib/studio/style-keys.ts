@@ -15,6 +15,7 @@ export const STYLE_KEYS = [
   "industry_secrets",
   "lifehacks",
   "mini_lessons",
+  "mood",
   "objection",
   "vibe",
 ] as const;

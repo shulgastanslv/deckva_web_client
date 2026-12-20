@@ -21,8 +21,7 @@ import {
 } from "@/lib/studio/chat-types";
 import { type SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import {
-  lastCarouselFrameIds,
-  selectedFrameIds,
+  followUpScope,
   topicForFrameIds,
 } from "@/lib/studio/generation-intent";
 
@@ -103,7 +102,8 @@ export function createGenerationPanelThread(
         },
       ]);
       const token = ++host.workTokenRef.current;
-      const frameIds = host.manager ? lastCarouselFrameIds(host.manager) : [];
+      const scope = host.manager ? followUpScope(host.manager) : null;
+      const frameIds = scope?.frameIds ?? [];
       void host.runGenerate(
         clipPipelineTopic(applySkillToTopic(prompt, host.activeCommand)),
         helpers.panelGenerationAnswers(host.answers),
@@ -111,6 +111,8 @@ export function createGenerationPanelThread(
         token,
         frameIds.length === 0,
         frameIds,
+        scope?.objectIds ?? [],
+        scope?.brief || null,
       );
     };
     run();
@@ -119,13 +121,8 @@ export function createGenerationPanelThread(
   const sendFollowUp = (text: string) => {
     const next = text.trim();
     if (next.length < 2 || host.busy || host.isGenerating) return;
-    const selectedIds = host.manager ? selectedFrameIds(host.manager) : [];
-    const frameIds =
-      selectedIds.length > 0
-        ? selectedIds
-        : host.manager
-          ? lastCarouselFrameIds(host.manager)
-          : [];
+    const scope = host.manager ? followUpScope(host.manager) : null;
+    const frameIds = scope?.frameIds ?? [];
     const topic =
       (host.manager
         ? topicForFrameIds(host.manager, frameIds, host.chatMessages)
@@ -164,6 +161,8 @@ export function createGenerationPanelThread(
         token,
         frameIds.length === 0,
         frameIds,
+        scope?.objectIds ?? [],
+        scope?.brief || null,
       );
     };
     run();

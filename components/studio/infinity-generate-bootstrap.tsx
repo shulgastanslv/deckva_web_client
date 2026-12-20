@@ -84,6 +84,10 @@ export function InfinityGenerateBootstrap() {
 
     useInfinityStore.getState().setCanvasRevealed(true);
     useInfinityStore.getState().setGenerating(true);
+    useInfinityStore.getState().setCanvasBusy({
+      mode: "carousel",
+      appendCount: intent.slidesCount,
+    });
     const fontsWarm = preloadSuggestedCarouselFonts();
 
     void (async () => {

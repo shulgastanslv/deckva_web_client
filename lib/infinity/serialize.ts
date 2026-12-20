@@ -212,8 +212,6 @@ export async function loadDocumentOntoCanvas(
     hydrateFrameClipsOnCanvas(canvas);
     await waitForCanvasImages(canvas);
     if (!canRender(canvas)) return;
-    prepareCanvasObjectsForPaint(canvas);
-    paintCanvasNow(canvas);
   } catch (error) {
     // Fabric can throw when the 2D context was disposed mid-load (clearRect).
     if (!canRender(canvas)) return;

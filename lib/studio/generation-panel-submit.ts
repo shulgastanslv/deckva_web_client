@@ -7,7 +7,7 @@ import { formatBriefAnswer } from "@/lib/ai/chat-rules";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
 import {
-  isNewCarouselRequest,
+  isExplicitNewCarouselRequest,
   isRevisionRequest,
 } from "@/lib/studio/generation-intent";
 import {
@@ -268,12 +268,16 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const canvasHasCarousel = Boolean(
       host.manager?.getObjects().some((obj) => isInfinityFrame(obj)),
     );
+    const hasSelection = Boolean(
+      host.manager && host.manager.getActiveObjects().length > 0,
+    );
     const revising =
       hasGeneratedOutput(host.chatMessages) &&
       lastLiveQuestionIndex(host.chatMessages) < 0 &&
       canvasHasCarousel &&
-      isRevisionRequest(raw) &&
-      !isNewCarouselRequest(raw);
+      (hasSelection
+        ? !isExplicitNewCarouselRequest(raw)
+        : isRevisionRequest(raw));
     if (revising) {
       sendFollowUp(raw);
       return;

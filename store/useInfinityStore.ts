@@ -57,6 +57,10 @@ type InfinityStore = {
   isDirty: boolean;
   isLoading: boolean;
   isGenerating: boolean;
+  /** Canvas placeholders and chat loader while generate / publish runs. */
+  busyMode: "carousel" | "image" | "video" | "publish" | "analyze" | null;
+  busyFrameIds: string[];
+  busyAppendCount: number;
   /**
    * When false, editor stays in fullscreen chat until first studio generate
    * finishes (Lovart-like: chat → then canvas).
@@ -102,6 +106,11 @@ type InfinityStore = {
   setPublic: (isPublic: boolean) => void;
   setLoading: (loading: boolean) => void;
   setGenerating: (generating: boolean) => void;
+  setCanvasBusy: (busy: {
+    mode: "carousel" | "image" | "video" | "publish" | "analyze" | null;
+    frameIds?: string[];
+    appendCount?: number;
+  }) => void;
   setCanvasRevealed: (revealed: boolean) => void;
   setStudioChatBootstrap: (bootstrap: StudioChatBootstrap | null) => void;
   clearStudioChatBootstrap: () => void;
@@ -171,6 +180,9 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   isDirty: false,
   isLoading: false,
   isGenerating: false,
+  busyMode: null,
+  busyFrameIds: [],
+  busyAppendCount: 0,
   canvasRevealed: true,
   studioChatBootstrap: null,
   publicWorkSourceId: null,
@@ -204,7 +216,25 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setTitle: (canvasTitle) => set({ canvasTitle, isDirty: true }),
   setPublic: (isPublic) => set({ isPublic, isDirty: true }),
   setLoading: (isLoading) => set({ isLoading }),
-  setGenerating: (isGenerating) => set({ isGenerating }),
+  setGenerating: (isGenerating) =>
+    set((state) =>
+      isGenerating
+        ? { isGenerating }
+        : state.busyMode === "publish"
+          ? { isGenerating: false }
+          : {
+              isGenerating: false,
+              busyMode: null,
+              busyFrameIds: [],
+              busyAppendCount: 0,
+            },
+    ),
+  setCanvasBusy: ({ mode, frameIds, appendCount }) =>
+    set({
+      busyMode: mode,
+      busyFrameIds: frameIds ?? [],
+      busyAppendCount: appendCount ?? 0,
+    }),
   setCanvasRevealed: (canvasRevealed) => set({ canvasRevealed }),
   setStudioChatBootstrap: (studioChatBootstrap) => set({ studioChatBootstrap }),
   clearStudioChatBootstrap: () => set({ studioChatBootstrap: null }),
@@ -378,6 +408,9 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       isDirty: false,
       isLoading: false,
       isGenerating: false,
+      busyMode: null,
+      busyFrameIds: [],
+      busyAppendCount: 0,
       canvasRevealed: true,
       studioChatBootstrap: null,
       publicWorkSourceId: null,

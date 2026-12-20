@@ -4,6 +4,7 @@ import { BadgePercentIcon as BadgePercent } from "@/components/icons/badge-perce
 import { EyeOffIcon as EyeOff } from "@/components/icons/eye-off";
 import { FlameIcon as Flame } from "@/components/icons/flame";
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
+import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
 import { ListChecksIcon as ListChecks } from "@/components/icons/list-checks";
@@ -71,6 +72,7 @@ const STYLE_VISUALS: Record<StyleKey, StyleVisual> = {
   industry_secrets: { Icon: ScanSearch, tone: "text-teal-500 dark:text-teal-400" },
   lifehacks: { Icon: Lightbulb, tone: "text-emerald-500 dark:text-emerald-400" },
   mini_lessons: { Icon: GraduationCap, tone: "text-cyan-500 dark:text-cyan-400" },
+  mood: { Icon: Images, tone: "text-stone-500 dark:text-stone-400" },
   objection: { Icon: Scale, tone: "text-rose-500 dark:text-rose-400" },
   vibe: { Icon: Sun, tone: "text-yellow-500 dark:text-yellow-400" },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { GenerationChatComposer } from "@/components/infinity/generation-chat-composer";
 import { GenerationChatHeader } from "@/components/infinity/generation-chat-header";
@@ -18,6 +18,7 @@ import { getOwnCarouselPublishState } from "@/actions/public-feed";
 import {
   beginCarouselPublish,
   beginSelectionPublish,
+  readSelectionCarouselPublic,
   publishCarouselFrames,
   toggleSelectionPublic,
 } from "@/lib/studio/publish-selection";
@@ -63,7 +64,21 @@ export function InfinityGenerationPanel({
   const t = panel.t;
   const manager = useInfinityManager();
   const selected = useSelectedObject();
-  const canvasPublic = useInfinityStore((s) => s.isPublic);
+  const canvasId = useInfinityStore((s) => s.canvasId);
+  const [carouselPublic, setCarouselPublic] = useState(false);
+  useEffect(() => {
+    if (!manager) {
+      setCarouselPublic(false);
+      return;
+    }
+    let cancelled = false;
+    void readSelectionCarouselPublic(manager, canvasId).then((value) => {
+      if (!cancelled) setCarouselPublic(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [manager, canvasId, selected?.id, selected?.count, selected?.isPublic]);
   const selectedRoleKey = selected?.role
     ? `selectionRole.${selected.role}`
     : null;
@@ -82,24 +97,14 @@ export function InfinityGenerationPanel({
         : selectedKindLabel
     : null;
   const selectionActions = selected
-    ? selectedObjectActions(selected, { canvasPublic }).map((id) => ({
+    ? selectedObjectActions(selected, { carouselPublic }).map((id) => ({
         id,
         label:
-          id === SelectedObjectActionId.MakePublicCarousel && canvasPublic
+          id === SelectedObjectActionId.MakePublicCarousel && carouselPublic
             ? t("selectionAction.updateCarousel")
             : t(`selectionAction.${id}`),
       }))
     : [];
-  useEffect(() => {
-    if (!publishBusy) return;
-    const toastId = toast.loading(
-      publishChat ? t("selectionPublishing") : t("publishPreparing"),
-    );
-    return () => {
-      toast.dismiss(toastId);
-    };
-  }, [publishBusy, publishChat, t]);
-
   const runSelectionAction = (id: SelectedObjectActionId) => {
     if (!manager || publishBusy) return;
     if (id === SelectedObjectActionId.Delete) {
@@ -139,7 +144,6 @@ export function InfinityGenerationPanel({
         });
         return;
       }
-      toast.message(t("selectionPublishing"));
       void publishCarouselFrames({
         manager,
         canvasId,
@@ -188,7 +192,6 @@ export function InfinityGenerationPanel({
         });
         return;
       }
-      toast.message(t("selectionPublishing"));
       void toggleSelectionPublic({
         manager,
         canvasId,
@@ -495,7 +498,7 @@ export function InfinityGenerationPanel({
           selectedLabel={selectedLabel}
           selectedPreview={selected?.text ?? null}
           selected={selected}
-          canvasPublic={canvasPublic}
+          carouselPublic={carouselPublic}
           selectionActions={selectionActions}
           onClearSelection={() => {
             if (publishBusy) return;

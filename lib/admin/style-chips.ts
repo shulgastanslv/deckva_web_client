@@ -5,16 +5,20 @@ import { prisma } from "@/lib/prisma";
 const THEME_LIMIT = 15;
 
 export async function ensureStyleChipCatalog() {
-  const existing = await prisma.styleChipConfig.count();
-  if (existing > 0) return;
+  const existing = await prisma.styleChipConfig.findMany({
+    select: { key: true },
+  });
+  const known = new Set(existing.map((row) => row.key));
+  const missing = STYLE_KEYS.filter((key) => !known.has(key));
+  if (missing.length === 0) return;
 
   await prisma.$transaction(
-    STYLE_KEYS.map((key, index) =>
+    missing.map((key) =>
       prisma.styleChipConfig.create({
         data: {
           key,
           enabled: true,
-          sortOrder: index,
+          sortOrder: STYLE_KEYS.indexOf(key),
           themes: {
             create: (STYLE_CHIP_THEME_CATALOG[key] ?? [])
               .slice(0, THEME_LIMIT)

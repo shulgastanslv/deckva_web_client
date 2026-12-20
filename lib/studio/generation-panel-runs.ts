@@ -13,17 +13,15 @@ import { playSound } from "@/components/effects/ui-sounds";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import { normalizeBriefAnswers } from "@/lib/ai/chat-rules";
-import {
-  selectedObjectHint,
-  snapshotSelectedObject,
-  stripSelectedObjectHint,
-} from "@/lib/infinity/selected-object";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import type { InfinityDocument } from "@/lib/infinity/types";
 import {
   clipPipelineTopic,
   generateRequestStamp,
   pipelineRequestId,
 } from "@/lib/studio/generation-pipeline";
+import { lastGenerationFrameIds } from "@/lib/infinity/merge-generated-frames";
+import { styleForFrameIds } from "@/lib/studio/generation-intent";
 import {
   restoreCanvasTarget,
   snapshotCanvasTarget,
@@ -171,6 +169,8 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     token = workTokenRef.current,
     replaceLastGeneration = false,
     replaceFrameIds: string[] = [],
+    replaceObjectIds: string[] = [],
+    selection: string | null = null,
   ) => {
     if (!host.canvasId) return;
     host.setBusy(true);
@@ -179,13 +179,26 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       "@/lib/infinity/discard-skeleton-placeholders"
     );
     stripLiveSkeletonFrames(host.manager);
+    const replaceIds =
+      replaceFrameIds.length > 0
+        ? replaceFrameIds
+        : replaceLastGeneration && host.manager
+          ? [...lastGenerationFrameIds(host.manager.snapshot())]
+          : [];
+    useInfinityStore.getState().setCanvasBusy({
+      mode: "carousel",
+      frameIds: replaceIds,
+      appendCount:
+        replaceIds.length > 0
+          ? 0
+          : replaceFrameIds.length > 0
+            ? replaceFrameIds.length
+            : slidesCountRef.current,
+    });
     host.boardBeforeGenerateRef.current = host.manager
       ? host.manager.snapshot()
       : useInfinityStore.getState().document;
     const priorTarget = host.manager ? snapshotCanvasTarget(host.manager) : null;
-    const selectedHint = host.manager
-      ? snapshotSelectedObject(host.manager)
-      : null;
     const cleanTopic = clipPipelineTopic(stripSelectedObjectHint(text) || text);
     useInfinityStore.getState().setCanvasRevealed(true);
     useInfinityStore.getState().requestChatOpen();
@@ -215,10 +228,6 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
         questions: [
-          selectedHint ? selectedObjectHint(selectedHint).slice(0, 240) : "",
-          replaceFrameIds.length > 0
-            ? `scope=only these slides (${replaceFrameIds.length}). Do not change other slides.`
-            : "",
           useInfinityStore.getState().publicWorkSourceId
             ? "Keep the user brief as the carousel topic. Use the public work only for style."
             : "",
@@ -227,7 +236,13 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           replaceFrameIds.length > 0
             ? replaceFrameIds.length
             : slidesCountRef.current,
-        styleName: styleNameRef.current?.trim() || null,
+        styleName:
+          (host.manager && replaceFrameIds.length > 0
+            ? styleForFrameIds(host.manager, replaceFrameIds)
+            : null) ||
+          styleNameRef.current?.trim() ||
+          null,
+        selection: selection?.trim() || null,
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
         assetIds,
@@ -235,6 +250,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         replaceLastGeneration:
           replaceFrameIds.length > 0 ? false : replaceLastGeneration,
         replaceFrameIds,
+        replaceObjectIds,
         requestId: pipelineRequestId(
           sessionId,
           generateRequestStamp(
@@ -243,6 +259,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
             [
               ...normalizeBriefAnswers(nextAnswers),
               replaceFrameIds.join(","),
+              replaceObjectIds.join(","),
             ],
           ),
         ),
@@ -341,6 +358,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    useInfinityStore.getState().setCanvasBusy({ mode: "analyze" });
     useInfinityStore.getState().setCanvasRevealed(false);
     host.beginTrace([
       { label: host.t("traceClarify"), status: "running" },
@@ -418,6 +436,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     if (!host.canvasId) return;
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
+    useInfinityStore.getState().setCanvasBusy({
+      mode: kind === MediaKind.Video ? "video" : "image",
+      appendCount: 1,
+    });
     useInfinityStore.getState().setCanvasRevealed(true);
     useInfinityStore.getState().requestChatOpen();
     host.beginTrace([{ label: host.t("traceMedia"), status: "running" }]);

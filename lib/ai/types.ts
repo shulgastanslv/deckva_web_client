@@ -12,6 +12,8 @@ export type GenerateCarouselInput = {
   assets?: string[];
   /** Slide references for Vision. Ignored when `styleName` is a catalog style. */
   references?: string[];
+  /** Selected slides or objects the follow-up must edit. */
+  selection?: string | null;
 };
 
 export type GenerateSlideContent = {

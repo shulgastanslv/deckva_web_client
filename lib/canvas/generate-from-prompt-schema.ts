@@ -96,6 +96,14 @@ export const generateChatCarouselSchema = z.object({
     .max(20)
     .optional()
     .default([]),
+  /** Patch only these object ids inside the replaced slides. */
+  replaceObjectIds: z
+    .array(z.string().trim().min(1).max(120))
+    .max(40)
+    .optional()
+    .default([]),
+  /** Human-readable selection scope for the generator. */
+  selection: z.string().trim().max(2000).optional().nullable(),
   /** Idempotency key for retries of the same generate call. */
   requestId: z.string().trim().min(1).max(200).optional(),
 });

@@ -20,7 +20,7 @@ export type SelectedObjectActionId =
 
 export function selectedObjectActions(
   selected: SelectedCanvasObject,
-  options?: { canvasPublic?: boolean },
+  options?: { carouselPublic?: boolean },
 ): SelectedObjectActionId[] {
   const actions: SelectedObjectActionId[] = [];
   if (selected.kind === "text") {
@@ -44,7 +44,7 @@ export function selectedObjectActions(
       : SelectedObjectActionId.MakePublic,
   );
   actions.push(SelectedObjectActionId.MakePublicCarousel);
-  if (options?.canvasPublic) {
+  if (options?.carouselPublic) {
     actions.push(SelectedObjectActionId.MakePrivateCarousel);
   }
   actions.push(SelectedObjectActionId.Remix);

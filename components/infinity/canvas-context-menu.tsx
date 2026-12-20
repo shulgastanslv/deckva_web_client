@@ -29,6 +29,7 @@ import {
   beginSelectionPublish,
   publishCarouselFrames,
   readObjectsPublicState,
+  readSelectionCarouselPublic,
   readSelectionPublicState,
   toggleSelectionPublic,
 } from "@/lib/studio/publish-selection";
@@ -58,8 +59,8 @@ export function InfinityCanvasContextMenu() {
     null,
   );
   const [selectionPublic, setSelectionPublic] = useState(false);
+  const [carouselPublic, setCarouselPublic] = useState(false);
   const canvasId = useInfinityStore((s) => s.canvasId);
-  const canvasIsPublic = useInfinityStore((s) => s.isPublic);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
@@ -85,6 +86,7 @@ export function InfinityCanvasContextMenu() {
           ? readObjectsPublicState(canvasId, objectIds)
           : readSelectionPublicState(canvasId, snap?.id ?? null);
       void read.then(setSelectionPublic);
+      void readSelectionCarouselPublic(manager, canvasId).then(setCarouselPublic);
     });
     return () => {
       unsubscribe();
@@ -412,11 +414,11 @@ export function InfinityCanvasContextMenu() {
                       });
                     }}
                   >
-                    {canvasIsPublic
+                    {carouselPublic
                       ? t("updateCarousel")
                       : t("publicAsCarousel")}
                   </DropdownMenuItem>
-                  {canvasIsPublic ? (
+                  {carouselPublic ? (
                     <DropdownMenuItem
                       className={itemClass}
                       onSelect={() => {

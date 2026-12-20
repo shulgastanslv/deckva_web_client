@@ -15,7 +15,6 @@ import {
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
-import { Skeleton } from "@/components/ui/skeleton";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
 import { GenerationResultCard } from "@/components/infinity/generation-result-card";
 import {
@@ -452,19 +451,6 @@ export function GenerationChatThread({
             copyLabel={labels.copyMessage}
             toolbarLabels={toolbarLabels}
           />
-
-          {publishBusy ? (
-            <li aria-hidden className="space-y-2">
-              <Skeleton className="h-4 w-[78%] bg-muted/60" />
-              <Skeleton className="h-4 w-[52%] bg-muted/60" />
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <Skeleton className="h-14 rounded-md bg-muted/60" />
-                <Skeleton className="h-14 rounded-md bg-muted/60" />
-                <Skeleton className="h-14 rounded-md bg-muted/60" />
-                <Skeleton className="h-14 rounded-md bg-muted/60" />
-              </div>
-            </li>
-          ) : null}
 
           {awaitingConsent && !locked ? (
             <li data-chat-focus="true" tabIndex={-1} className="outline-none">

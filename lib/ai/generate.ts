@@ -40,6 +40,7 @@ export async function generateCarouselUpstream(
         .map((a) => a.trim())
         .filter(Boolean)
         .slice(0, 8);
+  const selection = input.selection?.trim() || "";
 
   const payload = await fetchAiJson(
     "/generate",
@@ -53,6 +54,7 @@ export async function generateCarouselUpstream(
       ...(questions.length > 0 ? { questions } : {}),
       ...(assets.length > 0 ? { assets } : {}),
       ...(references.length > 0 ? { references } : {}),
+      ...(selection ? { selection } : {}),
     },
     { timeoutMs: TIMEOUT_MS, label: "Carousel generation" },
   );

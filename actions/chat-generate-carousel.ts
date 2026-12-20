@@ -22,6 +22,7 @@ import {
   groupIdForFrameIds,
   lastGenerationGroupId,
   mergeGeneratedFrames,
+  patchSelectedObjects,
   replaceFramesByIds,
   replaceGeneratedFrames,
   stampGenerationId,
@@ -166,6 +167,7 @@ export async function generateChatCarousel(
     const references = lookChoice.references;
 
     const replaceFrameIds = parsed.data.replaceFrameIds ?? [];
+    const replaceObjectIds = parsed.data.replaceObjectIds ?? [];
     const slidesCount =
       replaceFrameIds.length > 0
         ? replaceFrameIds.length
@@ -183,6 +185,7 @@ export async function generateChatCarousel(
         questions: parsed.data.questions,
         assets: assetUrls,
         references,
+        selection: parsed.data.selection,
       });
 
       if (brandKit) {
@@ -276,11 +279,18 @@ export async function generateChatCarousel(
       generationHistory: [historyItem],
     };
     const merged =
-      replaceFrameIds.length > 0
-        ? replaceFramesByIds(existing, stamped, replaceFrameIds)
-        : parsed.data.replaceLastGeneration
-          ? replaceGeneratedFrames(existing, stamped)
-          : mergeGeneratedFrames(existing, stamped);
+      replaceObjectIds.length > 0 && replaceFrameIds.length > 0
+        ? patchSelectedObjects(
+            existing,
+            stamped,
+            replaceFrameIds,
+            replaceObjectIds,
+          )
+        : replaceFrameIds.length > 0
+          ? replaceFramesByIds(existing, stamped, replaceFrameIds)
+          : parsed.data.replaceLastGeneration
+            ? replaceGeneratedFrames(existing, stamped)
+            : mergeGeneratedFrames(existing, stamped);
 
     await prisma.canvas.updateMany({
       where: { id: canvas.id, userId },

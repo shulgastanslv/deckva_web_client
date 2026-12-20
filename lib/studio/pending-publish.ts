@@ -41,6 +41,14 @@ export function peekPublishBusy(): boolean {
 export function setPublishBusy(next: boolean) {
   if (busy === next) return;
   busy = next;
+  void import("@/store/useInfinityStore").then(({ useInfinityStore }) => {
+    const store = useInfinityStore.getState();
+    if (next) {
+      store.setCanvasBusy({ mode: "publish" });
+      return;
+    }
+    if (!store.isGenerating) store.setCanvasBusy({ mode: null });
+  });
   emit();
 }
 

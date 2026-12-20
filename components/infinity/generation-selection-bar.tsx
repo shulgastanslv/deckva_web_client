@@ -23,7 +23,7 @@ export function GenerationSelectionBar({
   label,
   preview,
   selected,
-  canvasPublic,
+  carouselPublic,
   actions,
   disabled,
   onClear,
@@ -33,7 +33,7 @@ export function GenerationSelectionBar({
   label: string;
   preview: string | null;
   selected: SelectedCanvasObject | null;
-  canvasPublic: boolean;
+  carouselPublic: boolean;
   actions: { id: SelectedObjectActionId; label: string }[];
   disabled?: boolean;
   onClear: () => void;
@@ -126,12 +126,12 @@ export function GenerationSelectionBar({
             >
               <CornerDownRight className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
               <span className="truncate">
-                {canvasPublic
+                {carouselPublic
                   ? labels.updateCarousel
                   : labels.publicAsCarousel}
               </span>
             </button>
-            {canvasPublic ? (
+            {carouselPublic ? (
               <button
                 type="button"
                 disabled={disabled}

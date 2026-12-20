@@ -94,7 +94,8 @@ export function applySelectionChrome() {
     borderOpacityWhenMoving: 0.55,
     borderScaleFactor: 1.5,
     cornerSize: 8,
-    objectCaching: true,
+    // Simple shapes skip the cache canvas; text and images turn it back on.
+    objectCaching: false,
   };
 }
 

@@ -8,6 +8,7 @@ import {
 import {
   hydrateFrameClipsOnCanvas
 } from "@/lib/infinity/frame-clip";
+import { applyObjectCachePolicy } from "@/lib/infinity/object-cache";
 import {
   assignObjectToFrame
 } from "@/lib/infinity/frame-parent";
@@ -55,6 +56,7 @@ export async function addImageFromUrl(mgr: InfinityManager, url: string, left = 
         await img.setSrc(await fabricImageToDataUrl(img));
       }
       img.set({ left, top, selectable: true });
+      applyObjectCachePolicy(img);
       mgr.canvas.add(img);
       assignObjectToFrame(mgr.canvas.getObjects(), img);
       hydrateFrameClipsOnCanvas(mgr.canvas);

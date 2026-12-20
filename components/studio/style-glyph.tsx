@@ -6,6 +6,7 @@ import { FlameIcon as Flame } from "@/components/icons/flame";
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
 import { LayersIcon as Layers } from "@/components/icons/layers";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
+import { ImagesIcon as Images } from "@/components/icons/images";
 import { ListChecksIcon as ListChecks } from "@/components/icons/list-checks";
 import { MessageCircleQuestionIcon as MessageCircleQuestion } from "@/components/icons/message-circle-question";
 import { NotebookTextIcon as NotebookText } from "@/components/icons/notebook-text";
@@ -63,6 +64,8 @@ export function StyleGlyph({
       return <Lightbulb className={iconClass} />;
     case "mini_lessons":
       return <GraduationCap className={iconClass} />;
+    case "mood":
+      return <Images className={iconClass} />;
     case "objection":
       return <Scale className={iconClass} />;
     case "vibe":

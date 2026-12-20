@@ -1386,6 +1386,112 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
       }
     }
   ],
+  "mood": [
+    {
+      "key": "morning-field",
+      "title": {
+        "en": "Morning field",
+        "ru": "Утро в поле",
+        "be": "Раніца ў полі"
+      },
+      "prompt": {
+        "en": "Mood photo diary: a morning outside the city, fog, pale mats, and one short caption about the cold air.",
+        "ru": "Фотодневник: утро за городом, туман, светлое паспарту и короткая подпись про холодный воздух.",
+        "be": "Фотадзённік: раніца за горадам, туман, светлае паспарту і кароткая подпіс пра халоднае паветра."
+      }
+    },
+    {
+      "key": "quiet-interior",
+      "title": {
+        "en": "Quiet interior",
+        "ru": "Тихий интерьер",
+        "be": "Ціхі інтэр’ер"
+      },
+      "prompt": {
+        "en": "Mood carousel of a quiet interior: linen, window light, and a line about the sound of the room.",
+        "ru": "Мудборд тихого интерьера: лён, оконный свет и строка про звук комнаты.",
+        "be": "Мудборд ціхага інтэр’еру: лён, аконнае святло і радок пра гук пакоя."
+      }
+    },
+    {
+      "key": "coat-weather",
+      "title": {
+        "en": "Coat weather",
+        "ru": "Погода для пальто",
+        "be": "Надвор’е для паліто"
+      },
+      "prompt": {
+        "en": "Fashion mood series: one coat, wet pavement, and captions that name the material rather than the brand.",
+        "ru": "Мудборд одежды: одно пальто, мокрый асфальт и подписи про материал, а не про бренд.",
+        "be": "Мудборд адзення: адно паліто, мокры асфальт і подпісы пра матэрыял, а не пра брэнд."
+      }
+    },
+    {
+      "key": "lake-walk",
+      "title": {
+        "en": "Lake walk",
+        "ru": "Прогулка у озера",
+        "be": "Прагулка ля возера"
+      },
+      "prompt": {
+        "en": "Travel mood diary by a lake: wide shot, texture close-up, reflection, then a quiet closing card.",
+        "ru": "Путевой фотодневник у озера: общий план, фактура крупно, отражение и тихая финальная карточка.",
+        "be": "Падарожны фотадзённік ля возера: агульны план, фактура буйна, адлюстраванне і ціхая фінальная картка."
+      }
+    },
+    {
+      "key": "market-morning",
+      "title": {
+        "en": "Market morning",
+        "ru": "Утро на рынке",
+        "be": "Раніца на рынку"
+      },
+      "prompt": {
+        "en": "Everyday mood notes from a morning market: fruit skins, paper bags, and the smell that the photo cannot show.",
+        "ru": "Бытовые заметки с утреннего рынка: кожура, бумажные пакеты и запах, который фото не передаёт.",
+        "be": "Побытавыя нататкі з ранішняга рынку: лупіна, папяровыя пакеты і пах, які фота не перадае."
+      }
+    },
+    {
+      "key": "studio-table",
+      "title": {
+        "en": "Studio table",
+        "ru": "Стол в студии",
+        "be": "Стол у студыі"
+      },
+      "prompt": {
+        "en": "Mood board of a studio table: paper, thread, window light, almost no copy.",
+        "ru": "Мудборд стола в студии: бумага, нитки, оконный свет, почти без текста.",
+        "be": "Мудборд стала ў студыі: папера, ніткі, аконнае святло, амаль без тэксту."
+      }
+    },
+    {
+      "key": "rain-city",
+      "title": {
+        "en": "Rain city",
+        "ru": "Город под дождём",
+        "be": "Горад пад дажджом"
+      },
+      "prompt": {
+        "en": "City mood after rain: reflections, one umbrella, and a caption of two words.",
+        "ru": "Городской мудборд после дождя: отражения, один зонт и подпись из двух слов.",
+        "be": "Гарадскі мудборд пасля дажджу: адлюстраванні, адзін парасон і подпіс з двух слоў."
+      }
+    },
+    {
+      "key": "evening-return",
+      "title": {
+        "en": "Evening return",
+        "ru": "Вечернее возвращение",
+        "be": "Вячэрняе вяртанне"
+      },
+      "prompt": {
+        "en": "End a mood series with a dark text card: what stayed in memory after the walk.",
+        "ru": "Закончи мудборд тёмной текстовой карточкой: что осталось в памяти после прогулки.",
+        "be": "Скончы мудборд цёмнай тэкставай карткай: што засталося ў памяці пасля прагулкі."
+      }
+    }
+  ],
   "vibe": [
     {
       "key": "founder-week",

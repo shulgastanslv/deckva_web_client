@@ -1,5 +1,9 @@
 import type { InfinityManager } from "@/lib/infinity/manager";
-import { frameIdOf } from "@/lib/infinity/apply-across-slides";
+import {
+  frameIdOf,
+  slideRoleKey,
+  type SlideObjectMeta,
+} from "@/lib/infinity/apply-across-slides";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import {
   generationGroupId,
@@ -18,11 +22,16 @@ const REVISION_RE =
 const REVISION_HINT_RE =
   /(светл|темн|цвет|короче|шрифт|фон|палитр|выделен|этот слайд|эту карусел|lighter|darker|color|recolor|selected)/i;
 
+/** Explicit request for another carousel, even while something is selected. */
+export function isExplicitNewCarouselRequest(text: string) {
+  return NEW_CAROUSEL_RE.test(text.trim());
+}
+
 /** A new subject or an explicit extra carousel, not an edit of what is already on the board. */
 export function isNewCarouselRequest(text: string) {
   const value = text.trim();
   if (!value) return false;
-  if (NEW_CAROUSEL_RE.test(value)) return true;
+  if (isExplicitNewCarouselRequest(value)) return true;
   return !isRevisionRequest(value);
 }
 
@@ -59,6 +68,98 @@ export function selectedFrameIds(manager: InfinityManager) {
 
 export function lastCarouselFrameIds(manager: InfinityManager) {
   return [...lastGenerationFrameIds(manager.snapshot())];
+}
+
+export type FollowUpScope = {
+  frameIds: string[];
+  objectIds: string[];
+  wholeSlides: boolean;
+  brief: string;
+};
+
+function objectCopy(object: SlideObjectMeta) {
+  const text =
+    typeof object.text === "string" ? object.text.replace(/\s+/g, " ").trim() : "";
+  return text.slice(0, 80);
+}
+
+/** What a chat follow-up should edit: selected objects, else selected slides, else the last carousel. */
+export function followUpScope(manager: InfinityManager): FollowUpScope {
+  const active = manager.getActiveObjects();
+  const frameIds = selectedFrameIds(manager);
+  const inner = active.filter((object) => !isInfinityFrame(object));
+  const wholeSlides = inner.length === 0;
+  const objectIds = (wholeSlides ? active : inner)
+    .map((object) => manager.ensureObjectId(object))
+    .filter((id): id is string => Boolean(id));
+
+  if (frameIds.length === 0) {
+    return {
+      frameIds: lastCarouselFrameIds(manager),
+      objectIds: [],
+      wholeSlides: true,
+      brief: "",
+    };
+  }
+
+  const lines = [
+    wholeSlides
+      ? `scope=slides. Edit only these ${frameIds.length} selected slide(s). Leave every other slide unchanged.`
+      : "scope=objects. Change only the selected objects listed below. Keep every unselected object, layout, and slide unchanged.",
+  ];
+  if (!wholeSlides) {
+    inner.forEach((object, index) => {
+      const meta = object as SlideObjectMeta;
+      const role = slideRoleKey(object) || meta.type || "object";
+      const frameId = frameIdOf(object);
+      const copy = objectCopy(meta);
+      lines.push(
+        `object ${index + 1}: role=${role}${frameId ? ` slide=${frameId}` : ""}${copy ? ` text=${JSON.stringify(copy)}` : ""}`,
+      );
+    });
+  }
+  for (const frameId of frameIds) {
+    const bits: string[] = [];
+    for (const object of manager.getObjects()) {
+      const meta = object as SlideObjectMeta;
+      if (meta.infinityFrameId !== frameId) continue;
+      const role = slideRoleKey(object);
+      const copy = objectCopy(meta);
+      if (!role || !copy) continue;
+      bits.push(`${role}=${JSON.stringify(copy)}`);
+    }
+    if (bits.length > 0) {
+      lines.push(`current ${frameId}: ${bits.join("; ")}`);
+    }
+  }
+
+  return {
+    frameIds,
+    objectIds: wholeSlides ? [] : objectIds,
+    wholeSlides,
+    brief: lines.join("\n").slice(0, 2000),
+  };
+}
+
+export function styleForFrameIds(
+  manager: InfinityManager,
+  frameIds: string[],
+) {
+  const wanted = new Set(frameIds);
+  const doc = manager.snapshot();
+  let groupId: string | null = null;
+  for (const obj of doc.objects) {
+    const id =
+      typeof obj.infinityObjectId === "string" ? obj.infinityObjectId.trim() : "";
+    if (!id || !wanted.has(id)) continue;
+    groupId = generationIdOf(obj);
+    if (groupId) break;
+  }
+  if (!groupId) return null;
+  const item = manager
+    .getGenerationHistory()
+    .find((entry) => generationGroupId(entry) === groupId);
+  return item?.style?.trim() || null;
 }
 
 export function topicForFrameIds(

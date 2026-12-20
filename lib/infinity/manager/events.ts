@@ -2,6 +2,7 @@ import type { FabricObject } from "fabric";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { assignObjectsToFrames } from "@/lib/infinity/frame-parent";
+import { applyObjectCachePolicy } from "@/lib/infinity/object-cache";
 import { syncActiveSelectionLock } from "@/lib/infinity/object-lock";
 import {
   isMediaObject,
@@ -75,9 +76,7 @@ export function bindEvents(mgr: InfinityManager) {
     mgr.canvas.on("object:moving", (opt) => {
       const target = opt.target;
       if (!target) return;
-      if (!isMediaObject(target) && !target.objectCaching) {
-        target.objectCaching = true;
-      }
+      applyObjectCachePolicy(target);
       mgr.moveFrameChildrenWithFrame(target);
       mgr.applyAlignGuides(target);
     });

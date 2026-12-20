@@ -1,5 +1,7 @@
 import { Rect, type Canvas, type FabricImage, type FabricObject } from "fabric";
 
+import { applyObjectCachePolicy } from "@/lib/infinity/object-cache";
+
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { objectSceneBox } from "@/lib/infinity/frame-parent";
 
@@ -36,6 +38,39 @@ function isFabricImage(obj: FabricObject): obj is ImageMeta {
   return obj.type === "image" || obj.type === "Image";
 }
 
+function clipMatches(
+  clip: unknown,
+  next: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    absolutePositioned: boolean;
+    originX: "left" | "center" | "right";
+    originY: "top" | "center" | "bottom";
+  },
+) {
+  if (!clip || typeof clip !== "object") return false;
+  const current = clip as {
+    left?: number;
+    top?: number;
+    width?: number;
+    height?: number;
+    absolutePositioned?: boolean;
+    originX?: string;
+    originY?: string;
+  };
+  return (
+    current.left === next.left &&
+    current.top === next.top &&
+    current.width === next.width &&
+    current.height === next.height &&
+    Boolean(current.absolutePositioned) === next.absolutePositioned &&
+    current.originX === next.originX &&
+    current.originY === next.originY
+  );
+}
+
 /**
  * Clip slide content to its parent frame.
  * Images use a relative clip (cache-friendly). Other objects use absolute frame bounds.
@@ -64,33 +99,36 @@ export function hydrateFrameClips(objects: FabricObject[]): void {
         typeof obj.infinityTargetHeight === "number" && obj.infinityTargetHeight > 0
           ? obj.infinityTargetHeight
           : box.height;
+      const next = {
+        originX: "center" as const,
+        originY: "center" as const,
+        left: 0,
+        top: 0,
+        width: targetW / scaleX,
+        height: targetH / scaleY,
+        absolutePositioned: false,
+      };
       // Relative clip in object local space — avoids absolutePositioned thrashing.
-      obj.set({
-        clipPath: new Rect({
-          originX: "center",
-          originY: "center",
-          left: 0,
-          top: 0,
-          width: targetW / scaleX,
-          height: targetH / scaleY,
-          absolutePositioned: false,
-        }),
-        objectCaching: true,
-      });
+      if (!clipMatches(obj.clipPath, next)) {
+        obj.set({ clipPath: new Rect(next) });
+      }
+      applyObjectCachePolicy(obj);
       continue;
     }
 
-    obj.set({
-      clipPath: new Rect({
-        left: box.left,
-        top: box.top,
-        width: box.width,
-        height: box.height,
-        absolutePositioned: true,
-        originX: "left",
-        originY: "top",
-      }),
-    });
+    const next = {
+      left: box.left,
+      top: box.top,
+      width: box.width,
+      height: box.height,
+      absolutePositioned: true,
+      originX: "left" as const,
+      originY: "top" as const,
+    };
+    if (!clipMatches(obj.clipPath, next)) {
+      obj.set({ clipPath: new Rect(next) });
+    }
+    applyObjectCachePolicy(obj);
   }
 }
 

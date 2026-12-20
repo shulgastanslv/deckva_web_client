@@ -19,6 +19,7 @@ import {
 import {
   hydrateFrameClipsOnCanvas
 } from "@/lib/infinity/frame-clip";
+import { applyObjectCachePolicy } from "@/lib/infinity/object-cache";
 import {
   applyLineControls
 } from "@/lib/infinity/line-controls";
@@ -70,6 +71,7 @@ export function addFrame(mgr: InfinityManager, left = 0, top = 0) {
       (frame as InfinityMeta).infinityKind = "frame";
       ensureFrameObjectId(frame);
       applyFrameChrome(frame);
+      applyObjectCachePolicy(frame);
       mgr.canvas.add(frame);
       hydrateFrameMembership(mgr.canvas);
       hydrateFrameClipsOnCanvas(mgr.canvas);
@@ -112,6 +114,7 @@ export function addShape(mgr: InfinityManager, tool: InfinityTool, left = 0, top
     try {
       const obj = mgr.createShape(tool, left, top);
       if (!obj) return;
+      applyObjectCachePolicy(obj);
       mgr.canvas.add(obj);
       assignObjectToFrame(mgr.canvas.getObjects(), obj);
       hydrateFrameClipsOnCanvas(mgr.canvas);
@@ -142,6 +145,7 @@ export function addText(mgr: InfinityManager, left = 0, top = 0, text = "Text") 
         selectable: true,
         editable: true,
       });
+      applyObjectCachePolicy(box);
       mgr.canvas.add(box);
       assignObjectToFrame(mgr.canvas.getObjects(), box);
       hydrateFrameClipsOnCanvas(mgr.canvas);

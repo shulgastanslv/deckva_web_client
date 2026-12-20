@@ -7,6 +7,7 @@ import {
 import {
   hydrateObjectLocks
 } from "@/lib/infinity/object-lock";
+import { applyObjectCachePolicyOnCanvas } from "@/lib/infinity/object-cache";
 import {
   hydrateFrameMembership
 } from "@/lib/infinity/frame-parent";
@@ -68,9 +69,8 @@ async function loadDocumentNow(mgr: InfinityManager, doc: InfinityDocument) {
       hydrateFrameMembership(mgr.canvas);
       hydrateFrameClipsOnCanvas(mgr.canvas);
       hydrateObjectLocks(mgr.canvas.getObjects());
+      applyObjectCachePolicyOnCanvas(mgr.canvas.getObjects());
       mgr.applyViewport();
-      prepareCanvasObjectsForPaint(mgr.canvas);
-      paintCanvasNow(mgr.canvas);
       mgr.history.reset(mgr.snapshot());
       mgr.emitSelection();
       prepareCanvasObjectsForPaint(mgr.canvas);
@@ -185,10 +185,11 @@ async function restoreNow(mgr: InfinityManager, doc: InfinityDocument) {
       hydrateFrameMembership(mgr.canvas);
       hydrateFrameClipsOnCanvas(mgr.canvas);
       hydrateObjectLocks(mgr.canvas.getObjects());
+      applyObjectCachePolicyOnCanvas(mgr.canvas.getObjects());
       mgr.applyViewport();
+      mgr.emitSelection();
       prepareCanvasObjectsForPaint(mgr.canvas);
       paintCanvasNow(mgr.canvas);
-      mgr.emitSelection();
       for (const listener of mgr.changeListeners) listener(doc);
     } finally {
       mgr.silent = false;

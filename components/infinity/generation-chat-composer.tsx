@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { ChatCommandsMenu } from "@/components/infinity/chat-commands-menu";
+import { GenerationBusyStatus } from "@/components/infinity/generation-busy-status";
 import { GenerationSelectionBar } from "@/components/infinity/generation-selection-bar";
 import { GenerationStylePopover } from "@/components/infinity/generation-style-popover";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
@@ -59,7 +60,7 @@ export function GenerationChatComposer({
   selectedLabel = null,
   selectedPreview = null,
   selected = null,
-  canvasPublic = false,
+  carouselPublic = false,
   selectionActions = [],
   onClearSelection,
   onSelectionAction,
@@ -102,7 +103,7 @@ export function GenerationChatComposer({
   selectedLabel?: string | null;
   selectedPreview?: string | null;
   selected?: SelectedCanvasObject | null;
-  canvasPublic?: boolean;
+  carouselPublic?: boolean;
   selectionActions?: { id: SelectedObjectActionId; label: string }[];
   onClearSelection?: () => void;
   onSelectionAction?: (id: SelectedObjectActionId) => void;
@@ -160,6 +161,7 @@ export function GenerationChatComposer({
         onCreate={onCreateStyle}
         onFavorite={onFavorite}
       />
+      <GenerationBusyStatus working={working} />
       <div
         className={cn(
           "rounded-2xl bg-muted/40 dark:bg-muted/30",
@@ -184,7 +186,7 @@ export function GenerationChatComposer({
             label={selectedLabel}
             preview={selectedPreview}
             selected={selected}
-            canvasPublic={canvasPublic}
+            carouselPublic={carouselPublic}
             actions={selectionActions}
             disabled={working || locked}
             onClear={() => onClearSelection?.()}

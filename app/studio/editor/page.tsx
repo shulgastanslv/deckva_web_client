@@ -29,7 +29,6 @@ import { Button } from "@/components/ui/button";
 import { useInfinityAutoSave } from "@/hooks/use-infinity-auto-save";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { stripLiveSkeletonFrames } from "@/lib/infinity/discard-skeleton-placeholders";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { useUiStore } from "@/store/ui";
 import { messages } from "@/lib/messages";
@@ -70,27 +69,6 @@ function CanvasBootstrap({
       onMissingChange(Boolean(result.missing));
     });
   }, [canvasId, loadCanvas, manager, onMissingChange]);
-
-  return null;
-}
-
-const GENERATING_TOAST_ID = "infinity-generating";
-
-function GenerationToast() {
-  const t = useTranslations("infinity.generate");
-  const manager = useInfinityManager();
-  const isGenerating = useInfinityStore((s) => s.isGenerating);
-  const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
-
-  useEffect(() => {
-    if (!isGenerating) return;
-    stripLiveSkeletonFrames(manager);
-    if (!canvasRevealed) return;
-    toast.loading(t("generating"), { id: GENERATING_TOAST_ID });
-    return () => {
-      toast.dismiss(GENERATING_TOAST_ID);
-    };
-  }, [canvasRevealed, isGenerating, manager, t]);
 
   return null;
 }
@@ -242,7 +220,6 @@ function EditorShell() {
             onToggleChat={() => setChatOpen((open) => !open)}
           />
         ) : null}
-        <GenerationToast />
         <InfinityReplacePhotoHost />
 
         {/* Canvas stays mounted so generation / reveal keep the same board. */}
