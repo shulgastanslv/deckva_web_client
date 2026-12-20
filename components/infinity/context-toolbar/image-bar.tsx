@@ -73,8 +73,19 @@ async function applyMockupScreenshot(
   const mockup = mockupById(spec.mockupId);
   if (!mockup) return;
   const next: MockupSpec = { mockupId: spec.mockupId, screenshot };
+  const frameId = (
+    manager.canvas.getActiveObject() as { infinityFrameId?: string } | undefined
+  )?.infinityFrameId;
   const dataUrl = await composeMockup(mockup.src, screenshot);
   await manager.replaceInsertImage(dataUrl, "mockup", next);
+  if (!frameId) return;
+  for (const obj of [...manager.canvas.getObjects()]) {
+    const meta = obj as { id?: string; infinityFrameId?: string };
+    if (meta.id === "screenshot" && meta.infinityFrameId === frameId) {
+      manager.canvas.remove(obj);
+    }
+  }
+  manager.canvas.requestRenderAll();
 }
 
 export function ImageBar({

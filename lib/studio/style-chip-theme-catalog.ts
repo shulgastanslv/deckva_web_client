@@ -1597,5 +1597,89 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Вайб канца дня ў студыі: чарнавікі, адмовы і карусель, якая гатовая да Threads."
       }
     }
+  ],
+  "dev_tools": [
+    {
+      "key": "review-diff",
+      "title": {
+        "en": "Review the diff",
+        "ru": "Сначала дифф",
+        "be": "Спачатку дыф"
+      },
+      "prompt": {
+        "en": "Threads carousel of developer tools: a dark card, one hook, and a laptop screenshot of a code review.",
+        "ru": "Карусель Threads про инструменты: тёмная карточка, один хук и скрин ревью кода в ноутбуке.",
+        "be": "Карусель Threads пра інструменты: цёмная картка, адзін хук і скрын рэв’ю кода ў ноўтбуку."
+      }
+    },
+    {
+      "key": "cli-week",
+      "title": {
+        "en": "CLI week",
+        "ru": "Неделя CLI",
+        "be": "Тыдзень CLI"
+      },
+      "prompt": {
+        "en": "Show three CLI tools for a 2026 frontend week, one laptop screen per Threads card, and end with a question.",
+        "ru": "Покажи три CLI-инструмента недели фронтендера 2026, один экран ноутбука на карточку Threads и вопрос в конце.",
+        "be": "Пакажы тры CLI-інструменты тыдня франтэндэра 2026, адзін экран ноўтбука на картку Threads і пытанне ў канцы."
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "key": "product-tour",
+      "title": {
+        "en": "Product tour",
+        "ru": "Тур по продукту",
+        "be": "Тур па прадукце"
+      },
+      "prompt": {
+        "en": "Threads product tour: a bold title, one app screen in a phone mockup, and a closing question.",
+        "ru": "Тур по продукту для Threads: крупный заголовок, один экран в мокапе телефона и вопрос в конце.",
+        "be": "Тур па прадукце для Threads: буйны загаловак, адзін экран у макапе тэлефона і пытанне ў канцы."
+      }
+    },
+    {
+      "key": "feature-launch",
+      "title": {
+        "en": "Feature launch",
+        "ru": "Запуск фичи",
+        "be": "Запуск фічы"
+      },
+      "prompt": {
+        "en": "Launch a new feature on Threads with four phone screenshots: the hook, two actions, and a reply prompt.",
+        "ru": "Запусти новую фичу в Threads четырьмя скринами телефона: хук, два действия и вопрос к ответам.",
+        "be": "Запусці новую фічу ў Threads чатырма скрынамі тэлефона: хук, два дзеянні і пытанне да адказаў."
+      }
+    }
+  ],
+  "resources": [
+    {
+      "key": "four-links",
+      "title": {
+        "en": "Four links",
+        "ru": "Четыре ссылки",
+        "be": "Чатыры спасылкі"
+      },
+      "prompt": {
+        "en": "Threads resource roundup: four cards, one useful site each, tablet mockup, cream editorial layout.",
+        "ru": "Подборка ресурсов для Threads: четыре карточки, один полезный сайт, мокап планшета, кремовая вёрстка.",
+        "be": "Падборка рэсурсаў для Threads: чатыры карткі, адзін карысны сайт, макап планшэта, крэмавая вёрстка."
+      }
+    },
+    {
+      "key": "save-shelf",
+      "title": {
+        "en": "Save shelf",
+        "ru": "Полка сохранений",
+        "be": "Паліца захаванняў"
+      },
+      "prompt": {
+        "en": "A weekly shelf of resources for designers: name, why open it, and a tablet screenshot on each Threads card.",
+        "ru": "Недельная полка ресурсов для дизайнеров: имя, зачем открыть и скрин планшета на каждой карточке Threads.",
+        "be": "Тыднёвая паліца рэсурсаў для дызайнераў: імя, навошта адкрыць і скрын планшэта на кожнай картцы Threads."
+      }
+    }
   ]
 };

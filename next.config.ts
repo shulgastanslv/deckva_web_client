@@ -3,6 +3,12 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
+const aiOrigin = (() => {
+  const raw = process.env.DECKVA_AI_URL?.trim() || "http://127.0.0.1:8000";
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+  return withProtocol.replace(/\/$/, "");
+})();
+
 const nextConfig: NextConfig = {
   // The VPS has 2GB RAM. `next build` already compiled; the follow-up `tsc`
   // was OOM-killed (anon-rss ~1.3GB) and the deploy script reported "build failed".
@@ -22,6 +28,14 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   // Preview tunnels (cloudflared) are a different origin than localhost.
   allowedDevOrigins: ["127.0.0.1", "*.trycloudflare.com"],
+  async rewrites() {
+    return [
+      {
+        source: "/mockups/:path*",
+        destination: `${aiOrigin}/mockups/:path*`,
+      },
+    ];
+  },
   async redirects() {
     return [
       {

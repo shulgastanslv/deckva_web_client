@@ -8,6 +8,9 @@ import { LayersIcon as Layers } from "@/components/icons/layers";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { ListChecksIcon as ListChecks } from "@/components/icons/list-checks";
+import { MonitorIcon as Monitor } from "@/components/icons/monitor";
+import { PackageIcon as Package } from "@/components/icons/package";
+import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { MessageCircleQuestionIcon as MessageCircleQuestion } from "@/components/icons/message-circle-question";
 import { NotebookTextIcon as NotebookText } from "@/components/icons/notebook-text";
 import { PaletteIcon as Palette } from "@/components/icons/palette";
@@ -48,6 +51,8 @@ export function StyleGlyph({
       return <NotebookText className={iconClass} />;
     case "checklist":
       return <ListChecks className={iconClass} />;
+    case "dev_tools":
+      return <Monitor className={iconClass} />;
     case "faq":
       return <MessageCircleQuestion className={iconClass} />;
     case "finish_phrase":
@@ -68,6 +73,10 @@ export function StyleGlyph({
       return <Images className={iconClass} />;
     case "objection":
       return <Scale className={iconClass} />;
+    case "resources":
+      return <Package className={iconClass} />;
+    case "screenshots":
+      return <Smartphone className={iconClass} />;
     case "vibe":
       return <Sun className={iconClass} />;
   }

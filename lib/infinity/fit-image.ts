@@ -151,7 +151,10 @@ export function stampImageFitTarget(
   const next = { ...obj };
   next.infinityTargetWidth = width;
   next.infinityTargetHeight = height;
-  next.infinityFitMode = fallback.mode ?? "cover";
+  next.infinityFitMode =
+    obj.infinityFitMode === "contain" || obj.infinityFitMode === "cover"
+      ? obj.infinityFitMode
+      : (fallback.mode ?? "cover");
   // Drop fake display size so Fabric keeps natural element metrics.
   delete next.width;
   delete next.height;

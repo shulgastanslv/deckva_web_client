@@ -6,6 +6,9 @@ import { FlameIcon as Flame } from "@/components/icons/flame";
 import { GraduationCapIcon as GraduationCap } from "@/components/icons/graduation-cap";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
+import { MonitorIcon as Monitor } from "@/components/icons/monitor";
+import { PackageIcon as Package } from "@/components/icons/package";
+import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
 import { ListChecksIcon as ListChecks } from "@/components/icons/list-checks";
 import { MessageCircleQuestionIcon as MessageCircleQuestion } from "@/components/icons/message-circle-question";
@@ -64,6 +67,7 @@ const STYLE_VISUALS: Record<StyleKey, StyleVisual> = {
   base: { Icon: Layers, tone: "text-slate-500 dark:text-slate-400" },
   cheatsheet: { Icon: NotebookText, tone: "text-indigo-500 dark:text-indigo-400" },
   checklist: { Icon: ListChecks, tone: "text-sky-500 dark:text-sky-400" },
+  dev_tools: { Icon: Monitor, tone: "text-lime-600 dark:text-lime-400" },
   faq: { Icon: MessageCircleQuestion, tone: "text-blue-500 dark:text-blue-400" },
   finish_phrase: { Icon: Quote, tone: "text-pink-500 dark:text-pink-400" },
   flash_sale: { Icon: BadgePercent, tone: "text-amber-500 dark:text-amber-400" },
@@ -74,6 +78,8 @@ const STYLE_VISUALS: Record<StyleKey, StyleVisual> = {
   mini_lessons: { Icon: GraduationCap, tone: "text-cyan-500 dark:text-cyan-400" },
   mood: { Icon: Images, tone: "text-stone-500 dark:text-stone-400" },
   objection: { Icon: Scale, tone: "text-rose-500 dark:text-rose-400" },
+  resources: { Icon: Package, tone: "text-orange-600 dark:text-orange-400" },
+  screenshots: { Icon: Smartphone, tone: "text-blue-600 dark:text-blue-400" },
   vibe: { Icon: Sun, tone: "text-yellow-500 dark:text-yellow-400" },
 };
 

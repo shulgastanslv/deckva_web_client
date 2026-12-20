@@ -7,6 +7,7 @@ export const STYLE_KEYS = [
   "base",
   "cheatsheet",
   "checklist",
+  "dev_tools",
   "faq",
   "finish_phrase",
   "flash_sale",
@@ -17,6 +18,8 @@ export const STYLE_KEYS = [
   "mini_lessons",
   "mood",
   "objection",
+  "resources",
+  "screenshots",
   "vibe",
 ] as const;
 
