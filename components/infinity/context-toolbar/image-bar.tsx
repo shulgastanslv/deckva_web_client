@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -32,6 +32,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PillSlider } from "@/components/ui/pill-slider";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
+import type { MockupSpec } from "@/lib/infinity/insert-spec";
+import { mockupById } from "@/lib/infinity/mockup-catalog";
+import { composeMockup } from "@/lib/infinity/render-insert";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import {
   DEFAULT_IMAGE_FX,
@@ -60,6 +63,20 @@ import { FloatingAboveSelection } from "./floating-above-selection";
 import { OpacityControl } from "./opacity-control";
 import { SizeFields } from "./size-fields";
 
+async function applyMockupScreenshot(
+  manager: NonNullable<ReturnType<typeof useInfinityManager>>,
+  screenshot: string | undefined,
+) {
+  const edit = manager.readInsertEdit();
+  if (edit?.kind !== "mockup") return;
+  const spec = edit.spec as MockupSpec;
+  const mockup = mockupById(spec.mockupId);
+  if (!mockup) return;
+  const next: MockupSpec = { mockupId: spec.mockupId, screenshot };
+  const dataUrl = await composeMockup(mockup.src, screenshot);
+  await manager.replaceInsertImage(dataUrl, "mockup", next);
+}
+
 export function ImageBar({
   removeBackground = removeBackgroundAction,
   upscale = upscaleImageAction,
@@ -82,7 +99,9 @@ export function ImageBar({
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [moreBadge, setMoreBadge] = useState(false);
   const singleImage = (manager?.getActiveObjects().length ?? 0) === 1;
-  const [canEditInsert, setCanEditInsert] = useState(false);
+  const [isMockup, setIsMockup] = useState(false);
+  const [mockupHasShot, setMockupHasShot] = useState(false);
+  const screenshotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMoreBadge(
@@ -100,7 +119,10 @@ export function ImageBar({
     setHeight(h || 1);
     setRatio((w || 1) / Math.max(1, h || 1));
     setFx(manager?.getActiveImageFx() ?? DEFAULT_IMAGE_FX);
-    setCanEditInsert(Boolean(manager?.readInsertEdit()));
+    const edit = manager?.readInsertEdit();
+    const mockup = edit?.kind === "mockup" ? (edit.spec as MockupSpec) : null;
+    setIsMockup(Boolean(mockup?.mockupId));
+    setMockupHasShot(Boolean(mockup?.screenshot));
   }, [manager, selectionKind]);
 
   const commitSize = (nextW: number, nextH: number) => {
@@ -251,22 +273,53 @@ export function ImageBar({
           {t("magicLayer")}
         </button>
         <span className={divider} aria-hidden />
-        {canEditInsert ? (
-          <button
-            type="button"
-            className={chip}
-            aria-label={t("editInsert")}
-            onClick={() => {
-              const edit = manager?.readInsertEdit();
-              if (!edit) return;
-              useInfinityStore.getState().setInsertEdit({
-                kind: edit.kind,
-                spec: edit.spec as never,
-              });
-            }}
-          >
-            {t("editInsert")}
-          </button>
+        {isMockup ? (
+          <>
+            <input
+              ref={screenshotRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file || !manager) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result !== "string") return;
+                  void applyMockupScreenshot(manager, reader.result).then(() => {
+                    setMockupHasShot(true);
+                  });
+                };
+                reader.readAsDataURL(file);
+              }}
+            />
+            <button
+              type="button"
+              className={chip}
+              aria-label={t("mockupScreenshot")}
+              disabled={busy !== null}
+              onClick={() => screenshotRef.current?.click()}
+            >
+              {t("mockupScreenshot")}
+            </button>
+            {mockupHasShot ? (
+              <button
+                type="button"
+                className={chip}
+                aria-label={t("mockupScreenshotClear")}
+                disabled={busy !== null}
+                onClick={() => {
+                  if (!manager) return;
+                  void applyMockupScreenshot(manager, undefined).then(() => {
+                    setMockupHasShot(false);
+                  });
+                }}
+              >
+                {t("mockupScreenshotClear")}
+              </button>
+            ) : null}
+          </>
         ) : null}
         <button
           type="button"

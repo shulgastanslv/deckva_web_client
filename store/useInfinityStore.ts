@@ -98,7 +98,6 @@ type InfinityStore = {
   canRedo: boolean;
   sidePanel: InfinitySidePanel;
   exportOpen: boolean;
-  insertEdit: import("@/lib/infinity/insert-spec").InsertEdit | null;
 
   setCanvasMeta: (meta: {
     canvasId: string | null;
@@ -139,10 +138,6 @@ type InfinityStore = {
   setHistoryFlags: (flags: { canUndo: boolean; canRedo: boolean }) => void;
   setSidePanel: (panel: InfinitySidePanel) => void;
   setExportOpen: (open: boolean) => void;
-  setInsertEdit: (
-    insertEdit: import("@/lib/infinity/insert-spec").InsertEdit | null,
-  ) => void;
-  clearInsertEdit: () => void;
   toggleSidePanel: (panel: Exclude<InfinitySidePanel, "none">) => void;
   markDirty: () => void;
   markClean: () => void;
@@ -214,7 +209,6 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   canRedo: false,
   sidePanel: "none",
   exportOpen: false,
-  insertEdit: null,
 
   setCanvasMeta: ({ canvasId, title, isPublic }) =>
     set((state) => ({
@@ -402,8 +396,6 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setHistoryFlags: ({ canUndo, canRedo }) => set({ canUndo, canRedo }),
   setSidePanel: (sidePanel) => set({ sidePanel }),
   setExportOpen: (exportOpen) => set({ exportOpen }),
-  setInsertEdit: (insertEdit) => set({ insertEdit }),
-  clearInsertEdit: () => set({ insertEdit: null }),
   toggleSidePanel: (panel) =>
     set((state) => ({
       sidePanel: state.sidePanel === panel ? "none" : panel,
@@ -447,6 +439,5 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       canRedo: false,
       sidePanel: "none",
       exportOpen: false,
-      insertEdit: null,
     }),
 }));
