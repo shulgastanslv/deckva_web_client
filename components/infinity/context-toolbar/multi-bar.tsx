@@ -23,6 +23,7 @@ import {
   shell,
 } from "./chrome";
 import { FloatingAboveSelection } from "./floating-above-selection";
+import { OpacityControl } from "./opacity-control";
 
 export function MultiBar({ onExport }: { onExport: () => void }) {
   const t = useTranslations("infinity.toolbar");
@@ -32,7 +33,6 @@ export function MultiBar({ onExport }: { onExport: () => void }) {
   const grouped = Boolean(manager?.selectionIsGrouped());
   const [fill, setFill] = useState("#d4d4d4");
   const [stroke, setStroke] = useState("#171717");
-  const [opacity, setOpacity] = useState(100);
 
   useEffect(() => {
     if (selectionKind !== "multi") return;
@@ -40,7 +40,6 @@ export function MultiBar({ onExport }: { onExport: () => void }) {
     if (!obj) return;
     setFill(asCssColor(obj.fill, "#d4d4d4"));
     setStroke(asCssColor(obj.stroke, "#171717"));
-    setOpacity(Math.round((obj.opacity ?? 1) * 100));
   }, [manager, selectionKind]);
 
   return (
@@ -69,22 +68,7 @@ export function MultiBar({ onExport }: { onExport: () => void }) {
           title={t("stroke")}
           className={colorSwatchStroke}
         />
-        <label className={cn(chip, "gap-1.5")}>
-          <span className="text-muted-foreground">{t("opacity")}</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={opacity}
-            aria-label={t("opacity")}
-            className="h-1 w-16 accent-foreground"
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              setOpacity(next);
-              manager?.updateActiveSelectionStyle({ opacity: next / 100 });
-            }}
-          />
-        </label>
+        <OpacityControl />
         <span className={divider} aria-hidden />
         <button
           type="button"

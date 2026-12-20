@@ -34,6 +34,7 @@ import {
 } from "./chrome";
 import { FloatingAboveSelection } from "./floating-above-selection";
 import { ObjectFxMenu } from "./object-fx-menu";
+import { OpacityControl } from "./opacity-control";
 import { SizeFields } from "./size-fields";
 
 export function FrameBar({ onExport }: { onExport: () => void }) {
@@ -283,6 +284,10 @@ export function FrameBar({ onExport }: { onExport: () => void }) {
             setRatio(width / Math.max(1, height));
           }}
         />
+
+        <span className={divider} aria-hidden />
+
+        <OpacityControl />
 
         <span className={divider} aria-hidden />
 

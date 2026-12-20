@@ -228,6 +228,8 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
         const { useInfinityStore } = await import("@/store/useInfinityStore");
         useInfinityStore.getState().setPublic(true);
       }
+      const { syncPublishMarks } = await import("@/lib/studio/publish-marks");
+      syncPublishMarks(pending.draft.items.map((item) => item.objectId));
       emitPublicFeed();
       const canvasId = pending.draft.canvasId;
       const doc =

@@ -57,6 +57,7 @@ import {
   type TextAlign,
 } from "./chrome";
 import { FloatingAboveSelection } from "./floating-above-selection";
+import { OpacityControl } from "./opacity-control";
 import { applyTextList, transformTextCase } from "./text-bar-helpers";
 
 export function TextBar() {
@@ -464,6 +465,10 @@ export function TextBar() {
             </div>
           </PopoverContent>
         </Popover>
+
+        <span className={divider} aria-hidden />
+
+        <OpacityControl />
 
         <span className={divider} aria-hidden />
 

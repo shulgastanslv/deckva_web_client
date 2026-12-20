@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
-import { ExportModal } from "@/components/export/export-modal";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 import { FrameBar } from "./context-toolbar/frame-bar";
@@ -17,12 +16,12 @@ import { FrameBackgroundOffer } from "./frame-bg-offer";
 export function InfinityContextToolbar() {
   const tool = useInfinityStore((s) => s.tool);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
-  const [exportOpen, setExportOpen] = useState(false);
+  const openExport = () => useInfinityStore.getState().setExportOpen(true);
 
   let bar: ReactNode = null;
   if (tool === "pen") bar = <PenBar />;
   else if (selectionKind === "frame") {
-    bar = <FrameBar onExport={() => setExportOpen(true)} />;
+    bar = <FrameBar onExport={openExport} />;
   } else if (selectionKind === "text") bar = <TextBar />;
   else if (selectionKind === "shape" || selectionKind === "path") {
     bar = <ShapeBar />;
@@ -30,14 +29,13 @@ export function InfinityContextToolbar() {
   else if (selectionKind === "video" || selectionKind === "audio") {
     bar = <MediaBar />;
   } else if (selectionKind === "multi") {
-    bar = <MultiBar onExport={() => setExportOpen(true)} />;
+    bar = <MultiBar onExport={openExport} />;
   }
 
   return (
     <>
       {bar}
       <FrameBackgroundOffer />
-      <ExportModal open={exportOpen} onOpenChange={setExportOpen} />
     </>
   );
 }

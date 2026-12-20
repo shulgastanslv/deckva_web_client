@@ -116,6 +116,7 @@ export function GenerationChatComposer({
     publicAsSlide?: string;
     publicAsElement?: string;
     publicAsCarousel?: string;
+    updateCarousel?: string;
     makePrivate?: string;
     makeCarouselPrivate?: string;
     notNow?: string;
@@ -183,6 +184,7 @@ export function GenerationChatComposer({
               publicAsSlide: labels.publicAsSlide ?? "",
               publicAsElement: labels.publicAsElement ?? "",
               publicAsCarousel: labels.publicAsCarousel ?? "",
+              updateCarousel: labels.updateCarousel ?? "",
               makePrivate: labels.makePrivate ?? "",
               makeCarouselPrivate: labels.makeCarouselPrivate ?? "",
               notNow: labels.notNow ?? "",

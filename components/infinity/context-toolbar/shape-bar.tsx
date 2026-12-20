@@ -30,6 +30,7 @@ import {
 } from "./chrome";
 import { FloatingAboveSelection } from "./floating-above-selection";
 import { ObjectFxMenu } from "./object-fx-menu";
+import { OpacityControl } from "./opacity-control";
 import { SizeFields } from "./size-fields";
 
 export function ShapeBar() {
@@ -161,6 +162,10 @@ export function ShapeBar() {
             />
           </>
         ) : null}
+
+        <span className={divider} aria-hidden />
+
+        <OpacityControl />
 
         <span className={divider} aria-hidden />
 

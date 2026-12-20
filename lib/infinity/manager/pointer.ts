@@ -41,7 +41,11 @@ function pointerOnFrameEdge(
   return !pointInBox(point, inner);
 }
 
-/** Ctrl/Cmd + drag on empty frame fill starts a marquee for slide objects. */
+/**
+ * Drag on empty frame fill starts a marquee.
+ * Ctrl/Cmd always marquees. Without the modifier, an unselected frame
+ * marquees so objects inside can be picked; a selected frame still moves.
+ */
 export function beginFrameInteriorMarquee(
   mgr: InfinityManager,
   opt: TPointerEventInfo,
@@ -50,7 +54,9 @@ export function beginFrameInteriorMarquee(
   const target = opt.target;
   if (!target || !isInfinityFrame(target) || isObjectLocked(target)) return;
   const event = opt.e as MouseEvent;
-  if (!event.ctrlKey && !event.metaKey) return;
+  const modifier = Boolean(event.ctrlKey || event.metaKey);
+  const alreadySelected = mgr.selectionOnDown.includes(target);
+  if (!modifier && alreadySelected) return;
   const viewportPoint = mgr.canvas.getViewportPoint(event);
   if (target.findControl(viewportPoint)) return;
   const pointer = mgr.canvas.getScenePoint(event);
@@ -64,6 +70,8 @@ export function beginFrameInteriorMarquee(
     deltaX: 0,
     deltaY: 0,
   };
+  mgr.frameDrag = null;
+  mgr.frameDrags.clear();
 }
 
 export function onPointerDown(mgr: InfinityManager, opt: TPointerEventInfo) {

@@ -27,7 +27,7 @@ import type {
 } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
 import { syncActiveSelectionLock } from "@/lib/infinity/object-lock";
-import type { SceneBox } from "@/lib/infinity/frame-parent";
+import { objectSceneBox, type SceneBox } from "@/lib/infinity/frame-parent";
 
 
 type CanvasWithSelector = InfinityManager["canvas"] & {
@@ -237,16 +237,21 @@ export function listSelectedFrameRects(mgr: InfinityManager): Array< {
         typeof meta.name === "string" && meta.name && meta.name !== "frame"
           ? meta.name
           : id;
+      const box = objectSceneBox(obj);
       frames.push({
         id,
         name,
-        left: obj.left ?? 0,
-        top: obj.top ?? 0,
-        width: Math.max(1, (obj.width ?? 0) * (obj.scaleX ?? 1)),
-        height: Math.max(1, (obj.height ?? 0) * (obj.scaleY ?? 1)),
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: box.height,
       });
     }
-    return frames;
+    return frames.sort((a, b) => {
+      const top = a.top - b.top;
+      if (Math.abs(top) > 8) return top;
+      return a.left - b.left;
+    });
   }
 
 

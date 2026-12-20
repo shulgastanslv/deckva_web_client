@@ -9,12 +9,14 @@ import {
   toggleMediaPlayback,
 } from "@/lib/infinity/media-objects";
 import type { InfinityContextMenuPayload } from "@/lib/infinity/manager-chrome";
+import { readMarqueeBox } from "@/lib/infinity/manager/selection";
 
 export function bindEvents(mgr: InfinityManager) {
     mgr.canvas.on("mouse:down:before", (opt) => {
       const event = opt.e as MouseEvent;
       mgr.additiveSelectionBase =
         event.ctrlKey || event.metaKey ? mgr.canvas.getActiveObjects() : null;
+      mgr.selectionOnDown = mgr.canvas.getActiveObjects();
     });
     mgr.canvas.on("object:modified", (opt) => {
       mgr.clearAlignGuides();
@@ -78,6 +80,10 @@ export function bindEvents(mgr: InfinityManager) {
       }
       mgr.moveFrameChildrenWithFrame(target);
       mgr.applyAlignGuides(target);
+    });
+
+    mgr.canvas.on("mouse:up:before", () => {
+      mgr.lastMarquee = readMarqueeBox(mgr);
     });
 
     mgr.canvas.on("mouse:up", () => {

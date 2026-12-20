@@ -28,13 +28,32 @@ export function objectGroupId(obj: FabricObject): string | null {
   return typeof id === "string" && id.trim() ? id.trim() : null;
 }
 
-export function boxContainsBox(outer: SceneBox, inner: SceneBox): boolean {
+export function boxContainsBox(
+  outer: SceneBox,
+  inner: SceneBox,
+  pad = 1,
+): boolean {
   return (
-    inner.left >= outer.left &&
-    inner.top >= outer.top &&
-    inner.left + inner.width <= outer.left + outer.width &&
-    inner.top + inner.height <= outer.top + outer.height
+    inner.left >= outer.left - pad &&
+    inner.top >= outer.top - pad &&
+    inner.left + inner.width <= outer.left + outer.width + pad &&
+    inner.top + inner.height <= outer.top + outer.height + pad
   );
+}
+
+/** Visual corners of a frame, including stroke. */
+export function frameCornerBox(frame: FabricObject): SceneBox {
+  try {
+    const bound = frame.getBoundingRect();
+    return {
+      left: bound.left,
+      top: bound.top,
+      width: Math.max(1, bound.width),
+      height: Math.max(1, bound.height),
+    };
+  } catch {
+    return objectSceneBox(frame);
+  }
 }
 
 function frameChildren<T extends FabricObject>(
@@ -70,7 +89,7 @@ export function collapseSelectionToFrames<T extends FabricObject>(
     const children = frameChildren(obj, all);
     const selectedChildren = children.filter((child) => selectedSet.has(child));
     const frameFullyInMarquee = Boolean(
-      marquee && boxContainsBox(marquee, objectSceneBox(obj)),
+      marquee && boxContainsBox(marquee, frameCornerBox(obj)),
     );
 
     if (marquee && !frameFullyInMarquee) {

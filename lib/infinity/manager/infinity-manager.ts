@@ -87,6 +87,8 @@ export class InfinityManager {
   alignGuides: AlignGuide[] = [];
   lastMarquee: { left: number; top: number; width: number; height: number } | null = null;
   additiveSelectionBase: FabricObject[] | null = null;
+  /** Selection snapshot from mouse:down:before, before Fabric updates the active object. */
+  selectionOnDown: FabricObject[] = [];
   frameDrag: FrameDragState | null = null;
   frameDrags = new Map<string, { lastLeft: number; lastTop: number }>();
   normalizingSelection = false;

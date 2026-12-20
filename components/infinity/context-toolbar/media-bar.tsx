@@ -23,6 +23,7 @@ import {
   shell,
 } from "./chrome";
 import { FloatingAboveSelection } from "./floating-above-selection";
+import { OpacityControl } from "./opacity-control";
 
 export function MediaBar() {
   const t = useTranslations("infinity.toolbar");
@@ -95,6 +96,7 @@ export function MediaBar() {
           >
           <Download className={menuIconClass} />
         </Button>
+        <OpacityControl />
         <ApplyAcrossSlidesButton
           className={chipIcon}
           iconClassName={menuIconClass}

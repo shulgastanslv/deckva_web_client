@@ -179,7 +179,11 @@ export function listFrameRects(mgr: InfinityManager): Array<{
       height: box.height,
     });
   }
-  return frames;
+  return frames.sort((a, b) => {
+    const top = a.top - b.top;
+    if (Math.abs(top) > 8) return top;
+    return a.left - b.left;
+  });
 }
 
 export function captureFrameDataUrl(

@@ -14,6 +14,7 @@ import {
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import { shrinkPublicPreview } from "@/lib/studio/public-preview";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
+import { listMarkedObjects } from "@/lib/studio/publish-marks";
 
 export type PublishDraftItem = {
   objectId: string;
@@ -74,22 +75,42 @@ export async function readObjectsPublicState(
   return result.success ? result.isPublic : false;
 }
 
+function isPublishImage(object: { type?: string }) {
+  return object.type === "image" || object.type === "Image";
+}
+
+function sortCanvasObjects<T extends { top?: number; left?: number }>(
+  objects: T[],
+) {
+  return objects.slice().sort((a, b) => {
+    const top = (a.top ?? 0) - (b.top ?? 0);
+    if (Math.abs(top) > 8) return top;
+    return (a.left ?? 0) - (b.left ?? 0);
+  });
+}
+
 function selectedObjects(
   manager: InfinityManager,
   selected: SelectedCanvasObject,
 ) {
-  return (
-    selected.kind === "multi"
+  return sortCanvasObjects(
+    (selected.kind === "multi"
       ? manager.getActiveObjects()
       : [manager.getActiveObject()]
-  )
-    .filter((object): object is NonNullable<typeof object> => Boolean(object))
-    .slice()
-    .sort((a, b) => {
-      const top = (a.top ?? 0) - (b.top ?? 0);
-      if (Math.abs(top) > 8) return top;
-      return (a.left ?? 0) - (b.left ?? 0);
-    });
+    ).filter((object): object is NonNullable<typeof object> => Boolean(object)),
+  );
+}
+
+/** Frames are slides when the board has them; otherwise canvas images form the carousel. */
+export function listCarouselSlideObjects(manager: InfinityManager) {
+  const objects = manager.getObjects();
+  const frames = objects.filter((obj) => isInfinityFrame(obj));
+  if (frames.length > 0) return sortCanvasObjects(frames);
+  return sortCanvasObjects(objects.filter((obj) => isPublishImage(obj)));
+}
+
+function slidesForCarouselPublish(manager: InfinityManager) {
+  return listMarkedObjects(manager);
 }
 
 async function captureItems(
@@ -131,13 +152,21 @@ export async function buildSelectionPublishDraft(options: {
 }): Promise<PublishDraft | { error: string }> {
   const { manager, canvasId, selected, title } = options;
   if (!canvasId) return { error: "canvas" };
-  const objects = selectedObjects(manager, selected);
+  const objects =
+    selected.kind === "multi"
+      ? listMarkedObjects(manager)
+      : selectedObjects(manager, selected);
   if (objects.length === 0) return { error: "selection" };
   const items = await captureItems(manager, objects, title);
   if ("error" in items) return items;
   const framesOnly = items.every((item) => item.kind === "frame");
+  const imagesOnly = objects.every((object) => isPublishImage(object));
   const layout: PublicWorkLayout =
-    items.length === 1 ? "single" : framesOnly ? "carousel" : "elements";
+    items.length === 1
+      ? "single"
+      : framesOnly || imagesOnly
+        ? "carousel"
+        : "elements";
   const kind: PublicFeedKind =
     layout === "carousel"
       ? "canvas"
@@ -160,17 +189,9 @@ export async function buildCarouselPublishDraft(options: {
 }): Promise<PublishDraft | { error: string }> {
   const { manager, canvasId, title } = options;
   if (!canvasId) return { error: "canvas" };
-  const frames = manager
-    .getObjects()
-    .filter((obj) => isInfinityFrame(obj))
-    .slice()
-    .sort((a, b) => {
-      const top = (a.top ?? 0) - (b.top ?? 0);
-      if (Math.abs(top) > 8) return top;
-      return (a.left ?? 0) - (b.left ?? 0);
-    });
-  if (frames.length === 0) return { error: "selection" };
-  const items = await captureItems(manager, frames, title);
+  const slides = slidesForCarouselPublish(manager);
+  if (slides.length === 0) return { error: "selection" };
+  const items = await captureItems(manager, slides, title);
   if ("error" in items) return items;
   return {
     canvasId,
@@ -267,6 +288,8 @@ export async function toggleSelectionPublic(options: {
       objectIds,
     });
     if (result.success === false) return result;
+    const { unmarkPublishIds } = await import("@/lib/studio/publish-marks");
+    unmarkPublishIds(objectIds);
     return { success: true, published: 0 };
   }
   return { success: false, error: "publish-chat" };
@@ -283,11 +306,9 @@ export async function publishCarouselFrames(options: {
 > {
   if (!options.canvasId) return { success: false, error: "canvas" };
   if (!options.makePublic) {
-    const frames = options.manager
-      .getObjects()
-      .filter((obj) => isInfinityFrame(obj));
-    const objectIds = frames
-      .map((frame) => options.manager.ensureObjectId(frame))
+    const slides = listMarkedObjects(options.manager);
+    const objectIds = slides
+      .map((slide) => options.manager.ensureObjectId(slide))
       .filter((id): id is string => Boolean(id));
     const result = await unpublishCanvasObjects({
       canvasId: options.canvasId,

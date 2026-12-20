@@ -97,7 +97,10 @@ export function InfinityGenerationPanel({
   const selectionActions = selected
     ? selectedObjectActions(selected, { canvasPublic }).map((id) => ({
         id,
-        label: t(`selectionAction.${id}`),
+        label:
+          id === SelectedObjectActionId.MakePublicCarousel && canvasPublic
+            ? t("selectionAction.updateCarousel")
+            : t(`selectionAction.${id}`),
       }))
     : [];
   const runSelectionAction = (id: SelectedObjectActionId) => {
@@ -127,7 +130,13 @@ export function InfinityGenerationPanel({
           canvasId,
           title: useInfinityStore.getState().canvasTitle,
         }).then((result) => {
-          if (!result.success) toast.error(t("selectionPublicFailed"));
+          if (result.success === false) {
+            toast.error(
+              result.error === "selection"
+                ? t("markItemsFirst")
+                : t("selectionPublicFailed"),
+            );
+          }
         });
         return;
       }
@@ -162,7 +171,13 @@ export function InfinityGenerationPanel({
           selected,
           title: selectedLabel ?? selected.name ?? selected.kind,
         }).then((result) => {
-          if (!result.success) toast.error(t("selectionPublicFailed"));
+          if (result.success === false) {
+            toast.error(
+              result.error === "selection"
+                ? t("markItemsFirst")
+                : t("selectionPublicFailed"),
+            );
+          }
         });
         return;
       }
@@ -450,6 +465,7 @@ export function InfinityGenerationPanel({
             publicAsSlide: t("selectionAction.makePublicSlide"),
             publicAsElement: t("selectionAction.makePublic"),
             publicAsCarousel: t("selectionAction.makePublicCarousel"),
+            updateCarousel: t("selectionAction.updateCarousel"),
             makePrivate: t("selectionAction.makePrivate"),
             makeCarouselPrivate: t("selectionAction.makePrivateCarousel"),
             notNow: t("publicSuggestNotNow"),

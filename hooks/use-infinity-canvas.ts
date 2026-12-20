@@ -105,6 +105,7 @@ export function useInfinityCanvas() {
         isOwner: result.isOwner,
         ownerName: result.ownerName,
         remixOffer: null,
+        publishMarks: [],
       });
       useInfinityStore.getState().setDocument(doc, false);
       useInfinityStore.getState().markClean();
@@ -132,6 +133,24 @@ export function useInfinityCanvas() {
           }
         } catch {
           /* stash miss — non-fatal */
+        }
+        if (result.isOwner) {
+          try {
+            const { listCanvasPublishedObjectIds } = await import(
+              "@/actions/public-feed"
+            );
+            const published = await listCanvasPublishedObjectIds({
+              canvasId: result.id,
+            });
+            if (published.success) {
+              const { hydratePublishMarks } = await import(
+                "@/lib/studio/publish-marks"
+              );
+              hydratePublishMarks(live, published.objectIds);
+            }
+          } catch {
+            /* unpublished canvas */
+          }
         }
       }
       setCanvasInUrl(result.id);

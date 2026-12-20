@@ -527,7 +527,7 @@ export function useGenerationPanel(props: {
         title: offer.work.title,
       });
       if ("error" in draft) {
-        toast.error(t("failed"));
+        toast.error(draft.error === "selection" ? t("markItemsFirst") : t("failed"));
         return;
       }
       const result = await publishDraftWork(
@@ -546,6 +546,8 @@ export function useGenerationPanel(props: {
         canvasId,
         carouselPublishSignature(manager.snapshot()),
       );
+      const { syncPublishMarks } = await import("@/lib/studio/publish-marks");
+      syncPublishMarks(draft.items.map((item) => item.objectId));
       emitPublicFeed();
       toast.success(t("publishUpdated", { title: offer.work.title }));
       setChatMessages((prev) => [

@@ -170,9 +170,9 @@ async function findExistingPublicWork(
     });
   }
   if (!input.canvasId) return null;
-  if (input.layout === "carousel") {
+  if (input.layout === "carousel" || input.layout === "elements") {
     return prisma.publicWork.findFirst({
-      where: { userId, canvasId: input.canvasId, layout: "carousel" },
+      where: { userId, canvasId: input.canvasId, layout: input.layout },
       orderBy: { updatedAt: "desc" },
       select: { id: true, title: true, description: true, details: true },
     });
@@ -253,6 +253,33 @@ export async function listPublicFeed(input?: {
     };
   } catch (err) {
     console.error("listPublicFeed error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function listCanvasPublishedObjectIds(input: {
+  canvasId: string;
+}): Promise<ActionResult<{ objectIds: string[] }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = z
+      .object({ canvasId: z.string().trim().min(1) })
+      .safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+    const rows = await prisma.publicWork.findMany({
+      where: { userId, canvasId: parsed.data.canvasId },
+      select: { objectIds: true },
+    });
+    return {
+      success: true,
+      objectIds: [...new Set(rows.flatMap((row) => row.objectIds))],
+    };
+  } catch (err) {
+    console.error("listCanvasPublishedObjectIds error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

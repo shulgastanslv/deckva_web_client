@@ -290,7 +290,7 @@ export function InfinityCanvasContextMenu() {
                 >
                   <DropdownMenuItem
                     className={itemClass}
-                    onSelect={() => manager?.exportActiveObject("object.png")}
+                    onSelect={() => useInfinityStore.getState().setExportOpen(true)}
                   >
                     PNG
                   </DropdownMenuItem>
@@ -340,7 +340,13 @@ export function InfinityCanvasContextMenu() {
                           selected: snap,
                           title: snap.name ?? snap.text ?? snap.kind,
                         }).then((result) => {
-                          if (!result.success) toast.error(t("publicFailed"));
+                          if (result.success === false) {
+                            toast.error(
+                              result.error === "selection"
+                                ? tGenerate("markItemsFirst")
+                                : t("publicFailed"),
+                            );
+                          }
                         });
                         return;
                       }
@@ -372,38 +378,50 @@ export function InfinityCanvasContextMenu() {
                     className={itemClass}
                     onSelect={() => {
                       if (!manager) return;
-                      const next = !canvasIsPublic;
-                      if (next) {
-                        toast.message(tGenerate("publishChatStarted"));
-                        void beginCarouselPublish({
-                          manager,
-                          canvasId,
-                          title: useInfinityStore.getState().canvasTitle,
-                        }).then((result) => {
-                          if (!result.success) toast.error(t("publicFailed"));
-                        });
-                        return;
-                      }
-                      void publishCarouselFrames({
+                      toast.message(tGenerate("publishChatStarted"));
+                      void beginCarouselPublish({
                         manager,
                         canvasId,
                         title: useInfinityStore.getState().canvasTitle,
-                        makePublic: false,
                       }).then((result) => {
-                        if (!result.success) {
-                          toast.error(t("publicFailed"));
-                          return;
+                        if (result.success === false) {
+                          toast.error(
+                            result.error === "selection"
+                              ? tGenerate("markItemsFirst")
+                              : t("publicFailed"),
+                          );
                         }
-                        useInfinityStore.getState().setPublic(false);
-                        emitPublicFeed();
-                        toast.message(t("carouselPrivate"));
                       });
                     }}
                   >
                     {canvasIsPublic
-                      ? t("makeCarouselPrivate")
+                      ? t("updateCarousel")
                       : t("publicAsCarousel")}
                   </DropdownMenuItem>
+                  {canvasIsPublic ? (
+                    <DropdownMenuItem
+                      className={itemClass}
+                      onSelect={() => {
+                        if (!manager) return;
+                        void publishCarouselFrames({
+                          manager,
+                          canvasId,
+                          title: useInfinityStore.getState().canvasTitle,
+                          makePublic: false,
+                        }).then((result) => {
+                          if (!result.success) {
+                            toast.error(t("publicFailed"));
+                            return;
+                          }
+                          useInfinityStore.getState().setPublic(false);
+                          emitPublicFeed();
+                          toast.message(t("carouselPrivate"));
+                        });
+                      }}
+                    >
+                      {t("makeCarouselPrivate")}
+                    </DropdownMenuItem>
+                  ) : null}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
 
@@ -449,6 +467,15 @@ export function InfinityCanvasContextMenu() {
               >
                 {t("paste")}
                 <DropdownMenuShortcut>{mod}+V</DropdownMenuShortcut>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => useInfinityStore.getState().setExportOpen(true)}
+              >
+                {tt("export")}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />

@@ -43,11 +43,10 @@ export function selectedObjectActions(
       ? SelectedObjectActionId.MakePrivate
       : SelectedObjectActionId.MakePublic,
   );
-  actions.push(
-    options?.canvasPublic
-      ? SelectedObjectActionId.MakePrivateCarousel
-      : SelectedObjectActionId.MakePublicCarousel,
-  );
+  actions.push(SelectedObjectActionId.MakePublicCarousel);
+  if (options?.canvasPublic) {
+    actions.push(SelectedObjectActionId.MakePrivateCarousel);
+  }
   actions.push(SelectedObjectActionId.Remix);
   actions.push(SelectedObjectActionId.Delete);
   return actions;

@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
 import { AuthModal } from "@/components/auth/auth-modal";
+import { ExportModal } from "@/components/export/export-modal";
+import { DownloadIcon as Download } from "@/components/icons/download";
 import {
   infinityChromeH,
   infinityChromeIcon,
@@ -74,6 +76,8 @@ export function Header({
   const isDirty = useInfinityStore((s) => s.isDirty);
   const canUndo = useInfinityStore((s) => s.canUndo);
   const canRedo = useInfinityStore((s) => s.canRedo);
+  const exportOpen = useInfinityStore((s) => s.exportOpen);
+  const setExportOpen = useInfinityStore((s) => s.setExportOpen);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const zoom = useInfinityStore((s) => s.viewport.zoom);
   const { rename, persist, remove } = useInfinityCanvas();
@@ -383,9 +387,27 @@ export function Header({
           <InfinityBrandKitMenu
             triggerClassName={cn(headerControlH, ghostBtn)}
           />
+
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className={cn(
+              headerControlH,
+              infinityChromeText,
+              ghostBtn,
+              "gap-1.5 px-2.5",
+            )}
+            aria-label={tc("export")}
+            onClick={() => setExportOpen(true)}
+          >
+            <Download className={headerIconClass} />
+            <span className="hidden sm:inline">{tc("export")}</span>
+          </Button>
         </div>
       </header>
 
+      <ExportModal open={exportOpen} onOpenChange={setExportOpen} />
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
     </>
   );

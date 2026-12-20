@@ -46,6 +46,7 @@ export function GenerationSelectionBar({
     publicAsSlide: string;
     publicAsElement: string;
     publicAsCarousel: string;
+    updateCarousel: string;
     makePrivate: string;
     makeCarouselPrivate: string;
     notNow: string;
@@ -121,19 +122,26 @@ export function GenerationSelectionBar({
               type="button"
               disabled={disabled}
               className="inline-flex max-w-full items-center gap-2 rounded-md bg-muted/50 px-3 py-1.5 text-left text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70 disabled:opacity-50 dark:bg-muted/35"
-              onClick={() =>
-                onAction(
-                  canvasPublic ? "makePrivateCarousel" : "makePublicCarousel",
-                )
-              }
+              onClick={() => onAction("makePublicCarousel")}
             >
               <CornerDownRight className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
               <span className="truncate">
                 {canvasPublic
-                  ? labels.makeCarouselPrivate
+                  ? labels.updateCarousel
                   : labels.publicAsCarousel}
               </span>
             </button>
+            {canvasPublic ? (
+              <button
+                type="button"
+                disabled={disabled}
+                className="inline-flex max-w-full items-center gap-2 rounded-md bg-muted/50 px-3 py-1.5 text-left text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70 disabled:opacity-50 dark:bg-muted/35"
+                onClick={() => onAction("makePrivateCarousel")}
+              >
+                <CornerDownRight className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+                <span className="truncate">{labels.makeCarouselPrivate}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className="px-1 py-0.5 text-[12px] font-normal text-muted-foreground hover:text-foreground"

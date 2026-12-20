@@ -58,6 +58,7 @@ import {
   shell,
 } from "./chrome";
 import { FloatingAboveSelection } from "./floating-above-selection";
+import { OpacityControl } from "./opacity-control";
 import { SizeFields } from "./size-fields";
 
 export function ImageBar({
@@ -201,6 +202,8 @@ export function ImageBar({
             setRatio(width / Math.max(1, height));
           }}
         />
+        <span className={divider} aria-hidden />
+        <OpacityControl />
         <span className={divider} aria-hidden />
         {singleImage ? (
           <>
