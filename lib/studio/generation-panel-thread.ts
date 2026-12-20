@@ -15,6 +15,7 @@ import { applySkillToTopic } from "@/lib/studio/skill-facts";
 import { ChatIdPrefix } from "@/lib/keys";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
+  ChatMessageKind,
   ChatMessageRole,
   PersonalStyleKind,
 } from "@/lib/studio/chat-types";
@@ -53,15 +54,24 @@ export function createGenerationPanelThread(
 
   const editMessage = async (item: LocalChatMessage) => {
     if (item.role === ChatMessageRole.User) {
-      const ok = await removeMessage(item.id, true);
-      if (!ok) return;
+      host.pendingEditRef.current = { kind: "topic" };
       host.setTopic(item.content);
-      host.setAnswers([]);
+      host.setBriefField(null);
+      return;
+    }
+    const index = host.chatMessages.findIndex((message) => message.id === item.id);
+    const answer = index >= 0 ? host.chatMessages[index + 1] : undefined;
+    if (answer?.kind === ChatMessageKind.ClarifyingAnswer) {
+      host.pendingEditRef.current = { kind: "answer", answerId: answer.id };
+      host.setTopic(answer.content);
       host.setBriefField(null);
       return;
     }
     const prompt = lastUserPrompt(item, host.chatMessages);
-    if (prompt) host.setTopic(prompt);
+    if (prompt) {
+      host.pendingEditRef.current = { kind: "topic" };
+      host.setTopic(prompt);
+    }
   };
 
   const regenerateMessage = (item: LocalChatMessage) => {
@@ -106,19 +116,25 @@ export function createGenerationPanelThread(
     const next = text.trim();
     if (next.length < 2 || host.busy || host.isGenerating) return;
     const selected = helpers.selectedNow();
-    const seed = withSelectedObjectPrompt(
-      `${topicSeed(host.topic, host.chatMessages, "")}\n\nRevise the existing carousel: ${next}`,
-      selected,
+    const topic = topicSeed(
+      host.pendingBriefTextRef.current,
+      host.chatMessages,
+      "",
     );
+    const seed = withSelectedObjectPrompt(topic, selected);
     const sessionId = host.activeSession?.id;
     if (!sessionId || seed.length < 2) {
       void helpers.submit(next);
       return;
     }
-    const detail = `refine=${next}`.slice(0, 240);
-    const nextAnswers = host.answers.includes(detail)
-      ? host.answers
-      : [...host.answers, detail];
+    const kept = host.answers.filter(
+      (answer) => !/^(refine|revise)\s*=/i.test(answer.trim()),
+    );
+    const nextAnswers = [
+      ...kept,
+      `refine=${next}`.slice(0, 240),
+      `revise=${Date.now().toString(36)}`,
+    ];
     const run = () => {
       host.setAnswers(nextAnswers);
       host.setChatMessages((prev) => [

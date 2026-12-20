@@ -38,6 +38,7 @@ export function GenerationResultCard({
     openCanvas: string;
     edit: string;
     regenerate: string;
+    copy: string;
     thumbsUp: string;
     thumbsDown: string;
   };
@@ -142,9 +143,14 @@ export function GenerationResultCard({
       <ChatMessageToolbar
         showEdit={false}
         showRefresh={false}
+        onCopy={() => {
+          const text = [item.topic, item.content].filter(Boolean).join("\n");
+          if (text.trim()) void navigator.clipboard.writeText(text.trim());
+        }}
         labels={{
           edit: labels.edit,
           regenerate: labels.regenerate,
+          copy: labels.copy,
           thumbsUp: labels.thumbsUp,
           thumbsDown: labels.thumbsDown,
         }}

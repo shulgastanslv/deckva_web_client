@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CopyIcon as Copy } from "@/components/icons/copy";
 import { PencilIcon as Pencil } from "@/components/icons/pencil";
 import { RefreshIcon as Refresh } from "@/components/icons/refresh";
 import { ThumbsDownIcon as ThumbsDown } from "@/components/icons/thumbs-down";
@@ -16,6 +17,7 @@ export function ChatMessageToolbar({
   showRefresh = true,
   onEdit,
   onRefresh,
+  onCopy,
   labels,
 }: {
   disabled?: boolean;
@@ -23,9 +25,11 @@ export function ChatMessageToolbar({
   showRefresh?: boolean;
   onEdit?: () => void;
   onRefresh?: () => void;
+  onCopy?: () => void;
   labels: {
     edit: string;
     regenerate: string;
+    copy: string;
     thumbsUp: string;
     thumbsDown: string;
   };
@@ -47,6 +51,18 @@ export function ChatMessageToolbar({
           onClick={() => onEdit?.()}
         >
           <Pencil className="size-4 stroke-[1.5]" />
+        </button>
+      ) : null}
+      {onCopy ? (
+        <button
+          type="button"
+          className={iconBtn}
+          aria-label={labels.copy}
+          title={labels.copy}
+          disabled={disabled}
+          onClick={() => onCopy()}
+        >
+          <Copy className="size-4 stroke-[1.5]" />
         </button>
       ) : null}
       {showRefresh ? (

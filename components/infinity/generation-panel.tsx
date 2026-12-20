@@ -325,6 +325,7 @@ export function InfinityGenerationPanel({
             traceGenerate: t("traceGenerate"),
             editMessage: t("editMessage"),
             regenerateMessage: t("regenerateMessage"),
+            copyMessage: t("copyMessage"),
             thumbsUp: t("thumbsUp"),
             thumbsDown: t("thumbsDown"),
             somethingElse: t("somethingElse"),
@@ -427,6 +428,7 @@ export function InfinityGenerationPanel({
             void panel.submit();
           }}
           onCancel={panel.cancelWork}
+          submitMinLength={publishChat ? 0 : 2}
           working={panel.working}
           thinking={panel.thinking}
           onThinkingToggle={() => panel.setThinking((prev) => !prev)}

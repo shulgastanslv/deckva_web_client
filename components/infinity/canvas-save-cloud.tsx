@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { CloudIcon as Cloud } from "@/components/icons/cloud";
+import { CloudCheckIcon as CloudCheck } from "@/components/icons/cloud-check";
 import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,28 +42,21 @@ export function CanvasSaveCloud({
   const saveLabel = isDirty ? t("unsaved") : t("saved");
   const label = stale ? t("carouselChanged") : saveLabel;
 
-  const icon = isDirty ? (
+  const icon = stale ? (
+    <CloudCheck className={iconClassName} />
+  ) : isDirty ? (
     <CloudOff className={iconClassName} />
   ) : (
     <Cloud className={iconClassName} />
   );
 
   const buttonClass = cn(
-    "relative rounded-md transition-opacity duration-200 delay-75 hover:opacity-80",
-    stale
-      ? "text-primary hover:text-primary"
-      : isDirty
-        ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
-        : "text-muted-foreground",
+    "rounded-md transition-opacity duration-200 delay-75 hover:opacity-80",
+    stale || isDirty
+      ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
+      : "text-muted-foreground",
     buttonClassName,
   );
-
-  const glow = stale ? (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute top-1 right-1 size-1.5 animate-pulse rounded-full bg-primary"
-    />
-  ) : null;
 
   const updateCarousel = async () => {
     if (!manager || !canvasId || busy) return;
@@ -123,7 +117,6 @@ export function CanvasSaveCloud({
           disabled={busy}
         >
           {icon}
-          {glow}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-44">

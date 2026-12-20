@@ -108,10 +108,39 @@ export function listCarouselSlideObjects(manager: InfinityManager) {
   return sortCanvasObjects(objects.filter((obj) => isPublishImage(obj)));
 }
 
+function frameSlideId(object: { infinityObjectId?: string }) {
+  return typeof object.infinityObjectId === "string"
+    ? object.infinityObjectId.trim()
+    : "";
+}
+
+function frameHasSlideContent(
+  manager: InfinityManager,
+  frame: ReturnType<InfinityManager["getObjects"]>[number],
+) {
+  const meta = frame as {
+    infinityObjectId?: string;
+    infinityFrameBgSrc?: string;
+    infinitySkeleton?: boolean;
+  };
+  if (meta.infinitySkeleton) return false;
+  if (typeof meta.infinityFrameBgSrc === "string" && meta.infinityFrameBgSrc.trim()) {
+    return true;
+  }
+  const id = frameSlideId(meta);
+  if (!id) return false;
+  return manager.getObjects().some((object) => {
+    const child = object as { infinityFrameId?: string };
+    return child.infinityFrameId === id;
+  });
+}
+
 function slidesForCarouselPublish(manager: InfinityManager) {
-  const selected = sortCanvasObjects(manager.getActiveObjects());
-  if (selected.length > 0) return selected;
-  return listCarouselSlideObjects(manager);
+  const slides = listCarouselSlideObjects(manager);
+  const frames = slides.filter((object) => isInfinityFrame(object));
+  if (frames.length === 0) return slides;
+  const filled = frames.filter((frame) => frameHasSlideContent(manager, frame));
+  return filled.length > 0 ? filled : frames;
 }
 
 async function captureItems(

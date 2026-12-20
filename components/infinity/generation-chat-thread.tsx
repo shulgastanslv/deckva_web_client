@@ -119,6 +119,7 @@ export function GenerationChatThread({
     traceGenerate: string;
     editMessage: string;
     regenerateMessage: string;
+    copyMessage: string;
     thumbsUp: string;
     thumbsDown: string;
     somethingElse: string;
@@ -176,8 +177,15 @@ export function GenerationChatThread({
   const toolbarLabels = {
     edit: labels.editMessage,
     regenerate: labels.regenerateMessage,
+    copy: labels.copyMessage,
     thumbsUp: labels.thumbsUp,
     thumbsDown: labels.thumbsDown,
+  };
+
+  const copyText = (value: string) => {
+    const text = value.trim();
+    if (!text || typeof navigator === "undefined") return;
+    void navigator.clipboard.writeText(text);
   };
 
   useEffect(() => {
@@ -287,6 +295,7 @@ export function GenerationChatThread({
                       openCanvas: labels.openCanvas,
                       edit: labels.editMessage,
                       regenerate: labels.regenerateMessage,
+                      copy: labels.copyMessage,
                       thumbsUp: labels.thumbsUp,
                       thumbsDown: labels.thumbsDown,
                     }}
@@ -316,6 +325,7 @@ export function GenerationChatThread({
                     disabled={working}
                     onEdit={() => onEditMessage(item)}
                     onRefresh={() => onRegenerateMessage(item)}
+                    onCopy={() => copyText(item.content)}
                     labels={toolbarLabels}
                   />
                 </li>
@@ -337,6 +347,7 @@ export function GenerationChatThread({
                     disabled={working}
                     onEdit={() => onEditMessage(item)}
                     onRefresh={() => onRegenerateMessage(item)}
+                    onCopy={() => copyText(item.content)}
                     labels={toolbarLabels}
                   />
                 </li>
@@ -397,6 +408,9 @@ export function GenerationChatThread({
                   disabled={working}
                   onEdit={() => onEditMessage(item)}
                   onRefresh={() => onRegenerateMessage(item)}
+                  onCopy={() =>
+                    copyText(folded?.labels.join(", ") || item.content)
+                  }
                   labels={toolbarLabels}
                 />
               </li>

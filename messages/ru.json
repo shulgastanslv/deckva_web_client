@@ -4200,6 +4200,7 @@
       "cancelGenerate": "Остановить",
       "cancelled": "Остановлено",
       "editMessage": "Изменить",
+      "copyMessage": "Копировать",
       "deleteMessage": "Удалить",
       "regenerateMessage": "Сгенерировать снова",
       "regenerateNow": "Перегенерировать с теми же деталями",

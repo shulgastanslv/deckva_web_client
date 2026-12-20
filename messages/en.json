@@ -4200,6 +4200,7 @@
       "cancelGenerate": "Stop",
       "cancelled": "Stopped",
       "editMessage": "Edit",
+      "copyMessage": "Copy",
       "deleteMessage": "Delete",
       "regenerateMessage": "Regenerate",
       "regenerateNow": "Regenerate with the same details",

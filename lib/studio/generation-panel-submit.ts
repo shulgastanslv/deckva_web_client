@@ -48,6 +48,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
   const sessionBrandRef = host.sessionBrandRef;
   const styleNameRef = host.styleNameRef;
   const pendingBriefTextRef = host.pendingBriefTextRef;
+  const pendingEditRef = host.pendingEditRef;
   const skipQuestionsOnceRef = host.skipQuestionsOnceRef;
   const pendingGenerateRef = host.pendingGenerateRef;
   const selectedNow = () =>
@@ -204,6 +205,49 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
       composePanelPrompt(raw, host.activeCommand),
       selectedNow(),
     );
+    const pendingEdit = pendingEditRef.current;
+    pendingEditRef.current = null;
+    if (pendingEdit && raw.length >= 2) {
+      host.setTopic("");
+      host.setBriefField(null);
+      host.setAwaitingConsent(false);
+      const sessionId = await host.ensureSession(host.activeSession);
+      if (!sessionId) return;
+      const topic =
+        pendingEdit.kind === "topic"
+          ? raw
+          : clipPipelineTopic(
+              topicSeed(pendingBriefTextRef.current, host.chatMessages, raw),
+            );
+      const answers =
+        pendingEdit.kind === "answer"
+          ? host.chatMessages
+              .filter((message) => message.kind === ChatMessageKind.ClarifyingAnswer)
+              .map((message) =>
+                message.id === pendingEdit.answerId ? raw : message.content,
+              )
+          : [];
+      pendingBriefTextRef.current = topic;
+      host.setAnswers(answers);
+      host.setChatMessages((prev) => [
+        ...prev,
+        {
+          id: chatLocalUserId(),
+          role: ChatMessageRole.User,
+          content: raw,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      const token = ++workTokenRef.current;
+      await host.runGenerate(
+        applySkillToTopic(topic, host.activeCommand),
+        panelGenerationAnswers(answers),
+        sessionId,
+        token,
+        false,
+      );
+      return;
+    }
     host.setAnswers([]);
     host.setBriefField(null);
     host.setAwaitingConsent(false);

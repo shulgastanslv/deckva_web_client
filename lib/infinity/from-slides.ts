@@ -77,10 +77,10 @@ function isFullBleedImage(obj: Record<string, unknown>): boolean {
   const height = typeof obj.height === "number" ? obj.height : 0;
   const role =
     typeof obj.infinityLayerRole === "string" ? obj.infinityLayerRole : "";
-  if (role === "image" || role === "bg-image") return true;
-  return (
-    Math.abs(width - FRAME_W) < 2 && Math.abs(height - FRAME_H) < 2
-  );
+  const coversFrame =
+    Math.abs(width - FRAME_W) < 2 && Math.abs(height - FRAME_H) < 2;
+  if (role === "bg-image") return true;
+  return coversFrame;
 }
 
 function imageSrc(obj: Record<string, unknown>): string | null {

@@ -91,6 +91,10 @@ export function useGenerationPanel(props: {
   const sessionBrandRef = useRef<string | null>(null);
   const styleNameRef = useRef<string | null>(null);
   const pendingBriefTextRef = useRef("");
+  const pendingEditRef = useRef<{
+    kind: "topic" | "answer";
+    answerId?: string;
+  } | null>(null);
   const skipQuestionsOnceRef = useRef(false);
   const pendingGenerateRef = useRef<{
     text: string;
@@ -281,6 +285,7 @@ export function useGenerationPanel(props: {
     sessionBrandRef,
     styleNameRef,
     pendingBriefTextRef,
+    pendingEditRef,
     skipQuestionsOnceRef,
     pendingGenerateRef,
     setBusy,
