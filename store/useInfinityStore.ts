@@ -89,8 +89,6 @@ type InfinityStore = {
   canRedo: boolean;
   sidePanel: InfinitySidePanel;
   exportOpen: boolean;
-  publishMarks: string[];
-  publishExcluded: string[];
 
   setCanvasMeta: (meta: {
     canvasId: string | null;
@@ -124,8 +122,6 @@ type InfinityStore = {
   setHistoryFlags: (flags: { canUndo: boolean; canRedo: boolean }) => void;
   setSidePanel: (panel: InfinitySidePanel) => void;
   setExportOpen: (open: boolean) => void;
-  setPublishMarks: (ids: string[]) => void;
-  setPublishExcluded: (ids: string[]) => void;
   toggleSidePanel: (panel: Exclude<InfinitySidePanel, "none">) => void;
   markDirty: () => void;
   markClean: () => void;
@@ -192,8 +188,6 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   canRedo: false,
   sidePanel: "none",
   exportOpen: false,
-  publishMarks: [],
-  publishExcluded: [],
 
   setCanvasMeta: ({ canvasId, title, isPublic }) =>
     set((state) => ({
@@ -361,8 +355,6 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   setHistoryFlags: ({ canUndo, canRedo }) => set({ canUndo, canRedo }),
   setSidePanel: (sidePanel) => set({ sidePanel }),
   setExportOpen: (exportOpen) => set({ exportOpen }),
-  setPublishMarks: (publishMarks) => set({ publishMarks }),
-  setPublishExcluded: (publishExcluded) => set({ publishExcluded }),
   toggleSidePanel: (panel) =>
     set((state) => ({
       sidePanel: state.sidePanel === panel ? "none" : panel,
@@ -401,7 +393,5 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       canRedo: false,
       sidePanel: "none",
       exportOpen: false,
-      publishMarks: [],
-      publishExcluded: [],
     }),
 }));

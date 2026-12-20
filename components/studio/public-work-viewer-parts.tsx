@@ -35,11 +35,13 @@ export function clipAnswer(value: string) {
 export function HeaderAction({
   label,
   pressed,
+  disabled,
   onClick,
   children,
 }: {
   label: string;
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -49,9 +51,10 @@ export function HeaderAction({
       aria-label={label}
       aria-pressed={pressed}
       title={label}
+      disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md transition-colors",
+        "inline-flex size-8 items-center justify-center rounded-md transition-colors disabled:opacity-50",
         pressed
           ? "bg-muted/70 text-foreground"
           : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",

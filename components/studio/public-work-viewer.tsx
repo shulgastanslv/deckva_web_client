@@ -17,6 +17,7 @@ import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
   copyPublicWorkAsReference,
   getPublicFeedItem,
+  savePublicWorkToLibrary,
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
@@ -42,6 +43,7 @@ import {
   isPublicWorkFavorite,
   togglePublicWorkFavorite,
 } from "@/lib/studio/public-work-favorites";
+import { useInvalidateStudioQueries } from "@/lib/studio/query-hooks";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +78,7 @@ export function PublicWorkViewer({
   const t = useTranslations("studio.workViewer");
   const tHome = useTranslations("studio.home");
   const tErrors = useTranslations("errors");
+  const invalidate = useInvalidateStudioQueries();
   const productInputRef = useRef<HTMLInputElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
 
@@ -90,6 +93,7 @@ export function PublicWorkViewer({
   const [slideIndex, setSlideIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [savingLibrary, setSavingLibrary] = useState(false);
   const [ownerCompose, setOwnerCompose] = useState(false);
   const owned =
     Boolean(item) &&
@@ -145,6 +149,7 @@ export function PublicWorkViewer({
     setFavorite(item ? isPublicWorkFavorite(publicWorkKey(item)) : false);
     setSlideIndex(0);
     setLightboxOpen(false);
+    setSavingLibrary(false);
     setOwnerCompose(false);
     setProducts((prev) => {
       revokeUploads(prev);
@@ -390,6 +395,31 @@ export function PublicWorkViewer({
     setFavorite(togglePublicWorkFavorite(publicWorkKey(item)));
   };
 
+  const saveToLibrary = async () => {
+    if (!item || savingLibrary) return;
+    setSavingLibrary(true);
+    try {
+      const result = await savePublicWorkToLibrary({
+        kind: item.kind,
+        id: item.id,
+      });
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      invalidate.assets();
+      toast.success(
+        result.saved > 1
+          ? t("savedToLibraryMany", { count: result.saved })
+          : t("savedToLibrary"),
+      );
+    } catch {
+      toast.error(t("saveToLibraryFailed"));
+    } finally {
+      setSavingLibrary(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -434,6 +464,8 @@ export function PublicWorkViewer({
               favorite={favorite}
               toggleFavorite={toggleFavorite}
               shareWork={() => setShareOpen(true)}
+              saveToLibrary={() => void saveToLibrary()}
+              savingLibrary={savingLibrary}
               kindLabel={kindLabel}
               onSelectWork={onSelect}
               slideIndex={slideIndex}

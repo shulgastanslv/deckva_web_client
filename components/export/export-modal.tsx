@@ -14,14 +14,9 @@ import {
   ResponsiveModalHeader,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
-import { CheckIcon as Check } from "@/components/icons/check";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
-import {
-  listPublishObjects,
-  readObjectMarkId,
-} from "@/lib/studio/publish-marks";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -107,26 +102,28 @@ export function ExportModal({
   const [format, setFormat] = useState<ExportFormat>("png");
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<ExportItem[]>([]);
-  const [checked, setChecked] = useState<string[]>([]);
 
   useEffect(() => {
     if (!open) {
       setBusy(false);
       return;
     }
-    const objects = manager ? listPublishObjects(manager) : [];
+    const objects = (manager?.getActiveObjects() ?? []).slice().sort((a, b) => {
+      const top = (a.top ?? 0) - (b.top ?? 0);
+      if (Math.abs(top) > 8) return top;
+      return (a.left ?? 0) - (b.left ?? 0);
+    });
     const next = objects.map((obj, index) => ({
-      id: manager?.ensureObjectId(obj) || readObjectMarkId(obj) || `item-${index}`,
+      id: manager?.ensureObjectId(obj) || `item-${index}`,
       label: objectLabel(obj, index),
       obj,
     }));
     setItems(next);
-    setChecked(next.map((item) => item.id));
     setFormat(next.length > 1 ? "zip" : "png");
   }, [open, manager]);
 
   const baseName = safeFilename(canvasTitle || "canvas");
-  const selectedItems = items.filter((item) => checked.includes(item.id));
+  const selectedItems = items;
 
   const captureItem = (item: ExportItem, nextFormat: "png" | "jpeg") =>
     manager?.captureObjectDataUrl(item.obj, nextFormat) ?? null;
@@ -247,41 +244,17 @@ export function ExportModal({
           </p>
         ) : (
           <div className="flex max-h-52 flex-col gap-1 overflow-y-auto">
-            {items.map((item) => {
-              const on = checked.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={on}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-normal transition-colors",
-                    on
-                      ? "bg-muted/50 text-foreground"
-                      : "bg-muted/30 text-muted-foreground hover:bg-muted/40",
-                  )}
-                  onClick={() =>
-                    setChecked((prev) =>
-                      prev.includes(item.id)
-                        ? prev.filter((id) => id !== item.id)
-                        : [...prev, item.id],
-                    )
-                  }
-                >
-                  <span
-                    className={cn(
-                      "inline-flex size-5 shrink-0 items-center justify-center rounded-md",
-                      on
-                        ? "bg-foreground text-background"
-                        : "bg-background text-muted-foreground",
-                    )}
-                  >
-                    {on ? <Check className="size-3.5 stroke-[1.5]" /> : null}
-                  </span>
-                  <span className="min-w-0 truncate">{item.label}</span>
-                </button>
-              );
-            })}
+            {items.map((item, index) => (
+              <div
+                key={item.id}
+                className="flex items-center gap-2.5 rounded-md bg-muted/40 px-2.5 py-2 text-[13px] font-normal text-foreground"
+              >
+                <span className="w-5 shrink-0 text-[12px] text-muted-foreground">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 truncate">{item.label}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>

@@ -17,7 +17,6 @@ import { InfinityReplacePhotoHost } from "@/components/infinity/replace-photo-ho
 import { InfinityCanvasView } from "@/components/infinity/canvas-view";
 import { InfinityCanvasContextMenu } from "@/components/infinity/canvas-context-menu";
 import { InfinityContextToolbar } from "@/components/infinity/context-toolbar";
-import { PublishMarkLayer } from "@/components/infinity/publish-mark-layer";
 import { InfinityGenerationPanel } from "@/components/infinity/generation-panel";
 import { InfinitySidePanels } from "@/components/infinity/side-panels";
 import { InfinityZoomChrome } from "@/components/infinity/zoom-chrome";
@@ -250,7 +249,6 @@ function EditorShell() {
           <InfinityCanvasView />
           {!chatPage ? (
             <>
-              <PublishMarkLayer />
               <InfinityContextToolbar />
               <InfinityCanvasContextMenu />
               <InfinityBottomToolbar />

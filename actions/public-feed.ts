@@ -26,7 +26,10 @@ import {
   listCanvasFramePreviews,
   rasterPreviewFromFrame,
 } from "@/lib/studio/public-work-frames";
-import { loadPublicWorkSource } from "@/lib/studio/public-work-source";
+import {
+  loadPublicWorkSource,
+  rasterDataUrlFromSrc,
+} from "@/lib/studio/public-work-source";
 
 export type { PublicFeedKind };
 
@@ -685,6 +688,79 @@ export async function copyPublicWorkAsReference(
     return { success: true, assetId: row.id };
   } catch (err) {
     console.error("copyPublicWorkAsReference error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
+export async function savePublicWorkToLibrary(
+  input: z.infer<typeof publicWorkKeySchema>,
+): Promise<ActionResult<{ saved: number }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signInToSave };
+    const parsed = publicWorkKeySchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const source = await loadPublicWorkSource(
+      parsed.data.kind,
+      parsed.data.id,
+      userId,
+    );
+    if (!source) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const slides =
+      source.itemDataUrls.length > 0
+        ? source.itemDataUrls
+        : source.dataUrl
+          ? [source.dataUrl]
+          : [];
+    if (slides.length === 0) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const existing = await prisma.mediaAsset.count({ where: { userId } });
+    const room = Math.max(0, MEDIA_ASSET_MAX_PER_USER - existing);
+    if (room === 0) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    let saved = 0;
+    for (const [index, src] of slides.entries()) {
+      if (saved >= room) break;
+      const dataUrl = await rasterDataUrlFromSrc(src);
+      if (!dataUrl) continue;
+      const mimeFromData =
+        dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
+        "image/png";
+      const suffix =
+        slides.length > 1 ? ` ${String(index + 1).padStart(2, "0")}` : "";
+      await prisma.mediaAsset.create({
+        data: {
+          userId,
+          name: `${source.title}${suffix}`.slice(0, 240) || "Public work",
+          dataUrl,
+          mimeType: mimeFromData.toLowerCase(),
+          width: source.width,
+          height: source.height,
+          tags: ["saved"],
+        },
+      });
+      saved += 1;
+    }
+
+    if (saved === 0) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    touchStudioCache(CacheTag.assets);
+    return { success: true, saved };
+  } catch (err) {
+    console.error("savePublicWorkToLibrary error:", err);
     return { success: false, error: messages.errors.generic };
   }
 }

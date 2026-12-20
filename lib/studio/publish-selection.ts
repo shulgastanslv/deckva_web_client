@@ -14,7 +14,6 @@ import {
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import { shrinkPublicPreview } from "@/lib/studio/public-preview";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
-import { listPublishObjects } from "@/lib/studio/publish-marks";
 
 export type PublishDraftItem = {
   objectId: string;
@@ -110,7 +109,9 @@ export function listCarouselSlideObjects(manager: InfinityManager) {
 }
 
 function slidesForCarouselPublish(manager: InfinityManager) {
-  return listPublishObjects(manager);
+  const selected = sortCanvasObjects(manager.getActiveObjects());
+  if (selected.length > 0) return selected;
+  return listCarouselSlideObjects(manager);
 }
 
 async function captureItems(
@@ -152,9 +153,7 @@ export async function buildSelectionPublishDraft(options: {
 }): Promise<PublishDraft | { error: string }> {
   const { manager, canvasId, selected, title } = options;
   if (!canvasId) return { error: "canvas" };
-  const marked = listPublishObjects(manager);
-  const objects =
-    marked.length > 0 ? marked : selectedObjects(manager, selected);
+  const objects = selectedObjects(manager, selected);
   if (objects.length === 0) return { error: "selection" };
   const items = await captureItems(manager, objects, title);
   if ("error" in items) return items;
@@ -287,8 +286,6 @@ export async function toggleSelectionPublic(options: {
       objectIds,
     });
     if (result.success === false) return result;
-    const { unmarkPublishIds } = await import("@/lib/studio/publish-marks");
-    unmarkPublishIds(objectIds);
     return { success: true, published: 0 };
   }
   return { success: false, error: "publish-chat" };
@@ -305,7 +302,7 @@ export async function publishCarouselFrames(options: {
 > {
   if (!options.canvasId) return { success: false, error: "canvas" };
   if (!options.makePublic) {
-    const slides = listPublishObjects(options.manager);
+    const slides = slidesForCarouselPublish(options.manager);
     const objectIds = slides
       .map((slide) => options.manager.ensureObjectId(slide))
       .filter((id): id is string => Boolean(id));

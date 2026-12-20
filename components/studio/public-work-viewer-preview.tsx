@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { PublicFeedItem, PublicFeedKind } from "@/actions/public-feed";
 import { BookmarkIcon as Bookmark } from "@/components/icons/bookmark";
+import { LibraryIcon as Library } from "@/components/icons/library";
 import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { ExpandIcon as Expand } from "@/components/icons/expand";
@@ -196,6 +197,8 @@ export function PublicWorkPreview({
   favorite,
   toggleFavorite,
   shareWork,
+  saveToLibrary,
+  savingLibrary,
   kindLabel,
   onSelectWork,
   slideIndex,
@@ -209,6 +212,8 @@ export function PublicWorkPreview({
   favorite: boolean;
   toggleFavorite: () => void;
   shareWork: () => void;
+  saveToLibrary: () => void;
+  savingLibrary?: boolean;
   kindLabel: (kind: PublicFeedKind) => string;
   onSelectWork: (item: PublicFeedItem) => void;
   slideIndex: number;
@@ -259,6 +264,13 @@ export function PublicWorkPreview({
           <div className="flex shrink-0 items-center gap-0.5">
             <HeaderAction label={t("share")} onClick={() => void shareWork()}>
               <ShareNodes className="size-5 stroke-[1.5]" />
+            </HeaderAction>
+            <HeaderAction
+              label={t("saveToLibrary")}
+              disabled={savingLibrary}
+              onClick={saveToLibrary}
+            >
+              <Library className="size-5 stroke-[1.5]" />
             </HeaderAction>
             <HeaderAction
               label={favorite ? t("favoriteOn") : t("favorite")}

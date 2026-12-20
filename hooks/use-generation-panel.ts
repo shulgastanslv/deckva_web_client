@@ -546,8 +546,6 @@ export function useGenerationPanel(props: {
         canvasId,
         carouselPublishSignature(manager.snapshot()),
       );
-      const { syncPublishMarks } = await import("@/lib/studio/publish-marks");
-      syncPublishMarks(draft.items.map((item) => item.objectId));
       emitPublicFeed();
       toast.success(t("publishUpdated", { title: offer.work.title }));
       setChatMessages((prev) => [
