@@ -46,9 +46,9 @@ export type PanelRunHost = {
   sessionBrand: string | null;
   sessionBrandRef: MutableRefObject<string | null>;
   workTokenRef: MutableRefObject<number>;
+  pendingBriefTextRef: MutableRefObject<string>;
   busy: boolean;
   isGenerating: boolean;
-  answers: string[];
   t: (key: string, values?: Record<string, string | number>) => string;
   onStudioGenerateComplete?: () => void;
   setBusy: Dispatch<SetStateAction<boolean>>;
@@ -206,6 +206,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         },
       ]);
       host.setAnswers([]);
+      host.setBriefField(null);
+      host.setAwaitingConsent(false);
+      host.pendingBriefTextRef.current = "";
       const loaded = await listChatSessions({ canvasId: host.canvasId });
       if (!isStale(token) && loaded.success) host.setSessions(loaded.sessions);
       await reloadBoard();
@@ -242,7 +245,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
   const runAnalyze = async (
     text: string,
     activeSession: ChatSessionDto | undefined,
-    nextAnswers = host.answers,
+    nextAnswers: string[] = [],
     opts?: {
       userContent?: string;
       clarifyingAnswer?: boolean;

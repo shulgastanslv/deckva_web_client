@@ -18,7 +18,7 @@ import {
   chatLocalUserId,
   isLocalUserChatMessageId,
 } from "@/lib/keys";
-import { topicSeed } from "@/lib/studio/chat-message";
+import { lastLiveQuestionIndex, topicSeed } from "@/lib/studio/chat-message";
 import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
 import {
   composePanelPrompt,
@@ -222,7 +222,11 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     }
 
     host.setTopic("");
-    if (selectedNow() && hasGeneratedOutput(host.chatMessages)) {
+    if (
+      selectedNow() &&
+      hasGeneratedOutput(host.chatMessages) &&
+      lastLiveQuestionIndex(host.chatMessages) < 0
+    ) {
       sendFollowUp(raw);
       return;
     }
@@ -286,6 +290,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
   };
 
   const answerClarifying = (answer: QuestionAnswer) => {
+    if (lastLiveQuestionIndex(host.chatMessages) < 0) return;
     const label = [
       ...answer.labels.map((l) => l.trim()).filter(Boolean),
       ...(answer.other?.trim() ? [answer.other.trim()] : []),

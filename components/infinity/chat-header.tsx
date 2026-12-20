@@ -13,8 +13,7 @@ import {
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { ArrowLeftIcon as ArrowLeft } from "@/components/icons/arrow-left";
-import { CloudIcon as Cloud } from "@/components/icons/cloud";
-import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
+import { CanvasSaveCloud } from "@/components/infinity/canvas-save-cloud";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/logo/logo";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
@@ -108,26 +107,11 @@ export function InfinityChatHeader({
             aria-label={t("untitled")}
           />
 
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className={cn(
-              "rounded-md",
-              isDirty
-                ? "text-sky-600 hover:text-sky-600 dark:text-sky-400"
-                : "text-muted-foreground",
-            )}
-            title={isDirty ? t("unsaved") : t("saved")}
-            aria-label={isDirty ? t("unsaved") : t("saved")}
-            onClick={() => void persist()}
-          >
-            {isDirty ? (
-              <CloudOff className={infinityChromeIcon} />
-            ) : (
-              <Cloud className={infinityChromeIcon} />
-            )}
-          </Button>
+          <CanvasSaveCloud
+            persist={persist}
+            isDirty={isDirty}
+            iconClassName={infinityChromeIcon}
+          />
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

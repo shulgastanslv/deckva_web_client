@@ -245,8 +245,13 @@ export async function beginSelectionPublish(options: {
 }): Promise<{ success: true } | { success: false; error: string }> {
   const draft = await buildSelectionPublishDraft(options);
   if ("error" in draft) return { success: false, error: draft.error };
+  const attached = await attachExistingPublish(draft);
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
-  stashPendingPublish(await attachExistingPublish(draft));
+  stashPendingPublish(attached);
+  if (attached.layout === "carousel") {
+    const { useInfinityStore } = await import("@/store/useInfinityStore");
+    useInfinityStore.getState().requestChatOpen();
+  }
   return { success: true };
 }
 
@@ -259,7 +264,42 @@ export async function beginCarouselPublish(options: {
   if ("error" in draft) return { success: false, error: draft.error };
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
   stashPendingPublish(await attachExistingPublish(draft));
+  const { useInfinityStore } = await import("@/store/useInfinityStore");
+  useInfinityStore.getState().requestChatOpen();
   return { success: true };
+}
+
+/** Republish an already public carousel with its current title and copy. */
+export async function republishCarouselNow(options: {
+  manager: InfinityManager;
+  canvasId: string | null;
+  title: string;
+}): Promise<
+  | { success: true; title: string }
+  | { success: false; error: string }
+> {
+  const draft = await buildCarouselPublishDraft(options);
+  if ("error" in draft) return { success: false, error: draft.error };
+  const attached = await attachExistingPublish(draft);
+  if (!attached.existingId) return { success: false, error: "selection" };
+  const title = attached.defaultTitle.trim() || options.title.trim() || "carousel";
+  const result = await publishDraftWork(attached, {
+    title,
+    description: attached.existingDescription ?? "",
+    details: attached.existingDetails ?? "",
+  });
+  if (result.success === false) {
+    return { success: false, error: result.error };
+  }
+  const { carouselPublishSignature, writePublishedCarouselSignature } =
+    await import("@/lib/studio/carousel-publish-sync");
+  const { emitPublicFeed } = await import("@/store/events");
+  writePublishedCarouselSignature(
+    attached.canvasId,
+    carouselPublishSignature(options.manager.snapshot()),
+  );
+  emitPublicFeed();
+  return { success: true, title };
 }
 
 export async function toggleSelectionPublic(options: {

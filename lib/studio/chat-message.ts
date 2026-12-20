@@ -29,13 +29,17 @@ export type LocalChatMessage = {
   frameCount?: number;
 };
 
+function takenSuggestion(answer: string): string {
+  const trimmed = answer.trim().toLowerCase();
+  const match = trimmed.match(/^[a-z0-9_.-]+=(.+)$/i);
+  return (match?.[1] ?? trimmed).trim();
+}
+
 export function freshSuggestions(
   suggestions: string[] | undefined,
   taken: readonly string[],
 ): string[] {
-  const used = new Set(
-    taken.map((a) => a.trim().toLowerCase()).filter(Boolean),
-  );
+  const used = new Set(taken.map(takenSuggestion).filter(Boolean));
   return (suggestions ?? [])
     .map((s) => s.trim())
     .filter((s) => s.length > 0 && !used.has(s.toLowerCase()));
@@ -130,17 +134,32 @@ export function topicSeed(
   );
 }
 
+/** Brief is over once a result or a new user prompt follows the question. */
+export function briefClosedAfter(
+  messages: LocalChatMessage[],
+  index: number,
+): boolean {
+  return messages.slice(index + 1).some((msg) => {
+    if (msg.kind === ChatMessageKind.ClarifyingAnswer) return false;
+    if (msg.role === ChatMessageRole.Assistant) return false;
+    return true;
+  });
+}
+
 export function lastLiveQuestionIndex(
   messages: LocalChatMessage[],
 ): number {
-  return messages.reduce(
-    (last, msg, msgIndex) =>
-      msg.role === ChatMessageRole.Assistant &&
-      (msg.suggestions?.length ?? 0) > 0
-        ? msgIndex
-        : last,
-    -1,
-  );
+  return messages.reduce((last, msg, msgIndex) => {
+    if (
+      msg.role !== ChatMessageRole.Assistant ||
+      (msg.suggestions?.length ?? 0) === 0
+    ) {
+      return last;
+    }
+    if (answerFromFollowUp(messages, msgIndex)) return last;
+    if (briefClosedAfter(messages, msgIndex)) return last;
+    return msgIndex;
+  }, -1);
 }
 
 export function mergeAnalyzeMessages(params: {

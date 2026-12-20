@@ -20,13 +20,13 @@ export const shell = cn(
 export const divider = "mx-0.5 h-5 w-px shrink-0 self-center bg-border";
 
 export const chip = cn(
-  "inline-flex items-center gap-1 rounded-md bg-muted/40 px-2 font-normal text-foreground transition-colors hover:bg-muted/60 data-[state=open]:bg-muted/60",
+  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted/40 px-2 font-normal text-foreground transition-colors hover:bg-muted/60 data-[state=open]:bg-muted/60",
   infinityChromeH,
   infinityChromeText,
 );
 
 export const chipIcon = cn(
-  "inline-flex items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted/40 data-[state=open]:bg-muted/40",
+  "inline-flex shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted/40 data-[state=open]:bg-muted/40",
   infinityChromeSize,
 );
 

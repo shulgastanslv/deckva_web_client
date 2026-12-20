@@ -29,7 +29,10 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 export function PublishWorkDialog() {
   const t = useTranslations("infinity.generate");
   const managerReady = useInfinityStore((s) => s.canvasId);
-  const [open, setOpen] = useState(() => Boolean(peekPublishChat()));
+  const [open, setOpen] = useState(() => {
+    const pending = peekPublishChat();
+    return Boolean(pending) && pending?.draft.layout !== "carousel";
+  });
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,7 +42,7 @@ export function PublishWorkDialog() {
   useEffect(() => {
     const sync = () => {
       const next = peekPublishChat();
-      setOpen(Boolean(next));
+      setOpen(Boolean(next) && next?.draft.layout !== "carousel");
       if (!next) return;
       setTitle(next.draft.defaultTitle);
       setDescription(next.draft.existingDescription ?? "");

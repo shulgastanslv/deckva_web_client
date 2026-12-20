@@ -14,6 +14,7 @@ import {
 } from "@/components/infinity/chat-message-body";
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
+import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
 import { GenerationResultCard } from "@/components/infinity/generation-result-card";
 import {
@@ -24,6 +25,7 @@ import {
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import {
   answerFromFollowUp,
+  briefClosedAfter,
   freshSuggestions,
   lastLiveQuestionIndex,
   type LocalChatMessage,
@@ -54,6 +56,7 @@ export function GenerationChatThread({
   onBrandChange,
   styleFallback,
   localizeStyle,
+  publishStyles,
   followUps,
   onPickCommand,
   onOpenAllStyles,
@@ -91,6 +94,7 @@ export function GenerationChatThread({
   onBrandChange: (handle: string | null) => void;
   styleFallback: string;
   localizeStyle: (name: string) => string;
+  publishStyles: { name: string }[];
   followUps: string[];
   onPickCommand: (command: ChatCommand) => void;
   onOpenAllStyles: () => void;
@@ -346,9 +350,11 @@ export function GenerationChatThread({
               }),
             );
             const folded = answerFromFollowUp(chatMessages, index);
+            const closed = briefClosedAfter(chatMessages, index);
             const isLiveQuestion =
               options.length > 0 &&
               !folded &&
+              !closed &&
               !working &&
               !awaitingConsent &&
               index === liveQuestionIndex;
@@ -374,6 +380,7 @@ export function GenerationChatThread({
                     question={item.content}
                     options={options}
                     answer={folded}
+                    skipped={!folded && closed}
                     allowOther
                     otherLabel={labels.somethingElse}
                     skippedText={labels.agentWillDecide}
@@ -415,6 +422,11 @@ export function GenerationChatThread({
               />
             </li>
           ) : null}
+
+          <PublishCarouselChat
+            styles={publishStyles}
+            localizeStyle={localizeStyle}
+          />
 
           {awaitingConsent && !working ? (
             <li data-chat-focus="true" tabIndex={-1} className="outline-none">

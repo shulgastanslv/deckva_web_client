@@ -36,6 +36,7 @@ export type MediaAssetListItem = {
   height: number | null;
   folderId: string | null;
   isPublic: boolean;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
 };
@@ -59,6 +60,7 @@ const assetSelect = {
   height: true,
   folderId: true,
   isPublic: true,
+  tags: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -73,6 +75,7 @@ function mapAsset(row: {
   height: number | null;
   folderId: string | null;
   isPublic: boolean;
+  tags: string[];
   createdAt: Date;
   updatedAt: Date;
 }): MediaAssetListItem {
@@ -86,6 +89,7 @@ function mapAsset(row: {
     height: row.height,
     folderId: row.folderId,
     isPublic: row.isPublic,
+    tags: row.tags,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

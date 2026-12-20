@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { type ChatSessionDto } from "@/actions/chat";
 import type { AiStyleInfo } from "@/actions/generate-canvas";
 import { type PersonalStyleDto } from "@/actions/personal-styles";
-import { getOwnCarouselPublishState } from "@/actions/public-feed";
 import { useGenerationPanelChrome } from "@/hooks/generation-panel/use-generation-chrome";
 import { useGenerationPanelDerived } from "@/hooks/generation-panel/use-generation-derived";
 import { useGenerationPanelEffects } from "@/hooks/use-generation-panel-effects";
@@ -27,15 +26,7 @@ import { useGenerationPanelSessionActions } from "@/lib/studio/generation-panel-
 import { useGenerationPanelSubmit } from "@/lib/studio/generation-panel-submit";
 import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
 import { readGenerationPrefs } from "@/lib/studio/generation-prefs";
-import { peekPublishChat } from "@/lib/studio/pending-publish";
 import { useGenerationStore } from "@/store/generation";
-import {
-  carouselPublishSignature,
-  readPublishedCarouselSignature,
-  writePublishedCarouselSignature,
-} from "@/lib/studio/carousel-publish-sync";
-import { beginCarouselPublish } from "@/lib/studio/publish-selection";
-import { useBusEvent } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 export function useGenerationPanel(props: {
@@ -106,15 +97,6 @@ export function useGenerationPanel(props: {
     answers: string[];
     sessionId: string;
     replaceLastGeneration?: boolean;
-  } | null>(null);
-  const republishOfferRef = useRef<{
-    signature: string;
-    work: {
-      id: string;
-      title: string;
-      description: string | null;
-      details: string | null;
-    };
   } | null>(null);
   useEffect(() => {
     styleNameRef.current = styleName;
@@ -221,9 +203,9 @@ export function useGenerationPanel(props: {
       sessionBrand,
       sessionBrandRef,
       workTokenRef,
+      pendingBriefTextRef,
       busy,
       isGenerating,
-      answers,
       t,
       onStudioGenerateComplete: props.onStudioGenerateComplete,
       setBusy,
@@ -375,48 +357,6 @@ export function useGenerationPanel(props: {
       setSessionBrand(brand);
     }
   }, [studioChatBootstrap]);
-
-  const offerRepublishIfChanged = useCallback(async () => {
-    if (!canvasId || !manager) return;
-    const store = useInfinityStore.getState();
-    if (!store.isOwner || !store.isPublic || store.isGenerating) return;
-    if (store.document.objects.length === 0) return;
-    if (peekPublishChat()) return;
-    const state = await getOwnCarouselPublishState({ canvasId });
-    if (!state.success || !state.work) return;
-    const signature = carouselPublishSignature(manager.snapshot());
-    const published = readPublishedCarouselSignature(canvasId);
-    if (published === signature) return;
-    if (!published) {
-      const canvasAt = state.canvasUpdatedAt
-        ? Date.parse(state.canvasUpdatedAt)
-        : 0;
-      const workAt = Date.parse(state.work.updatedAt);
-      if (!(canvasAt > workAt + 1500)) {
-        writePublishedCarouselSignature(canvasId, signature);
-        return;
-      }
-    }
-    if (republishOfferRef.current?.signature === signature) return;
-    republishOfferRef.current = { signature, work: state.work };
-    const started = await beginCarouselPublish({
-      manager,
-      canvasId,
-      title: state.work.title,
-    });
-    if (started.success === false) {
-      republishOfferRef.current = null;
-    }
-  }, [canvasId, manager]);
-
-  useBusEvent("canvasesChanged", () => {
-    void offerRepublishIfChanged();
-  });
-
-  useEffect(() => {
-    if (!canvasId || !sessionsReady) return;
-    void offerRepublishIfChanged();
-  }, [canvasId, documentEpoch, offerRepublishIfChanged, sessionsReady]);
 
   useGenerationPanelEffects({
     canvasId,

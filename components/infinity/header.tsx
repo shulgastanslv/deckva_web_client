@@ -24,8 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CloudIcon as Cloud } from "@/components/icons/cloud";
-import { CloudOffIcon as CloudOff } from "@/components/icons/cloud-off";
+import { CanvasSaveCloud } from "@/components/infinity/canvas-save-cloud";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
@@ -336,27 +335,12 @@ export function Header({
             aria-label={t("untitled")}
           />
 
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className={cn(
-              headerControlSize,
-              "rounded-md transition-opacity duration-200 delay-75 hover:opacity-80",
-              isDirty
-                ? "text-sky-600 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-400"
-                : "text-muted-foreground",
-            )}
-            title={isDirty ? t("unsaved") : t("saved")}
-            aria-label={isDirty ? t("unsaved") : t("saved")}
-            onClick={() => void persist()}
-          >
-            {isDirty ? (
-              <CloudOff className={headerIconClass} />
-            ) : (
-              <Cloud className={headerIconClass} />
-            )}
-          </Button>
+          <CanvasSaveCloud
+            persist={persist}
+            isDirty={isDirty}
+            buttonClassName={headerControlSize}
+            iconClassName={headerIconClass}
+          />
         </div>
 
         <div className={cn(chromeCluster, "gap-1 sm:gap-2")}>

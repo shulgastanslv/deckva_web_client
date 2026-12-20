@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { GenerationPanelProvider } from "@/context/generation-panel";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
+import { usePublishChat } from "@/hooks/use-publish-chat";
 import { useSelectedObject } from "@/hooks/use-selected-object";
 import {
   beginCarouselPublish,
@@ -21,6 +22,7 @@ import {
   collectSelectionRemixPayload,
   selectionRemixPrompt,
 } from "@/lib/studio/selection-remix";
+import { answerPublishChat } from "@/lib/studio/publish-chat-flow";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { emitPublicFeed } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -52,6 +54,7 @@ export function InfinityGenerationPanel({
   onOpenCanvas?: () => void;
 }) {
   const panel = useGenerationPanel({ onStudioGenerateComplete });
+  const publishChat = usePublishChat();
   const t = panel.t;
   const manager = useInfinityManager();
   const selected = useSelectedObject();
@@ -294,6 +297,7 @@ export function InfinityGenerationPanel({
               : t("styleAuto")
           }
           localizeStyle={panel.localizeStyle}
+          publishStyles={panel.styles}
           followUps={[
             t("followUpEmotion"),
             t("followUpMinimal"),
@@ -376,9 +380,52 @@ export function InfinityGenerationPanel({
           onClearCommand={() => panel.setActiveCommand(null)}
           topic={panel.topic}
           onTopicChange={panel.setTopic}
-          placeholder={commandPlaceholder}
+          placeholder={
+            publishChat
+              ? t(
+                  publishChat.step === "title"
+                    ? "publishPlaceholderTitle"
+                    : publishChat.step === "description"
+                      ? "publishPlaceholderDescription"
+                      : publishChat.step === "details"
+                        ? "publishPlaceholderDetails"
+                        : "publishPlaceholderStyle",
+                )
+              : commandPlaceholder
+          }
           placeholderWithSlash={t("placeholderWithSlash")}
-          onSubmit={() => void panel.submit()}
+          publishHint={
+            publishChat
+              ? t("publishFillHint", {
+                  step: t(
+                    publishChat.step === "title"
+                      ? "publishStepTitle"
+                      : publishChat.step === "description"
+                        ? "publishStepDescription"
+                        : publishChat.step === "details"
+                          ? "publishStepDetails"
+                          : "publishStepStyle",
+                  ),
+                })
+              : null
+          }
+          onSubmit={() => {
+            if (publishChat) {
+              const text = panel.topic;
+              panel.setTopic("");
+              void answerPublishChat(text).then((result) => {
+                if (typeof result === "object" && result.published) {
+                  toast.success(
+                    t(result.updated ? "publishUpdated" : "publishDone", {
+                      title: result.title,
+                    }),
+                  );
+                }
+              });
+              return;
+            }
+            void panel.submit();
+          }}
           onCancel={panel.cancelWork}
           working={panel.working}
           thinking={panel.thinking}
