@@ -140,7 +140,27 @@
     "makeCarouselSub": "Describe the topic. Optionally draft caption or colors first — then generate the slides.",
     "homeHeadline": "What should we make?",
     "homeHeadlineNamed": "What should we make, {name}?",
+    "generations": {
+      "label": "Generations",
+      "today": "Today’s generations",
+      "used": "Used",
+      "remaining": "Remaining: {remaining}",
+      "unlimited": "unlimited",
+      "hint": "Only successful generations count. The counter resets at 00:00 UTC.",
+      "unavailable": "Couldn’t load generation usage."
+    },
     "home": {
+      "tools": {
+        "title": "Tools",
+        "carousel": "Carousel",
+        "image": "Image",
+        "video": "Video"
+      },
+      "library": {
+        "title": "Help grow the library",
+        "body": "Deckva is just getting started. Generate a carousel and publish it so others can build on your work.",
+        "action": "Create a carousel"
+      },
       "suggestedStyles": "Suggested styles",
       "pinned": "Pinned",
       "pinnedEmpty": "Pin styles you reuse. They’ll show up here.",

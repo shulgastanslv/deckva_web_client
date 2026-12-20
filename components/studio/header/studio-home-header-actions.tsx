@@ -54,7 +54,7 @@ export function StudioHomeHeaderActions() {
               type="button"
               variant="ghost"
               size="sm"
-              className="h-9 px-2.5 text-[13px] font-normal text-foreground hover:bg-muted/40 hover:text-foreground sm:px-3"
+              className="px-2.5 font-normal sm:px-3"
             >
               {t("sendFeedback")}
             </Button>
@@ -65,10 +65,10 @@ export function StudioHomeHeaderActions() {
           size="sm"
           disabled={creatingBlank}
           onClick={() => setNameOpen(true)}
-          className="h-9 gap-1.5 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90 sm:px-3"
+          className="px-2.5 sm:px-3"
         >
           {creatingBlank ? t("creatingBlank") : t("addBlank")}
-          <PlusIcon className="size-4 stroke-[1.5]" />
+          <PlusIcon className="size-5 stroke-[1.5]" />
         </Button>
       </div>
 

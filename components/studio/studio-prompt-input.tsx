@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -12,7 +12,6 @@ import {
 } from "@/actions/assets";
 import { type BrandKitListItem } from "@/actions/brand-kit";
 import { type AiStyleInfo } from "@/actions/generate-canvas";
-import { type PersonalStyleDto } from "@/actions/personal-styles";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import {
   useAiStylesQuery,
@@ -21,6 +20,7 @@ import {
   usePersonalStylesQuery,
 } from "@/lib/studio/query-hooks";
 import { AuthModal } from "@/components/auth/auth-modal";
+import { StudioHomeTools } from "@/components/studio/studio-home-tools";
 import { ActiveCommandChip } from "@/components/studio/prompt-input/active-command-chip";
 import { AttachedAssetsList } from "@/components/studio/prompt-input/attached-assets-list";
 import { ComposerToolbar } from "@/components/studio/prompt-input/composer-toolbar";
@@ -73,9 +73,11 @@ import { studioEditorPath } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
 export function StudioPromptInput({
+  heroRef,
   docked = false,
   dockHost = null,
 }: {
+  heroRef?: Ref<HTMLDivElement>;
   docked?: boolean;
   dockHost?: HTMLElement | null;
 }) {
@@ -122,7 +124,6 @@ export function StudioPromptInput({
   const aiStylesQuery = useAiStylesQuery();
   const personalStylesQuery = usePersonalStylesQuery();
   const catalogStyles: AiStyleInfo[] = resolveCatalogStyles(aiStylesQuery.data);
-  const personalStyles: PersonalStyleDto[] = personalStylesQuery.data ?? [];
   const assetsQuery = useMediaAssetsQuery(status === "authenticated", 24);
   const brandKitsQuery = useBrandKitsQuery(status === "authenticated");
   const [chipIds, setChipIds] = useState<string[]>([]);
@@ -327,8 +328,8 @@ export function StudioPromptInput({
     [catalogStyles, tGen],
   );
   const personalCommands = useMemo(
-    () => personalStyles.map(personalStyleToCommand),
-    [personalStyles],
+    () => (personalStylesQuery.data ?? []).map(personalStyleToCommand),
+    [personalStylesQuery.data],
   );
   const builtinCommands = useMemo(
     () => localizeBuiltinCommands((key) => tCommands(key)),
@@ -379,7 +380,8 @@ export function StudioPromptInput({
         }}
         className={cn(
           "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl px-3 py-3.5 sm:px-3.5 sm:py-4",
-          "bg-muted/50 dark:bg-muted/40",
+          "transition-colors",
+          shellFocused ? "bg-muted/70 dark:bg-muted/60" : "bg-muted/50 dark:bg-muted/40",
         )}
       >
         {attached.length > 0 && !voiceBusy ? (
@@ -495,7 +497,7 @@ export function StudioPromptInput({
 
   return (
     <>
-      <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
+      <div ref={heroRef} className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
         {deckSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -530,6 +532,17 @@ export function StudioPromptInput({
         />
         {composer(textareaRef)}
       </div>
+
+      <StudioHomeTools
+        disabled={busy || voiceExpanded}
+        onGenerate={(kind) => {
+          const command = builtinCommands.find((entry) => entry.kind === kind);
+          if (!command) return;
+          pickStyleCommand(command);
+          textareaRef.current?.scrollIntoView({ block: "center" });
+        }}
+        onCreateSkill={() => void openSkillCreator()}
+      />
 
       {docked && dockHost
         ? createPortal(

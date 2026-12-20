@@ -10,8 +10,8 @@ import {
 import { PublicWorkViewer } from "@/components/studio/public-work-viewer";
 import { PublicWorksMasonry } from "@/components/studio/public-works-masonry";
 import { StudioHomeMasonrySkeleton } from "@/components/studio/studio-home-skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePublicFeedInfiniteQuery } from "@/lib/studio/query-hooks";
-import { cn } from "@/lib/utils";
 
 const FILTERS: Array<"all" | PublicFeedKind> = [
   "all",
@@ -62,53 +62,47 @@ export function StudioPublicMasonry({
   ]);
 
   return (
-    <section className="mt-10 w-full max-w-[88rem] sm:mt-12">
-      <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        {FILTERS.map((id) => {
-          const selected = filter === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => setFilter(id)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-[13px] font-normal transition-colors",
-                selected
-                  ? "bg-muted/70 text-foreground"
-                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-              )}
-            >
+    <Tabs
+      value={filter}
+      onValueChange={(value) => setFilter(value as typeof filter)}
+      className="mt-6 w-full min-w-0 max-w-[88rem] gap-3 sm:mt-8"
+    >
+      <div className="overflow-x-auto [scrollbar-width:none]">
+        <TabsList aria-label={t("publicFeed")} className="w-max">
+          {FILTERS.map((id) => (
+            <TabsTrigger key={id} value={id} className="flex-none">
               {t(`feedFilter.${id}`)}
-            </button>
-          );
-        })}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
 
-      {feedQuery.isPending ? (
-        <StudioHomeMasonrySkeleton />
-      ) : items.length === 0 ? (
-        <p className="py-10 text-[13px] font-normal text-muted-foreground">
-          {t("publicFeedEmpty")}
-        </p>
-      ) : (
-        <PublicWorksMasonry
-          items={items}
-          kindLabel={(kindLabel) => t(`feedKind.${kindLabel}`)}
-          onOpen={setActive}
-        />
-      )}
-
-      {feedQuery.isFetchingNextPage ? (
-        <div className="mt-4">
+      <TabsContent value={filter} className="min-w-0">
+        {feedQuery.isPending ? (
           <StudioHomeMasonrySkeleton />
-        </div>
-      ) : null}
+        ) : items.length === 0 ? (
+          <p className="py-10 text-[13px] font-normal text-muted-foreground">
+            {t("publicFeedEmpty")}
+          </p>
+        ) : (
+          <PublicWorksMasonry
+            items={items}
+            kindLabel={(kindLabel) => t(`feedKind.${kindLabel}`)}
+            onOpen={setActive}
+          />
+        )}
 
-      <div ref={sentinelRef} className="h-8 w-full" aria-hidden />
-      {feedQuery.isFetchingNextPage ? (
-        <p className="sr-only">{t("loadingMore")}</p>
-      ) : null}
+        {feedQuery.isFetchingNextPage ? (
+          <div className="mt-4">
+            <StudioHomeMasonrySkeleton />
+          </div>
+        ) : null}
+
+        <div ref={sentinelRef} className="h-8 w-full" aria-hidden />
+        {feedQuery.isFetchingNextPage ? (
+          <p className="sr-only">{t("loadingMore")}</p>
+        ) : null}
+      </TabsContent>
 
       <PublicWorkViewer
         item={active}
@@ -119,6 +113,6 @@ export function StudioPublicMasonry({
         }}
         onSelect={setActive}
       />
-    </section>
+    </Tabs>
   );
 }

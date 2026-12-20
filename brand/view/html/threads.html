@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deckva — Одна тема. Целая карусель.</title>
+  <style>
+    body { margin: 0; background: #f5f5f7; height: 100dvh; display: grid; place-items: center }
+    video { display: block; width: min(100vw,80dvh); aspect-ratio: 4/5 }
+  </style>
+</head>
+<body>
+  <video playsinline controls loop preload="metadata" poster="../renders/threads.jpg"
+    src="../video/threads.mp4" aria-label="Из темы в карусель в студии Deckva"></video>
+  <script>
+    const video = document.querySelector("video");
+    window.__deckvaSeek = (seconds) => {
+      video.pause();
+      return new Promise(resolve => {
+        video.addEventListener("seeked", resolve, {once: true});
+        video.currentTime = seconds;
+      });
+    };
+    const query = new URLSearchParams(location.search);
+    if (query.has("render")) {
+      video.controls = false;
+      video.addEventListener("loadedmetadata", () => window.__deckvaSeek(Number(query.get("t") || 0)), {once:true});
+    }
+  </script>
+</body>
+</html>

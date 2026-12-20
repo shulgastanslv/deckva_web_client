@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { MenuIcon as Menu } from "@/components/icons/menu";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
+import { GenerationQuotaButton } from "@/components/studio/header/generation-quota-button";
 import { StudioHomeHeaderActions } from "@/components/studio/header/studio-home-header-actions";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import Logo from "@/components/logo/logo";
@@ -85,6 +86,7 @@ export function StudioHeader({
             </span>
           </>
         ) : null}
+        {isHome && <GenerationQuotaButton />}
       </div>
 
       {isHome ? (

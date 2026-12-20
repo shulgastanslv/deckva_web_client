@@ -319,6 +319,8 @@ export const queryKeys = {
   },
   user: {
     profile: () => [QueryKeyRoot.profile] as const,
+    generationQuota: (userId: string) =>
+      [QueryKeyRoot.studio, "generation-quota", userId] as const,
   },
   fonts: {
     google: () => [QueryKeyRoot.fonts, "google"] as const,

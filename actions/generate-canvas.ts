@@ -33,6 +33,7 @@ import { recordGenerationJob } from "@/lib/admin/jobs";
 import {
   assertGenerationAllowed,
   generationLimitMessage,
+  getGenerationQuota,
 } from "@/lib/generation-limit";
 import {
   loadBrandKitPayload,
@@ -49,6 +50,13 @@ function actionErrorMessage(error: unknown, fallback: string): string {
     return error.message.trim();
   }
   return fallback;
+}
+
+export async function getMyGenerationQuota() {
+  const userId = await requireUserId();
+  if (!userId) return null;
+  const { used, limit, remaining } = await getGenerationQuota(userId);
+  return { used, limit, remaining };
 }
 
 export async function listAiStyles(): Promise<

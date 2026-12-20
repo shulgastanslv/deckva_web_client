@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { columnCountForWidth } from "@/components/studio/public-works-masonry";
 import { Skeleton } from "@/components/ui/skeleton";
-import { controlSize } from "@/components/ui/control";
+import { controlH, controlSize } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 
 const CHIP_WIDTHS = [
@@ -17,8 +17,6 @@ const CHIP_WIDTHS = [
   "w-[5.75rem]",
   "w-[6rem]",
 ] as const;
-
-const FILTER_WIDTHS = ["w-16", "w-[4.75rem]", "w-[4.25rem]", "w-[5.25rem]", "w-[4.5rem]"] as const;
 
 const MASONRY_RATIOS = [
   3 / 4,
@@ -95,7 +93,7 @@ export function StudioHomeSkeleton() {
   const phoneRows = [CHIP_WIDTHS.slice(0, 4), CHIP_WIDTHS.slice(4, 7)];
 
   return (
-    <div className="flex min-w-0 w-full flex-col items-center px-4 pb-10 pt-10 sm:px-6 sm:pt-16 md:px-8 md:pt-20">
+    <div className="flex w-full min-w-0 flex-col items-center px-4 pt-5 pb-10 sm:px-6 md:px-8 md:pt-8">
       <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
         <Skeleton className="mb-4 size-[6.75rem] rounded-[1.35rem] bg-muted/60 sm:mb-5 sm:size-[7.75rem]" />
         <div className="mb-3 flex w-full justify-center sm:mb-4">
@@ -150,12 +148,15 @@ export function StudioHomeSkeleton() {
         </div>
       </div>
 
-      <section className="mt-10 w-full max-w-[88rem] sm:mt-12">
-        <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          {FILTER_WIDTHS.map((width) => (
-            <Skeleton key={width} className={cn("h-[30px] rounded-md", width)} />
+      <section className="@container mt-4 w-full max-w-[88rem]">
+        <Skeleton className="mb-3 h-6 w-28 rounded-md" />
+        <div className="grid grid-cols-3 gap-2 @min-[44rem]:grid-cols-6 @min-[70rem]:gap-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="h-[5.5rem] rounded-md @min-[64rem]:h-16 @min-[70rem]:h-[4.5rem]" />
           ))}
         </div>
+        <Skeleton className="mt-5 h-80 rounded-2xl @min-[44rem]:mt-6 @min-[44rem]:h-52 @min-[44rem]:min-h-[17cqw]" />
+        <Skeleton className={cn(controlH, "mt-6 mb-3 w-full max-w-md rounded-md sm:mt-8")} />
         <StudioHomeMasonrySkeleton />
       </section>
     </div>

@@ -48,10 +48,8 @@ export function StudioHome() {
         {showSkeleton ? (
           <StudioHomeSkeleton />
         ) : (
-          <div className="flex min-w-0 w-full flex-col items-center px-4 pb-24 pt-10 sm:px-6 sm:pt-16 md:px-8 md:pt-20">
-            <div ref={heroRef} className="w-full">
-              <StudioPromptInput docked={docked} dockHost={dockHost} />
-            </div>
+          <div className="flex w-full min-w-0 flex-col items-center px-4 pt-5 pb-24 sm:px-6 md:px-8 md:pt-8">
+            <StudioPromptInput heroRef={heroRef} docked={docked} dockHost={dockHost} />
             <StudioPublicMasonry scrollRoot={viewport} />
           </div>
         )}
