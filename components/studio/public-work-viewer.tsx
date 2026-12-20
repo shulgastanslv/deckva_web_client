@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { createMediaAsset } from "@/actions/assets";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import {
-  copyPublicWorkAsReference,
+  copyPublicWorkSlidesAsReferences,
   getPublicFeedItem,
   savePublicWorkToLibrary,
   type PublicFeedItem,
@@ -229,13 +229,17 @@ export function PublicWorkViewer({
     });
   };
 
-  const uploadOne = async (row: LocalUpload) => {
+  const uploadOne = async (
+    row: LocalUpload,
+    tags?: string[],
+  ) => {
     const dataUrl = await fileToDataUrl(row.file);
     const result = await createMediaAsset({
       name: row.name,
       dataUrl,
       mimeType: row.file.type.startsWith("image/") ? row.file.type : undefined,
       bytes: row.file.size,
+      tags,
     });
     if (result.success === false) {
       throw new Error(result.error);
@@ -258,19 +262,21 @@ export function PublicWorkViewer({
     setBusy(true);
     try {
       const assetIds: string[] = [];
-      const currentSlide = slides[slideIndex];
-      const copied = await copyPublicWorkAsReference({
+      const copied = await copyPublicWorkSlidesAsReferences({
         kind: item.kind,
         id: item.id,
-        index: currentSlide ? slideIndex : 0,
       });
-      if (copied.success && copied.assetId) {
-        assetIds.push(copied.assetId);
+      if (copied.success) {
+        assetIds.push(...copied.assetIds);
       }
 
-      for (const row of [...products, ...references]) {
+      for (const row of products) {
         if (assetIds.length >= MAX_ASSETS) break;
         assetIds.push(await uploadOne(row));
+      }
+      for (const row of references) {
+        if (assetIds.length >= MAX_ASSETS) break;
+        assetIds.push(await uploadOne(row, ["reference"]));
       }
 
       const author = item.authorName?.trim();

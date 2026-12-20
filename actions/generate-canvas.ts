@@ -4,6 +4,7 @@ import type { ActionResult } from "@/lib/action-result";
 
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
+import { splitGenerationAssets } from "@/lib/studio/generation-assets";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
@@ -146,6 +147,7 @@ async function buildDocumentFromGeneration(input: {
   brandKitId?: string | null;
   userId: string;
   assets?: string[];
+  references?: string[];
   questions?: string[];
 }): Promise<{
   document: InfinityDocument;
@@ -160,6 +162,7 @@ async function buildDocumentFromGeneration(input: {
     styleName: input.styleName,
     questions: input.questions,
     assets: input.assets,
+    references: input.references,
   });
 
   const brandKit = await loadBrandKitPayload(input.userId, input.brandKitId);
@@ -293,18 +296,10 @@ export async function finishGenerateCanvas(
     );
 
     const assetIds = parsed.data.assetIds ?? [];
-    let assetUrls: string[] = [];
-    if (assetIds.length > 0) {
-      const rows = await prisma.mediaAsset.findMany({
-        where: { userId, id: { in: assetIds } },
-        select: { id: true, dataUrl: true },
-      });
-      const byId = new Map(rows.map((row) => [row.id, row.dataUrl]));
-      assetUrls = assetIds
-        .map((id) => byId.get(id))
-        .filter((url): url is string => Boolean(url?.trim()))
-        .slice(0, 8);
-    }
+    const { assets: assetUrls, references } = await splitGenerationAssets(
+      userId,
+      assetIds,
+    );
 
     let built;
     try {
@@ -317,6 +312,7 @@ export async function finishGenerateCanvas(
         brandKitId: parsed.data.brandKitId,
         userId,
         assets: assetUrls,
+        references,
         questions,
       });
     } catch (error) {

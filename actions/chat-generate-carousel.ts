@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
+import { splitGenerationAssets } from "@/lib/studio/generation-assets";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
@@ -144,18 +145,10 @@ export async function generateChatCarousel(
     );
 
     const assetIds = parsed.data.assetIds ?? [];
-    let assetUrls: string[] = [];
-    if (assetIds.length > 0) {
-      const rows = await prisma.mediaAsset.findMany({
-        where: { userId, id: { in: assetIds } },
-        select: { id: true, dataUrl: true },
-      });
-      const byId = new Map(rows.map((row) => [row.id, row.dataUrl]));
-      assetUrls = assetIds
-        .map((id) => byId.get(id))
-        .filter((url): url is string => Boolean(url?.trim()))
-        .slice(0, 8);
-    }
+    const { assets: assetUrls, references } = await splitGenerationAssets(
+      userId,
+      assetIds,
+    );
 
     let result: GenerateCarouselResult;
     try {
@@ -168,6 +161,7 @@ export async function generateChatCarousel(
         answers: parsed.data.answers,
         questions: parsed.data.questions,
         assets: assetUrls,
+        references,
       });
 
       if (brandKit) {

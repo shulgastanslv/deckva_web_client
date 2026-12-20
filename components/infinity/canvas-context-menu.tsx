@@ -122,9 +122,13 @@ export function InfinityCanvasContextMenu() {
     if (!manager || !files?.length) return;
     const file = files[0];
     if (!file || !file.type.startsWith("video/")) return;
-    const dataUrl = await readDataUrl(file);
+    const objectUrl = URL.createObjectURL(file);
     const { left, top } = placePoint();
-    await manager.addVideoFromUrl(dataUrl, left, top);
+    try {
+      await manager.addVideoFromUrl(objectUrl, left, top);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
   };
 
   const onUploadAudio = async (files: FileList | null) => {
@@ -347,7 +351,6 @@ export function InfinityCanvasContextMenu() {
                             );
                             return;
                           }
-                          toast.message(tGenerate("publishChatStarted"));
                         });
                         return;
                       }
@@ -392,7 +395,6 @@ export function InfinityCanvasContextMenu() {
                           );
                           return;
                         }
-                        toast.message(tGenerate("publishChatStarted"));
                       });
                     }}
                   >

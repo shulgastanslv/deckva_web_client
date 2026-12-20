@@ -125,9 +125,13 @@ export function InfinityBottomToolbar() {
     const file = files[0];
     if (!file || !file.type.startsWith("video/")) return;
     try {
-      const dataUrl = await readDataUrl(file);
+      const objectUrl = URL.createObjectURL(file);
       const { left, top } = placePoint();
-      await manager.addVideoFromUrl(dataUrl, left, top);
+      try {
+        await manager.addVideoFromUrl(objectUrl, left, top);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
       setTool("select");
     } finally {
       if (videoRef.current) videoRef.current.value = "";

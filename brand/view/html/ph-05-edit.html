@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Deckva — Product Hunt edit</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&amp;display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 1270px; height: 760px; background: #fff; overflow: hidden; }
+    .stage {
+      width: 1270px;
+      height: 760px;
+      background: #fff;
+      font-family: Manrope, sans-serif;
+      color: #14151c;
+      padding: 52px 44px;
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+    }
+    .sub { margin: 0 0 26px; font-size: 17px; line-height: 1.45; color: #6b6b73; }
+    ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    li {
+      font-size: 15px;
+      font-weight: 400;
+      color: #14151c;
+      background: #f6f6f6;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .row {
+      display: flex;
+      gap: 14px;
+      justify-content: flex-end;
+    }
+    .card {
+      width: 228px;
+      aspect-ratio: 4 / 5;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #f2f2f3;
+    }
+    .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  </style>
+</head>
+<body>
+  <section class="stage">
+    <div>
+      <h1>Nothing is locked after generate.</h1>
+      <p class="sub">Change the cover, rewrite a line, crop to 4:5 or 9:16, clean a photo, then download the file.</p>
+      <ul>
+        <li>Edit text, order, and layout on the canvas</li>
+        <li>Remove background, upscale ×2, apply a filter</li>
+        <li>PNG, JPG, PDF, or ZIP — no watermark</li>
+      </ul>
+    </div>
+    <div class="row">
+      <article class="card"><img src="../../../public/landing/carousels/06-surf/01.webp" alt="" /></article>
+      <article class="card"><img src="../../../public/landing/carousels/06-surf/02.webp" alt="" /></article>
+      <article class="card"><img src="../../../public/landing/carousels/04-portrait/01.webp" alt="" /></article>
+    </div>
+  </section>
+</body>
+</html>

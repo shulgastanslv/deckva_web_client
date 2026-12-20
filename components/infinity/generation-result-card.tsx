@@ -85,16 +85,30 @@ export function GenerationResultCard({
               className="overflow-hidden rounded-xl bg-muted/30 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/20"
               onClick={() => onOpenGallery(urls, imageIndex, item.content)}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={url}
-                alt=""
-                className={
-                  urls.length === 1
-                    ? "aspect-video w-full object-cover"
-                    : "aspect-[4/5] w-full object-cover"
-                }
-              />
+              {isVideo ? (
+                <video
+                  src={
+                    /^https?:\/\//i.test(url) || url.startsWith("/media/")
+                      ? `/api/studio/media/video?src=${encodeURIComponent(url)}`
+                      : url
+                  }
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="aspect-video w-full object-cover"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={url}
+                  alt=""
+                  className={
+                    urls.length === 1
+                      ? "aspect-video w-full object-cover"
+                      : "aspect-[4/5] w-full object-cover"
+                  }
+                />
+              )}
             </button>
           ))}
         </div>

@@ -23,7 +23,14 @@ export async function hydrateMediaObjects(canvas: Canvas): Promise<void> {
     try {
       if (kind === "video") {
         const displayW = Math.max(1, (obj.width ?? 1) * (obj.scaleX ?? 1));
-        const next = await createVideoFabricImage(src, left, top);
+        const playable =
+          src.startsWith("data:video/") || src.startsWith("blob:")
+            ? src
+            : (await import("@/lib/infinity/prepare-canvas-video")).canvasVideoFetchUrl(
+                src,
+              );
+        const next = await createVideoFabricImage(playable, left, top);
+        (next as MediaMeta).infinityMediaSrc = src;
         const nativeW = Math.max(1, next.width ?? 1);
         next.set({ scaleX: displayW / nativeW, scaleY: displayW / nativeW });
         const nextMeta = next as MediaMeta;

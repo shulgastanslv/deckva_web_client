@@ -417,14 +417,16 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           previewUrls,
         });
       }
-      if (host.manager && previewUrls[0] && result.kind === MediaKind.Image) {
+      if (host.manager && previewUrls[0]) {
         try {
           const { panX, panY } = useInfinityStore.getState().viewport;
-          await host.manager.addImageFromUrl(
-            previewUrls[0],
-            -panX + 80,
-            -panY + 80,
-          );
+          const left = -panX + 80;
+          const top = -panY + 80;
+          if (result.kind === MediaKind.Image) {
+            await host.manager.addImageFromUrl(previewUrls[0], left, top);
+          } else if (result.kind === MediaKind.Video) {
+            await host.manager.addVideoFromUrl(previewUrls[0], left, top);
+          }
         } catch {
           /* best-effort */
         }

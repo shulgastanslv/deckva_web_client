@@ -14,7 +14,6 @@ import {
 } from "@/lib/studio/chat-commands";
 import {
   chatLocalAnswerId,
-  chatLocalAssistantSkillId,
   chatLocalSkillId,
   chatLocalUserId,
   isLocalUserChatMessageId,
@@ -29,15 +28,7 @@ import {
 import type { GenerationPanelSubmitHost } from "@/lib/studio/generation-panel-submit-host";
 import { createGenerationPanelThread } from "@/lib/studio/generation-panel-thread";
 import { parseSkillFromChat } from "@/lib/studio/parse-skill-from-chat";
-import {
-  clearPendingPublish,
-  isPublishSkip,
-  peekPublishChat,
-  updatePublishChat,
-} from "@/lib/studio/pending-publish";
-import { publishDraftWork } from "@/lib/studio/publish-selection";
 import { applySkillToTopic } from "@/lib/studio/skill-facts";
-import { emitPublicFeed } from "@/store/events";
 import {
   isNoBrandAnswer,
   parseSlidesCountAnswer,
@@ -195,111 +186,10 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
 
   let sendFollowUp: (text: string) => void = () => {};
 
-  const askPublish = (content: string) => {
-    host.setChatMessages((prev) => [
-      ...prev,
-      {
-        id: chatLocalAssistantSkillId(),
-        role: ChatMessageRole.Assistant,
-        content,
-      },
-    ]);
-  };
-
-  const finishPublish = async (
-    title: string,
-    description: string,
-    details: string,
-  ) => {
-    const pending = peekPublishChat();
-    if (!pending) return;
-    host.setBusy(true);
-    try {
-      const result = await publishDraftWork(pending.draft, {
-        title: title.trim() || pending.draft.defaultTitle,
-        description,
-        details,
-      });
-      if (result.success === false) {
-        toast.error(result.error);
-        return;
-      }
-      if (pending.draft.layout === "carousel") {
-        const { useInfinityStore } = await import("@/store/useInfinityStore");
-        useInfinityStore.getState().setPublic(true);
-      }
-      emitPublicFeed();
-      const canvasId = pending.draft.canvasId;
-      const doc =
-        host.manager?.snapshot() ??
-        (await import("@/store/useInfinityStore")).useInfinityStore.getState()
-          .document;
-      if (canvasId && doc) {
-        const { carouselPublishSignature, writePublishedCarouselSignature } =
-          await import("@/lib/studio/carousel-publish-sync");
-        writePublishedCarouselSignature(
-          canvasId,
-          carouselPublishSignature(doc),
-        );
-      }
-      const doneKey = pending.draft.existingId ? "publishUpdated" : "publishDone";
-      const doneTitle = title.trim() || pending.draft.defaultTitle;
-      askPublish(host.t(doneKey, { title: doneTitle }));
-      toast.success(host.t(doneKey, { title: doneTitle }));
-      clearPendingPublish();
-    } finally {
-      host.setBusy(false);
-    }
-  };
-
-  const consumePublishAnswer = async (raw: string) => {
-    const pending = peekPublishChat();
-    if (!pending) return false;
-    host.setChatMessages((prev) => [
-      ...prev.filter((m) => !isLocalUserChatMessageId(m.id)),
-      {
-        id: chatLocalUserId(),
-        role: ChatMessageRole.User,
-        content: raw,
-        createdAt: new Date().toISOString(),
-      },
-    ]);
-    host.setTopic("");
-    if (pending.step === "title") {
-      const title = raw.trim() || pending.draft.defaultTitle;
-      updatePublishChat({ title, step: "description" });
-      askPublish(host.t("publishAskDescription"));
-      return true;
-    }
-    if (pending.step === "description") {
-      const description = isPublishSkip(raw)
-        ? pending.draft.existingId
-          ? pending.description
-          : ""
-        : raw.trim();
-      updatePublishChat({ description, step: "details" });
-      askPublish(host.t("publishAskDetails"));
-      return true;
-    }
-    const details = isPublishSkip(raw)
-      ? pending.draft.existingId
-        ? pending.details
-        : ""
-      : raw.trim();
-    updatePublishChat({ details });
-    await finishPublish(pending.title, pending.description, details);
-    return true;
-  };
-
   const submit = async (override?: string) => {
     if (host.slashMenuOpen && override == null) return;
     const raw = (override ?? host.topic).trim();
     if (host.busy || host.isGenerating) return;
-    if (peekPublishChat()) {
-      if (raw.length < 1) return;
-      await consumePublishAnswer(raw);
-      return;
-    }
     if (raw.length < 2) {
       const existing = clipPipelineTopic(
         topicSeed(pendingBriefTextRef.current, host.chatMessages, ""),

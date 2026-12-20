@@ -23,12 +23,6 @@ import {
 } from "@/lib/studio/selection-remix";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { emitPublicFeed } from "@/store/events";
-import {
-  peekPublishChat,
-  subscribePendingPublish,
-  type PublishChatStep,
-} from "@/lib/studio/pending-publish";
-import { useEffect, useState } from "react";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
@@ -62,21 +56,6 @@ export function InfinityGenerationPanel({
   const manager = useInfinityManager();
   const selected = useSelectedObject();
   const canvasPublic = useInfinityStore((s) => s.isPublic);
-  const [publishPending, setPublishPending] = useState(
-    () => Boolean(peekPublishChat()),
-  );
-  const [publishStep, setPublishStep] = useState<PublishChatStep | null>(
-    () => peekPublishChat()?.step ?? null,
-  );
-  useEffect(() => {
-    const sync = () => {
-      const pending = peekPublishChat();
-      setPublishPending(Boolean(pending));
-      setPublishStep(pending?.step ?? null);
-    };
-    sync();
-    return subscribePendingPublish(sync);
-  }, []);
   const selectedRoleKey = selected?.role
     ? `selectionRole.${selected.role}`
     : null;
@@ -137,7 +116,6 @@ export function InfinityGenerationPanel({
             );
             return;
           }
-          toast.message(t("publishChatStarted"));
         });
         return;
       }
@@ -179,7 +157,6 @@ export function InfinityGenerationPanel({
             );
             return;
           }
-          toast.message(t("publishChatStarted"));
         });
         return;
       }
@@ -221,25 +198,13 @@ export function InfinityGenerationPanel({
     panel.sendFollowUp(t(`selectionPrompt.${id}`));
   };
   const pageMode = variant === PanelVariant.Fullscreen;
-  const commandPlaceholder = publishPending
-    ? publishStep === "description"
-      ? t("publishPlaceholderDescription")
-      : publishStep === "details"
-        ? t("publishPlaceholderDetails")
-        : t("publishPlaceholderTitle")
-    : selectedLabel
-      ? t("placeholderSelected", { name: selectedLabel })
-      : panel.activeCommand?.kind === ChatCommandKind.Image
-        ? t("placeholderImage")
-        : panel.activeCommand?.kind === ChatCommandKind.Video
-          ? t("placeholderVideo")
-          : t("placeholder");
-  const publishStepLabel =
-    publishStep === "description"
-      ? t("publishStepDescription")
-      : publishStep === "details"
-        ? t("publishStepDetails")
-        : t("publishStepTitle");
+  const commandPlaceholder = selectedLabel
+    ? t("placeholderSelected", { name: selectedLabel })
+    : panel.activeCommand?.kind === ChatCommandKind.Image
+      ? t("placeholderImage")
+      : panel.activeCommand?.kind === ChatCommandKind.Video
+        ? t("placeholderVideo")
+        : t("placeholder");
 
   return (
     <GenerationPanelProvider value={panel}>
@@ -412,18 +377,8 @@ export function InfinityGenerationPanel({
           topic={panel.topic}
           onTopicChange={panel.setTopic}
           placeholder={commandPlaceholder}
-          placeholderWithSlash={
-            publishPending ? commandPlaceholder : t("placeholderWithSlash")
-          }
+          placeholderWithSlash={t("placeholderWithSlash")}
           onSubmit={() => void panel.submit()}
-          submitMinLength={publishPending ? 1 : 2}
-          submitOnEnter={publishPending}
-          focusNonce={publishPending ? `${publishStep ?? "title"}` : null}
-          publishHint={
-            publishPending
-              ? t("publishFillHint", { step: publishStepLabel })
-              : null
-          }
           onCancel={panel.cancelWork}
           working={panel.working}
           thinking={panel.thinking}
@@ -444,7 +399,7 @@ export function InfinityGenerationPanel({
           }
           onPickAuto={() => panel.pickStyle(null)}
           compact={pageMode}
-          selectedLabel={publishPending ? null : selectedLabel}
+          selectedLabel={selectedLabel}
           selectedPreview={selected?.text ?? null}
           selected={selected}
           canvasPublic={canvasPublic}

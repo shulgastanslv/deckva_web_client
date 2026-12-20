@@ -51,7 +51,9 @@ export async function createVideoFabricImage(
 ): Promise<FabricImage> {
   const video = document.createElement("video");
   video.src = url;
-  video.crossOrigin = "anonymous";
+  if (/^https?:\/\//i.test(url)) {
+    video.crossOrigin = "anonymous";
+  }
   video.muted = true;
   video.loop = true;
   video.playsInline = true;

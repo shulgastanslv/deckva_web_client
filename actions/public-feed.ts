@@ -692,6 +692,73 @@ export async function copyPublicWorkAsReference(
   }
 }
 
+export async function copyPublicWorkSlidesAsReferences(
+  input: z.infer<typeof publicWorkKeySchema>,
+): Promise<ActionResult<{ assetIds: string[] }>> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const parsed = publicWorkKeySchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const source = await loadPublicWorkSource(
+      parsed.data.kind,
+      parsed.data.id,
+      userId,
+    );
+    if (!source) {
+      return { success: false, error: messages.errors.generic };
+    }
+
+    const slides = (
+      source.itemDataUrls.length > 0
+        ? source.itemDataUrls
+        : source.dataUrl
+          ? [source.dataUrl]
+          : []
+    )
+      .map((url) => url?.trim() ?? "")
+      .filter((url) => url.startsWith("data:image/"))
+      .slice(0, 6);
+    if (slides.length === 0) {
+      return { success: true, assetIds: [] };
+    }
+
+    const existing = await prisma.mediaAsset.count({ where: { userId } });
+    let slots = Math.max(0, MEDIA_ASSET_MAX_PER_USER - existing);
+    const assetIds: string[] = [];
+    for (const [index, dataUrl] of slides.entries()) {
+      if (slots <= 0 || assetIds.length >= 6) break;
+      const mimeFromData =
+        dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i)?.[1] ??
+        "image/jpeg";
+      const row = await prisma.mediaAsset.create({
+        data: {
+          userId,
+          name: `${source.title} · ${index + 1}`.slice(0, 240) || "Reference",
+          dataUrl,
+          mimeType: mimeFromData.toLowerCase(),
+          width: source.width,
+          height: source.height,
+          tags: ["reference"],
+        },
+        select: { id: true },
+      });
+      assetIds.push(row.id);
+      slots -= 1;
+    }
+
+    touchStudioCache(CacheTag.assets);
+    return { success: true, assetIds };
+  } catch (err) {
+    console.error("copyPublicWorkSlidesAsReferences error:", err);
+    return { success: false, error: messages.errors.generic };
+  }
+}
+
 export async function savePublicWorkToLibrary(
   input: z.infer<typeof publicWorkKeySchema>,
 ): Promise<ActionResult<{ saved: number }>> {

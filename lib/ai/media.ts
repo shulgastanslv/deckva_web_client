@@ -1,4 +1,4 @@
-import { fetchAiGet, fetchAiJson } from "@/lib/ai/client";
+import { aiBaseUrl, fetchAiGet, fetchAiJson } from "@/lib/ai/client";
 import { asRecord, asStringList } from "@/lib/ai/json";
 import { MediaKind, type MediaKind as MediaKindT } from "@/lib/studio/chat-types";
 
@@ -131,14 +131,18 @@ export async function pollMediaVideoUpstream(
   if (!id) throw new Error("Missing video job id");
 
   const payload = await fetchAiGet(`/media/video/${encodeURIComponent(id)}`, {
-    timeoutMs: 60_000,
+    timeoutMs: 120_000,
     label: "Video status",
   });
   const root = asRecord(payload) ?? {};
   const urls = [
     ...asStringList(root.urls),
     ...asStringList(root.unsigned_urls),
-  ].filter((url, index, all) => all.indexOf(url) === index);
+  ]
+    .map((url) =>
+      url.startsWith("/media/") ? `${aiBaseUrl()}${url}` : url,
+    )
+    .filter((url, index, all) => all.indexOf(url) === index);
 
   return {
     kind: MediaKind.Video,

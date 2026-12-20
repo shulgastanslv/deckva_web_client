@@ -247,8 +247,6 @@ export async function beginSelectionPublish(options: {
   if ("error" in draft) return { success: false, error: draft.error };
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
   stashPendingPublish(await attachExistingPublish(draft));
-  const { useInfinityStore } = await import("@/store/useInfinityStore");
-  useInfinityStore.getState().requestChatOpen();
   return { success: true };
 }
 
@@ -261,8 +259,6 @@ export async function beginCarouselPublish(options: {
   if ("error" in draft) return { success: false, error: draft.error };
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
   stashPendingPublish(await attachExistingPublish(draft));
-  const { useInfinityStore } = await import("@/store/useInfinityStore");
-  useInfinityStore.getState().requestChatOpen();
   return { success: true };
 }
 

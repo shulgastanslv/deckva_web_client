@@ -10,6 +10,8 @@ export type GenerateCarouselInput = {
   questions?: string[];
   /** Image URLs / data-URLs baked into mode-A slides. */
   assets?: string[];
+  /** Public-work slides / visual references for Gemini Vision. */
+  references?: string[];
 };
 
 export type GenerateSlideContent = {

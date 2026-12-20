@@ -72,7 +72,9 @@ export async function addImageFromUrl(mgr: InfinityManager, url: string, left = 
 export async function addVideoFromUrl(mgr: InfinityManager, url: string, left = 0, top = 0) {
     mgr.silent = true;
     try {
-      const img = await createVideoFabricImage(url, left, top);
+      const { prepareCanvasVideo } = await import("@/lib/infinity/prepare-canvas-video");
+      const prepared = await prepareCanvasVideo(url);
+      const img = await createVideoFabricImage(prepared, left, top);
       mgr.canvas.add(img);
       assignObjectToFrame(mgr.canvas.getObjects(), img);
       hydrateFrameClipsOnCanvas(mgr.canvas);

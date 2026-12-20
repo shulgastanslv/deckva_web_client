@@ -27,27 +27,15 @@ import { useGenerationPanelSessionActions } from "@/lib/studio/generation-panel-
 import { useGenerationPanelSubmit } from "@/lib/studio/generation-panel-submit";
 import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
 import { readGenerationPrefs } from "@/lib/studio/generation-prefs";
-import {
-  markPublishChatStarted,
-  peekPublishChat,
-  subscribePendingPublish,
-} from "@/lib/studio/pending-publish";
-import {
-  chatLocalAnswerId,
-  chatLocalAssistantSkillId,
-} from "@/lib/keys";
-import { ChatMessageKind, ChatMessageRole } from "@/lib/studio/chat-types";
+import { peekPublishChat } from "@/lib/studio/pending-publish";
 import { useGenerationStore } from "@/store/generation";
 import {
   carouselPublishSignature,
   readPublishedCarouselSignature,
   writePublishedCarouselSignature,
 } from "@/lib/studio/carousel-publish-sync";
-import {
-  buildCarouselPublishDraft,
-  publishDraftWork,
-} from "@/lib/studio/publish-selection";
-import { emitPublicFeed, useBusEvent } from "@/store/events";
+import { beginCarouselPublish } from "@/lib/studio/publish-selection";
+import { useBusEvent } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 export function useGenerationPanel(props: {
@@ -411,19 +399,15 @@ export function useGenerationPanel(props: {
     }
     if (republishOfferRef.current?.signature === signature) return;
     republishOfferRef.current = { signature, work: state.work };
-    store.requestChatOpen();
-    const offerId = `republish-${canvasId}`;
-    setChatMessages((prev) => [
-      ...prev.filter((message) => message.id !== offerId),
-      {
-        id: offerId,
-        role: ChatMessageRole.Assistant,
-        content: t("republishAsk"),
-        suggestions: [t("republishYes"), t("republishNo")],
-        createdAt: new Date().toISOString(),
-      },
-    ]);
-  }, [canvasId, manager, setChatMessages, t]);
+    const started = await beginCarouselPublish({
+      manager,
+      canvasId,
+      title: state.work.title,
+    });
+    if (started.success === false) {
+      republishOfferRef.current = null;
+    }
+  }, [canvasId, manager]);
 
   useBusEvent("canvasesChanged", () => {
     void offerRepublishIfChanged();
@@ -433,28 +417,6 @@ export function useGenerationPanel(props: {
     if (!canvasId || !sessionsReady) return;
     void offerRepublishIfChanged();
   }, [canvasId, documentEpoch, offerRepublishIfChanged, sessionsReady]);
-
-  useEffect(() => {
-    const startPublishQuestions = () => {
-      const pending = peekPublishChat();
-      if (!pending || pending.started) return;
-      markPublishChatStarted();
-      setTopic(pending.draft.defaultTitle);
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: chatLocalAssistantSkillId(),
-          role: ChatMessageRole.Assistant,
-          content: t(
-            pending.draft.existingId ? "publishAskTitleUpdate" : "publishAskTitle",
-            { title: pending.draft.defaultTitle },
-          ),
-        },
-      ]);
-    };
-    startPublishQuestions();
-    return subscribePendingPublish(startPublishQuestions);
-  }, [setChatMessages, setTopic, t]);
 
   useGenerationPanelEffects({
     canvasId,
@@ -495,70 +457,6 @@ export function useGenerationPanel(props: {
       })();
     },
   });
-
-  const resolveRepublishAnswer = (label: string) => {
-    const offer = republishOfferRef.current;
-    if (!offer || !canvasId || !manager) return false;
-    const yes =
-      label === t("republishYes") || /^(да|yes|так|обнов)/i.test(label);
-    const no =
-      label === t("republishNo") ||
-      /^(нет|no|не|не сейчас|not now)$/i.test(label);
-    if (!yes && !no) return false;
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: chatLocalAnswerId(),
-        role: ChatMessageRole.User,
-        kind: ChatMessageKind.ClarifyingAnswer,
-        content: label,
-        createdAt: new Date().toISOString(),
-      },
-    ]);
-    republishOfferRef.current = null;
-    if (no) {
-      writePublishedCarouselSignature(canvasId, offer.signature);
-      return true;
-    }
-    void (async () => {
-      const draft = await buildCarouselPublishDraft({
-        manager,
-        canvasId,
-        title: offer.work.title,
-      });
-      if ("error" in draft) {
-        toast.error(draft.error === "selection" ? t("markItemsFirst") : t("failed"));
-        return;
-      }
-      const result = await publishDraftWork(
-        { ...draft, existingId: offer.work.id },
-        {
-          title: offer.work.title,
-          description: offer.work.description ?? "",
-          details: offer.work.details ?? "",
-        },
-      );
-      if (result.success === false) {
-        toast.error(result.error);
-        return;
-      }
-      writePublishedCarouselSignature(
-        canvasId,
-        carouselPublishSignature(manager.snapshot()),
-      );
-      emitPublicFeed();
-      toast.success(t("publishUpdated", { title: offer.work.title }));
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: chatLocalAssistantSkillId(),
-          role: ChatMessageRole.Assistant,
-          content: t("publishUpdated", { title: offer.work.title }),
-        },
-      ]);
-    })();
-    return true;
-  };
 
   return {
     chatTitle,
@@ -613,25 +511,13 @@ export function useGenerationPanel(props: {
     personalStyles,
     toggleFavorite,
     submit: (override?: string) => {
-      const raw = (override ?? topic).trim();
-      if (raw && resolveRepublishAnswer(raw)) {
-        setTopic("");
-        return;
-      }
       if (override) skipQuestionsOnceRef.current = true;
       return submit(override);
     },
     cancelWork,
     confirmGenerate,
     skipClarifying,
-    answerClarifying: (answer) => {
-      const label = [
-        ...answer.labels.map((item) => item.trim()).filter(Boolean),
-        ...(answer.other?.trim() ? [answer.other.trim()] : []),
-      ][0];
-      if (label && resolveRepublishAnswer(label)) return;
-      answerClarifying(answer);
-    },
+    answerClarifying,
     askConsent,
     editMessage,
     regenerateMessage,

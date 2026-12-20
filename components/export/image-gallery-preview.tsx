@@ -70,7 +70,13 @@ export function ImageGalleryPreview({
 
   if (!mounted || !open) return null;
 
-  const current = urls[index] ?? null;
+  const raw = urls[index] ?? null;
+  const current =
+    raw &&
+    (/^https?:\/\//i.test(raw) || raw.startsWith("/media/")) &&
+    (/\.(mp4|webm|mov)(\?|$)/i.test(raw) || raw.includes("/media/file/"))
+      ? `/api/studio/media/video?src=${encodeURIComponent(raw)}`
+      : raw;
   const count = urls.length;
   const heading = title?.trim() || t("preview");
 
@@ -131,6 +137,17 @@ export function ImageGalleryPreview({
 
       <div className="relative min-h-0 flex-1">
         {current ? (
+          /^(data:video\/|blob:)/i.test(current) ||
+          /\.(mp4|webm|mov)(\?|$)/i.test(current) ||
+          current.includes("/media/file/") ||
+          current.includes("/api/studio/media/video") ? (
+            <video
+              src={current}
+              controls
+              playsInline
+              className="absolute inset-0 m-auto max-h-full max-w-full object-contain px-12 py-2 sm:px-16"
+            />
+          ) : (
           // eslint-disable-next-line @next/next/no-img-element -- preview urls / data URLs
           <img
             src={current}
@@ -138,6 +155,7 @@ export function ImageGalleryPreview({
             className="absolute inset-0 m-auto max-h-full max-w-full object-contain px-12 py-2 sm:px-16"
             draggable={false}
           />
+          )
         ) : (
           <div className="flex h-full items-center justify-center text-[13px] text-white/50">
             {t("previewEmpty")}

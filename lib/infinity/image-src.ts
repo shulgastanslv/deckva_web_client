@@ -32,8 +32,13 @@ export function stripBlobImageSrcs(
   objects: Record<string, unknown>[],
 ): Record<string, unknown>[] {
   return walkJsonObjects(objects, (obj) => {
-    if (isBlobSrc(obj.src)) return null;
-    return { ...obj };
+    if (!isBlobSrc(obj.src)) return { ...obj };
+    const media =
+      typeof obj.infinityMediaSrc === "string" ? obj.infinityMediaSrc.trim() : "";
+    if (media.startsWith("data:video/") || media.startsWith("data:audio/")) {
+      return { ...obj, src: media };
+    }
+    return null;
   });
 }
 
@@ -84,6 +89,18 @@ export function inlineBlobImageSrcs(
         ? liveById.get(obj.infinityObjectId)
         : undefined) ?? liveImages[imageIndex];
     imageIndex += 1;
+    const mediaKind =
+      typeof obj.infinityMediaKind === "string" ? obj.infinityMediaKind : "";
+    if (mediaKind === "video" || mediaKind === "audio") {
+      const media =
+        typeof obj.infinityMediaSrc === "string"
+          ? obj.infinityMediaSrc.trim()
+          : "";
+      if (media.startsWith("data:")) {
+        return { ...obj, src: media, infinityMediaSrc: media };
+      }
+      return { ...obj };
+    }
     if (!isBlobSrc(obj.src) || !live) return { ...obj };
     try {
       const dataUrl = live.toDataURL({
