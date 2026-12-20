@@ -28,6 +28,7 @@ import { CanvasSaveCloud } from "@/components/infinity/canvas-save-cloud";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
@@ -92,7 +93,7 @@ export function Header({
       : "Ctrl";
 
   useEffect(() => {
-    setName(canvasTitle);
+    setName(stripSelectedObjectHint(canvasTitle) || canvasTitle);
   }, [canvasTitle]);
 
   useEffect(() => {

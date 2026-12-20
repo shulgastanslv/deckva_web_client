@@ -205,7 +205,6 @@ export function GenerationChatThread({
       prompt ?? host.querySelector<HTMLElement>("li:last-of-type");
     if (target) {
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
-      if (prompt) prompt.focus({ preventScroll: true });
       return;
     }
     host.scrollTop = host.scrollHeight;

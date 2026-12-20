@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
+import { getOwnCarouselPublishState } from "@/actions/public-feed";
+
 import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { emitPublicFeed } from "@/store/events";
@@ -344,6 +346,7 @@ export function InfinityCanvasContextMenu() {
                           title: snap.name ?? snap.text ?? snap.kind,
                         }).then((result) => {
                           if (result.success === false) {
+                            if (result.error === "cancelled") return;
                             toast.error(
                               result.error === "selection"
                                 ? tGenerate("markItemsFirst")
@@ -388,7 +391,7 @@ export function InfinityCanvasContextMenu() {
                         title: useInfinityStore.getState().canvasTitle,
                       }).then((result) => {
                         if (result.success === false) {
-                          if (result.error === "busy") return;
+                          if (result.error === "busy" || result.error === "cancelled") return;
                           toast.error(
                             result.error === "selection"
                               ? tGenerate("markItemsFirst")
@@ -413,12 +416,19 @@ export function InfinityCanvasContextMenu() {
                           canvasId,
                           title: useInfinityStore.getState().canvasTitle,
                           makePublic: false,
-                        }).then((result) => {
+                        }).then(async (result) => {
                           if (!result.success) {
                             toast.error(t("publicFailed"));
                             return;
                           }
-                          useInfinityStore.getState().setPublic(false);
+                          const published = canvasId
+                            ? await getOwnCarouselPublishState({ canvasId })
+                            : null;
+                          useInfinityStore
+                            .getState()
+                            .setPublic(
+                              Boolean(published?.success && published.work),
+                            );
                           emitPublicFeed();
                           toast.message(t("carouselPrivate"));
                         });

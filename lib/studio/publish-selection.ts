@@ -12,16 +12,33 @@ import {
   waitForCanvasImages,
 } from "@/lib/infinity/serialize";
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
-import { captureFrameCompositeDataUrl } from "@/lib/infinity/manager/capture";
+import {
+  beginCanvasCapture,
+  captureFrameCompositeDataUrl,
+} from "@/lib/infinity/manager/capture";
 import {
   previewLooksFlat,
   shrinkPublicPreview,
 } from "@/lib/studio/public-preview";
 import {
   peekPublishBusy,
+  peekPublishEpoch,
+  publishWasCancelled,
   setPublishBusy,
 } from "@/lib/studio/pending-publish";
 import type { PublicFeedKind, PublicWorkLayout } from "@/lib/studio/public-feed";
+import {
+  carouselGroupFromSlides,
+  listCarouselSlideObjects,
+  publishableCarouselSlides,
+  resolvePublishCarouselGroup,
+} from "@/lib/studio/carousel-groups";
+import {
+  composePublishDetails,
+  publicWorkStyleId,
+} from "@/lib/studio/public-work-style";
+
+export { listCarouselSlideObjects };
 
 export type PublishDraftItem = {
   objectId: string;
@@ -38,6 +55,8 @@ export type PublishDraft = {
   kind: PublicFeedKind;
   defaultTitle: string;
   items: PublishDraftItem[];
+  style?: string | null;
+  groupId?: string | null;
   existingId?: string;
   existingDescription?: string | null;
   existingDetails?: string | null;
@@ -47,14 +66,17 @@ async function attachExistingPublish(draft: PublishDraft): Promise<PublishDraft>
   const result = await findOwnPublishedWork({
     canvasId: draft.canvasId,
     layout: draft.layout,
+    groupId: draft.groupId ?? null,
     objectIds: draft.items
       .map((item) => item.objectId)
       .filter((id): id is string => Boolean(id)),
   });
   if (!result.success || !result.work) return draft;
+  const existingStyle = publicWorkStyleId(null, result.work.details);
   return {
     ...draft,
     defaultTitle: result.work.title || draft.defaultTitle,
+    style: draft.style || existingStyle,
     existingId: result.work.id,
     existingDescription: result.work.description,
     existingDetails: result.work.details,
@@ -108,20 +130,6 @@ function selectedObjects(
   );
 }
 
-/** Frames are slides when the board has them; otherwise canvas images form the carousel. */
-export function listCarouselSlideObjects(manager: InfinityManager) {
-  const objects = manager.getObjects();
-  const frames = objects.filter((obj) => isInfinityFrame(obj));
-  if (frames.length > 0) return sortCanvasObjects(frames);
-  return sortCanvasObjects(objects.filter((obj) => isPublishImage(obj)));
-}
-
-function frameSlideId(object: { infinityObjectId?: string }) {
-  return typeof object.infinityObjectId === "string"
-    ? object.infinityObjectId.trim()
-    : "";
-}
-
 function frameHasSlideContent(
   manager: InfinityManager,
   frame: ReturnType<InfinityManager["getObjects"]>[number],
@@ -135,7 +143,8 @@ function frameHasSlideContent(
   if (typeof meta.infinityFrameBgSrc === "string" && meta.infinityFrameBgSrc.trim()) {
     return true;
   }
-  const id = frameSlideId(meta);
+  const id =
+    typeof meta.infinityObjectId === "string" ? meta.infinityObjectId.trim() : "";
   if (!id) return false;
   return manager.getObjects().some((object) => {
     const child = object as { infinityFrameId?: string };
@@ -144,11 +153,9 @@ function frameHasSlideContent(
 }
 
 function slidesForCarouselPublish(manager: InfinityManager) {
-  const slides = listCarouselSlideObjects(manager);
-  const frames = slides.filter((object) => isInfinityFrame(object));
-  if (frames.length === 0) return slides;
-  const filled = frames.filter((frame) => frameHasSlideContent(manager, frame));
-  return filled.length > 0 ? filled : frames;
+  const group = resolvePublishCarouselGroup(manager);
+  if (group && group.slides.length > 0) return group.slides;
+  return publishableCarouselSlides(manager);
 }
 
 function waitForPaint() {
@@ -194,6 +201,8 @@ async function captureItems(
   const canvas = manager.canvas;
   const prevSelection = canvas.selection;
   const prevSkipTargetFind = canvas.skipTargetFind;
+  const epoch = peekPublishEpoch();
+  const releaseCapture = beginCanvasCapture(manager);
   canvas.selection = false;
   canvas.skipTargetFind = true;
   canvas.discardActiveObject();
@@ -203,14 +212,17 @@ async function captureItems(
     if (typeof document !== "undefined" && document.fonts?.ready) {
       await document.fonts.ready;
     }
+    if (publishWasCancelled(epoch)) return { error: "cancelled" };
     prepareCanvasObjectsForPaint(canvas);
     canvas.renderAll();
     await waitForPaint();
     const items: PublishDraftItem[] = [];
     for (const [index, object] of objects.entries()) {
+      if (publishWasCancelled(epoch)) return { error: "cancelled" };
       const objectId = manager.ensureObjectId(object);
       if (!objectId) return { error: "selection" };
       const preview = await captureSlidePreview(manager, object);
+      if (publishWasCancelled(epoch)) return { error: "cancelled" };
       if (!preview) return { error: "preview" };
       const kind = isInfinityFrame(object) ? "frame" : "element";
       items.push({
@@ -229,6 +241,7 @@ async function captureItems(
   } finally {
     canvas.selection = prevSelection;
     canvas.skipTargetFind = prevSkipTargetFind;
+    releaseCapture();
     canvas.requestRenderAll();
   }
 }
@@ -259,12 +272,16 @@ export async function buildSelectionPublishDraft(options: {
       : items[0]?.kind === "frame"
         ? "frame"
         : "element";
+  const group =
+    layout === "carousel" ? carouselGroupFromSlides(manager, objects) : null;
   return {
     canvasId,
     layout,
     kind,
-    defaultTitle: title.trim() || kind,
+    defaultTitle: group?.topic || title.trim() || kind,
     items,
+    style: layout === "carousel" ? group?.style ?? null : null,
+    groupId: layout === "carousel" ? group?.generationId ?? null : null,
   };
 }
 
@@ -275,16 +292,23 @@ export async function buildCarouselPublishDraft(options: {
 }): Promise<PublishDraft | { error: string }> {
   const { manager, canvasId, title } = options;
   if (!canvasId) return { error: "canvas" };
-  const slides = slidesForCarouselPublish(manager);
+  const group = resolvePublishCarouselGroup(manager);
+  const slides = group?.slides ?? slidesForCarouselPublish(manager);
   if (slides.length === 0) return { error: "selection" };
-  const items = await captureItems(manager, slides, title);
+  const items = await captureItems(
+    manager,
+    slides,
+    group?.topic || title,
+  );
   if ("error" in items) return items;
   return {
     canvasId,
     layout: "carousel",
     kind: "canvas",
-    defaultTitle: title.trim() || "carousel",
+    defaultTitle: group?.topic?.trim() || title.trim() || "carousel",
     items,
+    style: group?.style ?? null,
+    groupId: group?.generationId ?? null,
   };
 }
 
@@ -354,7 +378,12 @@ export async function beginCarouselPublish(options: {
   useInfinityStore.getState().requestChatOpen();
   try {
     const draft = await buildCarouselPublishDraft(options);
-    if ("error" in draft) return { success: false, error: draft.error };
+    if ("error" in draft) {
+      return {
+        success: false,
+        error: draft.error === "cancelled" ? "cancelled" : draft.error,
+      };
+    }
     const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
     stashPendingPublish(await attachExistingPublish(draft));
     return { success: true };
@@ -389,15 +418,23 @@ async function republishCarouselDraft(options: {
   | { success: true; title: string }
   | { success: false; error: string }
 > {
+  const epoch = peekPublishEpoch();
   const draft = await buildCarouselPublishDraft(options);
   if ("error" in draft) return { success: false, error: draft.error };
+  if (publishWasCancelled(epoch)) return { success: false, error: "cancelled" };
   const attached = await attachExistingPublish(draft);
   if (!attached.existingId) return { success: false, error: "selection" };
   const title = attached.defaultTitle.trim() || options.title.trim() || "carousel";
+  const style =
+    attached.style || publicWorkStyleId(null, attached.existingDetails);
   const result = await publishDraftWork(attached, {
     title,
     description: attached.existingDescription ?? "",
-    details: attached.existingDetails ?? "",
+    details: composePublishDetails(
+      attached.existingDetails,
+      style,
+      attached.groupId,
+    ),
   });
   if (result.success === false) {
     return { success: false, error: result.error };
@@ -407,7 +444,11 @@ async function republishCarouselDraft(options: {
   const { emitPublicFeed } = await import("@/store/events");
   writePublishedCarouselSignature(
     attached.canvasId,
-    carouselPublishSignature(options.manager.snapshot()),
+    carouselPublishSignature(
+      options.manager.snapshot(),
+      attached.items.map((item) => item.objectId),
+    ),
+    attached.groupId,
   );
   emitPublicFeed();
   return { success: true, title };

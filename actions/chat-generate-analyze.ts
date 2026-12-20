@@ -5,6 +5,7 @@ import { z } from "zod";
 import { analyzeTopicUpstream } from "@/lib/ai/analyze";
 import { requireUserId } from "@/lib/auth/session";
 import { analyzeChatTopicSchema } from "@/lib/canvas/generate-from-prompt-schema";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -154,7 +155,7 @@ export async function analyzeChatTopic(
       where: { id: session.id },
       data: {
         updatedAt: new Date(),
-        title: topic.slice(0, 72),
+        title: (stripSelectedObjectHint(topic) || topic).slice(0, 72),
       },
     });
 

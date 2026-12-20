@@ -40,6 +40,7 @@ export const infinityDocumentSchema = z.object({
         createdAt: z.string(),
         frameCount: z.number(),
         previewUrls: z.array(z.string()),
+        groupId: z.string().optional(),
       }),
     )
     .optional(),

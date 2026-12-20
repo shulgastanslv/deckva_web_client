@@ -1,4 +1,5 @@
 import { asRecord } from "@/lib/ai/json";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import type {
   GenerateCarouselContent,
   GenerateCarouselResult,
@@ -53,10 +54,14 @@ export function parseGenerateResponse(
       : typeof meta.brand === "string"
         ? meta.brand
         : null;
-  const title =
+  const rawTitle =
     typeof meta.title === "string" && meta.title.trim()
       ? meta.title.trim()
-      : topic.slice(0, 80);
+      : topic;
+  const title = (stripSelectedObjectHint(rawTitle) || stripSelectedObjectHint(topic) || topic).slice(
+    0,
+    80,
+  );
   const slidePaths = Array.isArray(root.slides)
     ? root.slides.filter((s): s is string => typeof s === "string")
     : [];

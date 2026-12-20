@@ -6,6 +6,62 @@ import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
 
 const CAPTURE_MULTIPLIER = 2;
 
+type CaptureCanvas = InfinityManager["canvas"] & {
+  wrapperEl?: HTMLElement;
+  lowerCanvasEl?: HTMLCanvasElement;
+  upperCanvasEl?: HTMLCanvasElement;
+};
+
+function captureChrome(mgr: InfinityManager): HTMLElement[] {
+  const canvas = mgr.canvas as CaptureCanvas;
+  const chrome: HTMLElement[] = [];
+  if (canvas.wrapperEl) chrome.push(canvas.wrapperEl);
+  if (canvas.lowerCanvasEl) chrome.push(canvas.lowerCanvasEl);
+  if (canvas.upperCanvasEl) chrome.push(canvas.upperCanvasEl);
+  return chrome;
+}
+
+const captureLocks = new WeakMap<
+  InfinityManager,
+  { depth: number; previous: string[]; chrome: HTMLElement[] }
+>();
+
+/** Fabric export resizes and zooms the live canvas. Keep that off screen. */
+export function beginCanvasCapture(mgr: InfinityManager): () => void {
+  const current = captureLocks.get(mgr);
+  if (current) {
+    current.depth += 1;
+  } else {
+    const chrome = captureChrome(mgr);
+    const previous = chrome.map((el) => el.style.visibility);
+    for (const el of chrome) el.style.visibility = "hidden";
+    captureLocks.set(mgr, { depth: 1, previous, chrome });
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const lock = captureLocks.get(mgr);
+    if (!lock) return;
+    lock.depth -= 1;
+    if (lock.depth > 0) return;
+    lock.chrome.forEach((el, index) => {
+      el.style.visibility = lock.previous[index] ?? "";
+    });
+    captureLocks.delete(mgr);
+    mgr.canvas.requestRenderAll();
+  };
+}
+
+function withCanvasCapture<T>(mgr: InfinityManager, run: () => T): T {
+  const release = beginCanvasCapture(mgr);
+  try {
+    return run();
+  } finally {
+    release();
+  }
+}
+
 function frameSceneRect(obj: FabricObject): {
   left: number;
   top: number;
@@ -88,20 +144,22 @@ export function captureObjectDataUrl(
       framePreviewFill(obj),
     );
   }
-  prepareCanvasObjectsForPaint(mgr.canvas);
-  const prevSkipOffscreen = mgr.canvas.skipOffscreen;
-  mgr.canvas.skipOffscreen = false;
-  try {
-    return obj.toDataURL({
-      format,
-      quality,
-      multiplier: CAPTURE_MULTIPLIER,
-      enableRetinaScaling: false,
-    });
-  } finally {
-    mgr.canvas.skipOffscreen = prevSkipOffscreen;
-    mgr.cullViewport(false);
-  }
+  return withCanvasCapture(mgr, () => {
+    prepareCanvasObjectsForPaint(mgr.canvas);
+    const prevSkipOffscreen = mgr.canvas.skipOffscreen;
+    mgr.canvas.skipOffscreen = false;
+    try {
+      return obj.toDataURL({
+        format,
+        quality,
+        multiplier: CAPTURE_MULTIPLIER,
+        enableRetinaScaling: false,
+      });
+    } finally {
+      mgr.canvas.skipOffscreen = prevSkipOffscreen;
+      mgr.cullViewport(false);
+    }
+  });
 }
 
 export function exportActiveObject(
@@ -214,6 +272,16 @@ export function captureSceneRectDataUrl(
 ): string | null {
   if (typeof document === "undefined" || !rect) return null;
 
+  return withCanvasCapture(mgr, () => captureSceneRectNow(mgr, rect, format, quality, fill));
+}
+
+function captureSceneRectNow(
+  mgr: InfinityManager,
+  rect: { left: number; top: number; width: number; height: number },
+  format: "png" | "jpeg",
+  quality: number,
+  fill: string,
+): string | null {
   prepareCanvasObjectsForPaint(mgr.canvas);
 
   const canvas = mgr.canvas;
@@ -251,7 +319,6 @@ export function captureSceneRectDataUrl(
 
   try {
     canvas.calcViewportBoundaries();
-    canvas.renderAll();
     const snapshot = canvas.toCanvasElement(CAPTURE_MULTIPLIER, {
       left: rect.left,
       top: rect.top,
@@ -288,6 +355,17 @@ export function captureFrameCompositeDataUrl(
     return null;
   }
 
+  return withCanvasCapture(mgr, () =>
+    captureFrameCompositeNow(mgr, frame, format, quality),
+  );
+}
+
+function captureFrameCompositeNow(
+  mgr: InfinityManager,
+  frame: FabricObject,
+  format: "png" | "jpeg",
+  quality: number,
+): string | null {
   prepareCanvasObjectsForPaint(mgr.canvas);
   const canvas = mgr.canvas;
   const prevVpt = canvas.viewportTransform

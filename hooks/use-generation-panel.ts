@@ -83,6 +83,9 @@ export function useGenerationPanel(props: {
   const [traceStartedAt, setTraceStartedAt] = useState<number | undefined>();
   const [sessionsReady, setSessionsReady] = useState(false);
   const workTokenRef = useRef(0);
+  const boardBeforeGenerateRef = useRef<
+    import("@/lib/infinity/types").InfinityDocument | null
+  >(null);
   const bootstrapStartedRef = useRef<string | null>(null);
   const prefsBootRef = useRef(false);
   const slidesCountRef = useRef(6);
@@ -161,7 +164,9 @@ export function useGenerationPanel(props: {
     useInfinityStore.getState().setGenerating(false);
     endTrace("cancelled");
     toast.message(t("cancelled"));
-    void discardSkeletonPlaceholders(manager);
+    void restoreBoardBeforeGenerate().finally(() => {
+      void discardSkeletonPlaceholders(manager);
+    });
   };
 
   const showGeneratePanel = (
@@ -196,7 +201,7 @@ export function useGenerationPanel(props: {
     endTrace("done");
   };
 
-  const { ensureSession, runGenerate, runAnalyze, runMedia } =
+  const { ensureSession, runGenerate, runAnalyze, runMedia, restoreBoardBeforeGenerate } =
     useGenerationPanelRunners({
       canvasId,
       manager,
@@ -208,6 +213,7 @@ export function useGenerationPanel(props: {
       sessionBrandRef,
       workTokenRef,
       pendingBriefTextRef,
+      boardBeforeGenerateRef,
       busy,
       isGenerating,
       t,

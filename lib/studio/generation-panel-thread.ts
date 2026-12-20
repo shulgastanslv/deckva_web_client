@@ -19,10 +19,7 @@ import {
   ChatMessageRole,
   PersonalStyleKind,
 } from "@/lib/studio/chat-types";
-import {
-  type SelectedCanvasObject,
-  withSelectedObjectPrompt,
-} from "@/lib/infinity/selected-object";
+import { type SelectedCanvasObject } from "@/lib/infinity/selected-object";
 
 export function createGenerationPanelThread(
   host: GenerationPanelSubmitHost,
@@ -115,13 +112,12 @@ export function createGenerationPanelThread(
   const sendFollowUp = (text: string) => {
     const next = text.trim();
     if (next.length < 2 || host.busy || host.isGenerating) return;
-    const selected = helpers.selectedNow();
     const topic = topicSeed(
       host.pendingBriefTextRef.current,
       host.chatMessages,
       "",
     );
-    const seed = withSelectedObjectPrompt(topic, selected);
+    const seed = topic;
     const sessionId = host.activeSession?.id;
     if (!sessionId || seed.length < 2) {
       void helpers.submit(next);

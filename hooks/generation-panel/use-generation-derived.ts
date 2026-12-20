@@ -17,6 +17,7 @@ import {
   localizeBuiltinCommands,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import {
   filterGenerationSessions,
   filterGenerationStyles,
@@ -51,7 +52,8 @@ export function useGenerationPanelDerived({
     () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0],
     [activeSessionId, sessions],
   );
-  const chatTitle = activeSession?.title?.trim() || t("title");
+  const chatTitle =
+    stripSelectedObjectHint(activeSession?.title ?? "") || t("title");
 
   const localizeStyle = (name: string, label?: string | null) =>
     displayStyleLabel(name, {

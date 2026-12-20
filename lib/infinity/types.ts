@@ -44,6 +44,8 @@ export type GenerationHistoryItem = {
   createdAt: string;
   frameCount: number;
   previewUrls: string[];
+  /** Stable carousel group. Refinements keep the first generation id. */
+  groupId?: string;
 };
 
 export type InfinityDocument = {

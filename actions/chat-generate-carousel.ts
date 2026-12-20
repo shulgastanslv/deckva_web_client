@@ -15,9 +15,11 @@ import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import type { GenerateCarouselResult } from "@/lib/ai/types";
 import { requireUserId } from "@/lib/auth/session";
 import { generateChatCarouselSchema } from "@/lib/canvas/generate-from-prompt-schema";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
+  lastGenerationGroupId,
   mergeGeneratedFrames,
   replaceGeneratedFrames,
   stampGenerationId,
@@ -236,8 +238,12 @@ export async function generateChatCarousel(
       return { success: false, error: messages.errors.emptyCarousel };
     }
 
+    const historyId = crypto.randomUUID();
+    const groupId = parsed.data.replaceLastGeneration
+      ? (lastGenerationGroupId(existing) ?? historyId)
+      : historyId;
     const historyItem: GenerationHistoryItem = {
-      id: crypto.randomUUID(),
+      id: historyId,
       topic,
       style: result.style,
       language: result.language,
@@ -248,11 +254,12 @@ export async function generateChatCarousel(
         generated.objects.filter((o) => o.infinityKind === "frame").length,
       ),
       previewUrls,
+      groupId,
     };
 
     const stamped = {
       ...generated,
-      objects: stampGenerationId(generated.objects, historyItem.id),
+      objects: stampGenerationId(generated.objects, groupId),
       generationHistory: [historyItem],
     };
     const merged = parsed.data.replaceLastGeneration
@@ -263,7 +270,10 @@ export async function generateChatCarousel(
       where: { id: canvas.id, userId },
       data: {
         canvasJSON: merged as unknown as Prisma.InputJsonValue,
-        title: canvas.title || result.title || topic.slice(0, 72),
+        title:
+          stripSelectedObjectHint(canvas.title) ||
+          stripSelectedObjectHint(result.title) ||
+          topic.slice(0, 72),
       },
     });
 
@@ -271,7 +281,10 @@ export async function generateChatCarousel(
       data: {
         sessionId: session.id,
         role: "generation",
-        content: result.title || topic,
+        content:
+          stripSelectedObjectHint(result.title) ||
+          stripSelectedObjectHint(topic) ||
+          topic,
         meta: {
           historyItem,
           frameCount: historyItem.frameCount,
@@ -285,7 +298,7 @@ export async function generateChatCarousel(
       where: { id: session.id },
       data: {
         updatedAt: new Date(),
-        title: topic.slice(0, 72),
+        title: (stripSelectedObjectHint(topic) || topic).slice(0, 72),
       },
     });
 
@@ -300,7 +313,10 @@ export async function generateChatCarousel(
     touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id), CacheTag.chats);
     return {
       success: true,
-      title: result.title || topic,
+      title:
+        stripSelectedObjectHint(result.title) ||
+        stripSelectedObjectHint(topic) ||
+        topic,
       historyItem,
       frameCount: historyItem.frameCount,
     };

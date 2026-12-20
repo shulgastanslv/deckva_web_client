@@ -4,6 +4,7 @@ import {
   isLocalAnswerChatMessageId,
   isLocalUserChatMessageId,
 } from "@/lib/keys";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import {
   ChatMessageKind,
   ChatMessageRole,
@@ -73,7 +74,7 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
     role: isChatMessageRoleSafe(row.role)
       ? row.role
       : ChatMessageRole.User,
-    content: row.content,
+    content: stripSelectedObjectHint(row.content) || row.content,
     kind,
     mediaKind: isMediaKind(meta.mediaKind) ? meta.mediaKind : undefined,
     createdAt: row.createdAt,
@@ -127,11 +128,11 @@ export function topicSeed(
   messages: LocalChatMessage[],
   fallback: string,
 ) {
-  return (
+  const seed =
     topic.trim() ||
     messages.find((m) => m.role === ChatMessageRole.User)?.content ||
-    fallback
-  );
+    fallback;
+  return stripSelectedObjectHint(seed) || seed.trim();
 }
 
 /** Brief is over once a result or a new user prompt follows the question. */

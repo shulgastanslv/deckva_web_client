@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatSessionDto } from "@/actions/chat";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { ChevronDownIcon as ChevronDown } from "@/components/icons/chevron-down";
 import { MaximizeIcon as Maximize } from "@/components/icons/maximize";
 import { MessageSquarePlusIcon as MessageSquarePlus } from "@/components/icons/message-square-plus";
@@ -145,7 +146,8 @@ export function GenerationChatHeader({
             ) : (
               filteredSessions.map((session) => {
                 const active = session.id === activeSessionId;
-                const label = session.title.trim() || labels.title;
+                const label =
+                  stripSelectedObjectHint(session.title) || labels.title;
                 const renaming = renamingSessionId === session.id;
 
                 if (renaming) {

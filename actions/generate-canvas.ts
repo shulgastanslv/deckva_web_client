@@ -27,6 +27,7 @@ import {
   draftCanvasTitle,
 } from "@/lib/infinity/build-generation-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
+import { stampGenerationId } from "@/lib/infinity/merge-generated-frames";
 import {
   emptyInfinityDocument,
   type GenerationHistoryItem,
@@ -225,8 +226,9 @@ async function buildDocumentFromGeneration(input: {
     ).length || document.objects.length,
   );
 
+  const historyId = crypto.randomUUID();
   const historyItem: GenerationHistoryItem = {
-    id: crypto.randomUUID(),
+    id: historyId,
     topic: input.topic,
     style: result.style,
     language: result.language,
@@ -234,11 +236,13 @@ async function buildDocumentFromGeneration(input: {
     createdAt: new Date().toISOString(),
     frameCount,
     previewUrls: httpPreviews,
+    groupId: historyId,
   };
 
   return {
     document: {
       ...document,
+      objects: stampGenerationId(document.objects, historyItem.id),
       generationHistory: [historyItem],
     },
     title: result.title,

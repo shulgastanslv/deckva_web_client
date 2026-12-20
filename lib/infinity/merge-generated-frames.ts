@@ -32,11 +32,20 @@ function objectFrameKey(obj: Record<string, unknown>): string | null {
     : null;
 }
 
-function generationIdOf(obj: Record<string, unknown>): string | null {
+export function generationIdOf(obj: Record<string, unknown>): string | null {
   return typeof obj.infinityGenerationId === "string" &&
     obj.infinityGenerationId.trim()
     ? obj.infinityGenerationId.trim()
     : null;
+}
+
+export function generationGroupId(
+  item: { id?: string; groupId?: string } | null | undefined,
+): string | null {
+  const group = item?.groupId?.trim();
+  if (group) return group;
+  const id = item?.id?.trim();
+  return id || null;
 }
 
 export function stampGenerationId(
@@ -53,21 +62,33 @@ function listFrames(objects: Record<string, unknown>[]) {
     .sort((a, b) => frameLeft(a) - frameLeft(b));
 }
 
+function collectFrameIds(
+  frames: Record<string, unknown>[],
+  generationId: string | null,
+): Set<string> {
+  const ids = new Set<string>();
+  if (!generationId) return ids;
+  for (const frame of frames) {
+    if (generationIdOf(frame) !== generationId) continue;
+    const id = objectFrameKey(frame);
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
 /** Frames that belong to the latest generation, including untagged older boards. */
 export function lastGenerationFrameIds(
   existing: InfinityDocument,
 ): Set<string> {
   const frames = listFrames(existing.objects);
   const last = existing.generationHistory?.[0];
-  const tagged = new Set<string>();
-  if (last?.id) {
-    for (const frame of frames) {
-      if (generationIdOf(frame) !== last.id) continue;
-      const id = objectFrameKey(frame);
-      if (id) tagged.add(id);
-    }
-  }
+  const tagged = collectFrameIds(frames, generationGroupId(last));
   if (tagged.size > 0) return tagged;
+
+  const rightmost = frames[frames.length - 1];
+  const rightId = rightmost ? generationIdOf(rightmost) : null;
+  const rightGroup = collectFrameIds(frames, rightId);
+  if (rightGroup.size > 0) return rightGroup;
 
   const count = Math.max(0, last?.frameCount ?? 0);
   const pick =
@@ -78,6 +99,22 @@ export function lastGenerationFrameIds(
     if (id) ids.add(id);
   }
   return ids;
+}
+
+/** Carousel group that a follow-up should replace, if those slides share one id. */
+export function lastGenerationGroupId(
+  existing: InfinityDocument,
+): string | null {
+  const replaceIds = lastGenerationFrameIds(existing);
+  const groups = new Set<string>();
+  for (const frame of listFrames(existing.objects)) {
+    const id = objectFrameKey(frame);
+    if (!id || !replaceIds.has(id)) continue;
+    const group = generationIdOf(frame);
+    if (group) groups.add(group);
+  }
+  if (groups.size === 1) return [...groups][0] ?? null;
+  return generationGroupId(existing.generationHistory?.[0]);
 }
 
 export function maxFrameRight(objects: Record<string, unknown>[]): number {

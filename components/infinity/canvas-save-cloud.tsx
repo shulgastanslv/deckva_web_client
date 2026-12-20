@@ -79,7 +79,7 @@ export function CanvasSaveCloud({
         title: canvasTitle,
       });
       if (result.success === false) {
-        if (result.error === "busy") return;
+        if (result.error === "busy" || result.error === "cancelled") return;
         toast.error(t("carouselUpdateFailed"));
         return;
       }

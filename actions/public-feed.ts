@@ -30,7 +30,10 @@ import {
   loadPublicWorkSource,
   rasterDataUrlFromSrc,
 } from "@/lib/studio/public-work-source";
-import { publicWorkStyleId } from "@/lib/studio/public-work-style";
+import {
+  publicWorkCarouselId,
+  publicWorkStyleId,
+} from "@/lib/studio/public-work-style";
 
 export type { PublicFeedKind };
 
@@ -158,6 +161,15 @@ function sameObjectIds(left: string[], right: string[]) {
   return right.every((id) => set.has(id));
 }
 
+function overlapCount(left: string[], right: string[]) {
+  const set = new Set(left);
+  let count = 0;
+  for (const id of right) {
+    if (set.has(id)) count += 1;
+  }
+  return count;
+}
+
 async function findExistingPublicWork(
   userId: string,
   input: {
@@ -165,6 +177,7 @@ async function findExistingPublicWork(
     assetId: string | null;
     layout: string;
     objectIds: string[];
+    groupId?: string | null;
   },
 ) {
   if (input.assetId) {
@@ -174,13 +187,6 @@ async function findExistingPublicWork(
     });
   }
   if (!input.canvasId) return null;
-  if (input.layout === "carousel" || input.layout === "elements") {
-    return prisma.publicWork.findFirst({
-      where: { userId, canvasId: input.canvasId, layout: input.layout },
-      orderBy: { updatedAt: "desc" },
-      select: { id: true, title: true, description: true, details: true },
-    });
-  }
   const rows = await prisma.publicWork.findMany({
     where: { userId, canvasId: input.canvasId, layout: input.layout },
     orderBy: { updatedAt: "desc" },
@@ -192,9 +198,27 @@ async function findExistingPublicWork(
       objectIds: true,
     },
   });
-  return (
-    rows.find((row) => sameObjectIds(row.objectIds, input.objectIds)) ?? null
-  );
+  const exact = rows.find((row) => sameObjectIds(row.objectIds, input.objectIds));
+  if (exact) return exact;
+
+  const groupId = input.groupId?.trim() || null;
+  if (groupId) {
+    const byGroup = rows.find(
+      (row) => publicWorkCarouselId(row.details) === groupId,
+    );
+    if (byGroup) return byGroup;
+  }
+
+  let best: (typeof rows)[number] | null = null;
+  let bestOverlap = 0;
+  for (const row of rows) {
+    const overlap = overlapCount(row.objectIds, input.objectIds);
+    if (overlap > bestOverlap) {
+      best = row;
+      bestOverlap = overlap;
+    }
+  }
+  return bestOverlap > 0 ? best : null;
 }
 
 const feedSelect = {
@@ -378,6 +402,7 @@ export async function publishPublicWork(
       assetId,
       layout: parsed.data.layout,
       objectIds,
+      groupId: publicWorkCarouselId(parsed.data.details ?? null),
     });
 
     const row = existing
@@ -398,17 +423,6 @@ export async function publishPublicWork(
           },
           select: { id: true },
         });
-
-    if (canvasId && parsed.data.layout === "carousel") {
-      await prisma.publicWork.deleteMany({
-        where: {
-          userId,
-          canvasId,
-          layout: "carousel",
-          id: { not: row.id },
-        },
-      });
-    }
 
     if (canvasId && parsed.data.layout === "carousel") {
       await prisma.canvas.updateMany({
@@ -443,7 +457,11 @@ export async function unpublishCanvasObjects(
     const drop = new Set(parsed.data.objectIds);
     const ids = rows
       .filter((row) => {
-        if (parsed.data.carousel) return row.layout === "carousel";
+        if (parsed.data.carousel) {
+          if (row.layout !== "carousel") return false;
+          if (drop.size === 0) return true;
+          return row.objectIds.some((id) => drop.has(id));
+        }
         if (row.layout === "carousel") return false;
         return row.objectIds.some((id) => drop.has(id));
       })
@@ -452,10 +470,19 @@ export async function unpublishCanvasObjects(
       await prisma.publicWork.deleteMany({ where: { id: { in: ids }, userId } });
     }
     if (parsed.data.carousel) {
-      await prisma.canvas.updateMany({
-        where: { id: parsed.data.canvasId, userId },
-        data: { isPublic: false },
+      const remaining = await prisma.publicWork.count({
+        where: {
+          userId,
+          canvasId: parsed.data.canvasId,
+          layout: "carousel",
+        },
       });
+      if (remaining === 0) {
+        await prisma.canvas.updateMany({
+          where: { id: parsed.data.canvasId, userId },
+          data: { isPublic: false },
+        });
+      }
     }
     touchStudioCache(CacheTag.publicFeed);
     return { success: true };
@@ -775,6 +802,7 @@ const ownPublishedWorkSchema = z.object({
   assetId: z.string().trim().min(1).nullable().optional(),
   layout: z.enum(["single", "elements", "carousel", "asset"]),
   objectIds: z.array(z.string().trim().min(1).max(120)).max(80),
+  groupId: z.string().trim().min(1).max(80).nullable().optional(),
 });
 
 export async function findOwnPublishedWork(
@@ -802,6 +830,7 @@ export async function findOwnPublishedWork(
       assetId: parsed.data.assetId ?? null,
       layout: parsed.data.layout,
       objectIds: parsed.data.objectIds,
+      groupId: parsed.data.groupId ?? null,
     });
     return { success: true, work };
   } catch (err) {
@@ -887,10 +916,19 @@ export async function unpublishPublicWork(
       touchStudioCache(CacheTag.assets);
     }
     if (existing.layout === "carousel" && existing.canvasId) {
-      await prisma.canvas.updateMany({
-        where: { id: existing.canvasId, userId },
-        data: { isPublic: false },
+      const remaining = await prisma.publicWork.count({
+        where: {
+          userId,
+          canvasId: existing.canvasId,
+          layout: "carousel",
+        },
       });
+      if (remaining === 0) {
+        await prisma.canvas.updateMany({
+          where: { id: existing.canvasId, userId },
+          data: { isPublic: false },
+        });
+      }
       touchStudioCache(CacheTag.canvases);
     }
     touchStudioCache(CacheTag.publicFeed);
@@ -915,7 +953,14 @@ export async function getOwnCarouselPublishState(
       description: string | null;
       details: string | null;
       updatedAt: string;
+      objectIds: string[];
     } | null;
+    works: {
+      id: string;
+      details: string | null;
+      updatedAt: string;
+      objectIds: string[];
+    }[];
     canvasUpdatedAt: string | null;
   }>
 > {
@@ -927,8 +972,8 @@ export async function getOwnCarouselPublishState(
     if (!parsed.success) {
       return { success: false, error: messages.errors.generic };
     }
-    const [work, canvas] = await Promise.all([
-      prisma.publicWork.findFirst({
+    const [works, canvas] = await Promise.all([
+      prisma.publicWork.findMany({
         where: {
           userId,
           canvasId: parsed.data.canvasId,
@@ -940,6 +985,7 @@ export async function getOwnCarouselPublishState(
           title: true,
           description: true,
           details: true,
+          objectIds: true,
           updatedAt: true,
         },
       }),
@@ -948,6 +994,7 @@ export async function getOwnCarouselPublishState(
         select: { updatedAt: true },
       }),
     ]);
+    const work = works[0] ?? null;
     return {
       success: true,
       work: work
@@ -956,9 +1003,16 @@ export async function getOwnCarouselPublishState(
             title: work.title,
             description: work.description,
             details: work.details,
+            objectIds: work.objectIds,
             updatedAt: work.updatedAt.toISOString(),
           }
         : null,
+      works: works.map((row) => ({
+        id: row.id,
+        details: row.details,
+        objectIds: row.objectIds,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
       canvasUpdatedAt: canvas?.updatedAt.toISOString() ?? null,
     };
   } catch (err) {

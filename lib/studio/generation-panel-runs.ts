@@ -14,6 +14,12 @@ import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import { normalizeBriefAnswers } from "@/lib/ai/chat-rules";
 import {
+  selectedObjectHint,
+  snapshotSelectedObject,
+  stripSelectedObjectHint,
+} from "@/lib/infinity/selected-object";
+import type { InfinityDocument } from "@/lib/infinity/types";
+import {
   clipPipelineTopic,
   generateRequestStamp,
   pipelineRequestId,
@@ -52,6 +58,7 @@ export type PanelRunHost = {
   sessionBrandRef: MutableRefObject<string | null>;
   workTokenRef: MutableRefObject<number>;
   pendingBriefTextRef: MutableRefObject<string>;
+  boardBeforeGenerateRef: MutableRefObject<InfinityDocument | null>;
   busy: boolean;
   isGenerating: boolean;
   t: (key: string, values?: Record<string, string | number>) => string;
@@ -108,6 +115,29 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     return doc;
   };
 
+  const restoreBoardBeforeGenerate = async () => {
+    const previous = host.boardBeforeGenerateRef.current;
+    if (!previous || !host.canvasId) {
+      await reloadBoard();
+      return;
+    }
+    useInfinityStore.getState().setDocument(previous, false);
+    useInfinityStore.getState().markClean();
+    if (host.manager) await host.manager.loadDocument(previous);
+    try {
+      const { saveCanvas } = await import("@/actions/canvas");
+      const store = useInfinityStore.getState();
+      await saveCanvas({
+        id: host.canvasId,
+        canvasJSON: previous,
+        title: store.canvasTitle,
+        isPublic: store.isPublic,
+      });
+    } catch {
+      /* best-effort */
+    }
+  };
+
   const flushBoardBeforeGenerate = async () => {
     if (!host.canvasId || !host.manager) return;
     const store = useInfinityStore.getState();
@@ -148,7 +178,14 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       "@/lib/infinity/discard-skeleton-placeholders"
     );
     stripLiveSkeletonFrames(host.manager);
+    host.boardBeforeGenerateRef.current = host.manager
+      ? host.manager.snapshot()
+      : useInfinityStore.getState().document;
     const priorTarget = host.manager ? snapshotCanvasTarget(host.manager) : null;
+    const selectedHint = host.manager
+      ? snapshotSelectedObject(host.manager)
+      : null;
+    const cleanTopic = clipPipelineTopic(stripSelectedObjectHint(text) || text);
     useInfinityStore.getState().setCanvasRevealed(true);
     useInfinityStore.getState().requestChatOpen();
     host.beginTrace([
@@ -157,7 +194,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     ]);
     try {
       await flushBoardBeforeGenerate();
-      if (isStale(token)) return;
+      if (isStale(token)) {
+        await restoreBoardBeforeGenerate();
+        return;
+      }
       const brandState = useInfinityStore.getState();
       const brandHandle =
         sessionBrandRef.current?.trim() ||
@@ -170,10 +210,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       const result = await generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
-        topic: clipPipelineTopic(text),
+        topic: cleanTopic,
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
-        questions: [],
+        questions: selectedHint
+          ? [selectedObjectHint(selectedHint).slice(0, 240)]
+          : [],
         slidesCount: slidesCountRef.current,
         styleName: styleNameRef.current?.trim() || null,
         brand: brandHandle,
@@ -184,14 +226,14 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         requestId: pipelineRequestId(
           sessionId,
           generateRequestStamp(
-            text,
+            cleanTopic,
             replaceLastGeneration,
             normalizeBriefAnswers(nextAnswers),
           ),
         ),
       });
       if (isStale(token)) {
-        await reloadBoard();
+        await restoreBoardBeforeGenerate();
         return;
       }
       if (result.success === false) {
@@ -201,13 +243,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         return;
       }
       useInfinityStore.getState().prependGeneration(result.historyItem);
-      useInfinityStore.getState().setTitle(result.title);
+      useInfinityStore
+        .getState()
+        .setTitle(stripSelectedObjectHint(result.title) || result.title);
       host.setChatMessages((prev) => [
         ...prev,
         {
           id: result.historyItem.id,
           role: ChatMessageRole.Generation,
-          content: result.title,
+          content: stripSelectedObjectHint(result.title) || result.title,
           previewUrls: result.historyItem.previewUrls,
           createdAt: result.historyItem.createdAt,
           styleName:
@@ -231,7 +275,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         restoreCanvasTarget(
           host.manager,
           priorTarget,
-          result.historyItem.id,
+          result.historyItem.groupId ?? result.historyItem.id,
           replaceLastGeneration || priorTarget != null,
         );
         host.manager.zoomToFit();
@@ -246,7 +290,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       host.onStudioGenerateComplete?.();
     } catch (error) {
       if (isStale(token)) {
-        await reloadBoard();
+        await restoreBoardBeforeGenerate();
         return;
       }
       host.endTrace("error");
@@ -476,5 +520,6 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     runGenerate,
     runAnalyze,
     runMedia,
+    restoreBoardBeforeGenerate,
   };
 }

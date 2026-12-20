@@ -5,10 +5,7 @@ import { createPersonalStyle } from "@/actions/personal-styles";
 import type { QuestionAnswer } from "@/components/clarifying-question";
 import { formatBriefAnswer } from "@/lib/ai/chat-rules";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
-import {
-  snapshotSelectedObject,
-  withSelectedObjectPrompt,
-} from "@/lib/infinity/selected-object";
+import { snapshotSelectedObject } from "@/lib/infinity/selected-object";
 import {
   isSkillCreatorCommand,
   resolveRunKind,
@@ -202,10 +199,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
       );
       return;
     }
-    const text = withSelectedObjectPrompt(
-      composePanelPrompt(raw, host.activeCommand),
-      selectedNow(),
-    );
+    const text = composePanelPrompt(raw, host.activeCommand);
     const pendingEdit = pendingEditRef.current;
     pendingEditRef.current = null;
     if (pendingEdit && raw.length >= 2) {
@@ -293,7 +287,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const sessionId = pending?.sessionId ?? host.activeSession?.id;
     if (!sessionId || seed.length < 2) return;
     const withTemplate = applySkillToTopic(seed, host.activeCommand);
-    const text = withSelectedObjectPrompt(withTemplate, selectedNow());
+    const text = withTemplate;
     host.setAwaitingConsent(false);
     pendingGenerateRef.current = null;
     const token = ++workTokenRef.current;

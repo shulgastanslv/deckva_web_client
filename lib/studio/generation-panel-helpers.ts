@@ -2,6 +2,7 @@ import type { ChatSessionDto } from "@/actions/chat";
 import type { AiStyleInfo } from "@/actions/generate-canvas";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import { type ChatCommand } from "@/lib/studio/chat-commands";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { topicSeed } from "@/lib/studio/chat-message";
 import { applySkillToTopic } from "@/lib/studio/skill-facts";
@@ -24,7 +25,9 @@ export function filterGenerationSessions(
     ),
   );
   if (!q) return list;
-  return list.filter((s) => s.title.toLowerCase().includes(q));
+  return list.filter((s) =>
+    stripSelectedObjectHint(s.title).toLowerCase().includes(q),
+  );
 }
 
 export function filterGenerationStyles(

@@ -17,6 +17,7 @@ import {
   documentHasSkeletons,
   documentWithoutSkeletons,
 } from "@/lib/infinity/build-skeleton-document";
+import { beginCanvasCapture } from "@/lib/infinity/manager/capture";
 import {
   emptyInfinityDocument,
   isInfinityDocument,
@@ -162,8 +163,14 @@ export function useInfinityCanvas() {
 
     savingRef.current = true;
     try {
-      const canvasJSON =
-        manager?.snapshot() ?? store.document ?? emptyInfinityDocument();
+      const releaseCapture = manager ? beginCanvasCapture(manager) : null;
+      let canvasJSON: InfinityDocument;
+      try {
+        canvasJSON =
+          manager?.snapshot() ?? store.document ?? emptyInfinityDocument();
+      } finally {
+        releaseCapture?.();
+      }
       const result = await saveCanvas({
         id: store.canvasId,
         canvasJSON,

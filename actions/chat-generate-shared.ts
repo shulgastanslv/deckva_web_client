@@ -3,6 +3,7 @@ import {
   emptyInfinityDocument,
   type InfinityDocument,
 } from "@/lib/infinity/types";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
@@ -41,7 +42,7 @@ export async function recoverSessionTopic(
   sessionId: string,
   topic: string,
 ): Promise<string> {
-  const trimmed = topic.trim().slice(0, 2000);
+  const trimmed = stripSelectedObjectHint(topic).slice(0, 2000);
   if (trimmed.length >= 2) return trimmed;
 
   const rows = await prisma.canvasChatMessage.findMany({
@@ -56,7 +57,7 @@ export async function recoverSessionTopic(
         ? (row.meta as { kind?: string })
         : null;
     if (meta?.kind === "clarifying_answer") continue;
-    const content = row.content.trim().slice(0, 2000);
+    const content = stripSelectedObjectHint(row.content).slice(0, 2000);
     if (content.length >= 2) return content;
   }
   return trimmed;

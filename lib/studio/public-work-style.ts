@@ -17,3 +17,39 @@ export function publicWorkStyleId(
   }
   return null;
 }
+
+export function publicWorkCarouselId(details?: string | null) {
+  if (!details) return null;
+  for (const line of details.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.toLowerCase().startsWith("carousel=")) continue;
+    const value = trimmed.slice(trimmed.indexOf("=") + 1).trim();
+    return value || null;
+  }
+  return null;
+}
+
+export function composePublishDetails(
+  details: string | null | undefined,
+  style: string | null | undefined,
+  groupId: string | null | undefined,
+) {
+  const kept = (details ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => {
+      const key = line.trim().toLowerCase();
+      return !key.startsWith("style=") && !key.startsWith("carousel=");
+    })
+    .join("\n")
+    .trim();
+  return [
+    style?.trim() ? `style=${style.trim()}` : "",
+    groupId?.trim() && !groupId.startsWith("local:")
+      ? `carousel=${groupId.trim()}`
+      : "",
+    kept,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}

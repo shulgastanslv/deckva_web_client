@@ -38,6 +38,8 @@ export function GenerationChatComposer({
   placeholderWithSlash,
   onSubmit,
   onCancel,
+  onConfirm,
+  confirmOnEnter = false,
   working,
   locked = false,
   thinking,
@@ -79,6 +81,8 @@ export function GenerationChatComposer({
   placeholderWithSlash: string;
   onSubmit: () => void;
   onCancel: () => void;
+  onConfirm?: () => void;
+  confirmOnEnter?: boolean;
   working: boolean;
   locked?: boolean;
   thinking: boolean;
@@ -110,6 +114,7 @@ export function GenerationChatComposer({
     thinkingOn: string;
     thinkingOff: string;
     cancelGenerate: string;
+    cancelPublish?: string;
     generate: string;
     selected?: string;
     clearSelection?: string;
@@ -132,7 +137,6 @@ export function GenerationChatComposer({
       const el = inputRef.current;
       if (!el) return;
       el.focus();
-      el.select();
     }, 50);
     return () => window.clearTimeout(timer);
   }, [focusNonce]);
@@ -164,9 +168,16 @@ export function GenerationChatComposer({
         )}
       >
         {publishHint ? (
-          <p className="mb-1.5 px-1 text-[12px] font-normal text-foreground">
-            {publishHint}
-          </p>
+          <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+            <p className="text-[12px] font-normal text-foreground">{publishHint}</p>
+            <button
+              type="button"
+              className="shrink-0 rounded-md px-2 py-1 text-[12px] font-normal text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              onClick={onCancel}
+            >
+              {labels.cancelPublish ?? labels.cancelGenerate}
+            </button>
+          </div>
         ) : null}
         {selectedLabel ? (
           <GenerationSelectionBar
@@ -227,10 +238,14 @@ export function GenerationChatComposer({
               onTopicChange("");
               return;
             }
-            if (
-              e.key === "Enter" &&
-              (submitOnEnter ? !e.shiftKey : e.metaKey || e.ctrlKey)
-            ) {
+            if (e.key !== "Enter" || e.shiftKey) return;
+            if (confirmOnEnter && !e.metaKey && !e.ctrlKey) {
+              e.preventDefault();
+              if (working || locked) return;
+              onConfirm?.();
+              return;
+            }
+            if (submitOnEnter || e.metaKey || e.ctrlKey) {
               e.preventDefault();
               if (working || locked) return;
               void onSubmit();
@@ -293,7 +308,7 @@ export function GenerationChatComposer({
 
           <div className="flex-1" />
 
-          {working ? (
+          {working || locked ? (
             <Button
               type="button"
               size="icon"

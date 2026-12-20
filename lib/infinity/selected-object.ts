@@ -95,6 +95,15 @@ export function withSelectedObjectPrompt(
   return `${body}\n\n${hint}`;
 }
 
+/** Drop the model-only selection hint from titles, chat, and saved topics. */
+export function stripSelectedObjectHint(text: string): string {
+  return text
+    .replace(/(?:^|\n)\s*selected_object\b[^\n]*/gi, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export type CanvasTargetSnapshot = {
   selected: SelectedCanvasObject;
   frameIndex: number;

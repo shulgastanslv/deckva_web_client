@@ -9,6 +9,7 @@ import {
   readPublishedCarouselSignature,
   writePublishedCarouselSignature,
 } from "@/lib/studio/carousel-publish-sync";
+import { publicWorkCarouselId } from "@/lib/studio/public-work-style";
 import { useBusEvent } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -32,28 +33,30 @@ export function useCarouselPublishStale() {
       return;
     }
     const state = await getOwnCarouselPublishState({ canvasId });
-    if (!state.success || !state.work) {
+    if (!state.success || state.works.length === 0) {
       setStale(false);
       return;
     }
-    const signature = carouselPublishSignature(manager.snapshot());
-    const published = readPublishedCarouselSignature(canvasId);
-    if (published === signature) {
-      setStale(false);
-      return;
-    }
-    if (!published) {
-      const canvasAt = state.canvasUpdatedAt
-        ? Date.parse(state.canvasUpdatedAt)
-        : 0;
-      const workAt = Date.parse(state.work.updatedAt);
-      if (!(canvasAt > workAt + 1500)) {
-        writePublishedCarouselSignature(canvasId, signature);
-        setStale(false);
-        return;
+    const doc = manager.snapshot();
+    let anyStale = false;
+    for (const work of state.works) {
+      const groupId = publicWorkCarouselId(work.details);
+      const signature = carouselPublishSignature(doc, work.objectIds);
+      const published = readPublishedCarouselSignature(canvasId, groupId);
+      if (published === signature) continue;
+      if (!published) {
+        const canvasAt = state.canvasUpdatedAt
+          ? Date.parse(state.canvasUpdatedAt)
+          : 0;
+        const workAt = Date.parse(work.updatedAt);
+        if (!(canvasAt > workAt + 1500)) {
+          writePublishedCarouselSignature(canvasId, signature, groupId);
+          continue;
+        }
       }
+      anyStale = true;
     }
-    setStale(true);
+    setStale(anyStale);
   }, [canvasId, isGenerating, isOwner, isPublic, manager]);
 
   useEffect(() => {

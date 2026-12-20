@@ -16,6 +16,7 @@ type Listener = () => void;
 
 let chat: PublishChatState | null = null;
 let busy = false;
+let publishEpoch = 0;
 const listeners = new Set<Listener>();
 
 function emit() {
@@ -50,7 +51,7 @@ export function stashPendingPublish(draft: PublishDraft) {
     title: draft.defaultTitle,
     description: draft.existingDescription ?? "",
     details: draft.existingDetails ?? "",
-    style: "",
+    style: draft.style?.trim() || "",
     started: false,
   };
   emit();
@@ -69,6 +70,22 @@ export function updatePublishChat(patch: Partial<PublishChatState>) {
 
 export function clearPendingPublish() {
   chat = null;
+  emit();
+}
+
+export function peekPublishEpoch() {
+  return publishEpoch;
+}
+
+export function publishWasCancelled(epoch: number) {
+  return epoch !== publishEpoch;
+}
+
+/** Stop slide capture, the publish chat, and an in-flight publish. */
+export function cancelPendingPublish() {
+  publishEpoch += 1;
+  chat = null;
+  busy = false;
   emit();
 }
 

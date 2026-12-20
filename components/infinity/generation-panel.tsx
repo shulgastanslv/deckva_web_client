@@ -14,6 +14,7 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { useGenerationPanel } from "@/hooks/use-generation-panel";
 import { usePublishBusy, usePublishChat } from "@/hooks/use-publish-chat";
 import { useSelectedObject } from "@/hooks/use-selected-object";
+import { getOwnCarouselPublishState } from "@/actions/public-feed";
 import {
   beginCarouselPublish,
   beginSelectionPublish,
@@ -25,6 +26,7 @@ import {
   selectionRemixPrompt,
 } from "@/lib/studio/selection-remix";
 import { answerPublishChat } from "@/lib/studio/publish-chat-flow";
+import { cancelPendingPublish } from "@/lib/studio/pending-publish";
 import { requestReplacePhoto } from "@/lib/studio/replace-photo";
 import { emitPublicFeed } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -126,7 +128,7 @@ export function InfinityGenerationPanel({
           title: useInfinityStore.getState().canvasTitle,
         }).then((result) => {
           if (result.success === false) {
-            if (result.error === "busy") return;
+            if (result.error === "busy" || result.error === "cancelled") return;
             toast.error(
               result.error === "selection"
                 ? t("markItemsFirst")
@@ -143,12 +145,17 @@ export function InfinityGenerationPanel({
         canvasId,
         title: useInfinityStore.getState().canvasTitle,
         makePublic: false,
-      }).then((result) => {
+      }).then(async (result) => {
         if (!result.success) {
           toast.error(t("selectionPublicFailed"));
           return;
         }
-        useInfinityStore.getState().setPublic(false);
+        const published = canvasId
+          ? await getOwnCarouselPublishState({ canvasId })
+          : null;
+        useInfinityStore
+          .getState()
+          .setPublic(Boolean(published?.success && published.work));
         emitPublicFeed();
         toast.message(t("selectionCarouselPrivate"));
       });
@@ -168,6 +175,7 @@ export function InfinityGenerationPanel({
           title: selectedLabel ?? selected.name ?? selected.kind,
         }).then((result) => {
           if (result.success === false) {
+            if (result.error === "cancelled") return;
             toast.error(
               result.error === "selection"
                 ? t("markItemsFirst")
@@ -413,9 +421,7 @@ export function InfinityGenerationPanel({
                     ? "publishPlaceholderTitle"
                     : publishChat.step === "description"
                       ? "publishPlaceholderDescription"
-                      : publishChat.step === "details"
-                        ? "publishPlaceholderDetails"
-                        : "publishPlaceholderStyle",
+                      : "publishPlaceholderDetails",
                 )
               : commandPlaceholder
           }
@@ -428,13 +434,15 @@ export function InfinityGenerationPanel({
                       ? "publishStepTitle"
                       : publishChat.step === "description"
                         ? "publishStepDescription"
-                        : publishChat.step === "details"
-                          ? "publishStepDetails"
-                          : "publishStepStyle",
+                        : "publishStepDetails",
                   ),
                 })
               : null
           }
+          focusNonce={`${panel.chatMessages.length}:${panel.awaitingConsent ? "c" : ""}:${publishChat?.step ?? ""}:${publishBusy ? "b" : ""}`}
+          submitOnEnter={Boolean(publishChat)}
+          confirmOnEnter={panel.awaitingConsent}
+          onConfirm={panel.confirmGenerate}
           onSubmit={() => {
             if (publishBusy) return;
             if (publishChat) {
@@ -453,7 +461,14 @@ export function InfinityGenerationPanel({
             }
             void panel.submit();
           }}
-          onCancel={panel.cancelWork}
+          onCancel={() => {
+            if (publishBusy || publishChat) {
+              cancelPendingPublish();
+              toast.message(t("publishCancelled"));
+              return;
+            }
+            panel.cancelWork();
+          }}
           submitMinLength={publishChat ? 0 : 2}
           working={panel.working}
           locked={publishBusy}
@@ -493,6 +508,7 @@ export function InfinityGenerationPanel({
             thinkingOn: t("thinkingOn"),
             thinkingOff: t("thinkingOff"),
             cancelGenerate: t("cancelGenerate"),
+            cancelPublish: t("publishDialogCancel"),
             generate: t("generate"),
             selected: t("selectionSelected"),
             clearSelection: t("selectionClear"),

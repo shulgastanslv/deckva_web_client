@@ -20,6 +20,7 @@ import {
   useRecentChatsInfiniteQuery,
 } from "@/lib/studio/query-hooks";
 import { createEmptyCanvas } from "@/actions/canvas";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
 import {
   GammaPageShell,
@@ -259,9 +260,11 @@ export function StudioChatsPage() {
           <>
             <ul className="flex flex-col divide-y divide-border/40">
               {sessions.map((session) => {
-                const title = session.title.trim() || t("untitled");
+                const title =
+                  stripSelectedObjectHint(session.title) || t("untitled");
                 const canvas =
-                  session.canvasTitle.trim() || tc("untitledCarousel");
+                  stripSelectedObjectHint(session.canvasTitle) ||
+                  tc("untitledCarousel");
                 const renaming = renameId === session.id;
                 return (
                   <li key={session.id} className="group">
