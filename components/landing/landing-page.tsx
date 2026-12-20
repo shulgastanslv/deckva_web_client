@@ -16,9 +16,8 @@ import {
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
 import { PitchSection, ScrollFillCopy } from "@/components/landing/pitch-section";
-import { PromptShowcase } from "@/components/landing/prompt-showcase";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
-import { WorkspaceShowcase } from "@/components/landing/workspace-showcase";
+import { ModelsSection } from "@/components/landing/models-section";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import {
@@ -84,6 +83,7 @@ export function LandingPage() {
     () => [
       { name: t("nav.how"), link: "#features" },
       { name: t("nav.tools"), link: "#tools" },
+      { name: t("nav.models"), link: "#models" },
       { name: t("nav.examples"), link: "#examples" },
       { name: t("nav.seeIt"), link: "#studio" },
       { name: t("nav.price"), link: "#pricing" },
@@ -104,6 +104,7 @@ export function LandingPage() {
           { name: t("chrome.blog"), href: "/blog" },
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.tools"), href: "#tools" },
+          { name: t("nav.models"), href: "#models" },
           { name: t("nav.examples"), href: "#examples" },
           { name: t("nav.seeIt"), href: "#studio" },
           { name: t("nav.price"), href: "#pricing" },
@@ -217,7 +218,7 @@ export function LandingPage() {
               <Menu />
             </Button>
             <Logo width={36} height={36} className="shrink-0 text-foreground" />
-            <nav className="ml-5 hidden items-center gap-5 text-sm font-medium text-muted-foreground lg:flex">
+            <nav className="ml-3 hidden items-center gap-3 text-sm font-medium text-muted-foreground lg:flex xl:ml-5 xl:gap-5">
               {NAV.map((item) => (
                 <a key={item.link} href={item.link} className="hover:text-foreground">
                   {item.name}
@@ -306,12 +307,16 @@ export function LandingPage() {
 
       <HeroSection />
 
-
       <main>
         <div className="land-wash" style={landWash(1, 2)}>
-          <PitchSection />
+          <ScrollFillCopy
+            text={t("pitch.reveal")}
+            className="mx-auto max-w-[1120px] px-6 text-center text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.13] font-medium tracking-[-0.04em] text-balance text-[#050038] sm:px-10 dark:text-foreground"
+          />
           <FeatureBlocks />
+          <PitchSection />
           <ToolBlocks />
+          <ModelsSection />
         </div>
 
         <div className="land-wash" style={landWash(2, 3)}>

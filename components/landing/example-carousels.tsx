@@ -1,131 +1,83 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-} from "motion/react";
+import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 
 import { ScrollingGallery } from "@/components/dimaac/scrolling-gallery";
+import { ChevronLeftIcon } from "@/components/icons/chevron-left";
+import { ChevronRightIcon } from "@/components/icons/chevron-right";
 import { XIcon } from "@/components/icons/x";
 import { landSerif } from "@/components/landing/landing-shell";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { landingCarousels } from "@/lib/landing-carousels";
 import { cn } from "@/lib/utils";
-
-const EXAMPLE_IMAGES = [
-  "/landing/examples/1.webp",
-  "/landing/examples/2.webp",
-  "/landing/examples/3.webp",
-  "/landing/examples/4.webp",
-  "/landing/examples/5.webp",
-  "/landing/examples/6.webp",
-  "/landing/examples/7.webp",
-  "/landing/examples/8.webp",
-  "/landing/examples/9.webp",
-  "/landing/examples/10.webp",
-] as const;
 
 const EXAMPLE_SPEEDS = [1.28, 0.74, 1.18, 0.82, 1.34, 0.7, 1.22, 0.78, 1.16, 0.86] as const;
 
-type ExampleItem = {
-  id: string;
-  title: string;
-  src: string;
-};
+const covers = landingCarousels.map(({ cover, title }, index) => ({
+  src: cover,
+  alt: title,
+  speed: EXAMPLE_SPEEDS[index] ?? 1,
+}));
 
-const ease = [0.22, 1, 0.36, 1] as const;
-
-function ExampleLightbox({
-  item,
-  onClose,
-}: {
-  item: ExampleItem | null;
-  onClose: () => void;
-}) {
+function ExampleLightbox({ item }: { item: (typeof landingCarousels)[number] }) {
+  const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
-  const t = useTranslations("common");
-
-  useEffect(() => {
-    if (!item) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [item, onClose]);
+  const t = useTranslations("studio.workViewer");
+  const total = item.slides.length;
+  const step = (by: number) => setIndex((n) => (n + by + total) % total);
+  const position = t("slideOf", { current: index + 1, total });
+  const control = "text-white hover:bg-white/15 hover:text-white";
 
   return (
-    <AnimatePresence>
-      {item ? (
-        <motion.div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0 : 0.28, ease }}
-          role="dialog"
-          aria-modal="true"
-          aria-label={item.title}
-        >
-          <motion.img
-            src={item.src}
-            alt={item.title}
-            className="h-full max-h-[100dvh] w-auto max-w-[100vw] object-contain"
-            initial={reduce ? false : { opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduce ? undefined : { opacity: 0, scale: 0.98 }}
-            transition={{ duration: reduce ? 0 : 0.45, ease }}
-            draggable={false}
-          />
-          <button
-            type="button"
-            className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex size-10 items-center justify-center rounded-md text-white/80 hover:bg-white/10 hover:text-white"
-            aria-label={t("close")}
-            onClick={onClose}
-          >
-            <XIcon className="size-5" />
-          </button>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    <DialogContent
+      showCloseButton={false}
+      aria-describedby={undefined}
+      className="z-[80] h-dvh max-w-none grid-rows-[auto_1fr_auto] gap-2 rounded-none border-0 bg-black px-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white sm:max-w-none"
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") step(-1);
+        if (event.key === "ArrowRight") step(1);
+      }}
+    >
+      <div className="flex items-center justify-between px-4">
+        <DialogTitle>{item.title}</DialogTitle>
+        <DialogClose asChild>
+          <Button variant="ghost" size="icon" className={control} aria-label={t("close")}>
+            <XIcon className="size-5 stroke-[1.5]" />
+          </Button>
+        </DialogClose>
+      </div>
+      <motion.img
+        key={item.slides[index]}
+        src={item.slides[index]}
+        alt={`${item.title} · ${position}`}
+        className="size-full min-h-0 touch-pan-y object-contain"
+        initial={reduce ? false : { opacity: 0.65 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.16 }}
+        draggable={false}
+        onPanEnd={(_, { offset }) => {
+          if (Math.abs(offset.x) > Math.max(42, Math.abs(offset.y))) step(offset.x < 0 ? 1 : -1);
+        }}
+      />
+      <div className="flex items-center justify-center gap-4">
+        <Button variant="ghost" size="icon" className={control} aria-label={t("previousSlide")} onClick={() => step(-1)}>
+          <ChevronLeftIcon className="size-5 stroke-[1.5]" />
+        </Button>
+        <span aria-live="polite" className="tabular-nums">{position}</span>
+        <Button variant="ghost" size="icon" className={control} aria-label={t("nextSlide")} onClick={() => step(1)}>
+          <ChevronRightIcon className="size-5 stroke-[1.5]" />
+        </Button>
+      </div>
+    </DialogContent>
   );
 }
 
 export function ExampleCarousels() {
   const t = useTranslations("landing.examples");
-  const [open, setOpen] = useState<ExampleItem | null>(null);
-  const close = useCallback(() => setOpen(null), []);
-
-  const items = useMemo<ExampleItem[]>(
-    () =>
-      EXAMPLE_IMAGES.map((src, index) => ({
-        id: `ex-${index + 1}`,
-        title: t("title"),
-        src,
-      })),
-    [t],
-  );
-
-  const images = useMemo(
-    () =>
-      items.map((item, index) => ({
-        src: item.src,
-        alt: item.title,
-        speed: EXAMPLE_SPEEDS[index] ?? 1,
-      })),
-    [items],
-  );
+  const [open, setOpen] = useState<number | null>(null);
 
   return (
     <>
@@ -143,17 +95,10 @@ export function ExampleCarousels() {
           {t("lead")}
         </p>
 
-        <div
-          className="mx-auto w-full max-w-[72rem] px-3 sm:px-5"
-          onClick={(event) => {
-            const picture = (event.target as HTMLElement).closest("img");
-            const src = picture?.getAttribute("src");
-            const item = items.find((row) => row.src === src);
-            if (item) setOpen(item);
-          }}
-        >
+        <div className="mx-auto w-full max-w-[72rem] px-3 sm:px-5">
           <ScrollingGallery
-            images={images}
+            images={covers}
+            onSelectImage={setOpen}
             aspectRatio={4 / 5}
             size={34}
             stagger={42}
@@ -164,7 +109,9 @@ export function ExampleCarousels() {
           />
         </div>
       </section>
-      <ExampleLightbox item={open} onClose={close} />
+      <Dialog open={open !== null} onOpenChange={(visible) => { if (!visible) setOpen(null); }}>
+        {open !== null && <ExampleLightbox item={landingCarousels[open]} />}
+      </Dialog>
     </>
   );
 }

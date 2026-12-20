@@ -26,6 +26,7 @@ export type ScrollingGalleryImage = {
 export type ScrollingGalleryProps = {
   /** The pictures, top to bottom. */
   images: ScrollingGalleryImage[];
+  onSelectImage?: (index: number) => void;
   /** How strongly the pictures drift from their spot. 0 turns the parallax off, 1 is each picture's own speed, 2 doubles it. */
   parallax?: number;
   /** The most a picture leans, in degrees, when the page scrolls fast. 0 never leans. */
@@ -60,6 +61,7 @@ const clamp = (min: number, max: number, value: number) => Math.min(max, Math.ma
 
 export function ScrollingGallery({
   images,
+  onSelectImage,
   parallax = 1,
   skew = 8,
   smoothing = 0.6,
@@ -74,7 +76,7 @@ export function ScrollingGallery({
 }: ScrollingGalleryProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const imageRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const imageRefs = useRef<(HTMLElement | null)[]>([]);
 
   // Read on every frame, so moving these sliders doesn't rebuild anything
   const live = useRef({ parallax, skew });
@@ -87,7 +89,7 @@ export function ScrollingGallery({
     () => {
       const root = rootRef.current;
       const rows = rowRefs.current.slice(0, images.length).filter((row): row is HTMLLIElement => row !== null);
-      const pictures = imageRefs.current.slice(0, images.length).filter((image): image is HTMLImageElement => image !== null);
+      const pictures = imageRefs.current.slice(0, images.length).filter((image): image is HTMLElement => image !== null);
       if (!root || rows.length === 0 || rows.length !== pictures.length) return;
 
       // Reduced motion: nothing below runs, the pictures stay where the layout puts them
@@ -192,6 +194,7 @@ export function ScrollingGallery({
   // In a box narrower than about 620px the picture grows to roughly half of it (the 4 is how fast
   // it ramps up), so phones don't get thumbnails. In a wider box this is 0 and `size` rules.
   const phoneFloor = "clamp(0px, calc((620px - 100%) * 4), 52%)";
+  const Picture = onSelectImage ? "button" : "div";
 
   return (
     <div id={id} ref={rootRef} className={`relative w-full overflow-x-clip ${className}`}>
@@ -205,18 +208,24 @@ export function ScrollingGallery({
             className="flex justify-center"
           >
             <div className="max-w-full" style={{ width: `min(max(${size}%, 80px, ${phoneFloor}), ${widest}%)`, transform: `translateX(${index % 2 === 0 ? stagger / 2 : -stagger / 2}%)` }}>
-              <img
-                ref={(picture) => {
+              <Picture
+                ref={(picture: HTMLElement | null) => {
                   imageRefs.current[index] = picture;
                 }}
-                src={image.src}
-                alt={image.alt}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className={`block w-full object-cover will-change-transform ${imageClassName}`}
-                style={{ aspectRatio }}
-              />
+                type={onSelectImage ? "button" : undefined}
+                onClick={onSelectImage ? () => onSelectImage(index) : undefined}
+                className={`block w-full overflow-hidden will-change-transform ${imageClassName}`}
+              >
+                <img
+                  src={image.src}
+                  alt={image.alt}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  className="block w-full object-cover"
+                  style={{ aspectRatio }}
+                />
+              </Picture>
             </div>
           </li>
         ))}

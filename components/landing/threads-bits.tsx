@@ -107,7 +107,7 @@ export function MediaCarousel({
   const eager = priority && n === 0;
 
   return (
-    <div className="relative mt-1.5 w-full overflow-hidden rounded-[12px] bg-neutral-100 aspect-square">
+    <div className="relative mt-1.5 aspect-[4/5] w-full overflow-hidden rounded-[12px] bg-neutral-100">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         key={frame}
@@ -117,8 +117,8 @@ export function MediaCarousel({
         height={800}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={eager ? "low" : "low"}
-        className="absolute inset-0 h-full w-full object-cover"
+        fetchPriority={eager ? "high" : "low"}
+        className="absolute inset-0 h-full w-full object-contain"
       />
       {!single ? (
         <>

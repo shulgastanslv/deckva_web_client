@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { LANDING_SHOWCASE_YOUTUBE_ID } from "@/lib/landing-media";
 import { cn } from "@/lib/utils";
 
-const SHOWCASE_VIDEO_SRC = "/deckva.mp4";
-const SHOWCASE_POSTER_SRC = "/showcase.webp";
+const SHOWCASE_VIDEO_SRC = "/landing/studio/showcase.mp4";
+const SHOWCASE_POSTER_SRC = "/landing/studio/editor.webp";
 
 function buildEmbedSrc(id: string, autoplay: boolean) {
   const params = new URLSearchParams({
@@ -241,24 +241,24 @@ export function EditorShowcase() {
     if (value >= 0.18 && value <= 0.88) setAutoplay(true);
   });
 
-  // Mobile / reduced-motion: play when the section enters the viewport.
+  // On mobile, play only while the section is visible.
   useEffect(() => {
     if (pinScroll) return;
+    if (reduceMotion) {
+      setAutoplay(false);
+      return;
+    }
     const el = sectionRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting) setAutoplay(true);
+        setAutoplay(Boolean(entry?.isIntersecting));
       },
       { threshold: 0.35 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [pinScroll]);
-
-  useEffect(() => {
-    if (reduceMotion) setAutoplay(false);
-  }, [reduceMotion]);
+  }, [pinScroll, reduceMotion]);
 
   const media = youtubeId ? (
     <DeferredYouTube id={youtubeId} title={t("title")} shouldPlay={autoplay} />

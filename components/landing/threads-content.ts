@@ -2,14 +2,12 @@ import type {
   ThreadsPostData,
   ThreadsReplyData,
 } from "@/components/landing/threads-types";
-
-/** Phone-sized frames. Full 2160px slides stay on the examples section. */
-const heroFrame = (id: string) => `/landing/examples/${id}.webp`;
+import { landingCarousels } from "@/lib/landing-carousels";
 
 export const THREADS_CAROUSELS = {
-  product: [heroFrame("1"), heroFrame("2"), heroFrame("3")],
-  launch: [heroFrame("4"), heroFrame("5"), heroFrame("6")],
-  tips: [heroFrame("7"), heroFrame("8"), heroFrame("9")],
+  product: landingCarousels[0].slides,
+  launch: landingCarousels[1].slides,
+  tips: landingCarousels[2].slides,
 } as const;
 
 export const THREADS_AVATAR = "/post_logo.jpg";

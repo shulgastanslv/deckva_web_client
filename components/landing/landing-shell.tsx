@@ -88,6 +88,21 @@ export const landSerif =
 export const landMuted =
   "text-base leading-relaxed text-[#050038]/55 dark:text-muted-foreground sm:text-lg";
 
+export const landStackBoard = cn(
+  landIsland,
+  "flex flex-col items-center px-6 py-14 text-center sm:px-10 sm:py-16 lg:px-14 lg:py-20",
+);
+
+export const landStackTitle = cn(
+  landSerif,
+  "max-w-[24ch] text-[2.15rem] leading-[1.08] text-balance sm:text-[2.75rem] lg:text-[3.1rem]",
+);
+
+export const landStackSubtitle = cn(
+  landSerif,
+  "text-[1.65rem] leading-[1.12] text-balance sm:text-[2.15rem]",
+);
+
 export function LandingHead({
   eyebrow,
   title,

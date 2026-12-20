@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import {
   motion,
@@ -12,60 +13,24 @@ import {
 import { Button } from "@/components/ui/button";
 import { landIsland, landMuted, landSerif } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
+import carouselArt from "@/public/landing/art/carousel-examples.webp";
+import imageArt from "@/public/landing/art/image.webp";
+import videoArt from "@/public/landing/art/video.webp";
 
-const TOOL_IDS = ["article", "photoSplit", "postPack"] as const;
+const TOOL_IDS = ["carousel", "image", "video"] as const;
+const TOOL_ART = { carousel: carouselArt, image: imageArt, video: videoArt };
 
 type ToolId = (typeof TOOL_IDS)[number];
 
-type ToolMeta = {
-  href: string;
-  place: string;
-  imageLeft?: boolean;
-  src: string;
-  width: number;
-  height: number;
-};
-
-const TOOL_META: Record<ToolId, ToolMeta> = {
-  article: {
-    href: "/studio",
-    place: "tool_article",
-    imageLeft: true,
-    src: "/landing/hooks.png",
-    width: 1600,
-    height: 518,
-  },
-  photoSplit: {
-    href: "/studio",
-    place: "tool_photo_split",
-    src: "/landing/tools/banner-collage.webp",
-    width: 1440,
-    height: 1080,
-  },
-  postPack: {
-    href: "/studio",
-    place: "tool_post_pack",
-    imageLeft: true,
-    src: "/landing/tools/export.webp",
-    width: 1440,
-    height: 1080,
-  },
-};
-
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
-function ToolRow({ id, meta }: { id: ToolId; meta: ToolMeta }) {
+function ToolRow({ id }: { id: ToolId }) {
   const t = useTranslations("landing.tools");
   const reduceMotion = useReducedMotion();
-  const imageLeft = Boolean(meta.imageLeft);
-  const portrait = meta.width < meta.height;
+  const imageLeft = id !== "image";
 
   return (
-    <div
-      className={cn(
-        "grid items-center gap-10 py-14 sm:gap-12 sm:py-20 lg:grid-cols-2 lg:gap-20 lg:py-24",
-      )}
-    >
+    <div className="grid items-center gap-10 py-10 sm:gap-12 sm:py-12 lg:grid-cols-2 lg:gap-20 lg:py-14">
       <motion.div
         initial={reduceMotion ? false : "hidden"}
         whileInView="show"
@@ -122,7 +87,7 @@ function ToolRow({ id, meta }: { id: ToolId; meta: ToolMeta }) {
               transition: { duration: 0.5, ease: easeOut },
             },
           }}
-          href={meta.href}
+          href="/studio"
           className="mt-7 inline-flex text-[15px] font-medium text-[#050038] transition-opacity hover:opacity-70 dark:text-foreground"
         >
           {t(`${id}.cta`)}
@@ -140,27 +105,14 @@ function ToolRow({ id, meta }: { id: ToolId; meta: ToolMeta }) {
         }}
         className={cn("min-w-0", imageLeft ? "lg:order-1" : "lg:order-2")}
       >
-        <div
-          className={cn(
-            "relative mx-auto w-full overflow-hidden rounded-2xl bg-[#050038]/[0.03] dark:bg-muted/30",
-            portrait
-              ? "max-w-[26rem] sm:max-w-[30rem] lg:max-w-[34rem]"
-              : "max-w-none",
-          )}
-          style={{ aspectRatio: `${meta.width} / ${meta.height}` }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={meta.src}
-            alt={t(`${id}.alt`)}
-            width={meta.width}
-            height={meta.height}
-            className="absolute inset-0 h-full w-full object-cover object-left"
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-          />
-        </div>
+        <Image
+          src={TOOL_ART[id]}
+          alt={t(`${id}.alt`)}
+          sizes="(max-width: 1023px) 92vw, (max-width: 1440px) 44vw, 604px"
+          className="h-auto w-full rounded-3xl"
+          placeholder="blur"
+          draggable={false}
+        />
       </motion.div>
     </div>
   );
@@ -209,27 +161,9 @@ export function ToolBlocks() {
 
         <div className="mt-10 sm:mt-14">
           {TOOL_IDS.map((id) => (
-            <ToolRow key={id} id={id} meta={TOOL_META[id]!} />
+            <ToolRow key={id} id={id} />
           ))}
         </div>
-
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: reduceMotion ? 0 : 0.5, ease: easeOut }}
-          className="mt-2 flex flex-wrap items-center gap-4 pt-6 sm:mt-4 sm:pt-8"
-        >
-          <Button
-            asChild
-            className="h-11 rounded-full bg-[#050038] px-5 text-[14px] font-medium text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
-          >
-            <a href="/studio">{t("footerCta")}</a>
-          </Button>
-          <p className="text-[13px] text-[#050038]/50 dark:text-muted-foreground">
-            {t("footerHint")}
-          </p>
-        </motion.div>
       </article>
     </section>
   );

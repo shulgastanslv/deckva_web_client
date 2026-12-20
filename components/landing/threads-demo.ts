@@ -67,7 +67,7 @@ export const DEMO_THREADS_POSTS: ThreadsPostData[] = [
     id: "tips",
     author: "deckva",
     time: "5ч",
-    text: "Шесть слайдов. Один ZIP. Прямо в тред.",
+    text: "Четыре слайда. Один ZIP. Прямо в тред.",
     showTranslate: true,
     media: frames(...THREADS_CAROUSELS.tips),
     likes: "86",

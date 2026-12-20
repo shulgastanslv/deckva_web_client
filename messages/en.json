@@ -1688,22 +1688,22 @@
       "beforeFaq": "Short answers before you start."
     },
     "pitch": {
-      "reveal": "Carousel generation for social media. Build slides from a topic, Figma, or the community, edit on the canvas, and download with no watermark.",
-      "generate": {
-        "title": "Generate a carousel",
-        "body": "Model, topic, language, format, handle, and slide count — confirm the settings and get the frames.",
-        "alt": "Carousel generation prompt and presets"
+      "reveal": "Deckva is a studio for creating carousels with the feel of a Pinterest mood board. Describe your idea and Deckva turns it into a ready-to-share post with high-quality photos and short captions. No AI slop.",
+      "voice": {
+        "title": "Start with your voice",
+        "body": "Dictate your idea while it’s fresh. You can edit the transcript before you send it.",
+        "alt": "Blue desktop microphone with a red record button"
       },
-      "figma": {
-        "title": "Import and export with Figma",
-        "body": "Bring frames onto the canvas or send slides back to Figma — without rebuilding by hand.",
-        "alt": "Figma import dialog"
+      "library": {
+        "title": "One shoot, three posts",
+        "body": "Save your shots to the library. Reuse them for a photo diary, a top-five roundup and a lighting tutorial.",
+        "alt": "Orange folder holding three photos from the coast"
       },
       "community": {
-        "title": "Community",
-        "body": "Browse and remix carousels from other authors — open a project and make it yours.",
-        "cta": "Open community",
-        "alt": "Community carousel examples"
+        "title": "“I want this look”",
+        "body": "Pick a slide from the community feed. Deckva uses it as a visual reference for your carousel.",
+        "cta": "Find a reference",
+        "alt": "Silver cursor selecting a photo of an orange poppy"
       }
     },
     "outcomes": {
@@ -1724,7 +1724,7 @@
     },
     "features": {
       "sectionTitle": "How it works",
-      "reveal": "Write a topic — get slides. Fix the text and color. Add code or a mockup. Download with no watermark.",
+      "reveal": "Describe a topic, edit the slides and download them without watermarks.",
       "scrollHint": "Scroll",
       "generate": {
         "title": "Write a topic — get slides",
@@ -1736,22 +1736,18 @@
         "cta": "Try it",
         "alt": "Carousel generation prompt"
       },
-      "assistant": {
-        "title": "Ask for edits in chat",
+      "photos": {
+        "title": "Edit photos on the canvas",
         "points": [
-          "Chat sits next to the canvas",
-          "Changes text, colors, and type",
-          "One object or the whole carousel"
+          "Select a photo to open its toolbar",
+          "Remove the background or double the resolution",
+          "Choose a filter and adjust contrast"
         ],
         "cta": "Open studio",
-        "browse": "Browse community",
-        "alt": "Editor assistant",
         "skills": {
-          "rewrite": "Rewrite the copy",
-          "colors": "Refresh the colors",
-          "shorter": "Make it shorter",
-          "contrast": "Raise the contrast",
-          "photos": "Remove the background"
+          "remove-bg": "Remove the background",
+          "upscale": "Upscale ×2",
+          "effects": "Black and white filter"
         }
       },
       "edit": {
@@ -1764,25 +1760,15 @@
         "cta": "Open studio",
         "alt": "Edit step preview"
       },
-      "codeblock": {
-        "title": "Drop in a code block",
+      "crop": {
+        "title": "Crop for a specific format",
         "points": [
-          "Snippet with syntax highlighting",
-          "Theme and chrome for the slide",
-          "Handy for tutorials and APIs"
+          "Choose an aspect ratio for your platform",
+          "Use 4:5 for a post or 9:16 for a story",
+          "Enter an exact width and height"
         ],
         "cta": "Open studio",
-        "alt": "Code block preview"
-      },
-      "mockups": {
-        "title": "Show screens in mockups",
-        "points": [
-          "Phones, tablets, and laptops",
-          "Drop in your screenshots",
-          "Ranked lists and device rows in one step"
-        ],
-        "cta": "Open studio",
-        "alt": "Device mockups preview"
+        "alt": "Aspect ratios in the crop dialog"
       },
       "mobile": {
         "title": "Works on your phone",
@@ -1797,7 +1783,7 @@
       "export": {
         "title": "Download in the format you need",
         "points": [
-          "PNG, JPG, PDF, GIF, video, and ZIP",
+          "PNG, JPG, PDF or ZIP",
           "No watermarks",
           "From topic to a file ready to post"
         ],
@@ -1807,42 +1793,27 @@
     },
     "tools": {
       "eyebrow": "Tools",
-      "sectionTitle": "Three more ways to start",
-      "lead": "From an article, from a photo, or with post text ready.",
+      "sectionTitle": "What would you like to create?",
+      "lead": "Choose a mode below the prompt.",
       "footerCta": "Open studio",
       "footerHint": "Every tool opens the same studio.",
-      "article": {
-        "title": "From an article link",
-        "body": "Paste a link. Edit the slide plan. Build the carousel.",
-        "points": [
-          "Paste a blog or article link",
-          "Edit the slide plan before design",
-          "Build the carousel in one step"
-        ],
-        "cta": "Start from a link",
-        "alt": "Article link to carousel preview"
+      "carousel": {
+        "title": "Carousel",
+        "body": "Choose a topic, slide count and mood. For example, ask for four shots of surfing that capture a morning on the coast.",
+        "cta": "Create a carousel",
+        "alt": "Four prints from a surfing carousel arranged in a fan"
       },
-      "photoSplit": {
-        "title": "One photo, several slides",
-        "body": "Crop a panorama once. As you swipe, the image continues from frame to frame.",
-        "points": [
-          "One photo across several slides",
-          "Swipe keeps the image going",
-          "Check the frames before you create"
-        ],
-        "cta": "Split a photo",
-        "alt": "Seamless photo split preview"
+      "image": {
+        "title": "Image",
+        "body": "Describe the subject, background and lighting. Add a reference to show the composition you want.",
+        "cta": "Create an image",
+        "alt": "Close-up of an orange poppy on a peach background"
       },
-      "postPack": {
-        "title": "Caption and hashtags",
-        "body": "Slides are ready — post text, tags, and a short CTA are right there.",
-        "points": [
-          "Post text for the carousel",
-          "Hashtags and CTA nearby",
-          "Copy and publish"
-        ],
-        "cta": "See in studio",
-        "alt": "Post caption and hashtags preview"
+      "video": {
+        "title": "Video",
+        "body": "Describe the motion in your shot: where the camera moves, how the light changes and what the subject does.",
+        "cta": "Create a video",
+        "alt": "Red and black clapperboard with a strip of sunset footage"
       }
     },
     "community": {
@@ -1858,7 +1829,7 @@
     },
     "examples": {
       "aria": "Example carousels",
-      "lead": "This is not another AI slop",
+      "lead": "Open a cover to browse the carousel",
       "title": "Examples",
       "openInStudio": "Open in studio",
       "items": {
@@ -1946,7 +1917,7 @@
     },
     "showcase": {
       "title": "Carousel studio",
-      "sub": "Change the text, move a frame, swap the cover. Then download PNG or ZIP.",
+      "sub": "See how to remove a background, upscale a photo, apply a filter and download slides.",
       "cta": "Open studio",
       "play": "Play studio preview",
       "pause": "Pause studio preview",
@@ -1964,7 +1935,7 @@
       "priceFree": "0",
       "freeBadge": "No card or subscription",
       "startFree": "Open studio",
-      "freeGenerations": "Unlimited generations while we grow",
+      "freeGenerations": "Your generation allowance resets daily",
       "fromTopic": "Generate from a topic",
       "editDownload": "Edit and download",
       "hiRes": "High-quality exports",
@@ -1987,7 +1958,7 @@
       "sub": "A few quick answers before you start.",
       "output": {
         "q": "What do I download?",
-        "a": "PNG or JPG for slides, PDF for a multi-page file, GIF or video for motion, and ZIP for the full set. No watermarks."
+        "a": "Select an object or frame to download it without a watermark. Choose ZIP for a set of frames."
       },
       "price": {
         "q": "How much does it cost?",
@@ -2007,7 +1978,7 @@
       },
       "formats": {
         "q": "What export formats do I get?",
-        "a": "PNG, JPG, PDF, GIF, video (WebM), and ZIP — pick the pack that fits the channel."
+        "a": "Use PNG, JPG or PDF for the selection. ZIP bundles the frames as separate PNG files."
       },
       "credits": {
         "q": "How do generations work?",
@@ -2037,7 +2008,7 @@
         "time": "2h"
       },
       "postB": {
-        "text": "Six slides in a minute — already in the thread.",
+        "text": "Coffee in four frames. Swipe through →",
         "time": "5h"
       },
       "comments": {
@@ -2054,31 +2025,44 @@
           "time": "1h"
         },
         "b1": {
-          "text": "Six slides — already live.",
+          "text": "Now I want a coffee.",
           "time": "3h"
         }
       }
     },
     "models": {
-      "title": "Models in the studio",
-      "sub": "Generation uses models that are already connected. Nothing extra to install.",
-      "items": {
-        "claude": {
-          "name": "Claude"
-        },
-        "deepseek": {
-          "name": "DeepSeek"
-        },
-        "openai": {
-          "name": "GPT"
-        },
-        "gemini": {
-          "name": "Gemini"
-        },
-        "qwen": {
-          "name": "Qwen"
-        }
-      }
+      "title": "AI models for content creation",
+      "image": {
+        "role": "Images",
+        "body": "Creates an image from your description of the scene, lighting and angle."
+      },
+      "video": {
+        "role": "Video",
+        "body": "Turns your description of the action and camera movement into a short clip."
+      },
+      "carousel": {
+        "role": "Carousel outline",
+        "body": "Can break a topic into slides and suggest headlines and short captions."
+      },
+      "orchestrator": "How the orchestrator builds your carousel",
+      "brief": {
+        "title": "Reads your brief",
+        "body": "Picks a travel guide format and plans four slides."
+      },
+      "copy": {
+        "title": "Shapes the story",
+        "body": "Writes the cover and describes three stops: Venice, the Alps and Lake Braies."
+      },
+      "photos": {
+        "title": "Selects photos",
+        "body": "Uses your uploads or searches Are.na for photos, filtering out shots with lettering."
+      },
+      "layout": {
+        "title": "Lays out the slides",
+        "body": "Places text and photos on four slides. You can edit each element on the canvas."
+      },
+      "prompt": "“Plan a trip from Venice to the Dolomites in four slides.”",
+      "alt": "Four travel guide slides: cover, Venice, the route to the Alps and Lake Braies"
     }
   },
   "docs": {

@@ -60,7 +60,13 @@ import {
 import { FloatingAboveSelection } from "./floating-above-selection";
 import { SizeFields } from "./size-fields";
 
-export function ImageBar() {
+export function ImageBar({
+  removeBackground = removeBackgroundAction,
+  upscale = upscaleImageAction,
+}: {
+  removeBackground?: typeof removeBackgroundAction;
+  upscale?: typeof upscaleImageAction;
+}) {
   const t = useTranslations("infinity.toolbar");
   const manager = useInfinityManager();
   const selectionKind = useInfinityStore((s) => s.selectionKind);
@@ -121,7 +127,7 @@ export function ImageBar() {
     );
     try {
       if (kind === "removeBg") {
-        const result = await removeBackgroundAction({ dataUrl });
+        const result = await removeBackground({ dataUrl });
         if (!result.success) {
           toast.error(t("toolFailed"), { id: loadingId });
           return;
@@ -136,7 +142,7 @@ export function ImageBar() {
       }
 
       if (kind === "enhance") {
-        const result = await upscaleImageAction({ dataUrl, scale: 2 });
+        const result = await upscale({ dataUrl, scale: 2 });
         if (!result.success) {
           toast.error(t("toolFailed"), { id: loadingId });
           return;
