@@ -62,6 +62,7 @@ export function InfinityGenerationPanel({
   const selected = useSelectedObject();
   const canvasId = useInfinityStore((s) => s.canvasId);
   const [carouselPublic, setCarouselPublic] = useState(false);
+  const [editFocus, setEditFocus] = useState(0);
   useEffect(() => {
     if (!manager) {
       setCarouselPublic(false);
@@ -310,7 +311,9 @@ export function InfinityGenerationPanel({
           onOpenAllStyles={() => panel.setStylesOpen(true)}
           onEditMessage={(item) => {
             if (publishBusy) return;
-            void panel.editMessage(item);
+            void panel.editMessage(item).then(() => {
+              setEditFocus((value) => value + 1);
+            });
           }}
           onRegenerateMessage={(item) => {
             if (publishBusy) return;
@@ -327,7 +330,25 @@ export function InfinityGenerationPanel({
           onDismissConsent={panel.dismissConsent}
           onSaveAsSkill={() => void panel.saveBriefAsSkill()}
           canConfirmGenerate={Boolean(panel.activeSessionId)}
-          onOpenCanvas={pageMode ? onOpenCanvas : undefined}
+          onOpenCanvas={(item) => {
+            onOpenCanvas?.();
+            if (!manager) return;
+            const focus = () => {
+              const groupId = item.groupId?.trim() || "";
+              const frames = manager.getObjects().filter((object) => {
+                const id = (object as { infinityGenerationId?: string })
+                  .infinityGenerationId;
+                return Boolean(groupId) && id === groupId;
+              });
+              if (frames.length > 0) {
+                manager.setActiveObjects(frames);
+                manager.zoomToObjects(frames);
+                return;
+              }
+              manager.zoomToFit();
+            };
+            requestAnimationFrame(() => requestAnimationFrame(focus));
+          }}
           seamless={pageMode}
           labels={{
             thinking: t("thinking"),
@@ -418,7 +439,7 @@ export function InfinityGenerationPanel({
                 })
               : null
           }
-          focusNonce={`${panel.chatMessages.length}:${panel.awaitingConsent ? "c" : ""}:${publishChat?.step ?? ""}:${publishBusy ? "b" : ""}`}
+          focusNonce={`${panel.chatMessages.length}:${panel.awaitingConsent ? "c" : ""}:${publishChat?.step ?? ""}:${publishBusy ? "b" : ""}:${editFocus}`}
           submitOnEnter={Boolean(publishChat)}
           confirmOnEnter={panel.awaitingConsent}
           onConfirm={panel.confirmGenerate}

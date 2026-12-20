@@ -4,13 +4,13 @@ import { z } from "zod";
 
 import { requireUserId } from "@/lib/auth/session";
 import { getMessages } from "@/lib/messages";
-import { CacheTag } from "@/lib/keys";
+import { CacheTag, canvasCacheTag } from "@/lib/keys";
+import { prisma } from "@/lib/prisma";
 import { touchStudioCache } from "@/lib/server/revalidate";
 import {
   archiveOwnedChatSession,
   createChatSessionForCanvas,
   deleteChatMessageRows,
-  deleteOwnedChatSession,
   duplicateChatSessionRow,
   findDuplicableChatSession,
   findOwnedCanvas,
@@ -170,14 +170,25 @@ export async function renameChatSession(
       return { success: false, error: messages.errors.saveCanvas };
     }
 
-    const owned = await findOwnedChatSession(parsed.data.sessionId, userId);
+    const owned = await prisma.canvasChatSession.findFirst({
+      where: { id: parsed.data.sessionId, canvas: { userId } },
+      select: { id: true, canvasId: true },
+    });
     if (!owned) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
     const session = await renameOwnedChatSession(owned.id, parsed.data.title);
+    await prisma.canvas.updateMany({
+      where: { id: owned.canvasId, userId },
+      data: { title: parsed.data.title },
+    });
 
-    touchStudioCache(CacheTag.chats);
+    touchStudioCache(
+      CacheTag.chats,
+      CacheTag.canvases,
+      canvasCacheTag(owned.canvasId),
+    );
     return {
       success: true,
       session,
@@ -209,7 +220,7 @@ export async function deleteChatSession(
       return { success: false, error: messages.errors.canvasNotFound };
     }
 
-    await deleteOwnedChatSession(owned.id);
+    await archiveOwnedChatSession(owned.id, true);
     touchStudioCache(CacheTag.chats);
     return { success: true };
   } catch (err) {

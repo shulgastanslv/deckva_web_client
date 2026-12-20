@@ -26,7 +26,7 @@ function mapSession(row: {
 
 export async function listChatSessionsForCanvas(canvasId: string) {
   const rows = await prisma.canvasChatSession.findMany({
-    where: { canvasId },
+    where: { canvasId, archivedAt: null },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,

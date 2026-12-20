@@ -194,6 +194,11 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const raw = (override ?? host.topic).trim();
     if (host.busy || host.isGenerating) return;
     if (raw.length < 2) {
+      if (pendingEditRef.current?.kind === "skip") {
+        pendingEditRef.current = null;
+        host.setTopic("");
+        return;
+      }
       const existing = clipPipelineTopic(
         topicSeed(pendingBriefTextRef.current, host.chatMessages, ""),
       );
@@ -218,14 +223,19 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
           : clipPipelineTopic(
               topicSeed(pendingBriefTextRef.current, host.chatMessages, raw),
             );
+      const priorAnswers = host.chatMessages
+        .filter((message) => message.kind === ChatMessageKind.ClarifyingAnswer)
+        .map((message) =>
+          pendingEdit.kind === "answer" && message.id === pendingEdit.answerId
+            ? raw
+            : message.content,
+        );
       const answers =
         pendingEdit.kind === "answer"
-          ? host.chatMessages
-              .filter((message) => message.kind === ChatMessageKind.ClarifyingAnswer)
-              .map((message) =>
-                message.id === pendingEdit.answerId ? raw : message.content,
-              )
-          : [];
+          ? priorAnswers
+          : pendingEdit.kind === "skip"
+            ? [...priorAnswers, raw]
+            : [];
       pendingBriefTextRef.current = topic;
       host.setAnswers(answers);
       host.setChatMessages((prev) => [

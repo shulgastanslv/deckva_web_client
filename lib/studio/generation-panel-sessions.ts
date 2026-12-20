@@ -8,6 +8,7 @@ import {
 } from "@/actions/chat";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import { dtoToLocal, type LocalChatMessage } from "@/lib/studio/chat-message";
+import { renameCanvas } from "@/actions/canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { toast } from "sonner";
 import type { Dispatch, SetStateAction } from "react";
@@ -71,6 +72,11 @@ export async function renamePanelSession(
   setSessions((prev) =>
     prev.map((row) => (row.id === sessionId ? result.session : row)),
   );
+  const canvasId = useInfinityStore.getState().canvasId;
+  if (!canvasId) return;
+  useInfinityStore.getState().setTitle(next);
+  const canvasResult = await renameCanvas({ id: canvasId, title: next });
+  if (canvasResult.success === false) toast.error(canvasResult.error);
 }
 
 export async function deletePanelSession(

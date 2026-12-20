@@ -98,6 +98,8 @@ export function UsersModule({ permissions }: { permissions: string[] }) {
       columns={[
         { key: "name", header: "Name", render: (row) => cell(row.name) },
         { key: "email", header: "Email", render: (row) => cell(row.email) },
+        { key: "source", header: "Source", render: (row) => cell(row.acquisitionSource) },
+        { key: "rating", header: "Rating", render: (row) => cell(row.productRating) },
         { key: "role", header: "Role", render: (row) => <RoleBadge role={String(row.role ?? "")} /> },
         {
           key: "status",
@@ -251,6 +253,13 @@ function UserDetail({
       <p className="text-muted-foreground">{String(item.email ?? "")}</p>
       <RoleBadge role={String(item.role)} />
       <p>Status: {item.bannedAt ? "blocked" : "active"}</p>
+      <p>Source: {String(item.acquisitionSource ?? "—")}</p>
+      <p>Source note: {String(item.acquisitionNote ?? "—")}</p>
+      <p>Source answered: {String(item.acquisitionAnsweredAt ?? "—")}</p>
+      <p>Rating: {String(item.productRating ?? "—")}</p>
+      <p>Rating note: {String(item.productRatingMessage ?? "—")}</p>
+      <p>Rated at: {String(item.productRatedAt ?? "—")}</p>
+      <p>Rating dismissed: {String(item.ratingDismissedAt ?? "—")}</p>
       <GenerationLimitEditor
         userId={id}
         canWrite={permissions.includes("users.write")}
@@ -430,6 +439,16 @@ function CanvasDetail({
     <DetailBlock>
       <p>{String(item.title)}</p>
       <p className="text-muted-foreground">Read-only · {String(item.objectCount)} objects</p>
+      <p className="text-muted-foreground">Trashed objects</p>
+      <ul>
+        {((item.trashObjects as { id: string; label: string; kind: string; trashedAt: string }[]) ?? []).map(
+          (row) => (
+            <li key={row.id}>
+              {row.label} · {row.kind} · {row.trashedAt}
+            </li>
+          ),
+        )}
+      </ul>
       <p>{String(item.previewNote ?? "")}</p>
       {canWrite ? (
         <div className="flex flex-wrap gap-2">
@@ -458,6 +477,11 @@ export function ChatsModule() {
         { key: "canvas", header: "Canvas", render: (row) => nested(row.canvas, "title") },
         { key: "owner", header: "Owner", render: (row) => nested(row.owner, "email") },
         { key: "messages", header: "Messages", render: (row) => cell(row.messages) },
+        {
+          key: "trash",
+          header: "Trash",
+          render: (row) => (row.archivedAt ? "trashed" : "active"),
+        },
       ]}
       renderDetail={(id) => <ChatDetail id={id} />}
     />
@@ -467,6 +491,7 @@ export function ChatsModule() {
 function ChatDetail({ id }: { id: string }) {
   const [item, setItem] = React.useState<{
     title: string;
+    archivedAt?: string | null;
     messages: { id: string; role: string; content: string }[];
   } | null>(null);
   React.useEffect(() => {
@@ -476,7 +501,10 @@ function ChatDetail({ id }: { id: string }) {
   return (
     <DetailBlock>
       <p>{item.title}</p>
-      <p className="text-muted-foreground">Read-only transcript</p>
+      <p className="text-muted-foreground">
+        Read-only transcript
+        {"archivedAt" in item && item.archivedAt ? " · trashed" : ""}
+      </p>
       <ul className="flex max-h-[60vh] flex-col gap-2 overflow-auto">
         {item.messages.map((message) => (
           <li key={message.id} className="rounded-md bg-muted/30 p-2">
@@ -647,6 +675,7 @@ export function AssetsModule({ permissions }: { permissions: string[] }) {
             key: "status",
             label: "Status",
             options: [
+              { value: "active", label: "Active" },
               { value: "orphan", label: "Orphans" },
               { value: "trashed", label: "Trashed" },
             ],
@@ -695,6 +724,11 @@ export function AssetsModule({ permissions }: { permissions: string[] }) {
           { key: "name", header: "Name", render: (row) => cell(row.name) },
           { key: "owner", header: "Owner", render: (row) => nested(row.owner, "email") },
           { key: "bytes", header: "Bytes", render: (row) => cell(row.bytes) },
+          {
+            key: "trash",
+            header: "Trash",
+            render: (row) => (row.trashedAt ? "trashed" : "active"),
+          },
         ]}
       />
       <FoldersTree canWrite={permissions.includes("assets.write")} />
@@ -843,6 +877,11 @@ export function BrandKitsModule({ permissions }: { permissions: string[] }) {
         { key: "name", header: "Name", render: (row) => cell(row.name) },
         { key: "owner", header: "Owner", render: (row) => nested(row.owner, "email") },
         { key: "published", header: "Published", render: (row) => (row.published ? "yes" : "no") },
+        {
+          key: "trash",
+          header: "Trash",
+          render: (row) => (row.trashedAt ? "trashed" : "active"),
+        },
       ]}
       renderDetail={(id, _c, reload) => (
         <BrandDetail id={id} canWrite={permissions.includes("brand.write")} onChanged={reload} />
@@ -930,6 +969,11 @@ export function SkillsModule({ permissions }: { permissions: string[] }) {
         { key: "name", header: "Name", render: (row) => cell(row.name) },
         { key: "kind", header: "Kind", render: (row) => cell(row.kind) },
         { key: "published", header: "Published", render: (row) => (row.published ? "yes" : "no") },
+        {
+          key: "trash",
+          header: "Trash",
+          render: (row) => (row.trashedAt ? "trashed" : "active"),
+        },
       ]}
       renderDetail={(id, _c, reload) => (
         <SkillDetail id={id} canWrite={permissions.includes("brand.write")} onChanged={reload} />
@@ -1043,6 +1087,24 @@ function JobDetail({ id, canWrite }: { id: string; canWrite: boolean }) {
         </Button>
       ) : null}
     </DetailBlock>
+  );
+}
+
+export function FeedbackModule() {
+  return (
+    <AdminListPage
+      resource="feedback"
+      title="Feedback"
+      columns={[
+        { key: "reason", header: "Reason", render: (row) => cell(row.reason) },
+        { key: "sentiment", header: "Sentiment", render: (row) => cell(row.sentiment) },
+        { key: "message", header: "Message", render: (row) => cell(row.message) },
+        { key: "owner", header: "User", render: (row) => nested(row.owner, "email") },
+        { key: "source", header: "Source", render: (row) => cell(row.acquisitionSource) },
+        { key: "rating", header: "Rating", render: (row) => cell(row.productRating) },
+        { key: "created", header: "Created", render: (row) => cell(row.createdAt) },
+      ]}
+    />
   );
 }
 

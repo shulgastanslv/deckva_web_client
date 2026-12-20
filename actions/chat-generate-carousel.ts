@@ -223,7 +223,7 @@ export async function generateChatCarousel(
         (url) =>
           /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
       )
-      .slice(0, 8);
+      .slice(0, 20);
 
     if (!generated) {
       if (previewUrls.length > 0) {
@@ -249,6 +249,20 @@ export async function generateChatCarousel(
       return { success: false, error: messages.errors.emptyCarousel };
     }
 
+    const framePreviews = generated.objects
+      .filter((object) => object.infinityKind === "frame")
+      .map((object) =>
+        typeof object.infinityFrameBgSrc === "string"
+          ? object.infinityFrameBgSrc.trim()
+          : "",
+      )
+      .filter(
+        (url) => /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
+      )
+      .slice(0, 20);
+    const chatPreviews =
+      framePreviews.length > 0 ? framePreviews : previewUrls;
+
     const historyId = crypto.randomUUID();
     const groupId =
       replaceFrameIds.length > 0
@@ -269,7 +283,7 @@ export async function generateChatCarousel(
         1,
         generated.objects.filter((o) => o.infinityKind === "frame").length,
       ),
-      previewUrls,
+      previewUrls: chatPreviews,
       groupId,
     };
 
@@ -292,14 +306,17 @@ export async function generateChatCarousel(
             ? replaceGeneratedFrames(existing, stamped)
             : mergeGeneratedFrames(existing, stamped);
 
+    const sharedTitle = (
+      stripSelectedObjectHint(canvas.title) ||
+      stripSelectedObjectHint(result.title) ||
+      topic
+    ).slice(0, 72);
+
     await prisma.canvas.updateMany({
       where: { id: canvas.id, userId },
       data: {
         canvasJSON: merged as unknown as Prisma.InputJsonValue,
-        title:
-          stripSelectedObjectHint(canvas.title) ||
-          stripSelectedObjectHint(result.title) ||
-          topic.slice(0, 72),
+        title: sharedTitle,
       },
     });
 
@@ -314,7 +331,7 @@ export async function generateChatCarousel(
         meta: {
           historyItem,
           frameCount: historyItem.frameCount,
-          previewUrls,
+          previewUrls: chatPreviews,
           requestId: parsed.data.requestId,
         } as Prisma.InputJsonValue,
       },
@@ -324,7 +341,7 @@ export async function generateChatCarousel(
       where: { id: session.id },
       data: {
         updatedAt: new Date(),
-        title: (stripSelectedObjectHint(topic) || topic).slice(0, 72),
+        title: sharedTitle,
       },
     });
 
@@ -339,10 +356,7 @@ export async function generateChatCarousel(
     touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id), CacheTag.chats);
     return {
       success: true,
-      title:
-        stripSelectedObjectHint(result.title) ||
-        stripSelectedObjectHint(topic) ||
-        topic,
+      title: sharedTitle,
       historyItem,
       frameCount: historyItem.frameCount,
     };

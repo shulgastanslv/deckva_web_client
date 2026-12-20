@@ -16,7 +16,7 @@ export async function resolveBrandForUser(
 ): Promise<string | null> {
   if (brandKitId?.trim()) {
     const selected = await prisma.brandKit.findFirst({
-      where: { id: brandKitId.trim(), userId },
+      where: { id: brandKitId.trim(), userId, trashedAt: null },
       select: { name: true },
     });
     if (selected?.name?.trim()) return selected.name.trim().slice(0, 80);
@@ -39,7 +39,7 @@ export async function loadBrandKitPayload(
 ): Promise<AiBrandKitPayload | null> {
   if (!brandKitId?.trim()) return null;
   const kit = await prisma.brandKit.findFirst({
-    where: { id: brandKitId.trim(), userId },
+    where: { id: brandKitId.trim(), userId, trashedAt: null },
     select: { name: true, colors: true, fonts: true },
   });
   if (!kit?.name?.trim()) return null;

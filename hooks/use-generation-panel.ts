@@ -37,13 +37,20 @@ export function useGenerationPanel(props: {
   const locale = useLocale();
   const language = locale === "en" || locale === "be" ? locale : "ru";
   const canvasId = useInfinityStore((s) => s.canvasId);
+  const canvasTitle = useInfinityStore((s) => s.canvasTitle);
   const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const isGenerating = useInfinityStore((s) => s.isGenerating);
   const studioChatBootstrap = useInfinityStore((s) => s.studioChatBootstrap);
   const manager = useInfinityManager();
 
   const [sessions, setSessions] = useState<ChatSessionDto[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [activeSessionId, setActiveSessionIdState] = useState<string | null>(
+    null,
+  );
+  const setActiveSessionId = (sessionId: string | null) => {
+    setActiveSessionIdState(sessionId);
+    useInfinityStore.getState().setActiveChatSessionId(sessionId);
+  };
   const [chatMessages, setChatMessages] = useState<LocalChatMessage[]>([]);
   const [topic, setTopic] = useState("");
   const [answers, setAnswers] = useState<string[]>([]);
@@ -95,8 +102,9 @@ export function useGenerationPanel(props: {
   const styleNameRef = useRef<string | null>(null);
   const pendingBriefTextRef = useRef("");
   const pendingEditRef = useRef<{
-    kind: "topic" | "answer";
+    kind: "topic" | "answer" | "skip";
     answerId?: string;
+    questionId?: string;
   } | null>(null);
   const skipQuestionsOnceRef = useRef(false);
   const pendingGenerateRef = useRef<{
@@ -338,6 +346,19 @@ export function useGenerationPanel(props: {
     setGalleryTitle(title);
     setGalleryOpen(true);
   };
+
+  const syncedCanvasTitleRef = useRef(canvasTitle);
+  useEffect(() => {
+    if (syncedCanvasTitleRef.current === canvasTitle) return;
+    syncedCanvasTitleRef.current = canvasTitle;
+    const next = canvasTitle.trim();
+    if (!next || !activeSessionId) return;
+    setSessions((prev) =>
+      prev.map((session) =>
+        session.id === activeSessionId ? { ...session, title: next } : session,
+      ),
+    );
+  }, [canvasTitle, activeSessionId]);
 
   useEffect(() => {
     if (working) return;

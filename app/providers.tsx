@@ -6,6 +6,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
 import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
+import { AccountPrompts } from "@/components/account/account-prompts";
 import { Toaster } from "@/components/ui/toaster";
 import { installSafePointerCapture } from "@/lib/dom/safe-pointer-capture";
 import { queryKeys } from "@/lib/keys";
@@ -43,6 +44,7 @@ export function Providers({ children, session }: ProvidersProps) {
         <NuqsAdapter>
           <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
             {children}
+            <AccountPrompts />
             <Toaster />
           </ThemeProvider>
         </NuqsAdapter>

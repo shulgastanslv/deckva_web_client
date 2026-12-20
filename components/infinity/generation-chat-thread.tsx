@@ -110,7 +110,7 @@ export function GenerationChatThread({
   onDismissConsent: () => void;
   onSaveAsSkill?: () => void;
   canConfirmGenerate: boolean;
-  onOpenCanvas?: () => void;
+  onOpenCanvas?: (item: LocalChatMessage) => void;
   /** Fullscreen chat: stick messages to the bottom, softer padding. */
   seamless?: boolean;
   labels: {
@@ -177,10 +177,7 @@ export function GenerationChatThread({
   );
   /** Only after real slides/media exist — not after clarifying alone. */
   const showOpenCanvas =
-    Boolean(onOpenCanvas) &&
-    !locked &&
-    !awaitingConsent &&
-    hasGeneratedOutput;
+    Boolean(onOpenCanvas) && !locked && !awaitingConsent && hasGeneratedOutput;
 
   const toolbarLabels = {
     edit: labels.editMessage,
@@ -292,7 +289,11 @@ export function GenerationChatThread({
                     working={locked}
                     onOpenGallery={onOpenGallery}
                     onFollowUp={onFollowUp}
-                    onOpenCanvas={showOpenCanvas ? onOpenCanvas : undefined}
+                    onOpenCanvas={
+                      showOpenCanvas && onOpenCanvas
+                        ? () => onOpenCanvas(item)
+                        : undefined
+                    }
                     labels={{
                       introCarousel: labels.resultIntroCarousel,
                       introImage: labels.resultIntroImage,

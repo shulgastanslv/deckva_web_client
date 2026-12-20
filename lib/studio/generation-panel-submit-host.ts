@@ -32,8 +32,9 @@ export type GenerationPanelSubmitHost = {
   styleNameRef: MutableRefObject<string | null>;
   pendingBriefTextRef: MutableRefObject<string>;
   pendingEditRef: MutableRefObject<{
-    kind: "topic" | "answer";
+    kind: "topic" | "answer" | "skip";
     answerId?: string;
+    questionId?: string;
   } | null>;
   skipQuestionsOnceRef: MutableRefObject<boolean>;
   pendingGenerateRef: MutableRefObject<{

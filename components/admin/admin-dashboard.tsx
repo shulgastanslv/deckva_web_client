@@ -69,6 +69,12 @@ export function AdminDashboard() {
         <StatCard label="Errors" value={String(data.metrics.errors ?? 0)} />
         <StatCard label="Storage" value={formatBytes(data.metrics.storageBytes ?? 0)} />
         <StatCard label="Connectors" value={String(data.metrics.connectors ?? 0)} />
+        <StatCard label="Sources answered" value={String(data.metrics.acquisitions ?? 0)} />
+        <StatCard label="Ratings" value={String(data.metrics.ratings ?? 0)} />
+        <StatCard label="Feedback" value={String(data.metrics.feedback ?? 0)} />
+        <StatCard label="Trashed canvases" value={String(data.metrics.trashedCanvases ?? 0)} />
+        <StatCard label="Trashed chats" value={String(data.metrics.trashedChats ?? 0)} />
+        <StatCard label="Trashed objects" value={String(data.metrics.trashedObjects ?? 0)} />
       </div>
       <ChartCard
         title="Activity"

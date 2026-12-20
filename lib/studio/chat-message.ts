@@ -28,6 +28,7 @@ export type LocalChatMessage = {
   styleName?: string;
   topic?: string;
   frameCount?: number;
+  groupId?: string;
 };
 
 function takenSuggestion(answer: string): string {
@@ -58,6 +59,7 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
           style?: unknown;
           topic?: unknown;
           frameCount?: unknown;
+          groupId?: unknown;
           createdAt?: unknown;
         })
       : null;
@@ -89,6 +91,10 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
         ? historyItem.topic
         : undefined,
     frameCount,
+    groupId:
+      typeof historyItem?.groupId === "string" && historyItem.groupId.trim()
+        ? historyItem.groupId.trim()
+        : undefined,
     suggestions: Array.isArray(meta.suggestions)
       ? meta.suggestions.filter((s): s is string => typeof s === "string")
       : undefined,

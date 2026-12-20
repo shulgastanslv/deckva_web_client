@@ -26,6 +26,12 @@ export async function getDashboard(period: string): Promise<DashboardPayload> {
   const [
     users,
     active,
+    acquisitions,
+    ratings,
+    feedback,
+    trashedCanvases,
+    trashedChats,
+    trashedObjects,
     generations,
     errors,
     storage,
@@ -38,6 +44,12 @@ export async function getDashboard(period: string): Promise<DashboardPayload> {
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { lastSignedInAt: { gte: dayAgo } } }),
+    prisma.user.count({ where: { acquisitionAnsweredAt: { not: null } } }),
+    prisma.user.count({ where: { productRatedAt: { not: null } } }),
+    prisma.feedback.count(),
+    prisma.canvas.count({ where: { trashedAt: { not: null } } }),
+    prisma.canvasChatSession.count({ where: { archivedAt: { not: null } } }),
+    prisma.canvasTrashObject.count(),
     prisma.generationJob.count({ where: { createdAt: { gte: since } } }),
     prisma.generationJob.count({
       where: { createdAt: { gte: since }, status: "FAILED" },
@@ -102,6 +114,12 @@ export async function getDashboard(period: string): Promise<DashboardPayload> {
     metrics: {
       users,
       active,
+      acquisitions,
+      ratings,
+      feedback,
+      trashedCanvases,
+      trashedChats,
+      trashedObjects,
       generations,
       errors,
       storageBytes: storage._sum.bytes ?? 0,

@@ -68,7 +68,7 @@ export async function listPersonalStyles(): Promise<
     if (!userId) return { success: false, error: messages.errors.signIn };
 
     const rows = await prisma.personalStyle.findMany({
-      where: { userId },
+      where: { userId, trashedAt: null },
       orderBy: [{ favorite: "desc" }, { updatedAt: "desc" }],
     });
     return { success: true, styles: rows.map(toDto) };
@@ -128,7 +128,7 @@ export async function updatePersonalStyle(
     }
 
     const existing = await prisma.personalStyle.findFirst({
-      where: { id: parsed.data.id, userId },
+      where: { id: parsed.data.id, userId, trashedAt: null },
       select: { id: true },
     });
     if (!existing) {
@@ -189,8 +189,9 @@ export async function deletePersonalStyle(
       return { success: false, error: messages.errors.generic };
     }
 
-    const result = await prisma.personalStyle.deleteMany({
-      where: { id: parsed.data.id, userId },
+    const result = await prisma.personalStyle.updateMany({
+      where: { id: parsed.data.id, userId, trashedAt: null },
+      data: { trashedAt: new Date() },
     });
     if (result.count === 0) {
       return { success: false, error: messages.errors.folderNotFound };
@@ -217,7 +218,7 @@ export async function togglePersonalStyleFavorite(
     }
 
     const existing = await prisma.personalStyle.findFirst({
-      where: { id: parsed.data.id, userId },
+      where: { id: parsed.data.id, userId, trashedAt: null },
     });
     if (!existing) {
       return { success: false, error: messages.errors.folderNotFound };

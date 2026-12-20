@@ -274,6 +274,7 @@ export class InfinityManager {
   setZoom(zoom: number, center?: { x: number; y: number }) { return viewport.setZoom(this, zoom, center); }
   zoomBy(factor: number, center?: { x: number; y: number }) { return viewport.zoomBy(this, factor, center); }
   zoomToFit(padding = 64) { return viewport.zoomToFit(this, padding); }
+  zoomToObjects(objects: FabricObject[], padding = 64) { return viewport.zoomToObjects(this, objects, padding); }
   async duplicateSelection() { return clipboard.duplicateSelection(this); }
   async copySelection() { return clipboard.copySelection(this); }
   async cutSelection() { return clipboard.cutSelection(this); }

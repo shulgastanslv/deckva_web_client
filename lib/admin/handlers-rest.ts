@@ -223,7 +223,9 @@ export async function handleAssets(ctx: Ctx, method: string) {
           ? { trashedAt: { not: null } }
           : status === "orphan"
             ? { folderId: null, trashedAt: null }
-            : { trashedAt: null },
+            : status === "active"
+              ? { trashedAt: null }
+              : {},
       ],
     };
     const [total, rows] = await Promise.all([
@@ -574,6 +576,7 @@ export async function handleBrandKits(ctx: Ctx, method: string) {
           name: row.name,
           published: row.published,
           availability: row.availability,
+          trashedAt: row.trashedAt?.toISOString() ?? null,
           updatedAt: row.updatedAt.toISOString(),
           owner: { id: row.user.id, email: pii.email, name: pii.name },
         };
@@ -697,6 +700,7 @@ export async function handleSkills(ctx: Ctx, method: string) {
           published: row.published,
           availability: row.availability,
           command: row.command,
+          trashedAt: row.trashedAt?.toISOString() ?? null,
           updatedAt: row.updatedAt.toISOString(),
           owner: { id: row.user.id, email: pii.email, name: pii.name },
         };
@@ -938,6 +942,58 @@ export async function handleJobs(ctx: Ctx, method: string) {
   throw new AdminHttpError(405, "METHOD", "Unsupported");
 }
 
+export async function handleFeedback(ctx: Ctx, method: string) {
+  need(ctx.actor, "reports.read");
+  if (method !== "GET") throw new AdminHttpError(405, "METHOD", "Unsupported");
+  const query = parseListQuery(ctx.url);
+  const where: Prisma.FeedbackWhereInput = query.q
+    ? {
+        OR: [
+          { message: { contains: query.q, mode: "insensitive" } },
+          { reason: { contains: query.q, mode: "insensitive" } },
+          { user: { email: { contains: query.q, mode: "insensitive" } } },
+        ],
+      }
+    : {};
+  const [total, rows] = await Promise.all([
+    prisma.feedback.count({ where }),
+    prisma.feedback.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: offsetOf(query),
+      take: query.pageSize,
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            acquisitionSource: true,
+            productRating: true,
+          },
+        },
+      },
+    }),
+  ]);
+  return ok({
+    items: rows.map((row) => {
+      const pii = presentPii(ctx.actor.role, row.user);
+      return {
+        id: row.id,
+        reason: row.reason,
+        sentiment: row.sentiment,
+        message: row.message,
+        attachments: row.attachments.length,
+        createdAt: row.createdAt.toISOString(),
+        owner: { id: row.user.id, email: pii.email, name: pii.name },
+        acquisitionSource: row.user.acquisitionSource,
+        productRating: row.user.productRating,
+      };
+    }),
+    meta: listMeta(total, query),
+  });
+}
+
 export async function handleReports(ctx: Ctx, method: string) {
   need(ctx.actor, "reports.read");
   const id = ctx.parts[1];
@@ -964,7 +1020,7 @@ export async function handleReports(ctx: Ctx, method: string) {
     });
     const feedback = await prisma.feedback.findMany({
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: 200,
       include: { user: { select: { email: true, name: true } } },
     });
     const items = [

@@ -54,25 +54,30 @@ export function createGenerationPanelThread(
   };
 
   const editMessage = async (item: LocalChatMessage) => {
+    host.setBriefField(null);
     if (item.role === ChatMessageRole.User) {
       host.pendingEditRef.current = { kind: "topic" };
       host.setTopic(item.content);
-      host.setBriefField(null);
       return;
     }
     const index = host.chatMessages.findIndex((message) => message.id === item.id);
-    const answer = index >= 0 ? host.chatMessages[index + 1] : undefined;
-    if (answer?.kind === ChatMessageKind.ClarifyingAnswer) {
-      host.pendingEditRef.current = { kind: "answer", answerId: answer.id };
-      host.setTopic(answer.content);
-      host.setBriefField(null);
+    const isBrief =
+      item.role === ChatMessageRole.Assistant &&
+      (item.suggestions?.length ?? 0) > 0;
+    if (isBrief && index >= 0) {
+      const answer = host.chatMessages[index + 1];
+      if (answer?.kind === ChatMessageKind.ClarifyingAnswer) {
+        host.pendingEditRef.current = { kind: "answer", answerId: answer.id };
+        host.setTopic(answer.content);
+        return;
+      }
+      host.pendingEditRef.current = { kind: "skip", questionId: item.id };
+      host.setTopic("");
       return;
     }
     const prompt = lastUserPrompt(item, host.chatMessages);
-    if (prompt) {
-      host.pendingEditRef.current = { kind: "topic" };
-      host.setTopic(prompt);
-    }
+    host.pendingEditRef.current = { kind: "topic" };
+    host.setTopic(prompt);
   };
 
   const regenerateMessage = (item: LocalChatMessage) => {

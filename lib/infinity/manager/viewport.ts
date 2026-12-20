@@ -48,7 +48,14 @@ export function zoomBy(mgr: InfinityManager, factor: number, center?: { x: numbe
 
 
 export function zoomToFit(mgr: InfinityManager, padding = 64) {
-    const objects = mgr.canvas.getObjects();
+    zoomToObjects(mgr, mgr.canvas.getObjects(), padding);
+  }
+
+export function zoomToObjects(
+  mgr: InfinityManager,
+  objects: ReturnType<InfinityManager["canvas"]["getObjects"]>,
+  padding = 64,
+) {
     const canvasW = mgr.canvas.getWidth() || 1;
     const canvasH = mgr.canvas.getHeight() || 1;
 

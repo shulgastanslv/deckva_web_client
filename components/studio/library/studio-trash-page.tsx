@@ -1,16 +1,36 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
   deleteCanvas,
-  emptyTrash,
   restoreCanvas,
   type CanvasListItem,
 } from "@/actions/canvas";
+import {
+  deleteTrashedAsset,
+  deleteTrashedBrandKit,
+  deleteTrashedChat,
+  deleteTrashedFolder,
+  deleteTrashedObject,
+  deleteTrashedSkill,
+  emptyUserTrash,
+  listUserTrash,
+  restoreTrashedAsset,
+  restoreTrashedBrandKit,
+  restoreTrashedChat,
+  restoreTrashedFolder,
+  restoreTrashedObject,
+  restoreTrashedSkill,
+  type UserTrashContents,
+} from "@/actions/trash";
+import {
+  StudioTrashExtras,
+  trashExtrasCount,
+} from "@/components/studio/library/studio-trash-extras";
 import { ArchiveRestoreIcon as ArchiveRestore } from "@/components/icons/archive-restore";
 import { ClockIcon as Clock } from "@/components/icons/clock";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
@@ -83,6 +103,37 @@ export function StudioTrashPage() {
 
   useInvalidateCanvasesOnEvent();
   const canvasesQuery = useUserCanvases(signedIn, 100, "trashed");
+  const [extraTrash, setExtraTrash] = useState<UserTrashContents | null>(null);
+  const [extraLoading, setExtraLoading] = useState(false);
+
+  const reloadExtras = async () => {
+    if (!signedIn) {
+      setExtraTrash(null);
+      return;
+    }
+    setExtraLoading(true);
+    try {
+      const result = await listUserTrash();
+      if (result.success) {
+        setExtraTrash({
+          chats: result.chats,
+          assets: result.assets,
+          folders: result.folders,
+          objects: result.objects,
+          brandKits: result.brandKits,
+          skills: result.skills,
+        });
+      }
+    } finally {
+      setExtraLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void reloadExtras();
+    // Reload when the trash page opens or the session changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
 
   const filtered = useMemo(() => {
     let rows = canvasesQuery.data ?? [];
@@ -144,15 +195,21 @@ export function StudioTrashPage() {
   };
 
   const clearAll = async () => {
-    if (emptying || (canvasesQuery.data?.length ?? 0) === 0) return;
+    if (
+      emptying ||
+      ((canvasesQuery.data?.length ?? 0) === 0 && trashExtrasCount(extraTrash) === 0)
+    ) {
+      return;
+    }
     setEmptying(true);
     try {
-      const result = await emptyTrash();
+      const result = await emptyUserTrash();
       if (result.success === false) {
         toast.error(result.error || messages.errors.generic);
         return;
       }
       emitCanvasesChanged();
+      await reloadExtras();
       setConfirmEmpty(false);
     } finally {
       setEmptying(false);
@@ -231,7 +288,10 @@ export function StudioTrashPage() {
               type="button"
               variant="destructive"
               disabled={
-                !signedIn || emptying || (canvasesQuery.data?.length ?? 0) === 0
+                !signedIn ||
+                emptying ||
+                ((canvasesQuery.data?.length ?? 0) === 0 &&
+                  trashExtrasCount(extraTrash) === 0)
               }
               onClick={() => setConfirmEmpty(true)}
             >
@@ -258,9 +318,9 @@ export function StudioTrashPage() {
 
         {!signedIn ? (
           <p className="text-[14px] text-muted-foreground">{tc("signIn")}</p>
-        ) : canvasesQuery.isLoading ? (
+        ) : canvasesQuery.isLoading || extraLoading ? (
           <p className="text-[14px] text-muted-foreground">{tc("loading")}</p>
-        ) : filtered.length === 0 ? (
+        ) : filtered.length === 0 && trashExtrasCount(extraTrash) === 0 ? (
           <StudioEmptyState
             illustration={query.trim() ? "search" : "trash"}
             title={query.trim() ? t("nothingMatches") : t("noTrash")}
@@ -268,7 +328,7 @@ export function StudioTrashPage() {
               query.trim() ? t("tryAnotherSearch") : t("trashHint")
             }
           />
-        ) : view === "grid" ? (
+        ) : filtered.length === 0 ? null : view === "grid" ? (
           <ul className={studioProjectGrid}>
             {filtered.map((row) => (
               <li key={row.id} className="min-w-0">
@@ -359,6 +419,67 @@ export function StudioTrashPage() {
             ))}
           </ul>
         )}
+        {extraTrash ? (
+          <StudioTrashExtras
+            trash={extraTrash}
+            query={query}
+            busyId={busyId}
+            formatDate={(value) => formatLibraryDate(value, locale)}
+            onRestore={(kind, id) => {
+              void (async () => {
+                setBusyId(id);
+                try {
+                  const result =
+                    kind === "chat"
+                      ? await restoreTrashedChat({ id })
+                      : kind === "asset"
+                        ? await restoreTrashedAsset({ id })
+                        : kind === "folder"
+                          ? await restoreTrashedFolder({ id })
+                          : kind === "object"
+                            ? await restoreTrashedObject({ id })
+                            : kind === "brand"
+                              ? await restoreTrashedBrandKit({ id })
+                              : await restoreTrashedSkill({ id });
+                  if (result.success === false) {
+                    toast.error(result.error);
+                    return;
+                  }
+                  await reloadExtras();
+                  emitCanvasesChanged();
+                } finally {
+                  setBusyId(null);
+                }
+              })();
+            }}
+            onDelete={(kind, id) => {
+              void (async () => {
+                setBusyId(id);
+                try {
+                  const result =
+                    kind === "chat"
+                      ? await deleteTrashedChat({ id })
+                      : kind === "asset"
+                        ? await deleteTrashedAsset({ id })
+                        : kind === "folder"
+                          ? await deleteTrashedFolder({ id })
+                          : kind === "object"
+                            ? await deleteTrashedObject({ id })
+                            : kind === "brand"
+                              ? await deleteTrashedBrandKit({ id })
+                              : await deleteTrashedSkill({ id });
+                  if (result.success === false) {
+                    toast.error(result.error);
+                    return;
+                  }
+                  await reloadExtras();
+                } finally {
+                  setBusyId(null);
+                }
+              })();
+            }}
+          />
+        ) : null}
       </div>
       <StudioConfirmDialog
         open={confirmEmpty}

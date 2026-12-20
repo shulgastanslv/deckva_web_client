@@ -7,6 +7,7 @@ export type Events = {
   publicFeed: void;
   replacePhoto: { photoId: string };
   canvasesChanged: { reason: "resize" | "draw" };
+  generationCompleted: void;
 };
 
 export const bus = mitt<Events>();
@@ -26,6 +27,11 @@ export function emitCanvasesChanged(
 ) {
   if (typeof window === "undefined") return;
   bus.emit("canvasesChanged", { reason });
+}
+
+export function emitGenerationCompleted() {
+  if (typeof window === "undefined") return;
+  bus.emit("generationCompleted");
 }
 
 export function useBusEvent<K extends keyof Events>(

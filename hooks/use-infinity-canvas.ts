@@ -210,6 +210,11 @@ export function useInfinityCanvas() {
         toast.error(result.error);
         return;
       }
+      const sessionId = useInfinityStore.getState().activeChatSessionId;
+      if (sessionId) {
+        const { renameChatSession } = await import("@/actions/chat");
+        await renameChatSession({ sessionId, title: next.slice(0, 120) });
+      }
       notifyCanvasesChanged();
     },
     [status],

@@ -13,6 +13,7 @@ import {
   handleFolders,
   handleGallery,
   handleJobs,
+  handleFeedback,
   handleReports,
   handleSettings,
   handleSkills,
@@ -162,6 +163,7 @@ export async function handleAdminApi(
   if (resource === "styles") return handleStyles(ctx as never, method);
   if (resource === "jobs") return handleJobs(ctx as never, method);
   if (resource === "reports") return handleReports(ctx as never, method);
+  if (resource === "feedback") return handleFeedback(ctx as never, method);
   if (resource === "analytics") return handleAnalytics(ctx as never, method);
   if (resource === "settings") return handleSettings(ctx as never, method);
   if (resource === "flags") return handleFlags(ctx as never, method);
@@ -327,6 +329,12 @@ async function handleUsers(ctx: Ctx, method: string) {
           lastSignedInAt: true,
           createdAt: true,
           generationLimit: true,
+          acquisitionSource: true,
+          acquisitionNote: true,
+          acquisitionAnsweredAt: true,
+          productRating: true,
+          productRatingMessage: true,
+          productRatedAt: true,
           _count: {
             select: { canvases: true, mediaAssets: true, publicWorks: true },
           },
@@ -346,6 +354,12 @@ async function handleUsers(ctx: Ctx, method: string) {
           lastSignedInAt: row.lastSignedInAt?.toISOString() ?? null,
           createdAt: row.createdAt.toISOString(),
           generationLimit: row.generationLimit,
+          acquisitionSource: row.acquisitionSource,
+          acquisitionNote: row.acquisitionNote,
+          acquisitionAnsweredAt: row.acquisitionAnsweredAt?.toISOString() ?? null,
+          productRating: row.productRating,
+          productRatingMessage: row.productRatingMessage,
+          productRatedAt: row.productRatedAt?.toISOString() ?? null,
           counts: row._count,
         };
       }),
@@ -386,6 +400,13 @@ async function handleUsers(ctx: Ctx, method: string) {
         lastSignedInAt: user.lastSignedInAt?.toISOString() ?? null,
         createdAt: user.createdAt.toISOString(),
         generationLimit: user.generationLimit,
+        acquisitionSource: user.acquisitionSource,
+        acquisitionNote: user.acquisitionNote,
+        acquisitionAnsweredAt: user.acquisitionAnsweredAt?.toISOString() ?? null,
+        productRating: user.productRating,
+        productRatingMessage: user.productRatingMessage,
+        productRatedAt: user.productRatedAt?.toISOString() ?? null,
+        ratingDismissedAt: user.ratingDismissedAt?.toISOString() ?? null,
         quota,
         sessions: user.sessions.map((session) => ({
           id: session.id,
@@ -656,6 +677,17 @@ async function handleCanvases(ctx: Ctx, method: string) {
           take: 20,
           select: { id: true, title: true, archivedAt: true, updatedAt: true },
         },
+        trashObjects: {
+          orderBy: { trashedAt: "desc" },
+          take: 40,
+          select: {
+            id: true,
+            label: true,
+            kind: true,
+            objectKey: true,
+            trashedAt: true,
+          },
+        },
       },
     });
     if (!canvas) throw new AdminHttpError(404, "NOT_FOUND", "Canvas not found");
@@ -670,6 +702,13 @@ async function handleCanvases(ctx: Ctx, method: string) {
         blockedAt: canvas.blockedAt?.toISOString() ?? null,
         owner: { id: canvas.user.id, email: pii.email, name: pii.name },
         objectCount: Array.isArray(json?.objects) ? json.objects.length : 0,
+        trashObjects: canvas.trashObjects.map((row) => ({
+          id: row.id,
+          label: row.label,
+          kind: row.kind,
+          objectKey: row.objectKey,
+          trashedAt: row.trashedAt.toISOString(),
+        })),
         canvasJSON: undefined,
         previewNote: "Read-only snapshot: object count only, full document stays on the canvas row.",
       },

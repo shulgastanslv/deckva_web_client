@@ -27,7 +27,7 @@ export function GenerationResultCard({
   working: boolean;
   onOpenGallery: (urls: string[], index: number, title: string) => void;
   onFollowUp: (text: string) => void;
-  onOpenCanvas?: () => void;
+  onOpenCanvas?: (item: LocalChatMessage) => void;
   labels: {
     introCarousel: string;
     introImage: string;
@@ -72,14 +72,8 @@ export function GenerationResultCard({
         {item.content}
       </h3>
       {urls.length > 0 ? (
-        <div
-          className={
-            urls.length === 1
-              ? "overflow-hidden rounded-xl bg-muted/30"
-              : "grid grid-cols-2 gap-2"
-          }
-        >
-          {urls.slice(0, 6).map((url, imageIndex) => (
+        <div className="flex flex-col gap-2">
+          {urls.map((url, imageIndex) => (
             <button
               key={`${url}-${imageIndex}`}
               type="button"
@@ -103,11 +97,7 @@ export function GenerationResultCard({
                 <img
                   src={url}
                   alt=""
-                  className={
-                    urls.length === 1
-                      ? "aspect-video w-full object-cover"
-                      : "aspect-[4/5] w-full object-cover"
-                  }
+                  className="aspect-[4/5] w-full object-cover"
                 />
               )}
             </button>
@@ -133,7 +123,7 @@ export function GenerationResultCard({
             type="button"
             disabled={working}
             className="inline-flex max-w-full items-center gap-2 rounded-md bg-muted/50 px-3 py-1.5 text-left text-[13px] font-normal text-foreground transition-colors hover:bg-muted/70 disabled:opacity-50 dark:bg-muted/35"
-            onClick={onOpenCanvas}
+            onClick={() => onOpenCanvas(item)}
           >
             <CornerDownRight className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
             <span className="truncate">{labels.openCanvas}</span>

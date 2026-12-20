@@ -22,6 +22,7 @@ import {
   clearStudioIntent,
   peekStudioIntent,
 } from "@/lib/studio/pending-intent";
+import { emitGenerationCompleted } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 function asInfinityDocument(payload: unknown): InfinityDocument {
@@ -131,6 +132,7 @@ export function InfinityGenerateBootstrap() {
           return;
         }
 
+        emitGenerationCompleted();
         useInfinityStore.getState().setTitle(result.title);
 
         const loaded = await getCanvas(result.id);

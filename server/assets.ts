@@ -12,7 +12,7 @@ export async function listMediaFoldersForUser(userId: string) {
       parentId: true,
       createdAt: true,
       updatedAt: true,
-      _count: { select: { assets: true } },
+      _count: { select: { assets: { where: { trashedAt: null } } } },
     },
   });
 

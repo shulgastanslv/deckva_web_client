@@ -53,6 +53,7 @@ const NAV = [
   { href: "/admin/styles", label: "Style chips", icon: WandIcon, perm: "styles.read" },
   { href: "/admin/jobs", label: "Jobs", icon: ListTodoIcon, perm: "jobs.read" },
   { href: "/admin/reports", label: "Reports", icon: FlagIcon, perm: "reports.read" },
+  { href: "/admin/feedback", label: "Feedback", icon: MessageCircleIcon, perm: "reports.read" },
   { href: "/admin/analytics", label: "Analytics", icon: ChartBarIncreasingIcon, perm: "analytics.read" },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon, perm: "settings.read" },
   { href: "/admin/audit", label: "Audit", icon: ScrollTextIcon, perm: "audit.read" },

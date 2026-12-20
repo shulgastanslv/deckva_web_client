@@ -237,6 +237,11 @@ export async function saveCanvas(
       return { success: false, error: messages.errors.saveCanvas };
     }
 
+    const previous = await getOwnedCanvas(userId, parsed.data.id);
+    if (!previous) {
+      return { success: false, error: messages.errors.canvasNotFound };
+    }
+
     const data: Prisma.CanvasUpdateManyMutationInput = {
       canvasJSON: parsed.data.canvasJSON as Prisma.InputJsonValue,
     };
@@ -247,6 +252,14 @@ export async function saveCanvas(
     if (updated.count === 0) {
       return { success: false, error: messages.errors.canvasNotFound };
     }
+
+    const { syncCanvasObjectTrash } = await import("@/server/object-trash");
+    await syncCanvasObjectTrash({
+      userId,
+      canvasId: parsed.data.id,
+      previousJSON: previous.canvasJSON,
+      nextJSON: parsed.data.canvasJSON,
+    });
 
     touchStudioCache(CacheTag.canvases, canvasCacheTag(parsed.data.id));
     return { success: true };

@@ -60,6 +60,15 @@ model User {
   sessionEpoch Int @default(0)
   /// Null = use global dailyGenerationLimit. 0 = no generations.
   generationLimit Int?
+  /// Where the user said they came from, asked once after sign-in.
+  acquisitionSource String?
+  acquisitionNote String?
+  acquisitionAnsweredAt DateTime?
+  /// Product rating 1–5, asked after a couple of generations.
+  productRating Int?
+  productRatingMessage String? @db.Text
+  productRatedAt DateTime?
+  ratingDismissedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -68,6 +77,7 @@ model User {
   mediaFolders       MediaFolder[]
   publicWorks        PublicWork[]
   brandKits        BrandKit[]
+  canvasTrashObjects CanvasTrashObject[]
   feedbacks        Feedback[]
   connectors       ConnectorAccount[]
   connectorEvents  ConnectorEvent[]
@@ -109,6 +119,7 @@ model PersonalStyle {
   favorite    Boolean           @default(false)
   published   Boolean           @default(false)
   availability String           @default("private")
+  trashedAt   DateTime?
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -118,6 +129,7 @@ model PersonalStyle {
   @@index([userId, favorite])
   @@index([userId, kind])
   @@index([published, updatedAt])
+  @@index([userId, trashedAt])
 }
 
 enum ConnectorProvider {
@@ -214,6 +226,7 @@ model BrandKit {
   imagery   String[] @default([])
   published Boolean  @default(false)
   availability String @default("private")
+  trashedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -224,6 +237,7 @@ model BrandKit {
   @@index([userId])
   @@index([userId, updatedAt])
   @@index([published, updatedAt])
+  @@index([userId, trashedAt])
 }
 
 model MediaFolder {
@@ -287,6 +301,7 @@ model Canvas {
   canvasJSON  Json
   revisions   CanvasRevision[]
   chatSessions CanvasChatSession[]
+  trashObjects CanvasTrashObject[]
   publicWorks PublicWork[]
 
   userId String
@@ -297,6 +312,25 @@ model Canvas {
   @@index([userId, trashedAt])
   @@index([createdAt])
   @@index([blockedAt])
+}
+
+/// Canvas objects removed from the board. Restored back onto the canvas.
+model CanvasTrashObject {
+  id        String   @id @default(cuid())
+  objectKey String
+  label     String
+  kind      String
+  payload   Json
+  trashedAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canvasId String
+  canvas   Canvas @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+
+  @@unique([canvasId, objectKey])
+  @@index([userId, trashedAt])
+  @@index([canvasId, trashedAt])
 }
 
 model CanvasChatSession {

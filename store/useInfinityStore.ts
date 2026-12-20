@@ -51,6 +51,8 @@ const INFINITY_STORE_REV = "canvas-meta-v1";
 type InfinityStore = {
   canvasId: string | null;
   canvasTitle: string;
+  /** Server chat session currently open in the editor. */
+  activeChatSessionId: string | null;
   isPublic: boolean;
   isOwner: boolean;
   ownerName: string | null;
@@ -103,6 +105,7 @@ type InfinityStore = {
     isPublic?: boolean;
   }) => void;
   setTitle: (title: string) => void;
+  setActiveChatSessionId: (sessionId: string | null) => void;
   setPublic: (isPublic: boolean) => void;
   setLoading: (loading: boolean) => void;
   setGenerating: (generating: boolean) => void;
@@ -174,6 +177,7 @@ void INFINITY_STORE_REV;
 export const useInfinityStore = create<InfinityStore>((set) => ({
   canvasId: null,
   canvasTitle: "Untitled",
+  activeChatSessionId: null,
   isPublic: false,
   isOwner: true,
   ownerName: null,
@@ -214,6 +218,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
     })),
 
   setTitle: (canvasTitle) => set({ canvasTitle, isDirty: true }),
+  setActiveChatSessionId: (activeChatSessionId) => set({ activeChatSessionId }),
   setPublic: (isPublic) => set({ isPublic, isDirty: true }),
   setLoading: (isLoading) => set({ isLoading }),
   setGenerating: (isGenerating) =>
@@ -402,6 +407,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
     set({
       canvasId: null,
       canvasTitle: "Untitled",
+      activeChatSessionId: null,
       isPublic: false,
       isOwner: true,
       ownerName: null,

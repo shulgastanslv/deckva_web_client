@@ -324,12 +324,40 @@ export async function deleteMediaFolder(
       return { success: false, error: messages.errors.generic };
     }
 
-    const result = await prisma.mediaFolder.deleteMany({
-      where: { id: parsed.data.id, userId },
+    const folder = await prisma.mediaFolder.findFirst({
+      where: { id: parsed.data.id, userId, trashedAt: null },
+      select: { id: true },
     });
-    if (result.count === 0) {
+    if (!folder) {
       return { success: false, error: messages.errors.generic };
     }
+
+    const folders = await prisma.mediaFolder.findMany({
+      where: { userId, trashedAt: null },
+      select: { id: true, parentId: true },
+    });
+    const ids = new Set<string>([folder.id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const row of folders) {
+        if (row.parentId && ids.has(row.parentId) && !ids.has(row.id)) {
+          ids.add(row.id);
+          grew = true;
+        }
+      }
+    }
+    const trashedAt = new Date();
+    await prisma.$transaction([
+      prisma.mediaFolder.updateMany({
+        where: { userId, id: { in: [...ids] }, trashedAt: null },
+        data: { trashedAt },
+      }),
+      prisma.mediaAsset.updateMany({
+        where: { userId, folderId: { in: [...ids] }, trashedAt: null },
+        data: { trashedAt },
+      }),
+    ]);
 
     touchStudioCache(CacheTag.folders, CacheTag.assets);
     return { success: true };
@@ -424,7 +452,7 @@ export async function getMediaAssetsByIds(
     }
 
     const rows = await prisma.mediaAsset.findMany({
-      where: { userId, id: { in: parsed.data.ids } },
+      where: { userId, trashedAt: null, id: { in: parsed.data.ids } },
       select: assetSelect,
     });
 
@@ -502,8 +530,9 @@ export async function deleteMediaAsset(
       return { success: false, error: messages.errors.generic };
     }
 
-    const result = await prisma.mediaAsset.deleteMany({
-      where: { id: parsed.data.id, userId },
+    const result = await prisma.mediaAsset.updateMany({
+      where: { id: parsed.data.id, userId, trashedAt: null },
+      data: { trashedAt: new Date() },
     });
     if (result.count === 0) {
       return { success: false, error: messages.errors.generic };

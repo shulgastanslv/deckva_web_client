@@ -10,6 +10,7 @@ import {
   pollChatMediaVideo,
 } from "@/actions/chat-generate";
 import { playSound } from "@/components/effects/ui-sounds";
+import { emitGenerationCompleted } from "@/store/events";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import { normalizeBriefAnswers } from "@/lib/ai/chat-rules";
@@ -290,6 +291,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
             result.historyItem.style || styleNameRef.current || undefined,
           topic: result.historyItem.topic,
           frameCount: result.frameCount,
+          groupId: result.historyItem.groupId ?? result.historyItem.id,
         },
       ]);
       host.setAnswers([]);
@@ -315,6 +317,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         host.manager.zoomToFit();
       }
       host.endTrace("done");
+      emitGenerationCompleted();
       playSound("success", 0.55);
       if (useInfinityStore.getState().studioChatBootstrap) {
         useInfinityStore.getState().clearStudioChatBootstrap();
@@ -536,6 +539,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         }
       }
       host.endTrace("done");
+      emitGenerationCompleted();
       playSound("success", 0.55);
       if (useInfinityStore.getState().studioChatBootstrap) {
         useInfinityStore.getState().clearStudioChatBootstrap();

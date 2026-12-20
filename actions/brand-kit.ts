@@ -76,7 +76,7 @@ export async function listBrandKits(): Promise<
     if (!userId) return { success: false, error: messages.errors.signIn };
 
     const rows = await prisma.brandKit.findMany({
-      where: { userId },
+      where: { userId, trashedAt: null },
       orderBy: { updatedAt: "desc" },
       take: 50,
     });
@@ -101,7 +101,9 @@ export async function createBrandKit(
       return { success: false, error: messages.errors.generic };
     }
 
-    const count = await prisma.brandKit.count({ where: { userId } });
+    const count = await prisma.brandKit.count({
+      where: { userId, trashedAt: null },
+    });
     if (count >= 20) {
       return { success: false, error: messages.errors.generic };
     }
@@ -139,7 +141,7 @@ export async function updateBrandKit(
     }
 
     const existing = await prisma.brandKit.findFirst({
-      where: { id: parsed.data.id, userId },
+      where: { id: parsed.data.id, userId, trashedAt: null },
       select: { id: true },
     });
     if (!existing) {
@@ -184,14 +186,17 @@ export async function deleteBrandKit(
     }
 
     const existing = await prisma.brandKit.findFirst({
-      where: { id: parsed.data.id, userId },
+      where: { id: parsed.data.id, userId, trashedAt: null },
       select: { id: true },
     });
     if (!existing) {
       return { success: false, error: messages.errors.generic };
     }
 
-    await prisma.brandKit.delete({ where: { id: parsed.data.id } });
+    await prisma.brandKit.update({
+      where: { id: parsed.data.id },
+      data: { trashedAt: new Date() },
+    });
     touchStudioCache(CacheTag.brandKits);
     return { success: true };
   } catch (err) {
@@ -218,7 +223,7 @@ export async function saveBrandKitAsSkill(
     }
 
     const brand = await prisma.brandKit.findFirst({
-      where: { id: parsed.data.id, userId },
+      where: { id: parsed.data.id, userId, trashedAt: null },
     });
     if (!brand) {
       return { success: false, error: messages.errors.generic };
