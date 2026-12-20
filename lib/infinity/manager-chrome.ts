@@ -50,6 +50,8 @@ export type InfinityMeta = FabricObject & {
   infinityFrameBgSrc?: string;
   infinityGroupId?: string;
   infinityGenerationId?: string;
+  infinityInsertKind?: string;
+  infinityInsertSpec?: string;
 };
 
 export type FrameDragState = {
@@ -82,6 +84,8 @@ export function applySelectionChrome() {
       "infinityMediaKind",
       "infinityGroupId",
       "infinityGenerationId",
+      "infinityInsertKind",
+      "infinityInsertSpec",
     ]),
   ];
   FabricObject.ownDefaults = {

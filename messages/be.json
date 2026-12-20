@@ -3829,6 +3829,7 @@
       "ellipse": "Эліпс",
       "polygon": "Многавугольнік",
       "star": "Зорка",
+      "editInsert": "Змяніць",
       "aiImage": "AI выява",
       "aiVideo": "AI відэа",
       "aiText": "AI тэкст",
@@ -4535,6 +4536,30 @@
       "community": "Супольнасць",
       "exportPngZip": "Экспарт • {count}x PNG / ZIP",
       "exportPngZipShort": "Экспарт · {count} PNG / ZIP"
+    },
+    "insert": {
+      "charts": "Графікі",
+      "layouts": "Макеты",
+      "mockups": "Макапы",
+      "bar": "Слупкі",
+      "pie": "Круг",
+      "line": "Лінія",
+      "columns": "Калонкі",
+      "timeline": "Таймлайн",
+      "compare": "Параўнанне",
+      "icons": "Спіс",
+      "cards": "Карткі",
+      "chartTitle": "Паказчыкі",
+      "layoutTitle": "Макет",
+      "chartHint": "Подпіс і лік, па радку",
+      "layoutHint": "Загаловак | тэкст, па радку",
+      "chartSample": "Сту 32\nЛют 48\nСак 41\nКра 64",
+      "layoutSample": "Хуткасць | Хуткі старт\nЯкасць | Акуратны вынік\nКантроль | Праўкі на палатне",
+      "place": "На палатно",
+      "update": "Абнавіць",
+      "searchMockups": "Знайсці прыладу",
+      "addScreenshot": "Скрыншот",
+      "screenshotReady": "Скрыншот выбраны"
     }
   }
 }

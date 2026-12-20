@@ -38,6 +38,7 @@ import * as selection from "@/lib/infinity/manager/selection";
 import * as documentApi from "@/lib/infinity/manager/document";
 import * as viewport from "@/lib/infinity/manager/viewport";
 import * as clipboard from "@/lib/infinity/manager/clipboard";
+import * as insert from "@/lib/infinity/manager/insert";
 import * as media from "@/lib/infinity/manager/media";
 import * as objects from "@/lib/infinity/manager/objects";
 import * as capture from "@/lib/infinity/manager/capture";
@@ -292,6 +293,13 @@ export class InfinityManager {
   }
   panBy(dx: number, dy: number) { return viewport.panBy(this, dx, dy); }
   async addImageFromUrl(url: string, left = 0, top = 0) { return media.addImageFromUrl(this, url, left, top); }
+  async addInsertImage(dataUrl: string, left: number, top: number, kind: import("@/lib/infinity/insert-spec").InsertKind, spec: unknown, maxWidth: number) {
+    return insert.addInsertImage(this, dataUrl, left, top, kind, spec, maxWidth);
+  }
+  async replaceInsertImage(dataUrl: string, kind: import("@/lib/infinity/insert-spec").InsertKind, spec: unknown) {
+    return insert.replaceInsertImage(this, dataUrl, kind, spec);
+  }
+  readInsertEdit() { return insert.readInsertEdit(this); }
   async addVideoFromUrl(url: string, left = 0, top = 0) { return media.addVideoFromUrl(this, url, left, top); }
   async addAudioFromUrl(url: string, left = 0, top = 0, label?: string) { return media.addAudioFromUrl(this, url, left, top, label); }
   playActiveAudio(): boolean { return media.playActiveAudio(this); }

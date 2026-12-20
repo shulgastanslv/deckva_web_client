@@ -3829,6 +3829,7 @@
       "ellipse": "Ellipse",
       "polygon": "Polygon",
       "star": "Star",
+      "editInsert": "Edit",
       "aiImage": "AI image",
       "aiVideo": "AI video",
       "aiText": "AI text",
@@ -4535,6 +4536,30 @@
       "community": "Community",
       "exportPngZip": "Export • {count}x PNGs / ZIP",
       "exportPngZipShort": "Export · {count} PNG / ZIP"
+    },
+    "insert": {
+      "charts": "Charts",
+      "layouts": "Layouts",
+      "mockups": "Mockups",
+      "bar": "Bars",
+      "pie": "Pie",
+      "line": "Line",
+      "columns": "Columns",
+      "timeline": "Timeline",
+      "compare": "Compare",
+      "icons": "List",
+      "cards": "Cards",
+      "chartTitle": "Metrics",
+      "layoutTitle": "Layout",
+      "chartHint": "Label and number, one per line",
+      "layoutHint": "Title | text, one per line",
+      "chartSample": "Jan 32\nFeb 48\nMar 41\nApr 64",
+      "layoutSample": "Speed | Fast start\nQuality | Clean result\nControl | Edit on canvas",
+      "place": "Place",
+      "update": "Update",
+      "searchMockups": "Find a device",
+      "addScreenshot": "Screenshot",
+      "screenshotReady": "Screenshot selected"
     }
   }
 }

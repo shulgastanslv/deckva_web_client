@@ -82,6 +82,7 @@ export function ImageBar({
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [moreBadge, setMoreBadge] = useState(false);
   const singleImage = (manager?.getActiveObjects().length ?? 0) === 1;
+  const [canEditInsert, setCanEditInsert] = useState(false);
 
   useEffect(() => {
     setMoreBadge(
@@ -99,6 +100,7 @@ export function ImageBar({
     setHeight(h || 1);
     setRatio((w || 1) / Math.max(1, h || 1));
     setFx(manager?.getActiveImageFx() ?? DEFAULT_IMAGE_FX);
+    setCanEditInsert(Boolean(manager?.readInsertEdit()));
   }, [manager, selectionKind]);
 
   const commitSize = (nextW: number, nextH: number) => {
@@ -249,6 +251,23 @@ export function ImageBar({
           {t("magicLayer")}
         </button>
         <span className={divider} aria-hidden />
+        {canEditInsert ? (
+          <button
+            type="button"
+            className={chip}
+            aria-label={t("editInsert")}
+            onClick={() => {
+              const edit = manager?.readInsertEdit();
+              if (!edit) return;
+              useInfinityStore.getState().setInsertEdit({
+                kind: edit.kind,
+                spec: edit.spec as never,
+              });
+            }}
+          >
+            {t("editInsert")}
+          </button>
+        ) : null}
         <button
           type="button"
           className={chipIcon}

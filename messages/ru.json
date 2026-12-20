@@ -3829,6 +3829,7 @@
       "ellipse": "Эллипс",
       "polygon": "Многоугольник",
       "star": "Звезда",
+      "editInsert": "Изменить",
       "aiImage": "AI изображение",
       "aiVideo": "AI видео",
       "aiText": "AI текст",
@@ -4535,6 +4536,30 @@
       "community": "Сообщество",
       "exportPngZip": "Экспорт • {count}x PNG / ZIP",
       "exportPngZipShort": "Экспорт · {count} PNG / ZIP"
+    },
+    "insert": {
+      "charts": "Графики",
+      "layouts": "Макеты",
+      "mockups": "Мокапы",
+      "bar": "Столбцы",
+      "pie": "Круг",
+      "line": "Линия",
+      "columns": "Колонки",
+      "timeline": "Таймлайн",
+      "compare": "Сравнение",
+      "icons": "Список",
+      "cards": "Карточки",
+      "chartTitle": "Показатели",
+      "layoutTitle": "Макет",
+      "chartHint": "Подпись и число, по строке",
+      "layoutHint": "Заголовок | текст, по строке",
+      "chartSample": "Янв 32\nФев 48\nМар 41\nАпр 64",
+      "layoutSample": "Скорость | Быстрый запуск\nКачество | Аккуратный результат\nКонтроль | Правки на холсте",
+      "place": "На холст",
+      "update": "Обновить",
+      "searchMockups": "Найти устройство",
+      "addScreenshot": "Скриншот",
+      "screenshotReady": "Скриншот выбран"
     }
   }
 }

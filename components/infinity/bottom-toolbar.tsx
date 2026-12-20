@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
+import { InsertTools } from "@/components/infinity/insert-tools";
 import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { Kbd } from "@/components/ui/kbd";
 import {
@@ -423,6 +424,8 @@ export function InfinityBottomToolbar() {
           >
             <Type className={menuIconClass} />
           </ToolButton>
+
+          <InsertTools toolBtn={toolBtn} menuIconClass={menuIconClass} />
         </div>
       </div>
     </TooltipProvider>
