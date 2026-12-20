@@ -393,7 +393,7 @@ export async function listMediaAssets(
         : { folderId: parsed.data.folderId };
 
     const rows = await prisma.mediaAsset.findMany({
-      where: { userId, ...folderFilter },
+      where: { userId, trashedAt: null, ...folderFilter },
       orderBy: { updatedAt: "desc" },
       take: parsed.data.take,
       select: assetSelect,

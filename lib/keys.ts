@@ -95,6 +95,14 @@ export function publicWorkPath(workKey: string): string {
   return `/studio/works?${UrlParam.work}=${encodeURIComponent(workKey)}`;
 }
 
+export function sharedWorkPath(id: string): string {
+  return `/share/${encodeURIComponent(id)}`;
+}
+
+export function sharedPreviewPath(id: string, index: number): string {
+  return `${sharedWorkPath(id)}/preview/${index}`;
+}
+
 export function authLandingPath(callbackUrl?: string): string {
   const params = new URLSearchParams();
   params.set(UrlParam.auth, "1");

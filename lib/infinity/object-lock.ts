@@ -32,3 +32,13 @@ export function hydrateObjectLocks(objects: FabricObject[]) {
     if (isObjectLocked(obj)) applyObjectLock(obj, true);
   }
 }
+
+/** ActiveSelection ignores child lock flags — freeze the group if any member is pinned. */
+export function syncActiveSelectionLock(
+  active: FabricObject | null | undefined,
+  members: FabricObject[],
+) {
+  if (!active || members.length < 2) return;
+  if (active === members[0]) return;
+  applyObjectLock(active, members.some((obj) => isObjectLocked(obj)));
+}

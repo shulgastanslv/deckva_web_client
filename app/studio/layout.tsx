@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 
+import { ImpersonationBanner } from "@/components/admin/impersonation-banner";
 import { InfinityCanvasProvider } from "@/context/infinity-canvas";
 import { siteIcons } from "@/lib/seo/icons";
 import { SITE_URL, ogImage } from "@/lib/seo/og";
@@ -48,6 +49,7 @@ export default function StudioLayout({
         } as CSSProperties
       }
     >
+      <ImpersonationBanner />
       <InfinityCanvasProvider>{children}</InfinityCanvasProvider>
     </div>
   );

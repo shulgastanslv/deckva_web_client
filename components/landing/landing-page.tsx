@@ -101,6 +101,7 @@ export function LandingPage() {
         links: [
           { name: t("ctaStudio"), href: "/studio" },
           { name: "Docs", href: "/help" },
+          { name: t("chrome.blog"), href: "/blog" },
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.tools"), href: "#tools" },
           { name: t("nav.examples"), href: "#examples" },

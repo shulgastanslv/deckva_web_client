@@ -9,7 +9,9 @@ import { LifeBuoyIcon as LifeBuoy } from "@/components/icons/life-buoy";
 import { MailIcon as Mail } from "@/components/icons/mail";
 import { MessageSquareTextIcon as MessageSquareText } from "@/components/icons/message-square-text";
 import { ShieldIcon as Shield } from "@/components/icons/shield";
+import { isStaffRole } from "@/lib/admin/roles";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
+import { NewspaperIcon } from "@/components/icons/newspaper";
 import { UserRoundCogIcon as UserRoundCog } from "@/components/icons/user-round-cog";
 import { signOut, useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
@@ -58,6 +60,7 @@ export function StudioUserNav({
 }) {
   const t = useTranslations("studio.userNav");
   const tc = useTranslations("common");
+  const chrome = useTranslations("landing.chrome");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -166,6 +169,15 @@ export function StudioUserNav({
           ) : null}
         </div>
 
+        {isStaffRole(session?.user?.role) ? (
+          <DropdownMenuItem className={itemClass} asChild>
+            <Link href="/admin">
+              <Shield className="size-5 stroke-[1.5] text-muted-foreground" />
+              {t("adminConsole")}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+
         <DropdownMenuItem
           className={itemClass}
           onSelect={() => setSettingsOpen(true)}
@@ -192,13 +204,6 @@ export function StudioUserNav({
           {t("feedback")}
         </DropdownMenuItem>
 
-        <DropdownMenuItem className={itemClass} asChild>
-          <Link href="/help">
-            <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
-            {t("docs")}
-          </Link>
-        </DropdownMenuItem>
-
         <DropdownMenuSeparator />
 
         <DropdownMenuSub>
@@ -210,6 +215,18 @@ export function StudioUserNav({
             align={sidebar ? "start" : "end"}
             className="min-w-[180px] rounded-2xl p-1.5"
           >
+            <DropdownMenuItem className={itemClass} asChild>
+              <Link href="/help">
+                <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
+                {t("docs")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} asChild>
+              <Link href="/blog">
+                <NewspaperIcon className="size-5 stroke-[1.5] text-muted-foreground" />
+                {chrome("blog")}
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem className={itemClass} asChild>
               <a
                 href={SOCIAL_LINKS.telegram}

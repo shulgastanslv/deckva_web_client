@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="overview">
+      <path d="M9 41Q37 36 64 52Q91 36 119 41L117 104Q94 99 70 113H58Q35 99 11 104Z" fill="#FF6935"/>
+      <path d="M15 35Q41 33 64 47Q87 33 113 35V97Q91 95 64 108Q37 95 15 97Z" fill="#E4C89E"/>
+      <path d="M20 26Q46 24 64 43Q82 24 108 26V88Q84 87 64 104Q44 87 20 88Z" fill="#FFF5DE"/>
+      <path d="M64 43v61" fill="none"/>
+      <path d="M78 33Q85 29 94 28V67L86 61 78 71Z" fill="#FF6935"/>
+      <path d="M30 43q12 1 23 9M30 51q12 1 23 9M30 59q12 1 23 9M30 67q8 1 14 5M75 84q8-6 24-8" fill="none" stroke-width="1.7"/>
+      <path d="M21 95l4-4M26 96l4-4M31 97l4-4M36 98l4-4M41 99l4-4M46 100l4-4" fill="none" stroke-width="1.7"/>
+      <g transform="translate(63 18) scale(1)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FF6935"/>
+      </g>
+      <path d="M44 15l4 7m33-7-4 7" fill="none"/>
+    </g>
+  </defs>
+  <use xlink:href="#overview" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#overview" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

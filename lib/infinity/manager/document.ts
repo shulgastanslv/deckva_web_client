@@ -8,6 +8,12 @@ import {
   hydrateObjectLocks
 } from "@/lib/infinity/object-lock";
 import {
+  hydrateFrameMembership
+} from "@/lib/infinity/frame-parent";
+import {
+  hydrateFrameClipsOnCanvas
+} from "@/lib/infinity/frame-clip";
+import {
   documentFromCanvas,
   loadDocumentOntoCanvas,
   paintCanvasNow,
@@ -59,6 +65,8 @@ async function loadDocumentNow(mgr: InfinityManager, doc: InfinityDocument) {
       if (mgr.disposed || epoch !== mgr.loadEpoch) return;
       hydrateLineControls(mgr.canvas.getObjects());
       hydrateFrameChrome(mgr.canvas.getObjects());
+      hydrateFrameMembership(mgr.canvas);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       hydrateObjectLocks(mgr.canvas.getObjects());
       mgr.applyViewport();
       prepareCanvasObjectsForPaint(mgr.canvas);
@@ -174,6 +182,8 @@ async function restoreNow(mgr: InfinityManager, doc: InfinityDocument) {
       if (mgr.disposed) return;
       hydrateLineControls(mgr.canvas.getObjects());
       hydrateFrameChrome(mgr.canvas.getObjects());
+      hydrateFrameMembership(mgr.canvas);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       hydrateObjectLocks(mgr.canvas.getObjects());
       mgr.applyViewport();
       prepareCanvasObjectsForPaint(mgr.canvas);

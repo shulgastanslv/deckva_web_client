@@ -11,6 +11,7 @@ import { requireUserId } from "@/lib/auth/session";
 import { MEDIA_ASSET_MAX_PER_USER } from "@/lib/assets/media-asset-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { getAppSettings } from "@/lib/admin/settings";
 import {
   isPublicFeedKind,
   parsePublicWorkItems,
@@ -230,7 +231,9 @@ export async function listPublicFeed(input?: {
         AND: [
           { OR: [{ canvasId: null }, { canvas: { trashedAt: null } }] },
           parsed.data.kind ? { kind: parsed.data.kind } : {},
-          parsed.data.mine ? { userId } : {},
+          parsed.data.mine
+            ? { userId }
+            : { moderationStatus: "APPROVED", removedAt: null },
         ],
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -357,6 +360,9 @@ export async function publishPublicWork(
             canvasId,
             assetId,
             ...payload,
+            moderationStatus: (await getAppSettings()).galleryRequireModeration
+              ? "PENDING"
+              : "APPROVED",
           },
           select: { id: true },
         });

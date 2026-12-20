@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="canvas">
+      <path d="M24 30h79l15 71Q88 114 64 105T9 106Z" fill="#FFF5DE"/>
+      <path d="M24 46h81M19 60q32-6 49 2t42-2M15 75q32-8 52 0t46-3M13 91q31-8 52 1t50-3M39 35l-8 65M56 35l-3 66M73 35l5 73M90 35l10 71" fill="none" stroke-width="1.7"/>
+      <path d="M19 40Q7 40 8 28Q9 16 24 16H100Q113 17 113 29Q113 40 101 40Z" fill="#E4C89E"/>
+      <path d="M8 28q1 13 15 13h80q-10-4-9-13t9-12H22Q9 16 8 28Z" fill="#FF6935"/>
+      <path d="M18 25h28M16 30h20M104 34q6-5 0-10" fill="none" stroke-width="1.7"/>
+      <path d="M29 72C29 52 46 51 64 72S99 92 99 72S81 51 64 72S29 92 29 72" fill="none" stroke-width="12"/>
+      <path d="M29 72C29 52 46 51 64 72S99 92 99 72S81 51 64 72S29 92 29 72" stroke="#FF6935" stroke-width="5" fill="none"/>
+    </g>
+  </defs>
+  <use xlink:href="#canvas" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#canvas" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

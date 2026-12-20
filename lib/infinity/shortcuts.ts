@@ -36,6 +36,7 @@ export const INFINITY_SHORTCUTS: readonly InfinityShortcut[] = [
   { id: "undo", group: "editing", keys: ["mod", "Z"] },
   { id: "redo", group: "editing", keys: ["mod", "shift", "Z"] },
   { id: "duplicate", group: "editing", keys: ["mod", "D"] },
+  { id: "multiSelect", group: "editing", keys: ["mod", "Click"] },
   { id: "selectAll", group: "editing", keys: ["mod", "A"] },
   { id: "group", group: "editing", keys: ["mod", "G"] },
   { id: "ungroup", group: "editing", keys: ["mod", "shift", "G"] },

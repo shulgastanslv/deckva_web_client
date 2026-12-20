@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="tools">
+      <g transform="rotate(-24 49 73)">
+      <rect x="32" y="12" width="21" height="77" rx="2" fill="#FFF5DE"/>
+      <path d="M32 20h10m-10 7h5m-5 7h10m-10 7h5m-5 7h10m-10 7h5" fill="none" stroke-width="1.7"/>
+      </g>
+      <g transform="rotate(7 63 65)">
+      <rect x="53" y="10" width="18" height="73" rx="3" fill="#FF6935"/>
+      <rect x="53" y="19" width="18" height="9" rx="1" fill="#FFF5DE"/>
+      <path d="M59 29v29" fill="none"/>
+      </g>
+      <g transform="rotate(31 75 69)">
+      <path d="M70 68l-2-41h16l-2 41Z" fill="#FFF5DE"/>
+      <path d="M68 27Q59 14 78 3Q77 9 83 15Q89 23 84 27Z" fill="#211F1E"/>
+      <path d="M68 36h16" fill="none"/>
+      </g>
+      <path d="M24 58h80L96 105Q95 114 84 114H44Q33 114 32 105Z" fill="#FF6935"/>
+      <path d="M37 106l8-8M42 107l8-8M47 108l8-8M52 109l8-8M57 110l8-8" fill="none" stroke-width="1.7"/>
+      <rect x="20" y="52" width="88" height="12" rx="5" fill="#FFF5DE"/>
+      <g transform="translate(68 87) scale(1.5)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FFF5DE"/>
+      </g>
+      <g transform="translate(83 77) scale(0.6)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FFF5DE"/>
+      </g>
+    </g>
+  </defs>
+  <use xlink:href="#tools" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#tools" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

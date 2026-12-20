@@ -1,6 +1,70 @@
-import type { TPointerEventInfo } from "fabric";
+import type { Canvas, FabricObject, TPointerEventInfo } from "fabric";
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { objectSceneBox, pointInBox } from "@/lib/infinity/frame-parent";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
+import { isObjectLocked } from "@/lib/infinity/object-lock";
 import { isShapeTool } from "@/lib/infinity/types";
+
+type CanvasGesture = Canvas & {
+  _currentTransform: unknown;
+  _groupSelector: {
+    x: number;
+    y: number;
+    deltaX: number;
+    deltaY: number;
+  } | null;
+};
+
+const FRAME_EDGE_PX = 10;
+
+function pointerOnFrameEdge(
+  frame: FabricObject,
+  point: { x: number; y: number },
+  zoom: number,
+) {
+  const box = objectSceneBox(frame);
+  const pad = FRAME_EDGE_PX / Math.max(zoom, 0.05);
+  if (!pointInBox(point, {
+    left: box.left - pad,
+    top: box.top - pad,
+    width: box.width + pad * 2,
+    height: box.height + pad * 2,
+  })) {
+    return false;
+  }
+  const inner = {
+    left: box.left + pad,
+    top: box.top + pad,
+    width: Math.max(1, box.width - pad * 2),
+    height: Math.max(1, box.height - pad * 2),
+  };
+  return !pointInBox(point, inner);
+}
+
+/** Ctrl/Cmd + drag on empty frame fill starts a marquee for slide objects. */
+export function beginFrameInteriorMarquee(
+  mgr: InfinityManager,
+  opt: TPointerEventInfo,
+) {
+  if (mgr.tool !== "select") return;
+  const target = opt.target;
+  if (!target || !isInfinityFrame(target) || isObjectLocked(target)) return;
+  const event = opt.e as MouseEvent;
+  if (!event.ctrlKey && !event.metaKey) return;
+  const viewportPoint = mgr.canvas.getViewportPoint(event);
+  if (target.findControl(viewportPoint)) return;
+  const pointer = mgr.canvas.getScenePoint(event);
+  if (pointerOnFrameEdge(target, pointer, mgr.viewport.zoom)) return;
+
+  const canvas = mgr.canvas as CanvasGesture;
+  canvas._currentTransform = null;
+  canvas._groupSelector = {
+    x: pointer.x,
+    y: pointer.y,
+    deltaX: 0,
+    deltaY: 0,
+  };
+}
 
 export function onPointerDown(mgr: InfinityManager, opt: TPointerEventInfo) {
     const event = opt.e as MouseEvent;
@@ -16,6 +80,7 @@ export function onPointerDown(mgr: InfinityManager, opt: TPointerEventInfo) {
 
     if (mgr.tool === "pen" || mgr.tool === "select" || mgr.tool === "image") {
       mgr.beginFrameDragFromPointer(opt.target ?? undefined);
+      mgr.beginFrameInteriorMarquee(opt);
       return;
     }
 

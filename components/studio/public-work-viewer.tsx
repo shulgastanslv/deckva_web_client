@@ -42,7 +42,6 @@ import {
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import {
   isPublicWorkFavorite,
-  publicWorkSharePath,
   togglePublicWorkFavorite,
 } from "@/lib/studio/public-work-favorites";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -52,6 +51,7 @@ import { PublicWorkCompose } from "@/components/studio/public-work-viewer-compos
 import { PublicWorkOwner } from "@/components/studio/public-work-viewer-owner";
 import { PublicWorkLightbox } from "@/components/studio/public-work-viewer-lightbox";
 import { PublicWorkPreview } from "@/components/studio/public-work-viewer-preview";
+import { ShareWorkDialog } from "@/components/studio/share-work-dialog";
 import {
   clipAnswer,
   SLIDE_COUNTS,
@@ -91,6 +91,7 @@ export function PublicWorkViewer({
   const [favorite, setFavorite] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [ownerCompose, setOwnerCompose] = useState(false);
   const owned =
     Boolean(item) &&
@@ -355,7 +356,7 @@ export function PublicWorkViewer({
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || shareOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (lightboxOpen) {
         if (event.key === "Escape") {
@@ -379,32 +380,13 @@ export function PublicWorkViewer({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [go, lightboxOpen, open]);
+  }, [go, lightboxOpen, open, shareOpen]);
 
   const previewSrc = slides[slideIndex]?.previewSrc ?? item?.previewSrc ?? "";
 
   const toggleFavorite = () => {
     if (!item) return;
     setFavorite(togglePublicWorkFavorite(publicWorkKey(item)));
-  };
-
-  const shareWork = async () => {
-    if (!item) return;
-    const url = `${window.location.origin}${publicWorkSharePath(item.kind, item.id)}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: item.title, url });
-        return;
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success(t("shareCopied"));
-    } catch {
-      toast.error(tErrors("generic"));
-    }
   };
 
   return (
@@ -465,7 +447,7 @@ export function PublicWorkViewer({
               templates={templates}
               favorite={favorite}
               toggleFavorite={toggleFavorite}
-              shareWork={() => void shareWork()}
+              shareWork={() => setShareOpen(true)}
               kindLabel={kindLabel}
               onSelectWork={onSelect}
               slideIndex={slideIndex}
@@ -513,6 +495,12 @@ export function PublicWorkViewer({
         ) : null}
       </DialogContent>
 
+      {open && item && shareOpen && (
+        <ShareWorkDialog
+          target={{ source: "work", id: item.id }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       {item ? (
         <PublicWorkLightbox
           item={item}

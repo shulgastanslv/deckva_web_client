@@ -48,7 +48,7 @@ export function ShapeBar() {
 
   useEffect(() => {
     if (selectionKind !== "shape" && selectionKind !== "path") return;
-    const obj = manager?.getActiveObject() as FabricObject | null;
+    const obj = (manager?.getActiveObjects()[0] as FabricObject | undefined) ?? null;
     if (!obj) return;
     const w = Math.round((obj.width ?? 0) * (obj.scaleX ?? 1));
     const h = Math.round((obj.height ?? 0) * (obj.scaleY ?? 1));

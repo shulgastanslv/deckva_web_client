@@ -9,6 +9,9 @@ import {
   hydrateFrameClipsOnCanvas
 } from "@/lib/infinity/frame-clip";
 import {
+  assignObjectToFrame
+} from "@/lib/infinity/frame-parent";
+import {
   isObjectLocked
 } from "@/lib/infinity/object-lock";
 import {
@@ -53,6 +56,8 @@ export async function addImageFromUrl(mgr: InfinityManager, url: string, left = 
       }
       img.set({ left, top, selectable: true });
       mgr.canvas.add(img);
+      assignObjectToFrame(mgr.canvas.getObjects(), img);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       mgr.canvas.setActiveObject(img);
       mgr.emitSelection();
       mgr.canvas.requestRenderAll();
@@ -60,6 +65,7 @@ export async function addImageFromUrl(mgr: InfinityManager, url: string, left = 
       mgr.silent = false;
     }
     mgr.commit();
+    mgr.maybeOfferFrameBackground();
   }
 
 
@@ -68,6 +74,8 @@ export async function addVideoFromUrl(mgr: InfinityManager, url: string, left = 
     try {
       const img = await createVideoFabricImage(url, left, top);
       mgr.canvas.add(img);
+      assignObjectToFrame(mgr.canvas.getObjects(), img);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       mgr.canvas.setActiveObject(img);
       mgr.emitSelection();
       mgr.canvas.requestRenderAll();
@@ -83,6 +91,8 @@ export async function addAudioFromUrl(mgr: InfinityManager, url: string, left = 
     try {
       const obj = await createAudioFabricObject(url, left, top, label);
       mgr.canvas.add(obj);
+      assignObjectToFrame(mgr.canvas.getObjects(), obj);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       mgr.canvas.setActiveObject(obj);
       mgr.emitSelection();
       mgr.canvas.requestRenderAll();
@@ -144,8 +154,9 @@ export function getActiveMediaLabel(mgr: InfinityManager): string | null {
 /** Rasterize the active image object (for tools upload). */
 export function captureActiveImageDataUrl(mgr: InfinityManager): string | null {
     if (typeof document === "undefined") return null;
-    const obj = mgr.canvas.getActiveObject();
+    const obj = mgr.canvas.getActiveObjects()[0] ?? null;
     if (!obj || (obj.type !== "image" && obj.type !== "Image")) return null;
+    if (mgr.canvas.getActiveObjects().length !== 1) return null;
     return obj.toDataURL({
       format: "png",
       multiplier: 1,
@@ -163,7 +174,7 @@ export function getActiveImageFx(mgr: InfinityManager): ImageFxState | null {
 
 
 export function getActiveObjectFx(mgr: InfinityManager): ObjectFxState | null {
-    const obj = mgr.canvas.getActiveObject();
+    const obj = mgr.canvas.getActiveObjects()[0] ?? null;
     if (!supportsObjectFx(obj)) return null;
     return readObjectFx(obj);
   }
@@ -175,17 +186,19 @@ export async function setActiveImageFx(mgr: InfinityManager, partial: Partial<Im
 
 
 export async function setActiveObjectFx(mgr: InfinityManager, partial: Partial<ObjectFxState>): Promise<boolean> {
-    const obj = mgr.canvas.getActiveObject();
-    if (!supportsObjectFx(obj)) return false;
+    const targets = mgr.canvas.getActiveObjects().filter(
+      (obj) => supportsObjectFx(obj) && !isObjectLocked(obj),
+    );
+    if (targets.length === 0) return false;
     mgr.silent = true;
     try {
-      await applyObjectFx(obj, partial);
+      for (const obj of targets) await applyObjectFx(obj, partial);
       mgr.canvas.requestRenderAll();
     } finally {
       mgr.silent = false;
     }
     mgr.scheduleCommit();
-    mgr.maybeOfferApplyAcrossSlides(obj);
+    if (targets.length === 1) mgr.maybeOfferApplyAcrossSlides(targets[0]);
     return true;
   }
 

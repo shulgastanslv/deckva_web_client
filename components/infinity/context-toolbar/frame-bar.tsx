@@ -55,12 +55,12 @@ export function FrameBar({ onExport }: { onExport: () => void }) {
 
   useEffect(() => {
     if (selectionKind !== "frame") return;
-    const obj = manager?.getActiveObject() as
+    const obj = (manager?.getActiveObjects()[0] as
       | (FabricObject & {
           infinityFrameBgSrc?: string;
           infinityFrameBgColor?: string;
         })
-      | null;
+      | undefined) ?? null;
     if (!obj) return;
     const w = Math.round((obj.width ?? 0) * (obj.scaleX ?? 1));
     const h = Math.round((obj.height ?? 0) * (obj.scaleY ?? 1));

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { posts } from "@/lib/blog/posts";
 import { DOC_PAGES, docHref } from "@/lib/docs/pages";
 import { SITE_URL } from "@/lib/seo/og";
 
@@ -9,6 +10,7 @@ const PUBLIC_PATHS: Array<{
   priority: number;
 }> = [
   { path: "", changeFrequency: "daily", priority: 1 },
+  { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
   { path: "/help", changeFrequency: "weekly", priority: 0.7 },
   { path: "/privacy", changeFrequency: "monthly", priority: 0.4 },
   { path: "/terms", changeFrequency: "monthly", priority: 0.4 },
@@ -33,5 +35,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }),
   );
 
-  return [...pages, ...docs];
+  const articles = posts.map(({ slug, published }) => ({
+    url: `${SITE_URL}/blog/${slug}`,
+    lastModified: published,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
+
+  return [...pages, ...docs, ...articles];
 }

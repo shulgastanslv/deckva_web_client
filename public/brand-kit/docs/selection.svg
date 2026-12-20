@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="selection">
+      <rect x="15" y="17" width="84" height="84" fill="none" stroke-dasharray="5 7"/>
+      <rect x="9" y="11" width="12" height="12" rx="2" fill="#FFF5DE"/>
+      <rect x="93" y="11" width="12" height="12" rx="2" fill="#FFF5DE"/>
+      <rect x="9" y="95" width="12" height="12" rx="2" fill="#FFF5DE"/>
+      <rect x="93" y="95" width="12" height="12" rx="2" fill="#FFF5DE"/>
+      <g transform="translate(57 59)">
+      <path d="M35.0 0.0L23.2 6.2L30.3 17.5L17.0 17.0L17.5 30.3L6.2 23.2L0.0 35.0L-6.2 23.2L-17.5 30.3L-17.0 17.0L-30.3 17.5L-23.2 6.2L-35.0 0.0L-23.2 -6.2L-30.3 -17.5L-17.0 -17.0L-17.5 -30.3L-6.2 -23.2L-0.0 -35.0L6.2 -23.2L17.5 -30.3L17.0 -17.0L30.3 -17.5L23.2 -6.2Z" fill="#FF6935"/>
+      <circle cx="0" cy="0" r="14" fill="#FFF5DE"/>
+      <path d="M-8 5l9-9M-3 5l9-9M2 5l9-9" fill="none" stroke-width="1.7"/>
+      </g>
+      <path d="M67 62L116 85 99 91 112 111 98 119 85 97 73 111Z" fill="#FFF5DE"/>
+      <path d="M74 73L81 100 74 108Z" fill="#211F1E" stroke-width="1"/>
+      <path d="M95 93l10 16" fill="none" stroke-width="1.7"/>
+    </g>
+  </defs>
+  <use xlink:href="#selection" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#selection" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

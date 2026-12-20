@@ -4,12 +4,16 @@ import {
   linkOAuthAccount,
 } from "@/lib/auth/oauth";
 import { emailIsAdmin } from "@/lib/auth-role";
+import { isStaffRole } from "@/lib/admin/roles";
 import { prisma } from "@/lib/prisma";
 import { type AuthOptions } from "next-auth";
 
 enum UserRole {
   USER = "USER",
   ADMIN = "ADMIN",
+  MODERATOR = "MODERATOR",
+  SUPPORT = "SUPPORT",
+  ANALYST = "ANALYST",
 }
 
 const MAX_AVATAR_DATA_URL = 450_000;
@@ -120,6 +124,13 @@ export const authOptions: AuthOptions = {
         token.image = image;
         token.picture = image;
         token.banned = false;
+        try {
+          await prisma.userSession.create({
+            data: { userId: dbUser.id },
+          });
+        } catch (err) {
+          console.error("session record error:", err);
+        }
       }
 
       if (token.id) {
@@ -130,21 +141,38 @@ export const authOptions: AuthOptions = {
             email: true,
             name: true,
             image: true,
+            bannedAt: true,
+            sessionEpoch: true,
           },
         });
         if (!row) {
           token.banned = true;
           delete token.role;
         } else {
-          token.banned = false;
+          const epoch = typeof token.sessionEpoch === "number" ? token.sessionEpoch : row.sessionEpoch;
+          token.banned = Boolean(row.bannedAt) || epoch !== row.sessionEpoch;
+          token.sessionEpoch = row.sessionEpoch;
           token.email = row.email;
           token.name = row.name;
           const image = cookieSafeImage(row.image);
           token.image = image;
           token.picture = image;
-          if (user || account || !token.role) {
-            const role = emailIsAdmin(row.email) ? UserRole.ADMIN : UserRole.USER;
-            token.role = role as unknown as UserRole;
+          const promoted = emailIsAdmin(row.email);
+          const role = promoted
+            ? UserRole.ADMIN
+            : isStaffRole(row.role)
+              ? (row.role as unknown as UserRole)
+              : UserRole.USER;
+          token.role = role;
+          if (promoted && row.role !== "ADMIN") {
+            try {
+              await prisma.user.update({
+                where: { id: token.id as string },
+                data: { role: "ADMIN" },
+              });
+            } catch (err) {
+              console.error("admin promote error:", err);
+            }
           }
         }
       }

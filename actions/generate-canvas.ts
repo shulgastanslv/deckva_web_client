@@ -29,6 +29,11 @@ import {
 } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { recordGenerationJob } from "@/lib/admin/jobs";
+import {
+  assertGenerationAllowed,
+  generationLimitMessage,
+} from "@/lib/generation-limit";
 import {
   loadBrandKitPayload,
   resolveBrandForUser,
@@ -74,6 +79,17 @@ export async function startGenerateCanvas(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const quota = await assertGenerationAllowed(userId);
+    if (!quota.ok) {
+      return {
+        success: false,
+        error: generationLimitMessage(
+          messages.errors.generationLimitReached,
+          quota.quota,
+        ),
+      };
+    }
 
     const parsed = generateFromPromptSchema.safeParse(input);
     if (!parsed.success) {
@@ -227,6 +243,17 @@ export async function finishGenerateCanvas(
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
+    const quota = await assertGenerationAllowed(userId);
+    if (!quota.ok) {
+      return {
+        success: false,
+        error: generationLimitMessage(
+          messages.errors.generationLimitReached,
+          quota.quota,
+        ),
+      };
+    }
+
     const parsed = finishGenerateCanvasSchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: messages.errors.topicRequired };
@@ -297,8 +324,24 @@ export async function finishGenerateCanvas(
         },
       });
       if (message === "empty carousel") {
+        await recordGenerationJob({
+          userId,
+          kind: "carousel",
+          status: "FAILED",
+          topic,
+          canvasId,
+          error: message,
+        });
         return { success: false, error: messages.errors.emptyCarousel };
       }
+      await recordGenerationJob({
+        userId,
+        kind: "carousel",
+        status: "FAILED",
+        topic,
+        canvasId,
+        error: message,
+      });
       return { success: false, error: message };
     }
 
@@ -317,6 +360,14 @@ export async function finishGenerateCanvas(
       },
     });
 
+    await recordGenerationJob({
+      userId,
+      kind: "carousel",
+      status: "SUCCESS",
+      topic,
+      canvasId,
+      modelId: styleName ?? null,
+    });
     touchStudioCache(CacheTag.canvases, canvasCacheTag(canvasId));
     // Do not return the full document through the Server Action — large nested
     // objects/strings trip React Flight's nesting guard. Client reloads via getCanvas.

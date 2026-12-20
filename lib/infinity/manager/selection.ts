@@ -26,19 +26,40 @@ import type {
   InfinityMeta
 } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
+import { syncActiveSelectionLock } from "@/lib/infinity/object-lock";
+import type { SceneBox } from "@/lib/infinity/frame-parent";
 
 
-export function getSelectionKind(mgr: InfinityManager): InfinitySelectionKind {
-    const active = mgr.canvas.getActiveObjects();
-    if (active.length === 0) return "none";
-    if (active.length > 1) return "multi";
-    const obj = active[0] as InfinityMeta;
+type CanvasWithSelector = InfinityManager["canvas"] & {
+  _groupSelector?: {
+    x: number;
+    y: number;
+    deltaX: number;
+    deltaY: number;
+  } | null;
+};
+
+export function readMarqueeBox(mgr: InfinityManager): SceneBox | null {
+    const selector = (mgr.canvas as CanvasWithSelector)._groupSelector;
+    if (!selector) return null;
+    if (selector.deltaX === 0 && selector.deltaY === 0) return null;
+    return {
+      left: Math.min(selector.x, selector.x + selector.deltaX),
+      top: Math.min(selector.y, selector.y + selector.deltaY),
+      width: Math.abs(selector.deltaX),
+      height: Math.abs(selector.deltaY),
+    };
+  }
+
+
+function objectSelectionKind(obj: FabricObject): Exclude<InfinitySelectionKind, "none" | "multi"> {
+    const meta = obj as InfinityMeta;
     if (isInfinityFrame(obj)) return "frame";
     const media = obj as MediaMeta;
-    if (media.infinityMediaKind === "video" || media.infinityKind === "video") {
+    if (media.infinityMediaKind === "video" || meta.infinityKind === "video") {
       return "video";
     }
-    if (media.infinityMediaKind === "audio" || media.infinityKind === "audio") {
+    if (media.infinityMediaKind === "audio" || meta.infinityKind === "audio") {
       return "audio";
     }
     if (obj.type === "textbox" || obj.type === "i-text" || obj.type === "text") {
@@ -50,8 +71,23 @@ export function getSelectionKind(mgr: InfinityManager): InfinitySelectionKind {
   }
 
 
+export function getSelectionKind(mgr: InfinityManager): InfinitySelectionKind {
+    const active = mgr.canvas.getActiveObjects();
+    if (active.length === 0) return "none";
+    const kinds = new Set(active.map((obj) => objectSelectionKind(obj)));
+    if (kinds.size === 1) return [...kinds][0]!;
+    return "multi";
+  }
+
+
 export function getActiveObject(mgr: InfinityManager) {
     return mgr.canvas.getActiveObject() ?? null;
+  }
+
+
+/** First real selected object — ActiveSelection wrappers are skipped. */
+export function getPrimaryObject(mgr: InfinityManager) {
+    return mgr.canvas.getActiveObjects()[0] ?? null;
   }
 
 
@@ -222,7 +258,9 @@ export function groupSelection(mgr: InfinityManager) {
     for (const obj of members) {
       (obj as InfinityMeta).infinityGroupId = groupId;
     }
-    mgr.setActiveObjects(collapseSelectionToFrames(members));
+    mgr.setActiveObjects(
+      collapseSelectionToFrames(members, mgr.canvas.getObjects()),
+    );
     mgr.commit();
   }
 
@@ -261,6 +299,7 @@ export function setActiveObjects(mgr: InfinityManager, objects: FabricObject[]) 
     } else {
       mgr.canvas.setActiveObject(new ActiveSelection(objects, { canvas: mgr.canvas }));
     }
+    syncActiveSelectionLock(mgr.canvas.getActiveObject(), mgr.canvas.getActiveObjects());
     mgr.canvas.requestRenderAll();
     mgr.emitSelection();
   }
@@ -271,22 +310,36 @@ export function normalizeCurrentSelection(mgr: InfinityManager) {
     const active = mgr.canvas.getActiveObjects();
     if (active.length === 0) return;
 
-    let next = collapseSelectionToFrames(active);
+    const all = mgr.canvas.getObjects();
+    const marquee = readMarqueeBox(mgr) ?? mgr.lastMarquee;
+    const seeded =
+      marquee && mgr.additiveSelectionBase?.length
+        ? [...new Set([...mgr.additiveSelectionBase, ...active])]
+        : active;
+    let next = collapseSelectionToFrames(seeded, all, marquee);
+    if (next.length === 0) {
+      next = seeded.filter((obj) => isInfinityFrame(obj));
+    }
     const groupIds = new Set(
       next.map((obj) => objectGroupId(obj)).filter((id): id is string => Boolean(id)),
     );
     if (groupIds.size > 0) {
-      const grouped = mgr.canvas.getObjects().filter((obj) => {
+      const grouped = all.filter((obj) => {
         const id = objectGroupId(obj);
         return Boolean(id && groupIds.has(id));
       });
-      next = collapseSelectionToFrames([...new Set([...next, ...grouped])]);
+      next = collapseSelectionToFrames(
+        [...new Set([...next, ...grouped])],
+        all,
+        marquee,
+      );
     }
 
     if (
       next.length === active.length &&
       next.every((obj) => active.includes(obj))
     ) {
+      syncActiveSelectionLock(mgr.canvas.getActiveObject(), active);
       return;
     }
     mgr.normalizingSelection = true;

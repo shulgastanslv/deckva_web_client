@@ -24,6 +24,11 @@ import {
 } from "@/lib/infinity/types";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { recordGenerationJob } from "@/lib/admin/jobs";
+import {
+  assertGenerationAllowed,
+  generationLimitMessage,
+} from "@/lib/generation-limit";
 import {
   loadBrandKitPayload,
   resolveBrandForUser,
@@ -52,6 +57,17 @@ export async function generateChatCarousel(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const quota = await assertGenerationAllowed(userId);
+    if (!quota.ok) {
+      return {
+        success: false,
+        error: generationLimitMessage(
+          messages.errors.generationLimitReached,
+          quota.quota,
+        ),
+      };
+    }
 
     const parsed = generateChatCarouselSchema.safeParse(input);
     if (!parsed.success) {
@@ -268,6 +284,14 @@ export async function generateChatCarousel(
       },
     });
 
+    await recordGenerationJob({
+      userId,
+      kind: "carousel",
+      status: "SUCCESS",
+      topic,
+      canvasId: canvas.id,
+      modelId: parsed.data.styleName ?? null,
+    });
     touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id), CacheTag.chats);
     return {
       success: true,
@@ -277,6 +301,15 @@ export async function generateChatCarousel(
     };
   } catch (err) {
     console.error("generateChatCarousel error:", err);
+    const userId = await requireUserId();
+    if (userId) {
+      await recordGenerationJob({
+        userId,
+        kind: "carousel",
+        status: "FAILED",
+        error: err instanceof Error ? err.message : "generate failed",
+      });
+    }
     return {
       success: false,
       error:

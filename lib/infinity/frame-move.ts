@@ -24,6 +24,13 @@ export function translateFrameChildren(
     // Direct assign — avoid Fabric set() dirty/cache thrash every drag tick.
     obj.left = (obj.left ?? 0) + dx;
     obj.top = (obj.top ?? 0) + dy;
+    const clip = obj.clipPath;
+    if (clip?.absolutePositioned) {
+      clip.left = (clip.left ?? 0) + dx;
+      clip.top = (clip.top ?? 0) + dy;
+      clip.setCoords();
+    }
+    obj.dirty = true;
     obj.setCoords();
   }
 }

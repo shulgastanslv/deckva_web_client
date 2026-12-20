@@ -30,16 +30,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/blog",
-        destination: "/help",
-        permanent: false,
-      },
-      {
-        source: "/blog/:slug",
-        destination: "/help",
-        permanent: false,
-      },
-      {
         source: "/docs",
         destination: "/help",
         permanent: false,

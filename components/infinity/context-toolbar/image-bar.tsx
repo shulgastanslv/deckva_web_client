@@ -75,6 +75,7 @@ export function ImageBar() {
   const [cropOpen, setCropOpen] = useState(false);
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [moreBadge, setMoreBadge] = useState(false);
+  const singleImage = (manager?.getActiveObjects().length ?? 0) === 1;
 
   useEffect(() => {
     setMoreBadge(
@@ -84,7 +85,7 @@ export function ImageBar() {
 
   useEffect(() => {
     if (selectionKind !== "image") return;
-    const obj = manager?.getActiveObject();
+    const obj = manager?.getActiveObjects()[0];
     if (!obj) return;
     const w = Math.round((obj.width ?? 0) * (obj.scaleX ?? 1));
     const h = Math.round((obj.height ?? 0) * (obj.scaleY ?? 1));
@@ -195,6 +196,8 @@ export function ImageBar() {
           }}
         />
         <span className={divider} aria-hidden />
+        {singleImage ? (
+          <>
         <button
           type="button"
           className={chip}
@@ -249,12 +252,16 @@ export function ImageBar() {
           disabled={busy !== null}
           onClick={() => {
             const photoId =
-              manager?.ensureObjectId(manager.getActiveObject()) ?? "";
+              manager?.ensureObjectId(manager.getActiveObjects()[0] ?? null) ?? "";
             requestReplacePhoto(photoId);
           }}
         >
           <Replace className={menuIconClass} />
         </button>
+          </>
+        ) : (
+          <span className={divider} aria-hidden />
+        )}
         <button
           type="button"
           className={chipIcon}
@@ -294,7 +301,7 @@ export function ImageBar() {
           <DropdownMenuContent align="end" className={menuPanel}>
             <DropdownMenuItem
               className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal"
-              disabled={busy !== null}
+              disabled={busy !== null || !singleImage}
               onSelect={() => {
                 const dataUrl = manager?.captureActiveImageDataUrl() ?? null;
                 if (!dataUrl) {

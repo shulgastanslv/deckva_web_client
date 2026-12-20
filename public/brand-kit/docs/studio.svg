@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="studio">
+      <rect x="19" y="42" width="90" height="68" rx="4" fill="#E4C89E"/>
+      <rect x="27" y="51" width="42" height="48" rx="1" fill="#FFF5DE"/>
+      <rect x="78" y="53" width="23" height="56" rx="1" fill="#FF6935"/>
+      <path d="M28 91l14-16 8 7 7-7 11 12v12H28Z" fill="#211F1E"/>
+      <circle cx="55" cy="68" r="6" fill="#FF6935"/>
+      <path d="M33 61l-3 4m10-4-9 10m54-5v9m5-9v5" fill="none" stroke-width="1.7"/>
+      <circle cx="94" cy="86" r="1.7" fill="#211F1E"/>
+      <rect x="13" y="107" width="102" height="8" rx="3" fill="#FFF5DE"/>
+      <path d="M24 20h16L31 45v4a11 11 0 0 1-22 0v-4Z" fill="#FF6935"/>
+      <path d="M40 20h16L53 45v4a11 11 0 0 1-22 0v-4Z" fill="#FFF5DE"/>
+      <path d="M56 20h16L75 45v4a11 11 0 0 1-22 0v-4Z" fill="#FF6935"/>
+      <path d="M72 20h16L97 45v4a11 11 0 0 1-22 0v-4Z" fill="#FFF5DE"/>
+      <path d="M88 20h16L119 45v4a11 11 0 0 1-22 0v-4Z" fill="#FF6935"/>
+      <path d="M9 45h110" fill="none"/>
+      <rect x="22" y="12" width="84" height="10" rx="4" fill="#FFF5DE"/>
+      <path d="M29 17h9m5 0h3" fill="none" stroke-width="1.7"/>
+    </g>
+  </defs>
+  <use xlink:href="#studio" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#studio" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

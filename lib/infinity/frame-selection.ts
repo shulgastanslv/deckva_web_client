@@ -1,6 +1,12 @@
 import type { FabricObject } from "fabric";
 
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import {
+  objectCenter,
+  objectSceneBox,
+  pointInBox,
+  type SceneBox,
+} from "@/lib/infinity/frame-parent";
 
 type FrameMeta = FabricObject & {
   infinityObjectId?: string;
@@ -22,25 +28,66 @@ export function objectGroupId(obj: FabricObject): string | null {
   return typeof id === "string" && id.trim() ? id.trim() : null;
 }
 
+export function boxContainsBox(outer: SceneBox, inner: SceneBox): boolean {
+  return (
+    inner.left >= outer.left &&
+    inner.top >= outer.top &&
+    inner.left + inner.width <= outer.left + outer.width &&
+    inner.top + inner.height <= outer.top + outer.height
+  );
+}
+
+function frameChildren<T extends FabricObject>(
+  frame: T,
+  all: T[],
+): T[] {
+  const id = objectFrameId(frame);
+  const box = objectSceneBox(frame);
+  return all.filter((candidate) => {
+    if (isInfinityFrame(candidate)) return false;
+    const childFrameId = objectFrameId(candidate);
+    if (childFrameId) return Boolean(id) && childFrameId === id;
+    return pointInBox(objectCenter(candidate), box);
+  });
+}
+
 /**
- * Marquee / select-all should pick slides, not every child sitting on them.
- * Children stay selected only when their parent frame is not in the set.
+ * Marquee inside a frame should pick slide objects, not the frame itself.
+ * Keep the frame only when the marquee fully contains it (or there is no marquee
+ * and the click landed on the frame).
  */
 export function collapseSelectionToFrames<T extends FabricObject>(
   selected: T[],
+  all: T[] = selected,
+  marquee?: SceneBox | null,
 ): T[] {
-  const frameIds = new Set<string>();
+  const selectedSet = new Set<T>(selected);
+  const dropFrames = new Set<T>();
+  const dropChildren = new Set<T>();
+
   for (const obj of selected) {
     if (!isInfinityFrame(obj)) continue;
-    const id = objectFrameId(obj);
-    if (id) frameIds.add(id);
+    const children = frameChildren(obj, all);
+    const selectedChildren = children.filter((child) => selectedSet.has(child));
+    const frameFullyInMarquee = Boolean(
+      marquee && boxContainsBox(marquee, objectSceneBox(obj)),
+    );
+
+    if (marquee && !frameFullyInMarquee) {
+      dropFrames.add(obj);
+      continue;
+    }
+    if (marquee === null && selectedChildren.length > 0) {
+      dropFrames.add(obj);
+      continue;
+    }
+    for (const child of selectedChildren) dropChildren.add(child);
   }
-  if (frameIds.size === 0) return selected;
-  return selected.filter((obj) => {
-    if (isInfinityFrame(obj)) return true;
-    const frameId = objectFrameId(obj);
-    return !frameId || !frameIds.has(frameId);
-  });
+
+  if (dropFrames.size === 0 && dropChildren.size === 0) return selected;
+  return selected.filter(
+    (obj) => !dropFrames.has(obj) && !dropChildren.has(obj),
+  );
 }
 
 /** Include slide children and other members of the same group. */

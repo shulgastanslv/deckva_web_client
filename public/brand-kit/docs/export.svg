@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="export">
+      <path d="M12 44L63 19 116 44V89L64 116 12 90Z" fill="#E4C89E"/>
+      <path d="M12 44L63 19 116 44 64 70Z" fill="#211F1E"/>
+      <path d="M64 70L116 44V89L64 116Z" fill="#FF6935"/>
+      <path d="M12 44L6 61 54 86 64 70 74 86 122 60 116 44 64 70Z" fill="#FFF5DE"/>
+      <path d="M18 89l6-6M23 91.5l6-6M28 94l6-6M33 96.5l6-6M38 99l6-6M43 101.5l6-6" fill="none" stroke-width="1.7"/>
+      <path d="M92 92l16-8m-12 1 12-6" fill="none" stroke-width="1.7"/>
+      <path d="M50 54V34H35L64 7 93 34H78V54L64 61Z" fill="#FF6935"/>
+      <path d="M57 31l7-7" fill="none"/>
+      <path d="M57 40v9" fill="none" stroke-width="1.7"/>
+    </g>
+  </defs>
+  <use xlink:href="#export" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#export" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

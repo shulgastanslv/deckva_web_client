@@ -27,6 +27,7 @@ export async function DocsPageView({ slug }: { slug: DocSlug }) {
   return (
     <DocsShell nav={nav} toc={toc}>
       <DocsArticle
+        slug={slug}
         title={copy.title}
         description={copy.description}
         blocks={copy.blocks}

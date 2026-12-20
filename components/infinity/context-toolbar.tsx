@@ -12,6 +12,7 @@ import { MultiBar } from "./context-toolbar/multi-bar";
 import { PenBar } from "./context-toolbar/pen-bar";
 import { ShapeBar } from "./context-toolbar/shape-bar";
 import { TextBar } from "./context-toolbar/text-bar";
+import { FrameBackgroundOffer } from "./frame-bg-offer";
 
 export function InfinityContextToolbar() {
   const tool = useInfinityStore((s) => s.tool);
@@ -35,6 +36,7 @@ export function InfinityContextToolbar() {
   return (
     <>
       {bar}
+      <FrameBackgroundOffer />
       <ExportModal open={exportOpen} onOpenChange={setExportOpen} />
     </>
   );

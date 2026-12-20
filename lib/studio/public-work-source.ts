@@ -94,7 +94,15 @@ export async function loadPublicWorkSource(
   const row = await prisma.publicWork.findFirst({
     where: {
       OR: [{ id }, { assetId: id }],
-      AND: [{ OR: [{ canvasId: null }, { canvas: { trashedAt: null } }] }],
+      AND: [
+        { OR: [{ canvasId: null }, { canvas: { trashedAt: null } }] },
+        {
+          OR: [
+            { userId: viewerId },
+            { moderationStatus: "APPROVED", removedAt: null },
+          ],
+        },
+      ],
     },
     select: {
       id: true,

@@ -1,4 +1,4 @@
-import { LocalStorageKey, publicWorkPath } from "@/lib/keys";
+import { LocalStorageKey } from "@/lib/keys";
 import {
   browserLocalStorage,
   readStorage,
@@ -33,8 +33,4 @@ export function togglePublicWorkFavorite(key: string): boolean {
   else next.delete(key);
   writeIds(next);
   return on;
-}
-
-export function publicWorkSharePath(kind: string, id: string) {
-  return publicWorkPath(`${kind}:${id}`);
 }

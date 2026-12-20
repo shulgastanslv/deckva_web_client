@@ -24,11 +24,13 @@ import {
   type ApplyOfferListener,
   type ChangeListener,
   type ContextMenuListener,
+  type FrameBgOfferListener,
   type FrameDragState,
   type SelectionListener,
   type ToolListener,
   type ViewportListener,
 } from "@/lib/infinity/manager-chrome";
+import { preferFrameChildTarget } from "@/lib/infinity/frame-parent";
 import type { ImageFxState } from "@/lib/infinity/image-fx";
 import type { ObjectFxState } from "@/lib/infinity/object-fx";
 import * as apply_across from "@/lib/infinity/manager/apply-across";
@@ -43,8 +45,13 @@ import * as events from "@/lib/infinity/manager/events";
 import * as keyboard from "@/lib/infinity/manager/keyboard";
 import * as pointer from "@/lib/infinity/manager/pointer";
 import * as align from "@/lib/infinity/manager/align";
+import * as frameBg from "@/lib/infinity/manager/frame-bg";
+
+/** Bump when the live manager API changes so HMR can replace a stale instance. */
+export const INFINITY_MANAGER_API = 5;
 
 export class InfinityManager {
+  readonly api = INFINITY_MANAGER_API;
   readonly canvas: Canvas;
   readonly history = new HistoryStack<InfinityDocument>(20);
   tool: InfinityTool = "select";
@@ -73,8 +80,13 @@ export class InfinityManager {
   selectionListeners = new Set<SelectionListener>();
   contextMenuListeners = new Set<ContextMenuListener>();
   applyOfferListeners = new Set<ApplyOfferListener>();
+  frameBgOfferListeners = new Set<FrameBgOfferListener>();
+  frameBgOffer: { frameId: string } | null = null;
+  dismissedFrameBgOffer: string | null = null;
   clipboard: FabricObject[] = [];
   alignGuides: AlignGuide[] = [];
+  lastMarquee: { left: number; top: number; width: number; height: number } | null = null;
+  additiveSelectionBase: FabricObject[] | null = null;
   frameDrag: FrameDragState | null = null;
   frameDrags = new Map<string, { lastLeft: number; lastTop: number }>();
   normalizingSelection = false;
@@ -93,6 +105,7 @@ export class InfinityManager {
       height: element.clientHeight || 600,
       backgroundColor: "transparent",
       selection: true,
+      selectionKey: ["ctrlKey", "metaKey"],
       selectionColor: "rgba(13,153,255,0.12)",
       selectionBorderColor: SELECTION_BLUE,
       selectionLineWidth: 1,
@@ -108,6 +121,17 @@ export class InfinityManager {
     brush.color = this.brush.color;
     brush.width = this.brush.width;
     this.canvas.freeDrawingBrush = brush;
+    const findTarget = this.canvas.findTarget.bind(this.canvas);
+    this.canvas.findTarget = ((event) => {
+      const hit = findTarget(event);
+      const active = this.canvas.getActiveObject();
+      if (active && hit === active) {
+        const viewportPoint = this.canvas.getViewportPoint(event);
+        if (active.findControl(viewportPoint)) return hit;
+      }
+      const pointer = this.canvas.getScenePoint(event);
+      return preferFrameChildTarget(this.canvas, hit, pointer);
+    }) as typeof this.canvas.findTarget;
     this.bindEvents();
     this.applyViewport();
     this.syncInteraction();
@@ -147,6 +171,7 @@ export class InfinityManager {
     this.toolListeners.clear();
     this.selectionListeners.clear();
     this.applyOfferListeners.clear();
+    this.frameBgOfferListeners.clear();
     void this.canvas.dispose();
   }
 
@@ -165,6 +190,15 @@ export class InfinityManager {
   canApplyActiveAcrossSlides(): boolean { return apply_across.canApplyActiveAcrossSlides(this); }
   maybeOfferApplyAcrossSlides(target?: FabricObject | null) { return apply_across.maybeOfferApplyAcrossSlides(this, target); }
   async applyActiveAcrossSlides(): Promise<number> { return apply_across.applyActiveAcrossSlides(this); }
+  onFrameBgOffer(listener: FrameBgOfferListener) {
+    this.frameBgOfferListeners ??= new Set();
+    this.frameBgOfferListeners.add(listener);
+    return () => this.frameBgOfferListeners.delete(listener);
+  }
+  emitFrameBgOffer(payload: { frameId: string } | null) { return frameBg.emitFrameBgOffer(this, payload); }
+  maybeOfferFrameBackground() { return frameBg.maybeOfferFrameBackground(this); }
+  dismissFrameBackgroundOffer() { return frameBg.dismissFrameBackgroundOffer(this); }
+  async acceptFrameBackgroundOffer(): Promise<boolean> { return frameBg.acceptFrameBackgroundOffer(this); }
   onViewport(listener: ViewportListener) {
     this.viewportListeners.add(listener);
     return () => { this.viewportListeners.delete(listener); };
@@ -202,6 +236,7 @@ export class InfinityManager {
   getViewport() { return { ...this.viewport }; }
   getSelectionKind(): InfinitySelectionKind { return selection.getSelectionKind(this); }
   getActiveObject() { return selection.getActiveObject(this); }
+  getPrimaryObject() { return selection.getPrimaryObject(this); }
   ensureSelectionObjectId(): string | null { return selection.ensureSelectionObjectId(this); }
   getActiveObjects() { return selection.getActiveObjects(this); }
   ensureObjectId(obj: FabricObject | null): string | null { return selection.ensureObjectId(this, obj); }
@@ -308,6 +343,9 @@ export class InfinityManager {
   updateActiveShapeStyle(partial: { fill?: string | null; stroke?: string | null; strokeWidth?: number; rx?: number; ry?: number }) {
     return objects.updateActiveShapeStyle(this, partial);
   }
+  updateActiveSelectionStyle(partial: { fill?: string; stroke?: string; strokeWidth?: number; opacity?: number }) {
+    return objects.updateActiveSelectionStyle(this, partial);
+  }
   exportActiveObject(filename = "object.png") { return capture.exportActiveObject(this, filename); }
   exportCanvas(filename = "canvas.png") { return capture.exportCanvas(this, filename); }
   captureSelectionDataUrl(format: "png" | "jpeg" = "png", quality = 0.92): string | null {
@@ -342,6 +380,7 @@ export class InfinityManager {
   onKeyUp = (event: KeyboardEvent) => { keyboard.onKeyUp(this, event); };
   moveFrameChildrenWithFrame(target: FabricObject) { return align.moveFrameChildrenWithFrame(this, target); }
   beginFrameDragFromPointer(target: FabricObject | undefined) { return align.beginFrameDragFromPointer(this, target); }
+  beginFrameInteriorMarquee(opt: TPointerEventInfo) { return pointer.beginFrameInteriorMarquee(this, opt); }
   onPointerDown(opt: TPointerEventInfo) { return pointer.onPointerDown(this, opt); }
   onPointerMove(opt: TPointerEventInfo) { return pointer.onPointerMove(this, opt); }
   onPointerUp() { return pointer.onPointerUp(this); }

@@ -1,42 +1,63 @@
+import type { FabricObject } from "fabric";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
-import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
+import { assignObjectsToFrames } from "@/lib/infinity/frame-parent";
+import { syncActiveSelectionLock } from "@/lib/infinity/object-lock";
 import {
   isMediaObject,
   syncAudioPlayerChrome,
   toggleMediaPlayback,
 } from "@/lib/infinity/media-objects";
-import type { InfinityContextMenuPayload, InfinityMeta } from "@/lib/infinity/manager-chrome";
+import type { InfinityContextMenuPayload } from "@/lib/infinity/manager-chrome";
 
 export function bindEvents(mgr: InfinityManager) {
+    mgr.canvas.on("mouse:down:before", (opt) => {
+      const event = opt.e as MouseEvent;
+      mgr.additiveSelectionBase =
+        event.ctrlKey || event.metaKey ? mgr.canvas.getActiveObjects() : null;
+    });
     mgr.canvas.on("object:modified", (opt) => {
       mgr.clearAlignGuides();
-      const target = opt.target as InfinityMeta | undefined;
-      if (isInfinityFrame(target)) {
-        hydrateFrameClipsOnCanvas(mgr.canvas);
-      }
+      const moved = mgr.canvas.getActiveObjects();
+      assignObjectsToFrames(mgr.canvas.getObjects(), moved);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       mgr.frameDrag = null;
       mgr.commit();
       mgr.maybeOfferApplyAcrossSlides(opt.target ?? null);
+      mgr.maybeOfferFrameBackground();
     });
     mgr.canvas.on("text:editing:exited", (opt) => {
       mgr.commit();
       mgr.maybeOfferApplyAcrossSlides(opt.target ?? null);
     });
-    mgr.canvas.on("path:created", () => mgr.commit());
+    mgr.canvas.on("path:created", (opt) => {
+      const path = (opt as { path?: FabricObject }).path;
+      if (path) {
+        assignObjectsToFrames(mgr.canvas.getObjects(), [path]);
+        hydrateFrameClipsOnCanvas(mgr.canvas);
+      }
+      mgr.commit();
+    });
     mgr.canvas.on("selection:created", () => {
       mgr.normalizeCurrentSelection();
+      syncActiveSelectionLock(mgr.canvas.getActiveObject(), mgr.canvas.getActiveObjects());
       mgr.emitSelection();
       mgr.emitApplyOffer(null);
+      mgr.maybeOfferFrameBackground();
     });
     mgr.canvas.on("selection:updated", () => {
       mgr.normalizeCurrentSelection();
+      syncActiveSelectionLock(mgr.canvas.getActiveObject(), mgr.canvas.getActiveObjects());
       mgr.emitSelection();
       mgr.emitApplyOffer(null);
+      mgr.maybeOfferFrameBackground();
     });
     mgr.canvas.on("selection:cleared", () => {
       mgr.emitSelection();
       mgr.emitApplyOffer(null);
+      mgr.dismissedFrameBgOffer = null;
+      mgr.frameBgOffer = null;
+      mgr.emitFrameBgOffer(null);
     });
     mgr.canvas.on("mouse:dblclick", (opt) => {
       const target = opt.target;
@@ -63,6 +84,8 @@ export function bindEvents(mgr: InfinityManager) {
       mgr.clearAlignGuides();
       mgr.frameDrag = null;
       mgr.frameDrags.clear();
+      mgr.lastMarquee = null;
+      mgr.additiveSelectionBase = null;
     });
 
     mgr.canvas.on("after:render", (opt) => {

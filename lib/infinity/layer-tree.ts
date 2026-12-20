@@ -113,9 +113,12 @@ function previewFor(obj: FabricObject): string | undefined {
  */
 export function buildLayerTree(
   objects: FabricObject[],
-  active: FabricObject | undefined | null,
+  active: FabricObject | FabricObject[] | undefined | null,
   t: (key: string, values?: Record<string, string | number>) => string,
 ): LayerNode[] {
+  const selected = new Set(
+    Array.isArray(active) ? active : active ? [active] : [],
+  );
   const entries = objects.map((obj, index) => ({ obj, index }));
   const frames = entries.filter(({ obj }) => isInfinityFrame(obj));
   const frameIds = new Set(
@@ -154,7 +157,7 @@ export function buildLayerTree(
       index: entry.index,
       kind,
       label: layerLabel(meta, kind, entry.index, t, ordinal),
-      selected: entry.obj === active,
+      selected: selected.has(entry.obj),
       previewUrl: previewFor(entry.obj),
     };
   };

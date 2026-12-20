@@ -128,8 +128,7 @@ function LayersPanel() {
       setRows([]);
       return;
     }
-    const active = canvas.getActiveObject();
-    setRows(buildLayerTree(canvas.getObjects(), active, t));
+    setRows(buildLayerTree(canvas.getObjects(), canvas.getActiveObjects(), t));
   }, [documentEpoch, manager, selectionKind, t]);
 
   const toggleCollapsed = (index: number) => {

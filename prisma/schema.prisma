@@ -13,6 +13,39 @@ datasource db {
 enum UserRole {
   USER
   ADMIN
+  MODERATOR
+  SUPPORT
+  ANALYST
+}
+
+enum PublicModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REMOVED
+}
+
+enum GenerationJobStatus {
+  QUEUED
+  RUNNING
+  SUCCESS
+  FAILED
+  RETRYING
+  CANCELLED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  REJECTED
+}
+
+enum ReportTargetKind {
+  PUBLIC_WORK
+  CANVAS
+  USER
+  ASSET
+  FEEDBACK
 }
 
 model User {
@@ -22,6 +55,11 @@ model User {
   image     String?
   role      UserRole @default(USER)
   lastSignedInAt DateTime?
+  bannedAt DateTime?
+  blockedReason String?
+  sessionEpoch Int @default(0)
+  /// Null = use global dailyGenerationLimit. 0 = no generations.
+  generationLimit Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -34,6 +72,14 @@ model User {
   connectors       ConnectorAccount[]
   connectorEvents  ConnectorEvent[]
   personalStyles   PersonalStyle[]
+  sessions         UserSession[]
+  generationJobs   GenerationJob[]
+  reportsFiled     Report[] @relation("ReportReporter")
+  reportsResolved  Report[] @relation("ReportResolver")
+  auditLogs        AdminAuditLog[]
+  savedViews       AdminSavedView[]
+  brandKitRevisions BrandKitRevision[]
+  personalStyleRevisions PersonalStyleRevision[]
 }
 
 enum PersonalStyleKind {
@@ -61,13 +107,17 @@ model PersonalStyle {
   /// Optional slash alias without leading slash.
   command     String?
   favorite    Boolean           @default(false)
+  published   Boolean           @default(false)
+  availability String           @default("private")
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revisions PersonalStyleRevision[]
 
   @@index([userId, updatedAt])
   @@index([userId, favorite])
   @@index([userId, kind])
+  @@index([published, updatedAt])
 }
 
 enum ConnectorProvider {
@@ -162,19 +212,24 @@ model BrandKit {
   fonts     Json
   logos     String[] @default([])
   imagery   String[] @default([])
+  published Boolean  @default(false)
+  availability String @default("private")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revisions BrandKitRevision[]
 
   @@index([userId])
   @@index([userId, updatedAt])
+  @@index([published, updatedAt])
 }
 
 model MediaFolder {
   id        String   @id @default(cuid())
   name      String
+  trashedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -201,6 +256,7 @@ model MediaAsset {
   height    Int?
   bytes     Int?
   isPublic  Boolean  @default(false)
+  trashedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -215,6 +271,7 @@ model MediaAsset {
   @@index([userId, updatedAt])
   @@index([userId, folderId])
   @@index([isPublic, updatedAt])
+  @@index([trashedAt])
 }
 
 model Canvas {
@@ -222,6 +279,8 @@ model Canvas {
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
   trashedAt   DateTime?
+  blockedAt   DateTime?
+  blockedReason String?
   title       String
   isPublic    Boolean                @default(false)
   pinned      Boolean                @default(false)
@@ -237,6 +296,7 @@ model Canvas {
   @@index([userId, pinned, title])
   @@index([userId, trashedAt])
   @@index([createdAt])
+  @@index([blockedAt])
 }
 
 model CanvasChatSession {
@@ -286,6 +346,12 @@ model PublicWork {
   objectIds    String[] @default([])
   /// [{ objectId, title, previewDataUrl, width, height }]
   items        Json
+  moderationStatus PublicModerationStatus @default(APPROVED)
+  featured     Boolean  @default(false)
+  moderatedAt  DateTime?
+  moderatedById String?
+  rejectionReason String? @db.Text
+  removedAt    DateTime?
 
   canvasId String?
   canvas   Canvas? @relation(fields: [canvasId], references: [id], onDelete: Cascade)
@@ -301,6 +367,181 @@ model PublicWork {
   @@index([assetId])
   @@index([userId, canvasId])
   @@index([layout, createdAt])
+  @@index([moderationStatus, createdAt])
+  @@index([featured, createdAt])
+}
+
+model UserSession {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  ip         String?
+  userAgent  String?  @db.Text
+  revokedAt  DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model GenerationJob {
+  id          String              @id @default(cuid())
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  status      GenerationJobStatus @default(QUEUED)
+  kind        String
+  modelId     String?
+  topic       String?             @db.VarChar(240)
+  canvasId    String?
+  retryCount  Int                 @default(0)
+  durationMs  Int?
+  tokensIn    Int?
+  tokensOut   Int?
+  costUsd     Float?
+  error       String?             @db.VarChar(500)
+  meta        Json?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([modelId, createdAt])
+  @@index([createdAt])
+}
+
+model Report {
+  id         String           @id @default(cuid())
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  status     ReportStatus     @default(OPEN)
+  targetKind ReportTargetKind
+  targetId   String
+  reason     String
+  details    String?          @db.Text
+  resolution String?          @db.Text
+  resolvedAt DateTime?
+
+  reporterId String?
+  reporter   User?   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  resolverId String?
+  resolver   User?   @relation("ReportResolver", fields: [resolverId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetKind, targetId])
+  @@index([reporterId, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  action     String
+  entityKind String
+  entityId   String?
+  reason     String?  @db.Text
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?  @db.Text
+  meta       Json?
+
+  actorId String
+  actor   User   @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityKind, entityId])
+}
+
+model AdminSavedView {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  resource  String
+  name      String
+  query     Json
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, resource])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model FeatureFlag {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  description String?
+  enabled     Boolean  @default(false)
+  roles       String[] @default([])
+  userIds     String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model StyleChipConfig {
+  key       String   @id
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+  themes    StyleChipTheme[]
+}
+
+model StyleChipTheme {
+  id        String   @id @default(cuid())
+  chipKey   String
+  themeKey  String
+  title     Json
+  prompt    Json
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  chip StyleChipConfig @relation(fields: [chipKey], references: [key], onDelete: Cascade)
+
+  @@unique([chipKey, themeKey])
+  @@index([chipKey, sortOrder])
+}
+
+model BrandKitRevision {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  snapshot  Json
+
+  brandKitId String
+  brandKit   BrandKit @relation(fields: [brandKitId], references: [id], onDelete: Cascade)
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([brandKitId, createdAt])
+}
+
+model PersonalStyleRevision {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  snapshot  Json
+
+  styleId String
+  style   PersonalStyle @relation(fields: [styleId], references: [id], onDelete: Cascade)
+  actorId String?
+  actor   User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([styleId, createdAt])
+}
+
+model AdminIdempotency {
+  key       String   @id
+  createdAt DateTime @default(now())
+  response  Json
 }
 
 model CanvasRevision {

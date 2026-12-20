@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="shortcuts">
+      <g transform="translate(39 50) rotate(-12)">
+      <path d="M-23-15l-6 29v9q0 5 6 5h46q6 0 6-5v-9l-6-29Z" fill="#211F1E"/>
+      <path d="M-22-17l-7 33q0 5 6 5h46q6 0 6-5l-7-33Z" fill="#E4C89E"/>
+      <rect x="-23" y="-24" width="46" height="38" rx="7" fill="#FFF5DE"/>
+      <path d="M-20 20l4-4M-15 20l4-4M-10 20l4-4M-5 20l4-4" fill="none" stroke-width="1.7"/>
+      <path d="M-6-11h12v12H-6ZM-6-11h-5a5 5 0 1 1 5-5ZM6-11h5a5 5 0 1 0-5-5ZM-6 1h-5a5 5 0 1 0 5 5ZM6 1h5a5 5 0 1 1-5 5Z" fill="none"/>
+      </g>
+      <g transform="translate(86 82) rotate(10)">
+      <path d="M-23-15l-6 29v9q0 5 6 5h46q6 0 6-5v-9l-6-29Z" fill="#211F1E"/>
+      <path d="M-22-17l-7 33q0 5 6 5h46q6 0 6-5l-7-33Z" fill="#E4C89E"/>
+      <rect x="-23" y="-24" width="46" height="38" rx="7" fill="#FF6935"/>
+      <path d="M-20 20l4-4M-15 20l4-4M-10 20l4-4M-5 20l4-4" fill="none" stroke-width="1.7"/>
+      <path d="M-14-4L0-17 14-4H7V7H-7V-4Z" fill="#FFF5DE"/>
+      </g>
+      <path d="M81 30h22M92 19v22" fill="none"/>
+      <path d="M20 94l10-6m0 15 9-11M69 15l-2 8" fill="none"/>
+    </g>
+  </defs>
+  <use xlink:href="#shortcuts" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#shortcuts" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

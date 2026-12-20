@@ -19,6 +19,11 @@ import {
 } from "@/lib/canvas/generate-from-prompt-schema";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
+import { recordGenerationJob } from "@/lib/admin/jobs";
+import {
+  assertGenerationAllowed,
+  generationLimitMessage,
+} from "@/lib/generation-limit";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { CacheTag } from "@/lib/keys";
 import { touchStudioCache } from "@/lib/server/revalidate";
@@ -45,6 +50,17 @@ export async function generateChatMedia(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
+
+    const quota = await assertGenerationAllowed(userId);
+    if (!quota.ok) {
+      return {
+        success: false,
+        error: generationLimitMessage(
+          messages.errors.generationLimitReached,
+          quota.quota,
+        ),
+      };
+    }
 
     const parsed = generateChatMediaSchema.safeParse(input);
     if (!parsed.success) {
@@ -154,6 +170,14 @@ export async function generateChatMedia(
       },
     });
 
+    await recordGenerationJob({
+      userId,
+      kind: parsed.data.kind,
+      status: "SUCCESS",
+      topic: parsed.data.prompt,
+      canvasId: canvas.id,
+      modelId: result.model,
+    });
     touchStudioCache(CacheTag.chats, CacheTag.assets);
     return {
       success: true,

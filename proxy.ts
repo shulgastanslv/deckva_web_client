@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { decodeImpersonation, IMPERSONATION_COOKIE } from "@/lib/admin/impersonation";
+import { isStaffRole } from "@/lib/admin/roles";
 
 import {
   AUTH_USER_ID_HEADER,
@@ -45,12 +47,23 @@ export async function proxy(request: NextRequest) {
     if (typeof token?.role === "string" && token.role) {
       requestHeaders.set(AUTH_USER_ROLE_HEADER, token.role);
     }
+    const impersonation = decodeImpersonation(
+      request.cookies.get(IMPERSONATION_COOKIE)?.value,
+    );
+    if (
+      impersonation &&
+      impersonation.actorId === userId &&
+      isStaffRole(typeof token?.role === "string" ? token.role : null)
+    ) {
+      requestHeaders.set(AUTH_USER_ID_HEADER, impersonation.targetId);
+    }
   }
 
-  // `/agent` stays public — secret query gate issues the session cookie there.
   const needsAuth =
     pathname === "/studio" ||
-    pathname.startsWith("/studio/");
+    pathname.startsWith("/studio/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
 
   if (needsAuth && !userId) {
     const url = request.nextUrl.clone();
@@ -63,6 +76,25 @@ export async function proxy(request: NextRequest) {
 
   // Landing is guests-only — signed-in users go to the studio.
   // Keep verify/reset so email links still resolve.
+  if (
+    userId &&
+    (pathname === "/studio" || pathname.startsWith("/studio/")) &&
+    !isStaffRole(typeof token?.role === "string" ? token.role : null)
+  ) {
+    try {
+      const { getAppSettings } = await import("@/lib/admin/settings");
+      const settings = await getAppSettings();
+      if (settings.maintenanceMode) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/maintenance";
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+    } catch {
+      // Settings table may be missing until migrate; studio stays available.
+    }
+  }
+
   if (userId && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/studio";

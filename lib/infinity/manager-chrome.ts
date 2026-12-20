@@ -26,6 +26,11 @@ export type ApplyOfferListener = (
   payload: ApplyAcrossSlidesOfferPayload | null,
 ) => void;
 
+export type FrameBgOfferPayload = { frameId: string };
+export type FrameBgOfferListener = (
+  payload: FrameBgOfferPayload | null,
+) => void;
+
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
 export const SELECTION_BLUE = "#0D99FF";

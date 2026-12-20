@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -14,8 +14,10 @@ import { GlobeIcon as Globe } from "@/components/icons/globe";
 import { LockIcon as Lock } from "@/components/icons/lock";
 import { FolderIcon as Folder } from "@/components/icons/folder";
 import { MoreIcon as MoreHorizontal } from "@/components/icons/more";
+import { ShareNodesIcon } from "@/components/icons/share-nodes";
 import { StarIcon as Star } from "@/components/icons/star";
 import { TrashIcon as Trash } from "@/components/icons/trash";
+import { ShareWorkDialog } from "@/components/studio/share-work-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,6 +55,7 @@ export function StudioAssetsMenu({
 }) {
   const t = useTranslations("studio.assets");
   const tc = useTranslations("common");
+  const [shareOpen, setShareOpen] = useState(false);
   const queryClient = useQueryClient();
   const invalidate = useInvalidateStudioQueries();
 
@@ -79,6 +82,12 @@ export function StudioAssetsMenu({
           <Star className="size-5 stroke-[1.5]" />
           {favorites.has(asset.id) ? t("unfavorite") : t("favorite")}
         </DropdownMenuItem>
+        {asset.persisted && asset.isPublic && (
+          <DropdownMenuItem className="cursor-pointer gap-2" onSelect={() => setShareOpen(true)}>
+            <ShareNodesIcon className="size-5 stroke-[1.5]" />
+            {tc("share")}
+          </DropdownMenuItem>
+        )}
         {asset.persisted ? (
           <DropdownMenuItem
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2.5 text-[13px] font-normal focus:bg-muted/50"
@@ -154,6 +163,12 @@ export function StudioAssetsMenu({
           {t("delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
+      {shareOpen && (
+        <ShareWorkDialog
+          target={{ source: "asset", id: asset.id }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </DropdownMenu>
   );
 }

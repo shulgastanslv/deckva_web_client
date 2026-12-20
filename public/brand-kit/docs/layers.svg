@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="layers">
+      <g transform="translate(0 0)">
+      <path d="M12 83v7l52 26 52-26v-7Z" fill="#211F1E"/>
+      <path d="M12 83l52-26 52 26-52 26Z" fill="#E4C89E"/>
+      <path d="M39 92l5-5M44 94.5l5-5M49 97l5-5M54 99.5l5-5M59 102l5-5" fill="none" stroke-width="1.7"/>
+      </g>
+      <g transform="translate(0 -21)">
+      <path d="M12 83v7l52 26 52-26v-7Z" fill="#211F1E"/>
+      <path d="M12 83l52-26 52 26-52 26Z" fill="#FFF5DE"/>
+      <path d="M39 92l5-5M44 94.5l5-5M49 97l5-5M54 99.5l5-5M59 102l5-5" fill="none" stroke-width="1.7"/>
+      </g>
+      <g transform="translate(0 -42)">
+      <path d="M12 83v7l52 26 52-26v-7Z" fill="#211F1E"/>
+      <path d="M12 83l52-26 52 26-52 26Z" fill="#FF6935"/>
+      <path d="M39 92l5-5M44 94.5l5-5M49 97l5-5M54 99.5l5-5M59 102l5-5" fill="none" stroke-width="1.7"/>
+      </g>
+      <path d="M45 40l19-10 19 10-19 10Z" fill="#FFF5DE"/>
+      <g transform="translate(103 18) scale(0.9)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FF6935"/>
+      </g>
+      <g transform="translate(21 21) scale(0.6)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FF6935"/>
+      </g>
+    </g>
+  </defs>
+  <use xlink:href="#layers" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#layers" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

@@ -29,9 +29,21 @@ export async function GET(
         id,
         OR: [{ canvasId: null }, { canvas: { trashedAt: null } }],
       },
-      select: { coverDataUrl: true, items: true, userId: true },
+      select: {
+        coverDataUrl: true,
+        items: true,
+        userId: true,
+        moderationStatus: true,
+        removedAt: true,
+      },
     });
     if (!work) {
+      return new NextResponse(null, { status: 404 });
+    }
+    if (
+      work.userId !== userId &&
+      (work.moderationStatus !== "APPROVED" || work.removedAt)
+    ) {
       return new NextResponse(null, { status: 404 });
     }
 

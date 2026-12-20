@@ -79,18 +79,20 @@ export function TextBar() {
 
   useEffect(() => {
     if (selectionKind !== "text") return;
-    const obj = manager?.getActiveObject() as FabricObject & {
-      fontFamily?: string;
-      fontWeight?: string | number;
-      fontSize?: number;
-      textAlign?: string;
-      stroke?: string;
-      strokeWidth?: number;
-      lineHeight?: number;
-      charSpacing?: number;
-      underline?: boolean;
-      linethrough?: boolean;
-    } | null;
+    const obj = manager?.getActiveObjects()[0] as
+      | (FabricObject & {
+          fontFamily?: string;
+          fontWeight?: string | number;
+          fontSize?: number;
+          textAlign?: string;
+          stroke?: string;
+          strokeWidth?: number;
+          lineHeight?: number;
+          charSpacing?: number;
+          underline?: boolean;
+          linethrough?: boolean;
+        })
+      | undefined;
     if (!obj) return;
     setFill(asCssColor(obj.fill, "#171717"));
     setStroke(asCssColor(obj.stroke, "#000000"));

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 
 import { useInfinityCanvas } from "@/context/infinity-canvas";
+import { INFINITY_MANAGER_API } from "@/lib/infinity/manager";
 import {
   canvasBackgroundForTheme,
   isThemeCanvasBackground,
@@ -25,6 +26,20 @@ export function InfinityCanvasView({ className }: { className?: string }) {
     attach(canvas);
     return () => detach();
   }, [attach, detach]);
+
+  // Fast Refresh can keep an older manager instance after the class API changes.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !manager) return;
+    if (
+      manager.api === INFINITY_MANAGER_API &&
+      typeof manager.onFrameBgOffer === "function" &&
+      typeof manager.beginFrameInteriorMarquee === "function"
+    ) {
+      return;
+    }
+    attach(canvas);
+  }, [attach, manager]);
 
   // Follow app theme for the default wash; keep a user-picked preset as-is.
   useEffect(() => {

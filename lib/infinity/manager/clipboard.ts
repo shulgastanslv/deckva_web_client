@@ -6,6 +6,8 @@ import {
   expandSelectionMembers
 } from "@/lib/infinity/frame-selection";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
+import { assignObjectsToFrames } from "@/lib/infinity/frame-parent";
+import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 
 
 export async function duplicateSelection(mgr: InfinityManager) {
@@ -26,6 +28,8 @@ export async function duplicateSelection(mgr: InfinityManager) {
         mgr.canvas.add(cloned);
         clones.push(cloned);
       }
+      assignObjectsToFrames(mgr.canvas.getObjects(), clones);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       if (clones.length === 1) {
         mgr.canvas.setActiveObject(clones[0]!);
       } else if (clones.length > 1) {
@@ -74,6 +78,8 @@ export async function pasteClipboard(mgr: InfinityManager, offset = 24) {
         mgr.canvas.add(cloned);
         placed.push(cloned);
       }
+      assignObjectsToFrames(mgr.canvas.getObjects(), placed);
+      hydrateFrameClipsOnCanvas(mgr.canvas);
       // Refresh clipboard so repeated paste keeps stepping.
       mgr.clipboard = [];
       for (const obj of placed) {

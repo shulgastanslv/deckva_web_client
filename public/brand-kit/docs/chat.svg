@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="chat">
+      <path d="M56 51H99Q118 51 118 70V82Q118 96 104 99L109 114 87 100H63Q46 100 46 82V69Z" fill="#E4C89E"/>
+      <path d="M26 19H78Q95 19 95 36V60Q95 78 77 78H49L21 94 26 77Q9 75 9 59V36Q9 19 26 19Z" fill="#FF6935"/>
+      <g transform="translate(47 47) scale(2.1)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FFF5DE"/>
+      </g>
+      <g transform="translate(70 36) scale(0.8)">
+      <path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z" fill="#FFF5DE"/>
+      </g>
+      <path d="M16 66l5-5M21 66l5-5M26 66l5-5" fill="none" stroke-width="1.7"/>
+      <circle cx="69" cy="89" r="2" fill="#211F1E"/>
+      <circle cx="81" cy="89" r="2" fill="#211F1E"/>
+      <circle cx="93" cy="89" r="2" fill="#211F1E"/>
+      <path d="M101 26l9-10m-6 19 12-4M91 17l3-9" fill="none"/>
+    </g>
+  </defs>
+  <use xlink:href="#chat" stroke="#FFF5DE" stroke-width="7"/>
+  <use xlink:href="#chat" stroke="#211F1E" stroke-width="3.4"/>
+</svg>

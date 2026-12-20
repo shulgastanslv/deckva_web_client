@@ -1,6 +1,7 @@
 import { ActiveSelection, type FabricObject } from "fabric";
 import { snapBoundsToGuides } from "@/lib/infinity/align-guides";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { translateFrameChildren } from "@/lib/infinity/frame-move";
 import { isObjectInViewportForMath } from "@/lib/infinity/viewport-cull";
 import type { InfinityMeta } from "@/lib/infinity/manager-chrome";
@@ -41,6 +42,8 @@ export function moveFrameChildrenWithFrame(mgr: InfinityManager, target: FabricO
       });
       translateFrameChildren(children, frameId, dx, dy);
     }
+    hydrateFrameClipsOnCanvas(mgr.canvas);
+    mgr.canvas.requestRenderAll();
   }
 
 export function beginFrameDragFromPointer(mgr: InfinityManager, target: FabricObject | undefined) {

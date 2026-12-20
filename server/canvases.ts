@@ -22,6 +22,7 @@ export async function listCanvasesForUser(input: {
     where: {
       userId: input.userId,
       trashedAt: trashed ? { not: null } : null,
+      blockedAt: trashed ? undefined : null,
     },
     orderBy: trashed
       ? [{ trashedAt: "desc" }]
@@ -56,6 +57,7 @@ export async function getOwnedCanvas(userId: string, id: string) {
       id,
       userId,
       trashedAt: null,
+      blockedAt: null,
     },
     select: {
       id: true,

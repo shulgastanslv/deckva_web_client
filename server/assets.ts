@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function listMediaFoldersForUser(userId: string) {
   const rows = await prisma.mediaFolder.findMany({
-    where: { userId },
+    where: { userId, trashedAt: null },
     orderBy: { updatedAt: "desc" },
     take: MEDIA_FOLDER_MAX_PER_USER,
     select: {

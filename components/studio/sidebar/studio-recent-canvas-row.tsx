@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { emitCanvasesChanged } from "@/store/events";
 
 import { RecentCanvasPreview } from "@/components/studio/sidebar/studio-recent-canvas-preview";
+import { ShareWorkDialog } from "@/components/studio/share-work-dialog";
 import {
   canvasEditorPath,
   copyCanvasLink,
@@ -61,9 +62,11 @@ export function RecentCanvasRow({
 }) {
   const tMenu = useTranslations("studio.canvasMenu");
   const tBrowse = useTranslations("studio.browse");
+  const tShare = useTranslations("share");
   const router = useRouter();
   const [hoverOpen, setHoverOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(title);
   const [busy, setBusy] = useState(false);
@@ -230,7 +233,7 @@ export function RecentCanvasRow({
             <DropdownMenuItem
               className={menuItem}
               disabled={busy}
-              onSelect={() => void copyLink()}
+              onSelect={() => setShareOpen(true)}
             >
               <Share className={menuIcon} />
               {tMenu("share")}
@@ -241,7 +244,7 @@ export function RecentCanvasRow({
               onSelect={() => void copyLink()}
             >
               <Copy className={menuIcon} />
-              {tMenu("copyLink")}
+              {tShare("editorLink")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -263,6 +266,9 @@ export function RecentCanvasRow({
       >
         {hoverOpen && !menuOpen ? <RecentCanvasPreview canvasId={id} /> : null}
       </HoverCardContent>
+      {shareOpen && (
+        <ShareWorkDialog target={{ source: "canvas", id }} onClose={() => setShareOpen(false)} />
+      )}
     </HoverCard>
   );
 }

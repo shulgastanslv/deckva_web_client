@@ -1,13 +1,17 @@
-import type { DocBlock } from "@/lib/docs/types";
+import Image from "next/image";
+
+import type { DocBlock, DocSlug } from "@/lib/docs/types";
 import { landSerif } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
 
 export function DocsArticle({
+  slug,
   title,
   description,
   blocks,
   noteLabel,
 }: {
+  slug: DocSlug;
   title: string;
   description: string;
   blocks: DocBlock[];
@@ -15,17 +19,29 @@ export function DocsArticle({
 }) {
   return (
     <article className="min-w-0">
-      <h1
-        className={cn(
-          landSerif,
-          "text-[2rem] leading-[1.12] tracking-tight text-foreground sm:text-[2.35rem]",
-        )}
-      >
-        {title}
-      </h1>
-      <p className="mt-3 max-w-[42rem] text-[15px] leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+      <header className="flex flex-col gap-4 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-6">
+        <Image
+          src={`/brand-kit/docs/${slug}.svg`}
+          alt=""
+          width={112}
+          height={112}
+          unoptimized
+          className="size-16 shrink-0 sm:size-28"
+        />
+        <div className="min-w-0">
+          <h1
+            className={cn(
+              landSerif,
+              "text-[2rem] leading-[1.12] tracking-tight text-foreground sm:text-[2.35rem]",
+            )}
+          >
+            {title}
+          </h1>
+          <p className="mt-3 max-w-[42rem] text-[15px] leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        </div>
+      </header>
       <div className="mt-10 space-y-5">
         {blocks.map((block, index) => (
           <DocBlockView key={`${block.type}-${index}`} block={block} noteLabel={noteLabel} />
