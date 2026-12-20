@@ -20,8 +20,6 @@ import {
   type PublicFeedItem,
   type PublicFeedKind,
 } from "@/actions/public-feed";
-import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
-import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { XIcon as X } from "@/components/icons/x";
 import { publicWorkKey } from "@/components/studio/public-works-masonry";
 import {
@@ -130,10 +128,6 @@ export function PublicWorkViewer({
     );
     return [...sameAuthor, ...sameKind].slice(0, 7);
   }, [item, items]);
-
-  const index = item
-    ? items.findIndex((row) => publicWorkKey(row) === publicWorkKey(item))
-    : -1;
 
   const revokeUploads = (rows: LocalUpload[]) => {
     for (const row of rows) {
@@ -346,13 +340,14 @@ export function PublicWorkViewer({
     }
   };
 
-  const go = useCallback(
+  const goSlide = useCallback(
     (delta: number) => {
-      if (index < 0 || items.length === 0) return;
-      const next = items[(index + delta + items.length) % items.length];
-      if (next) onSelect(next);
+      if (slides.length < 2) return;
+      setSlideIndex(
+        (current) => (current + delta + slides.length) % slides.length,
+      );
     },
-    [index, items, onSelect],
+    [slides.length],
   );
 
   useEffect(() => {
@@ -375,12 +370,18 @@ export function PublicWorkViewer({
       ) {
         return;
       }
-      if (event.key === "ArrowLeft") go(-1);
-      if (event.key === "ArrowRight") go(1);
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goSlide(-1);
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goSlide(1);
+      }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [go, lightboxOpen, open, shareOpen]);
+  }, [goSlide, lightboxOpen, open, shareOpen]);
 
   const previewSrc = slides[slideIndex]?.previewSrc ?? item?.previewSrc ?? "";
 
@@ -422,26 +423,6 @@ export function PublicWorkViewer({
             >
               <X className="size-5 stroke-[1.5]" />
             </button>
-            {items.length > 1 ? (
-              <>
-                <button
-                  type="button"
-                  aria-label={t("previous")}
-                  onClick={() => go(-1)}
-                  className="absolute top-1/2 left-2 z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-md bg-muted/50 text-foreground md:inline-flex"
-                >
-                  <ChevronLeft className="size-5 stroke-[1.5]" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={t("next")}
-                  onClick={() => go(1)}
-                  className="absolute top-1/2 right-[23.25rem] z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-md bg-muted/50 text-foreground md:inline-flex"
-                >
-                  <ChevronRight className="size-5 stroke-[1.5]" />
-                </button>
-              </>
-            ) : null}
             <PublicWorkPreview
               item={item}
               templates={templates}
