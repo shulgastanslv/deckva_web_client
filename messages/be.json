@@ -78,6 +78,7 @@
     "required": "Абавязкова",
     "empty": "Пуста",
     "tryAgain": "Паспрабаваць зноў",
+    "error": "Памылка",
     "somethingWentWrong": "Нешта пайшло не так",
     "saving": "Захаванне…",
     "saved": "Захавана",
@@ -3608,7 +3609,12 @@
       "longestStreak": "Самая доўгая серыя",
       "currentStreak": "Бягучая серыя",
       "streakDays": "{count, plural, one {# дзень} few {# дні} many {# дзён} other {# дня}}",
-      "resetsHint": "Абнаўляецца апоўначы UTC."
+      "resetsHint": "Абнаўляецца апоўначы UTC.",
+      "errors": {
+        "getProfile": "Не ўдалося загрузіць профіль",
+        "updateProfile": "Не ўдалося абнавіць профіль",
+        "deleteAccount": "Не ўдалося выдаліць акаўнт"
+      }
     },
     "export": {
       "title": "Экспарт",
@@ -4617,6 +4623,36 @@
       "slideAlt": "Слайд {n}",
       "previewAlt": "Прэвью {n}"
     },
+    "phonePreview": {
+      "emptySlide": "Пусты слайд",
+      "viewAllComments": "Глядзець усе каментарыі",
+      "following": "Падпіскі",
+      "forYou": "Для вас",
+      "share": "Падзяліцца",
+      "sendMessage": "Напісаць",
+      "post": "Публікацыя",
+      "search": "Пошук",
+      "demoBio": "Заснавальнік · 1 240 падпісчыкаў",
+      "stories": "Stories",
+      "clean": "Чысты",
+      "like": "Падабаецца",
+      "comment": "Каментарый",
+      "repost": "Рэпост",
+      "send": "Адправіць",
+      "close": "Закрыць",
+      "newPost": "Новы пост",
+      "previewingThreads": "Прэвью слайда ў Threads",
+      "previewingTikTok": "Прэвью слайда ў TikTok",
+      "previewingX": "Прэвью слайда ў X",
+      "previewingLinkedIn": "Прэвью слайда ў LinkedIn",
+      "previewingInstagram": "Прэвью слайда ў Instagram",
+      "previewingClean": "Мінімальнае прэвью каруселі",
+      "preparing": "Рыхтуем прэвью…",
+      "previousSlide": "Папярэдні слайд",
+      "nextSlide": "Наступны слайд",
+      "save": "Захаваць",
+      "originalSound": "Арыгінальны гук"
+    },
     "header": {
       "save": "Захаваць",
       "saved": "Захавана",
@@ -4634,7 +4670,7 @@
       "expandCanvas": "Разгарнуць палатно",
       "fileMenu": "Файл",
       "logoMenu": "Меню Канваса",
-      "home": "Home",
+      "home": "Галоўная",
       "newCanvas": "Новы канвас",
       "deleteCanvas": "Выдаліць канвас",
       "localHistory": "Лакальная гісторыя",

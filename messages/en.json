@@ -78,6 +78,7 @@
     "required": "Required",
     "empty": "Empty",
     "tryAgain": "Try again",
+    "error": "Error",
     "somethingWentWrong": "Something went wrong",
     "saving": "Saving…",
     "saved": "Saved",
@@ -3608,7 +3609,12 @@
       "longestStreak": "Longest streak",
       "currentStreak": "Current streak",
       "streakDays": "{count, plural, one {# day} other {# days}}",
-      "resetsHint": "Resets at midnight UTC."
+      "resetsHint": "Resets at midnight UTC.",
+      "errors": {
+        "getProfile": "Couldn't load profile",
+        "updateProfile": "Couldn't update profile",
+        "deleteAccount": "Couldn't delete account"
+      }
     },
     "export": {
       "title": "Export",
@@ -4616,6 +4622,36 @@
       "emptySlide": "Empty slide",
       "slideAlt": "Slide {n}",
       "previewAlt": "Preview {n}"
+    },
+    "phonePreview": {
+      "emptySlide": "Empty slide",
+      "viewAllComments": "View all comments",
+      "following": "Following",
+      "forYou": "For You",
+      "share": "Share",
+      "sendMessage": "Send message",
+      "post": "Post",
+      "search": "Search",
+      "demoBio": "Founder · 1,240 followers",
+      "stories": "Stories",
+      "clean": "Clean",
+      "like": "Like",
+      "comment": "Comment",
+      "repost": "Repost",
+      "send": "Send",
+      "close": "Close",
+      "newPost": "New post",
+      "previewingThreads": "Previewing this slide in Threads",
+      "previewingTikTok": "Previewing this slide on TikTok",
+      "previewingX": "Previewing this slide on X",
+      "previewingLinkedIn": "Previewing this slide on LinkedIn",
+      "previewingInstagram": "Previewing this slide on Instagram",
+      "previewingClean": "Minimal preview of this carousel",
+      "preparing": "Preparing preview…",
+      "previousSlide": "Previous slide",
+      "nextSlide": "Next slide",
+      "save": "Save",
+      "originalSound": "Original sound"
     },
     "header": {
       "save": "Save",

@@ -46,7 +46,7 @@ export function CarouselPreviewDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const t = useTranslations("editor.phonePreview");
+  const t = useTranslations("infinity.phonePreview");
   const tViewer = useTranslations("studio.workViewer");
   const tc = useTranslations("common");
   const manager = useInfinityManager();

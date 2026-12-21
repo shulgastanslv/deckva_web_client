@@ -78,6 +78,7 @@
     "required": "Обязательно",
     "empty": "Пусто",
     "tryAgain": "Попробовать снова",
+    "error": "Ошибка",
     "somethingWentWrong": "Что-то пошло не так",
     "saving": "Сохранение…",
     "saved": "Сохранено",
@@ -3608,7 +3609,12 @@
       "longestStreak": "Самая длинная серия",
       "currentStreak": "Текущая серия",
       "streakDays": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
-      "resetsHint": "Обновляется в полночь UTC."
+      "resetsHint": "Обновляется в полночь UTC.",
+      "errors": {
+        "getProfile": "Не удалось загрузить профиль",
+        "updateProfile": "Не удалось обновить профиль",
+        "deleteAccount": "Не удалось удалить аккаунт"
+      }
     },
     "export": {
       "title": "Экспорт",
@@ -4617,6 +4623,36 @@
       "slideAlt": "Слайд {n}",
       "previewAlt": "Превью {n}"
     },
+    "phonePreview": {
+      "emptySlide": "Пустой слайд",
+      "viewAllComments": "Смотреть все комментарии",
+      "following": "Подписки",
+      "forYou": "Для вас",
+      "share": "Поделиться",
+      "sendMessage": "Написать",
+      "post": "Публикация",
+      "search": "Поиск",
+      "demoBio": "Основатель · 1 240 подписчиков",
+      "stories": "Stories",
+      "clean": "Чистый",
+      "like": "Нравится",
+      "comment": "Комментарий",
+      "repost": "Репост",
+      "send": "Отправить",
+      "close": "Закрыть",
+      "newPost": "Новый пост",
+      "previewingThreads": "Превью слайда в Threads",
+      "previewingTikTok": "Превью слайда в TikTok",
+      "previewingX": "Превью слайда в X",
+      "previewingLinkedIn": "Превью слайда в LinkedIn",
+      "previewingInstagram": "Превью слайда в Instagram",
+      "previewingClean": "Минимальное превью карусели",
+      "preparing": "Готовим превью…",
+      "previousSlide": "Предыдущий слайд",
+      "nextSlide": "Следующий слайд",
+      "save": "Сохранить",
+      "originalSound": "Оригинальный звук"
+    },
     "header": {
       "save": "Сохранить",
       "saved": "Сохранено",
@@ -4634,7 +4670,7 @@
       "expandCanvas": "Развернуть холст",
       "fileMenu": "Файл",
       "logoMenu": "Меню проекта",
-      "home": "Home",
+      "home": "Главная",
       "newCanvas": "Новый канвас",
       "deleteCanvas": "Удалить канвас",
       "localHistory": "Локальная история",
