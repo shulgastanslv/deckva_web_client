@@ -73,6 +73,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { messages } from "@/lib/messages";
+import { localizedCanvasTitle } from "@/lib/studio/canvas-title";
 import { formatLibraryDate } from "@/lib/studio/library-format";
 import {
   useInvalidateCanvasesOnEvent,
@@ -140,7 +141,9 @@ export function StudioTrashPage() {
     const q = query.trim().toLowerCase();
     if (q) {
       rows = rows.filter((row) =>
-        (row.title.trim() || tc("untitledCarousel")).toLowerCase().includes(q),
+        localizedCanvasTitle(row.title, tc("untitledCarousel"))
+          .toLowerCase()
+          .includes(q),
       );
     }
     const sorted = [...rows].sort((a, b) => {
@@ -164,7 +167,7 @@ export function StudioTrashPage() {
   }, [canvasesQuery.data, nav, query, sort, sortAsc, tc]);
 
   const titleOf = (row: CanvasListItem) =>
-    row.title.trim() || tc("untitledCarousel");
+    localizedCanvasTitle(row.title, tc("untitledCarousel"));
 
   const restore = async (id: string) => {
     setBusyId(id);

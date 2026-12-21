@@ -935,12 +935,64 @@
     },
     "mcp": {
       "title": "MCP",
-      "lead": "MCP is available for every account. Use Deckva from an MCP client, or connect your own servers so generation can read their tools.",
-      "serverTitle": "Deckva MCP server",
-      "serverBody": "Point Cursor, Claude, or another client at this URL and send the token as a Bearer header.",
+      "lead": "Connect Deckva to your AI tool. Pick a client and the steps below show the exact setup.",
+      "docs": "Set up the MCP server",
+      "step1Title": "Create a token",
+      "step1Body": "MCP is available on every account. The token is shown once and goes to the client as Authorization: Bearer.",
+      "step2Title": "Pick your AI tool",
+      "step2Body": "Choose your client and we will show exactly how to connect it.",
+      "step3Title": "Open MCP settings",
+      "step4Title": "Add the Deckva server",
+      "step4Body": "Paste this configuration and save it. If you just created a token on this page, it is filled in.",
+      "step5Title": "Connect your account",
+      "step6Title": "Ready to use",
+      "copy": "Copy",
+      "copied": "Copied",
       "tokenName": "Token name",
       "createToken": "Create token",
       "revoke": "Revoke",
+      "tokenOnce": "Save the token now. It will not be shown again.",
+      "needToken": "Create a token first. Without it the client gets 401.",
+      "clients": {
+        "claude": "Claude",
+        "chatgpt": "ChatGPT",
+        "cursor": "Cursor",
+        "codex": "Codex",
+        "v0": "v0",
+        "other": "Other"
+      },
+      "open": {
+        "claude": "In Claude, open Settings → Connectors → Add custom connector.",
+        "chatgpt": "In ChatGPT, open Plugins → Add custom MCP server. That path does not work for Deckva yet: ChatGPT does not send a Bearer header.",
+        "cursor": "In Cursor, open Settings → Tools & MCP and choose New MCP Server. Use global settings for every project, or project settings for one workspace.",
+        "codex": "Codex reads ~/.codex/config.toml. The CLI and the IDE extension use the same file.",
+        "v0": "In a v0 chat, open the + menu and choose MCPs.",
+        "other": "Open MCP settings in any client that can speak Streamable HTTP and send its own Authorization header."
+      },
+      "add": {
+        "claude": "Enter the server URL and an Authorization header whose value is Bearer plus the token.",
+        "chatgpt": "For OpenAI models, pass the same URL and header through the Responses API. Or connect the server in Cursor, Claude, Codex, or v0.",
+        "cursor": "Paste this configuration into your mcp.json file and save it.",
+        "codex": "Add the server table. Keep the token in the DECKVA_MCP_TOKEN environment variable.",
+        "v0": "Set the URL to https://deckva.by/api/mcp and auth to Bearer Token.",
+        "other": "Send the URL and Authorization: Bearer with the token. If the client only speaks stdio, use the mcp-remote bridge."
+      },
+      "connectStep": {
+        "claude": "Save the connector. Claude sends the token on every request to Deckva.",
+        "chatgpt": "The ChatGPT UI offers OAuth or no authentication. Deckva answers 401 without a token.",
+        "cursor": "Enable the deckva server in the MCP list. No browser sign-in is required: the token is already in the header.",
+        "codex": "Set the DECKVA_MCP_TOKEN environment variable and restart Codex.",
+        "v0": "Save the server and enable it for the chat.",
+        "other": "Save the config and restart the client so it reads the header again."
+      },
+      "ready": {
+        "claude": "Ask Claude to call deckva_list_canvases to confirm the connection.",
+        "chatgpt": "When ChatGPT can send a header, or Deckva adds OAuth, this client can be connected like the others.",
+        "cursor": "Deckva is now available to Cursor. Ask the agent to call deckva_list_canvases.",
+        "codex": "Deckva is now available to Codex. Ask it to call deckva_list_canvases.",
+        "v0": "Deckva is now available to v0 during chat generation.",
+        "other": "The client is connected when initialize succeeds with the same Bearer token."
+      },
       "clientTitle": "Your MCP servers",
       "clientBody": "Add a public HTTPS endpoint. Deckva stores the token encrypted and calls read-only tools during generation.",
       "serverName": "Name",
@@ -2146,7 +2198,8 @@
       "client": {
         "title": "Deckva as a client",
         "body": "Add an HTTPS MCP server. The studio lists its tools and uses read-only results while a carousel is generated."
-      }
+      },
+      "docs": "Set up the MCP server"
     }
   },
   "docs": {
@@ -3169,6 +3222,9 @@
       "previewingInstagram": "Previewing this slide on Instagram",
       "previewingClean": "Minimal preview of this carousel",
       "preparing": "Preparing preview…",
+      "close": "Close",
+      "previousSlide": "Previous slide",
+      "nextSlide": "Next slide",
       "save": "Save",
       "originalSound": "Original sound"
     },

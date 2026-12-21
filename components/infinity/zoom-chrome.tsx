@@ -36,8 +36,6 @@ import { normalizeHex, toPickerHex } from "@/lib/color/palette";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { PipetteIcon } from "../icons/pipette";
-import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
-
 const menuIconClass = infinityChromeIcon;
 
 const BG_PRESETS = [
@@ -160,13 +158,6 @@ export function InfinityZoomChrome() {
         >
           <SquareDashed className={menuIconClass} />
         </Button>
-
-        <div className="hidden sm:contents">
-          <InfinityKeyboardShortcutsMenu
-            side={menuSide}
-            triggerClassName={infinityChromeSize}
-          />
-        </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

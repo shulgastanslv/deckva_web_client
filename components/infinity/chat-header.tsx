@@ -14,11 +14,16 @@ import {
 } from "@/components/infinity/chrome-ui";
 import { ArrowLeftIcon as ArrowLeft } from "@/components/icons/arrow-left";
 import { CanvasSaveCloud } from "@/components/infinity/canvas-save-cloud";
+import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/logo/logo";
 import { NotificationsMenu } from "@/components/studio/notifications-menu";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
+import {
+  isUntitledCanvasTitle,
+  localizedCanvasTitle,
+} from "@/lib/studio/canvas-title";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
@@ -44,12 +49,13 @@ export function InfinityChatHeader({
   const signedIn = status === "authenticated";
 
   useEffect(() => {
-    setName(canvasTitle);
-  }, [canvasTitle]);
+    setName(localizedCanvasTitle(canvasTitle, tc("untitledCarousel")));
+  }, [canvasTitle, tc]);
 
   const commitName = () => {
     const next = name.trim() || tc("untitledCarousel");
-    setName(next);
+    setName(localizedCanvasTitle(next, tc("untitledCarousel")));
+    if (isUntitledCanvasTitle(next) && isUntitledCanvasTitle(canvasTitle)) return;
     if (next !== canvasTitle) void rename(next);
   };
 
@@ -112,6 +118,10 @@ export function InfinityChatHeader({
             persist={persist}
             isDirty={isDirty}
             iconClassName={infinityChromeIcon}
+          />
+          <InfinityKeyboardShortcutsMenu
+            side="bottom"
+            triggerClassName={infinityChromeSize}
           />
         </div>
 

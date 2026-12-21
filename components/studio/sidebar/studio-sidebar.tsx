@@ -31,7 +31,11 @@ export function StudioSidebar({
           <div className="min-w-0 flex-1">
             <StudioUserNav variant="sidebar" />
           </div>
-          <NotificationsMenu className="hidden md:inline-flex" />
+          <NotificationsMenu
+            className="hidden md:inline-flex"
+            side="right"
+            align="end"
+          />
         </div>
       </div>
     </aside>

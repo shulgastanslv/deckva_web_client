@@ -26,7 +26,8 @@ export type DocBlock =
   | { type: "h2"; id: string; text: string }
   | { type: "ul"; items: string[] }
   | { type: "note"; text: string }
-  | { type: "table"; headers: [string, string]; rows: [string, string][] };
+  | { type: "table"; headers: [string, string]; rows: [string, string][] }
+  | { type: "pre"; text: string };
 
 export type DocLocaleCopy = {
   title: string;

@@ -94,6 +94,14 @@ function DocBlockView({
     );
   }
 
+  if (block.type === "pre") {
+    return (
+      <pre className="max-w-[42rem] overflow-x-auto rounded-md bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-foreground">
+        <code>{block.text}</code>
+      </pre>
+    );
+  }
+
   if (block.type === "note") {
     return (
       <aside className="max-w-[42rem] rounded-md bg-muted/40 px-4 py-3.5">

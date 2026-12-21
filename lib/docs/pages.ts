@@ -50,6 +50,9 @@ function table(
 ): DocBlock {
   return { type: "table", headers, rows };
 }
+function pre(text: string): DocBlock {
+  return { type: "pre", text };
+}
 
 export const DOC_PAGES: DocPage[] = [
   page(
@@ -87,6 +90,7 @@ export const DOC_PAGES: DocPage[] = [
           "Холст и фреймы — устройство бесконечной доски и слайдов.",
           "Инструменты, выделение, текст, медиа и слои — ежедневная правка.",
           "Навигация, экспорт и горячие клавиши — скорость и выдача файла.",
+          "MCP — как подключить Deckva к Cursor, Claude, Codex и другим клиентам.",
         ]),
       ],
       en: [
@@ -114,6 +118,7 @@ export const DOC_PAGES: DocPage[] = [
           "Canvas and frames — the infinite board and the slides.",
           "Tools, selection, type, media, and layers — everyday editing.",
           "Navigation, export, and shortcuts — speed and file output.",
+          "MCP — how to connect Deckva to Cursor, Claude, Codex, and other clients.",
         ]),
       ],
       be: [
@@ -141,6 +146,7 @@ export const DOC_PAGES: DocPage[] = [
           "Холст і фрэймы — бясконцая дошка і слайды.",
           "Інструменты, вылучэнне, тэкст, медыя і слаі — штодзённая праўка.",
           "Навігацыя, экспарт і гарачыя клавішы — хуткасць і выдача файла.",
+          "MCP — як падключыць Deckva да Cursor, Claude, Codex і іншых кліентаў.",
         ]),
       ],
     },
@@ -1201,16 +1207,24 @@ export const DOC_PAGES: DocPage[] = [
   page(
     "mcp",
     "work",
-    t("MCP", "MCP", "MCP"),
+    t("Настройка MCP-сервера", "Set up the MCP server", "Налады MCP-сервера"),
     t(
-      "MCP доступен на любом аккаунте: Deckva работает и сервером, и клиентом.",
-      "MCP is available on every account: Deckva works as both a server and a client.",
-      "MCP даступны на любым акаўнце: Deckva працуе і серверам, і кліентам.",
+      "Подключите Cursor, Claude, Codex, v0 или другой MCP-клиент к Deckva. Сервер доступен на любом аккаунте.",
+      "Connect Cursor, Claude, Codex, v0, or another MCP client to Deckva. The server is available on every account.",
+      "Падключыце Cursor, Claude, Codex, v0 ці іншы MCP-кліент да Deckva. Сервер даступны на любым акаўнце.",
     ),
     {
       ru: [
-        p("Откройте студию → MCP. Создайте токен и передайте его MCP-клиенту как Bearer. Адрес сервера: https://deckva.by/api/mcp."),
-        h2("server", "Сервер"),
+        p("MCP-сервер Deckva даёт любому клиенту с Model Context Protocol инструменты студии: список каруселей, бренд-киты и генерацию. Адрес один: https://deckva.by/api/mcp. Авторизация — токен в заголовке Authorization: Bearer."),
+        h2("quick", "Коротко"),
+        ul([
+          "Адрес сервера: https://deckva.by/api/mcp",
+          "MCP доступен на любом аккаунте, отдельный тариф не нужен.",
+          "Создайте токен в студии → MCP. Он показывается один раз.",
+          "Клиент должен уметь слать свой заголовок Authorization. Одного URL недостаточно.",
+        ]),
+        note("Токен храните как пароль. Не кладите его в публичный репозиторий и не передавайте в query-строке URL."),
+        h2("tools", "Инструменты"),
         ul([
           "deckva_list_canvases — список каруселей",
           "deckva_get_canvas — карусель и ссылка в редактор",
@@ -1219,13 +1233,89 @@ export const DOC_PAGES: DocPage[] = [
           "deckva_list_brand_kits — бренд-киты",
           "deckva_generate_carousel — генерация в рамках лимита аккаунта",
         ]),
-        h2("client", "Клиент"),
-        p("Добавьте HTTPS MCP-сервер. Студия читает tools, resources и prompts. При генерации карусели Deckva вызывает безопасные read-only инструменты и передаёт короткий контекст."),
-        note("Токен показывается один раз. Храните его как пароль."),
+        h2("start", "С чего начать"),
+        ul([
+          "Откройте студию → MCP и создайте токен.",
+          "Выберите клиент: Cursor, Claude, Codex, v0 или другой MCP-клиент с заголовками.",
+          "Вставьте адрес сервера и токен так, как описано ниже.",
+          "Попросите модель вызвать deckva_list_canvases — это дешёвая проверка связи.",
+        ]),
+        h2("cursor", "Cursor"),
+        p("Откройте Settings → Tools & MCP или файл mcp.json: ~/.cursor/mcp.json для всех проектов, .cursor/mcp.json — для одного. Вставьте конфиг и подставьте токен. Можно держать токен в переменной окружения: Bearer ${env:DECKVA_MCP_TOKEN}."),
+        pre(`{
+  "mcpServers": {
+    "deckva": {
+      "url": "https://deckva.by/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_DECKVA_TOKEN"
+      }
+    }
+  }
+}`),
+        p("Сохраните файл и включите сервер в списке MCP. Инструменты Deckva появятся у агента."),
+        h2("claude", "Claude"),
+        p("В Claude откройте Settings → Connectors → Add custom connector. Укажите URL https://deckva.by/api/mcp и добавьте заголовок Authorization со значением Bearer и токеном. Claude отправляет значение как есть, поэтому слово Bearer и пробел обязательны."),
+        p("Если в вашей сборке Claude Desktop нет поля заголовка, подключите сервер через mcp-remote в claude_desktop_config.json. Нужен Node.js. На Windows пробел после двоеточия в args ломает заголовок, поэтому токен лежит в env."),
+        pre(`{
+  "mcpServers": {
+    "deckva": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://deckva.by/api/mcp", "--header", "Authorization:\${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer YOUR_DECKVA_TOKEN" }
+    }
+  }
+}`),
+        h2("codex", "Codex"),
+        p("Codex читает ~/.codex/config.toml. Добавьте таблицу сервера и передайте токен через переменную окружения DECKVA_MCP_TOKEN — в файл попадает только имя переменной."),
+        pre(`[mcp_servers.deckva]
+url = "https://deckva.by/api/mcp"
+bearer_token_env_var = "DECKVA_MCP_TOKEN"`),
+        h2("v0", "v0"),
+        p("В чате v0 откройте меню + → MCPs → свой сервер. URL: https://deckva.by/api/mcp. Тип авторизации: Bearer Token, значение — токен Deckva без слова Bearer, если поле само добавляет схему. Если v0 просит полный заголовок, укажите Authorization: Bearer YOUR_DECKVA_TOKEN."),
+        h2("chatgpt", "ChatGPT"),
+        p("Свой MCP в ChatGPT добавляется как плагин: URL сервера и способ входа. Сейчас интерфейс ChatGPT умеет OAuth или вход без авторизации и не отправляет постоянный заголовок Authorization. Сервер Deckva без Bearer-токена отвечает 401, поэтому этот путь для ChatGPT пока закрыт."),
+        p("Чтобы вызывать Deckva из моделей OpenAI, используйте Responses API: в описании MCP-инструмента передайте server_url и headers.Authorization. Либо подключите тот же сервер в Cursor, Claude, Codex или v0."),
+        pre(`{
+  "type": "mcp",
+  "server_label": "deckva",
+  "server_url": "https://deckva.by/api/mcp",
+  "headers": {
+    "Authorization": "Bearer YOUR_DECKVA_TOKEN"
+  }
+}`),
+        h2("other", "Другие нейросети и клиенты"),
+        p("Подойдёт любой клиент, который ходит на Streamable HTTP MCP и умеет слать заголовок. Минимальный запрос:"),
+        pre(`POST https://deckva.by/api/mcp
+Authorization: Bearer YOUR_DECKVA_TOKEN
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"1.0"}}}`),
+        ul([
+          "Claude Code: claude mcp add --transport http deckva https://deckva.by/api/mcp --header \"Authorization: Bearer YOUR_DECKVA_TOKEN\"",
+          "Если клиент понимает только локальный stdio, поставьте мост mcp-remote и тот же заголовок.",
+          "Клиент без поля заголовка и без OAuth к Deckva не подключится.",
+        ]),
+        h2("client", "Deckva как клиент"),
+        p("В студии → MCP можно добавить свой HTTPS MCP-сервер. Deckva читает tools, resources и prompts. При генерации карусели вызываются безопасные read-only инструменты, короткий контекст попадает в сборку."),
+        h2("errors", "Если не подключается"),
+        ul([
+          "401 — нет заголовка, токен отозван или клиент отправил пустое значение вместо токена.",
+          "После правки конфига полностью перезапустите клиент.",
+          "Проверьте связь curl-запросом initialize с тем же Bearer-токеном.",
+        ]),
       ],
       en: [
-        p("Open Studio → MCP. Create a token and pass it to an MCP client as a Bearer header. Server URL: https://deckva.by/api/mcp."),
-        h2("server", "Server"),
+        p("The Deckva MCP server gives any Model Context Protocol client the studio tools: carousel lists, brand kits, and generation. The URL is https://deckva.by/api/mcp. Auth is a token in the Authorization: Bearer header."),
+        h2("quick", "Quick reference"),
+        ul([
+          "Server URL: https://deckva.by/api/mcp",
+          "MCP is available on every account. No separate plan is required.",
+          "Create a token in Studio → MCP. It is shown once.",
+          "The client must send its own Authorization header. The URL alone is not enough.",
+        ]),
+        note("Store the token like a password. Do not commit it, and do not put it in a URL query string."),
+        h2("tools", "Tools"),
         ul([
           "deckva_list_canvases — list carousels",
           "deckva_get_canvas — carousel and editor link",
@@ -1234,13 +1324,89 @@ export const DOC_PAGES: DocPage[] = [
           "deckva_list_brand_kits — brand kits",
           "deckva_generate_carousel — generate within the account limit",
         ]),
-        h2("client", "Client"),
-        p("Add an HTTPS MCP server. The studio reads tools, resources, and prompts. While a carousel is generated, Deckva calls safe read-only tools and passes a short context."),
-        note("The token is shown once. Store it like a password."),
+        h2("start", "Getting started"),
+        ul([
+          "Open Studio → MCP and create a token.",
+          "Pick a client: Cursor, Claude, Codex, v0, or another MCP client that can send headers.",
+          "Add the server URL and the token as described below.",
+          "Ask the model to call deckva_list_canvases — a cheap connection check.",
+        ]),
+        h2("cursor", "Cursor"),
+        p("Open Settings → Tools & MCP, or edit mcp.json: ~/.cursor/mcp.json for every project, .cursor/mcp.json for one workspace. Paste the config and replace the token. You can keep the token in an environment variable: Bearer ${env:DECKVA_MCP_TOKEN}."),
+        pre(`{
+  "mcpServers": {
+    "deckva": {
+      "url": "https://deckva.by/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_DECKVA_TOKEN"
+      }
+    }
+  }
+}`),
+        p("Save the file and enable the server in the MCP list. Deckva tools then appear for the agent."),
+        h2("claude", "Claude"),
+        p("In Claude open Settings → Connectors → Add custom connector. Set the URL to https://deckva.by/api/mcp and add an Authorization header whose value is Bearer plus the token. Claude sends the value as entered, so the word Bearer and the space are required."),
+        p("If your Claude Desktop build has no header field, bridge the server with mcp-remote in claude_desktop_config.json. Node.js is required. On Windows a space after the colon in args breaks the header, so the token lives in env."),
+        pre(`{
+  "mcpServers": {
+    "deckva": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://deckva.by/api/mcp", "--header", "Authorization:\${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer YOUR_DECKVA_TOKEN" }
+    }
+  }
+}`),
+        h2("codex", "Codex"),
+        p("Codex reads ~/.codex/config.toml. Add a server table and pass the token through the DECKVA_MCP_TOKEN environment variable — the file stores only the variable name."),
+        pre(`[mcp_servers.deckva]
+url = "https://deckva.by/api/mcp"
+bearer_token_env_var = "DECKVA_MCP_TOKEN"`),
+        h2("v0", "v0"),
+        p("In a v0 chat open + → MCPs → custom server. URL: https://deckva.by/api/mcp. Auth: Bearer Token. Paste the Deckva token without the word Bearer if the field adds the scheme itself. If v0 asks for a full header, use Authorization: Bearer YOUR_DECKVA_TOKEN."),
+        h2("chatgpt", "ChatGPT"),
+        p("A custom MCP server in ChatGPT is added as a plugin: server URL and a sign-in method. The ChatGPT UI currently supports OAuth or no authentication, and it does not send a fixed Authorization header. Deckva answers 401 without a Bearer token, so this path is closed for ChatGPT for now."),
+        p("To call Deckva from OpenAI models, use the Responses API and pass server_url plus headers.Authorization on the MCP tool. Or connect the same server in Cursor, Claude, Codex, or v0."),
+        pre(`{
+  "type": "mcp",
+  "server_label": "deckva",
+  "server_url": "https://deckva.by/api/mcp",
+  "headers": {
+    "Authorization": "Bearer YOUR_DECKVA_TOKEN"
+  }
+}`),
+        h2("other", "Other models and clients"),
+        p("Any client that speaks Streamable HTTP MCP and can send a header will work. A minimal request:"),
+        pre(`POST https://deckva.by/api/mcp
+Authorization: Bearer YOUR_DECKVA_TOKEN
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"1.0"}}}`),
+        ul([
+          "Claude Code: claude mcp add --transport http deckva https://deckva.by/api/mcp --header \"Authorization: Bearer YOUR_DECKVA_TOKEN\"",
+          "If the client only speaks local stdio, run the mcp-remote bridge with the same header.",
+          "A client with neither a header field nor OAuth cannot connect to Deckva.",
+        ]),
+        h2("client", "Deckva as a client"),
+        p("In Studio → MCP you can add your own HTTPS MCP server. Deckva reads tools, resources, and prompts. While a carousel is generated, safe read-only tools run and a short context is passed into the build."),
+        h2("errors", "If it does not connect"),
+        ul([
+          "401 — missing header, revoked token, or the client sent an empty value instead of the token.",
+          "Fully restart the client after editing its config.",
+          "Check the token with an initialize curl request and the same Bearer header.",
+        ]),
       ],
       be: [
-        p("Адкрыйце студыю → MCP. Стварыце токен і перадайце яго MCP-кліенту як Bearer. Адрас сервера: https://deckva.by/api/mcp."),
-        h2("server", "Сервер"),
+        p("MCP-сервер Deckva дае любому кліенту з Model Context Protocol інструменты студыі: спіс каруселяў, брэнд-кіты і генерацыю. Адрас адзін: https://deckva.by/api/mcp. Аўтарызацыя — токен у загалоўку Authorization: Bearer."),
+        h2("quick", "Коратка"),
+        ul([
+          "Адрас сервера: https://deckva.by/api/mcp",
+          "MCP даступны на любым акаўнце, асобны тарыф не патрэбны.",
+          "Стварыце токен у студыі → MCP. Ён паказваецца адзін раз.",
+          "Кліент павінен умець слаць свой загаловак Authorization. Аднаго URL недастаткова.",
+        ]),
+        note("Токен захоўвайце як пароль. Не кладзіце яго ў публічны рэпазіторый і не перадавайце ў query-радку URL."),
+        h2("tools", "Інструменты"),
         ul([
           "deckva_list_canvases — спіс каруселяў",
           "deckva_get_canvas — карусель і спасылка ў рэдактар",
@@ -1249,9 +1415,77 @@ export const DOC_PAGES: DocPage[] = [
           "deckva_list_brand_kits — брэнд-кіты",
           "deckva_generate_carousel — генерацыя ў межах ліміту акаўнта",
         ]),
-        h2("client", "Кліент"),
-        p("Дадайце HTTPS MCP-сервер. Студыя чытае tools, resources і prompts. Пры генерацыі каруселі Deckva выклікае бяспечныя read-only інструменты і перадае кароткі кантэкст."),
-        note("Токен паказваецца адзін раз. Захоўвайце яго як пароль."),
+        h2("start", "З чаго пачаць"),
+        ul([
+          "Адкрыйце студыю → MCP і стварыце токен.",
+          "Выберыце кліент: Cursor, Claude, Codex, v0 ці іншы MCP-кліент з загалоўкамі.",
+          "Устаўце адрас сервера і токен так, як апісана ніжэй.",
+          "Папрасіце мадэль выклікаць deckva_list_canvases — так правяраецца сувязь.",
+        ]),
+        h2("cursor", "Cursor"),
+        p("Адкрыйце Settings → Tools & MCP або файл mcp.json: ~/.cursor/mcp.json для ўсіх праектаў, .cursor/mcp.json — для аднаго. Устаўце канфіг і падстаўце токен. Можна трымаць токен у зменнай асяроддзя: Bearer ${env:DECKVA_MCP_TOKEN}."),
+        pre(`{
+  "mcpServers": {
+    "deckva": {
+      "url": "https://deckva.by/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_DECKVA_TOKEN"
+      }
+    }
+  }
+}`),
+        p("Захавайце файл і ўключыце сервер у спісе MCP. Інструменты Deckva з’явяцца ў агента."),
+        h2("claude", "Claude"),
+        p("У Claude адкрыйце Settings → Connectors → Add custom connector. Пакажыце URL https://deckva.by/api/mcp і дадайце загаловак Authorization са значэннем Bearer і токенам. Claude адпраўляе значэнне як ёсць, таму слова Bearer і прабел абавязковыя."),
+        p("Калі ў вашай зборцы Claude Desktop няма поля загалоўка, падключыце сервер праз mcp-remote у claude_desktop_config.json. Патрэбны Node.js. На Windows прабел пасля двукроп’я ў args ламае загаловак, таму токен ляжыць у env."),
+        pre(`{
+  "mcpServers": {
+    "deckva": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://deckva.by/api/mcp", "--header", "Authorization:\${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer YOUR_DECKVA_TOKEN" }
+    }
+  }
+}`),
+        h2("codex", "Codex"),
+        p("Codex чытае ~/.codex/config.toml. Дадайце табліцу сервера і перадайце токен праз зменную асяроддзя DECKVA_MCP_TOKEN — у файл трапляе толькі імя зменнай."),
+        pre(`[mcp_servers.deckva]
+url = "https://deckva.by/api/mcp"
+bearer_token_env_var = "DECKVA_MCP_TOKEN"`),
+        h2("v0", "v0"),
+        p("У чаце v0 адкрыйце меню + → MCPs → свой сервер. URL: https://deckva.by/api/mcp. Тып аўтарызацыі: Bearer Token, значэнне — токен Deckva без слова Bearer, калі поле само дадае схему. Калі v0 просіць поўны загаловак, пакажыце Authorization: Bearer YOUR_DECKVA_TOKEN."),
+        h2("chatgpt", "ChatGPT"),
+        p("Свой MCP у ChatGPT дадаецца як плагін: URL сервера і спосаб уваходу. Зараз інтэрфейс ChatGPT умее OAuth або ўваход без аўтарызацыі і не адпраўляе сталы загаловак Authorization. Сервер Deckva без Bearer-токена адказвае 401, таму гэты шлях для ChatGPT пакуль закрыты."),
+        p("Каб выклікаць Deckva з мадэляў OpenAI, выкарыстоўвайце Responses API: у апісанні MCP-інструмента перадайце server_url і headers.Authorization. Або падключыце той жа сервер у Cursor, Claude, Codex ці v0."),
+        pre(`{
+  "type": "mcp",
+  "server_label": "deckva",
+  "server_url": "https://deckva.by/api/mcp",
+  "headers": {
+    "Authorization": "Bearer YOUR_DECKVA_TOKEN"
+  }
+}`),
+        h2("other", "Іншыя нейрасеткі і кліенты"),
+        p("Падыдзе любы кліент, які ходзіць на Streamable HTTP MCP і ўмее слаць загаловак. Мінімальны запыт:"),
+        pre(`POST https://deckva.by/api/mcp
+Authorization: Bearer YOUR_DECKVA_TOKEN
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"1.0"}}}`),
+        ul([
+          "Claude Code: claude mcp add --transport http deckva https://deckva.by/api/mcp --header \"Authorization: Bearer YOUR_DECKVA_TOKEN\"",
+          "Калі кліент разумее толькі лакальны stdio, пастаўце мост mcp-remote і той жа загаловак.",
+          "Кліент без поля загалоўка і без OAuth да Deckva не падключыцца.",
+        ]),
+        h2("client", "Deckva як кліент"),
+        p("У студыі → MCP можна дадаць свой HTTPS MCP-сервер. Deckva чытае tools, resources і prompts. Пры генерацыі каруселі выклікаюцца бяспечныя read-only інструменты, кароткі кантэкст трапляе ў зборку."),
+        h2("errors", "Калі не падключаецца"),
+        ul([
+          "401 — няма загалоўка, токен адкліканы або кліент адправіў пустое значэнне замест токена.",
+          "Пасля праўкі канфіга цалкам перазапусціце кліент.",
+          "Праверце сувязь curl-запытам initialize з тым жа Bearer-токенам.",
+        ]),
       ],
     },
   ),
@@ -1287,6 +1521,7 @@ export function searchDocs(locale: AppLocale, query: string) {
         if (block.type === "p" || block.type === "note") return [block.text];
         if (block.type === "h2") return [block.text];
         if (block.type === "ul") return block.items;
+        if (block.type === "pre") return [block.text];
         return [...block.headers, ...block.rows.flat()];
       }),
     ]

@@ -45,6 +45,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { localizedCanvasTitle } from "@/lib/studio/canvas-title";
 import { formatLibraryDate } from "@/lib/studio/library-format";
 import {
   useInvalidateCanvasesOnEvent,
@@ -136,7 +137,9 @@ export function StudioLibraryPage() {
     const q = query.trim().toLowerCase();
     if (q) {
       rows = rows.filter((row) =>
-        (row.title.trim() || tc("untitledCarousel")).toLowerCase().includes(q),
+        localizedCanvasTitle(row.title, tc("untitledCarousel"))
+          .toLowerCase()
+          .includes(q),
       );
     }
     const sorted = [...rows].sort((a, b) =>
@@ -181,7 +184,7 @@ export function StudioLibraryPage() {
   };
 
   const titleOf = (row: CanvasListItem) =>
-    row.title.trim() || tc("untitledCarousel");
+    localizedCanvasTitle(row.title, tc("untitledCarousel"));
 
   const metaOf = (row: CanvasListItem) => {
     const when = formatLibraryDate(row.updatedAt, locale);

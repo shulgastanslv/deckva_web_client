@@ -14,6 +14,7 @@ import {
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
 import { studioEditorPath } from "@/lib/keys";
+import { localizedCanvasTitle } from "@/lib/studio/canvas-title";
 import { useUserCanvases } from "@/lib/studio/queries";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,7 @@ export function StudioSidebarSearchDialog({
     if (!q) return rows.slice(0, 12);
     return rows
       .filter((row) =>
-        (row.title.trim() || untitled).toLowerCase().includes(q),
+        localizedCanvasTitle(row.title, untitled).toLowerCase().includes(q),
       )
       .slice(0, 20);
   }, [canvasesQuery.data, query, untitled]);
@@ -119,7 +120,7 @@ export function StudioSidebarSearchDialog({
           ) : (
             <ul className="flex flex-col">
               {filtered.map((row) => {
-                const title = row.title.trim() || untitled;
+                const title = localizedCanvasTitle(row.title, untitled);
                 return (
                   <li key={row.id}>
                     <Link

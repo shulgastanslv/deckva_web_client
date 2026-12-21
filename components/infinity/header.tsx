@@ -10,7 +10,6 @@ import { ExportModal } from "@/components/export/export-modal";
 import { CarouselPreviewDialog } from "@/components/infinity/carousel-preview-dialog";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { EyeIcon as Eye } from "@/components/icons/eye";
-import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { LinkIcon as Link } from "@/components/icons/link";
 import { ShareWorkDialog } from "@/components/studio/share-work-dialog";
 import {
@@ -29,11 +28,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CanvasSaveCloud } from "@/components/infinity/canvas-save-cloud";
+import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import Logo from "@/components/logo/logo";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
+import {
+  isUntitledCanvasTitle,
+  localizedCanvasTitle,
+} from "@/lib/studio/canvas-title";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
+import { listCarouselSlideObjects } from "@/lib/studio/carousel-groups";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { cn } from "@/lib/utils";
@@ -86,12 +91,17 @@ export function Header({
   const setExportOpen = useInfinityStore((s) => s.setExportOpen);
   const selectionKind = useInfinityStore((s) => s.selectionKind);
   const zoom = useInfinityStore((s) => s.viewport.zoom);
+  const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const { rename, persist, remove } = useInfinityCanvas();
   const [name, setName] = useState(canvasTitle);
   const nameRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const signedIn = status === "authenticated";
   const hasSelection = selectionKind !== "none";
+  const hasCarousel = (() => {
+    void documentEpoch;
+    return Boolean(manager && listCarouselSlideObjects(manager).length > 0);
+  })();
   const mod =
     typeof navigator !== "undefined" &&
     /Mac|iPhone|iPad/.test(navigator.platform)
@@ -99,8 +109,9 @@ export function Header({
       : "Ctrl";
 
   useEffect(() => {
-    setName(stripSelectedObjectHint(canvasTitle) || canvasTitle);
-  }, [canvasTitle]);
+    const stripped = stripSelectedObjectHint(canvasTitle) || canvasTitle;
+    setName(localizedCanvasTitle(stripped, tc("untitledCarousel")));
+  }, [canvasTitle, tc]);
 
   useEffect(() => {
     setChromeDimmed(true);
@@ -111,6 +122,10 @@ export function Header({
   const commitName = () => {
     const next = name.trim() || tc("untitledCarousel");
     setName(next);
+    if (isUntitledCanvasTitle(next) && isUntitledCanvasTitle(canvasTitle)) {
+      setName(tc("untitledCarousel"));
+      return;
+    }
     if (next !== canvasTitle) void rename(next);
   };
 
@@ -348,6 +363,10 @@ export function Header({
             buttonClassName={headerControlSize}
             iconClassName={headerIconClass}
           />
+          <InfinityKeyboardShortcutsMenu
+            side="bottom"
+            triggerClassName={headerControlSize}
+          />
         </div>
 
         <div className={cn(chromeCluster, "gap-1 sm:gap-2")}>
@@ -365,7 +384,6 @@ export function Header({
               >
                 <Link className={headerIconClass} />
                 <span className="hidden sm:inline">{tc("share")}</span>
-                <ChevronRight className="size-3.5 stroke-[1.5]" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -373,17 +391,19 @@ export function Header({
               sideOffset={8}
               className="w-max min-w-0 rounded-2xl p-1.5"
             >
-              <DropdownMenuItem
-                className={cn(menuItem, "gap-2")}
-                onSelect={() =>
-                  requireAuth(() => {
-                    if (canvasId) setShareOpen(true);
-                  })
-                }
-              >
-                <Link className={headerIconClass} />
-                {t("shareLink")}
-              </DropdownMenuItem>
+              {hasCarousel ? (
+                <DropdownMenuItem
+                  className={cn(menuItem, "gap-2")}
+                  onSelect={() =>
+                    requireAuth(() => {
+                      if (canvasId) setShareOpen(true);
+                    })
+                  }
+                >
+                  <Link className={headerIconClass} />
+                  {t("shareLink")}
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 className={cn(menuItem, "gap-2")}
                 onSelect={() => setPreviewOpen(true)}

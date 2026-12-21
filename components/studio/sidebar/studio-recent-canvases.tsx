@@ -20,6 +20,7 @@ import {
   useInvalidateCanvasesOnEvent,
   useUserCanvases,
 } from "@/lib/studio/queries";
+import { localizedCanvasTitle } from "@/lib/studio/canvas-title";
 import { UrlParam } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
@@ -89,7 +90,7 @@ export function StudioRecentCanvases() {
     const q = filter.trim().toLowerCase();
     const match = (c: CanvasListItem) => {
       if (!q) return true;
-      const title = (c.title.trim() || untitled).toLowerCase();
+      const title = localizedCanvasTitle(c.title, untitled).toLowerCase();
       return title.includes(q);
     };
     const pinnedRows = sortCanvases(
@@ -136,7 +137,7 @@ export function StudioRecentCanvases() {
 
   const renderRows = (rows: CanvasListItem[]) =>
     rows.map((canvas) => {
-      const title = canvas.title.trim() || untitled;
+      const title = localizedCanvasTitle(canvas.title, untitled);
       return (
         <RecentCanvasRow
           key={canvas.id}

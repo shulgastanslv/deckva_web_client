@@ -935,12 +935,64 @@
     },
     "mcp": {
       "title": "MCP",
-      "lead": "MCP доступен на любом аккаунте. Подключайте Deckva из MCP-клиента или добавьте свои серверы, чтобы генерация читала их инструменты.",
-      "serverTitle": "MCP-сервер Deckva",
-      "serverBody": "Укажите этот адрес в Cursor, Claude или другом клиенте и передайте токен в заголовке Bearer.",
+      "lead": "Подключите Deckva к своей нейросети. Выберите клиент — ниже будет точная настройка.",
+      "docs": "Настройка MCP-сервера",
+      "step1Title": "Создайте токен",
+      "step1Body": "MCP доступен на любом аккаунте. Токен показывается один раз и уходит клиенту в заголовке Authorization: Bearer.",
+      "step2Title": "Выберите AI-инструмент",
+      "step2Body": "Выберите клиент — покажем, как именно его подключить.",
+      "step3Title": "Откройте настройки MCP",
+      "step4Title": "Добавьте сервер Deckva",
+      "step4Body": "Вставьте эту конфигурацию и сохраните. Если токен уже создан на этой странице, он подставится сам.",
+      "step5Title": "Подключите аккаунт",
+      "step6Title": "Можно пользоваться",
+      "copy": "Копировать",
+      "copied": "Скопировано",
       "tokenName": "Имя токена",
       "createToken": "Создать токен",
       "revoke": "Отозвать",
+      "tokenOnce": "Сохраните токен сейчас. Повторно он не покажется.",
+      "needToken": "Сначала создайте токен — без него клиент получит 401.",
+      "clients": {
+        "claude": "Claude",
+        "chatgpt": "ChatGPT",
+        "cursor": "Cursor",
+        "codex": "Codex",
+        "v0": "v0",
+        "other": "Другое"
+      },
+      "open": {
+        "claude": "В Claude откройте Settings → Connectors → Add custom connector.",
+        "chatgpt": "В ChatGPT откройте Plugins → Add custom MCP server. Этот путь для Deckva сейчас не сработает: ChatGPT не отправляет Bearer-заголовок.",
+        "cursor": "В Cursor откройте Settings → Tools & MCP и выберите New MCP Server. Глобальный mcp.json действует во всех проектах, проектный — в одном.",
+        "codex": "Codex читает ~/.codex/config.toml. Туда же смотрят CLI и расширение IDE.",
+        "v0": "В чате v0 откройте меню + и выберите MCPs.",
+        "other": "Откройте настройки MCP любого клиента, который умеет Streamable HTTP и свой заголовок Authorization."
+      },
+      "add": {
+        "claude": "Укажите URL сервера и заголовок Authorization со значением Bearer и токеном.",
+        "chatgpt": "Для моделей OpenAI передайте тот же URL и заголовок через Responses API. Либо подключите сервер в Cursor, Claude, Codex или v0.",
+        "cursor": "Вставьте конфигурацию в mcp.json и сохраните файл.",
+        "codex": "Добавьте таблицу сервера. Токен лучше держать в переменной DECKVA_MCP_TOKEN.",
+        "v0": "Укажите URL https://deckva.by/api/mcp и авторизацию Bearer Token.",
+        "other": "Передайте URL и заголовок Authorization: Bearer с токеном. Если клиент умеет только stdio, используйте мост mcp-remote."
+      },
+      "connectStep": {
+        "claude": "Сохраните коннектор. Claude отправит токен в каждом запросе к Deckva.",
+        "chatgpt": "В интерфейсе ChatGPT выберите OAuth или вход без авторизации. Deckva без токена ответит 401.",
+        "cursor": "Включите сервер deckva в списке MCP. Отдельный вход в браузере не нужен: токен уже в заголовке.",
+        "codex": "Задайте переменную окружения DECKVA_MCP_TOKEN и перезапустите Codex.",
+        "v0": "Сохраните сервер и включите его для чата.",
+        "other": "Сохраните конфиг и перезапустите клиент, чтобы он заново прочитал заголовок."
+      },
+      "ready": {
+        "claude": "Попросите Claude вызвать deckva_list_canvases — так проверяется связь.",
+        "chatgpt": "Когда ChatGPT научится слать заголовок или Deckva получит OAuth, этот клиент можно будет добавить так же, как остальные.",
+        "cursor": "Deckva доступен Cursor. Попросите агента вызвать deckva_list_canvases.",
+        "codex": "Deckva доступен Codex. Попросите вызвать deckva_list_canvases.",
+        "v0": "Deckva доступен v0 во время генерации в чате.",
+        "other": "Клиент подключён, если initialize проходит с тем же Bearer-токеном."
+      },
       "clientTitle": "Ваши MCP-серверы",
       "clientBody": "Добавьте публичный HTTPS-адрес. Deckva хранит токен в зашифрованном виде и вызывает безопасные инструменты при генерации.",
       "serverName": "Имя",
@@ -2146,7 +2198,8 @@
       "client": {
         "title": "Deckva как клиент",
         "body": "Добавьте HTTPS MCP-сервер. Студия покажет его инструменты и подхватит безопасные результаты при генерации карусели."
-      }
+      },
+      "docs": "Настройка MCP-сервера"
     }
   },
   "docs": {
@@ -3169,6 +3222,9 @@
       "previewingInstagram": "Превью слайда в Instagram",
       "previewingClean": "Минимальное превью карусели",
       "preparing": "Готовим превью…",
+      "close": "Закрыть",
+      "previousSlide": "Предыдущий слайд",
+      "nextSlide": "Следующий слайд",
       "save": "Сохранить",
       "originalSound": "Оригинальный звук"
     },
@@ -4591,11 +4647,11 @@
       "localHistoryCurrent": "сейчас",
       "localHistoryNow": "сейчас",
       "localHistoryClose": "Закрыть",
-      "importImages": "Import images",
-      "duplicateSelection": "Duplicate selection",
-      "zoomToFit": "Zoom to fit",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
+      "importImages": "Импорт изображений",
+      "duplicateSelection": "Дублировать выделение",
+      "zoomToFit": "Показать всё",
+      "zoomIn": "Приблизить",
+      "zoomOut": "Отдалить",
       "deleteFailed": "Не удалось удалить канвас",
       "shareLink": "Поделиться ссылкой",
       "publishCommunity": "Опубликовать",

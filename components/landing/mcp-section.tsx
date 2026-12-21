@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -46,6 +47,14 @@ export function McpSection() {
         >
           {t("body")}
         </motion.p>
+        <motion.div {...reveal} className="mt-6">
+          <Link
+            href="/help/mcp"
+            className="text-[15px] text-foreground underline-offset-4 hover:underline"
+          >
+            {t("docs")}
+          </Link>
+        </motion.div>
         <div className="mt-12 grid w-full max-w-3xl gap-10 sm:mt-16 sm:grid-cols-2 sm:gap-12">
           {(["server", "client"] as const).map((key, index) => (
             <motion.article
