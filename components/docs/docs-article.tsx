@@ -1,6 +1,11 @@
 import Image from "next/image";
 
 import type { DocBlock, DocSlug } from "@/lib/docs/types";
+import {
+  isMcpClientId,
+  McpClientLogo,
+  McpClientLogoRow,
+} from "@/components/mcp/mcp-client-logo";
 import { landSerif } from "@/components/landing/landing-shell";
 import { cn } from "@/lib/utils";
 
@@ -40,11 +45,16 @@ export function DocsArticle({
           <p className="mt-3 max-w-[42rem] text-[15px] leading-relaxed text-muted-foreground">
             {description}
           </p>
+          {slug === "mcp" ? <McpClientLogoRow className="mt-5" /> : null}
         </div>
       </header>
       <div className="mt-10 space-y-5">
         {blocks.map((block, index) => (
-          <DocBlockView key={`${block.type}-${index}`} block={block} noteLabel={noteLabel} />
+          <DocBlockView
+            key={`${block.type}-${index}`}
+            block={block}
+            noteLabel={noteLabel}
+          />
         ))}
       </div>
     </article>
@@ -64,10 +74,11 @@ function DocBlockView({
         id={block.id}
         className="scroll-mt-24 pt-6 text-[1.2rem] font-medium tracking-tight text-foreground"
       >
-        <a href={`#${block.id}`} className="group inline-flex items-baseline gap-2">
+        <a href={`#${block.id}`} className="group inline-flex items-center gap-2">
           <span className="text-muted-foreground/0 transition-colors group-hover:text-muted-foreground">
             #
           </span>
+          {isMcpClientId(block.id) ? <McpClientLogo id={block.id} /> : null}
           {block.text}
         </a>
       </h2>

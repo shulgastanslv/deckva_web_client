@@ -17,8 +17,9 @@ import {
   type McpServerListItem,
   type McpTokenListItem,
 } from "@/actions/mcp";
-import { MoreIcon } from "@/components/icons/more";
+import { McpClientLogo } from "@/components/mcp/mcp-client-logo";
 import { Button } from "@/components/ui/button";
+import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -98,56 +99,7 @@ Accept: application/json, text/event-stream`;
 }
 
 function ClientMark({ id }: { id: McpClientId }) {
-  if (id === "other") {
-    return <MoreIcon className="size-5 stroke-[1.5]" />;
-  }
-
-  const paths: Record<Exclude<McpClientId, "other">, ReactNode> = {
-    claude: (
-      <path
-        d="M12 3.5 13.2 9l5.3-1.8-3.4 4.4 4.4 3.4-5.3-1.8L12 20.5 10.8 13.2 5.5 15l3.4-4.4L4.5 7.2 9.8 9 12 3.5Z"
-        fill="currentColor"
-      />
-    ),
-    chatgpt: (
-      <path
-        d="M12 4.2c1.4-1.6 4-.9 4.4 1.2 2.1.2 3.4 2.5 2.4 4.3 1.4 1.5.8 4.1-1.2 4.7-.2 2.1-2.6 3.3-4.4 2.2-1.5 1.4-4.1.8-4.7-1.2-2.1-.2-3.3-2.6-2.2-4.4C4.9 9.5 5.5 6.9 7.6 6.3 7.8 4.2 10.2 3 12 4.2Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    ),
-    cursor: (
-      <path
-        d="M7 5.5 17.5 12 12.2 13.4 10.4 18.5 7 5.5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    ),
-    codex: (
-      <path
-        d="M12 4.5 18.5 8v8L12 19.5 5.5 16V8L12 4.5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    ),
-    v0: (
-      <path
-        d="M6 7.5h3.2L12 15l2.8-7.5H18L13.4 18h-2.8L6 7.5Z"
-        fill="currentColor"
-      />
-    ),
-  };
-
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-      {paths[id]}
-    </svg>
-  );
+  return <McpClientLogo id={id} className="size-6" />;
 }
 
 function SetupStep({
@@ -242,6 +194,7 @@ export function StudioMcpPage() {
   };
 
   return (
+    <OverlayScroll className="h-full min-h-0">
     <div className={cn(gammaMainPad, "mx-auto w-full max-w-3xl")}>
       <div>
         <h1 className={cn(gammaMobileTitle, "md:text-[28px]")}>{t("title")}</h1>
@@ -566,5 +519,6 @@ export function StudioMcpPage() {
         ) : null}
       </section>
     </div>
+    </OverlayScroll>
   );
 }
