@@ -54,7 +54,7 @@ export function GammaPageShell({
       )}
     >
       {phoneChrome ? (
-        <div className="shrink-0 px-3.5 pb-2 pt-1 md:hidden">{phoneChrome}</div>
+        <div className="shrink-0 px-4 pb-3 pt-2 md:hidden">{phoneChrome}</div>
       ) : null}
 
       {sidebar ? (
@@ -72,7 +72,7 @@ export function GammaPageShell({
 
 /** Phone page title — one line, not a desktop side-rail headline. */
 export const gammaMobileTitle =
-  "text-[17px] font-semibold tracking-tight text-foreground";
+  "text-[34px] font-semibold leading-[1.05] tracking-tight text-foreground";
 
 /** Row under the phone title for selects / actions. */
 export const gammaMobileControls = "mt-2 flex items-center gap-2";
@@ -93,7 +93,7 @@ export function gammaSideNavItem(active: boolean, disabled = false) {
 }
 
 export const gammaMainPad =
-  "flex flex-1 flex-col gap-3 px-3.5 py-3 sm:gap-5 sm:px-8 sm:py-6";
+  "flex flex-1 flex-col gap-4 px-4 py-3 sm:gap-5 sm:px-8 sm:py-6";
 
 export const gammaSectionLabel =
   "px-2 text-[11px] font-normal uppercase tracking-wide text-muted-foreground";

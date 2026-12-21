@@ -398,6 +398,7 @@ export function InfinityGenerationPanel({
             resultBodyCarousel: t("resultBodyCarousel"),
             resultBodyImage: t("resultBodyImage"),
             resultBodyVideo: t("resultBodyVideo"),
+            generatingSlide: t("skeletonGenerating"),
           }}
         />
 

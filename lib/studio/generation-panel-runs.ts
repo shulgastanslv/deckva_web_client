@@ -196,13 +196,14 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
             ? replaceFrameIds.length
             : slidesCountRef.current,
     });
+    if (useInfinityStore.getState().canvasRevealed) {
+      useInfinityStore.getState().requestChatOpen();
+    }
     host.boardBeforeGenerateRef.current = host.manager
       ? host.manager.snapshot()
       : useInfinityStore.getState().document;
     const priorTarget = host.manager ? snapshotCanvasTarget(host.manager) : null;
     const cleanTopic = clipPipelineTopic(stripSelectedObjectHint(text) || text);
-    useInfinityStore.getState().setCanvasRevealed(true);
-    useInfinityStore.getState().requestChatOpen();
     host.beginTrace([
       { label: host.t("tracePrepare"), status: "done" },
       { label: host.t("traceGenerate"), status: "running" },
@@ -443,8 +444,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       mode: kind === MediaKind.Video ? "video" : "image",
       appendCount: 1,
     });
-    useInfinityStore.getState().setCanvasRevealed(true);
-    useInfinityStore.getState().requestChatOpen();
+    if (useInfinityStore.getState().canvasRevealed) {
+      useInfinityStore.getState().requestChatOpen();
+    }
     host.beginTrace([{ label: host.t("traceMedia"), status: "running" }]);
     try {
       const result = await generateChatMedia({

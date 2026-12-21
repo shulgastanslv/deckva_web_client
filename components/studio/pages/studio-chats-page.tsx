@@ -258,7 +258,7 @@ export function StudioChatsPage() {
           />
         ) : (
           <>
-            <ul className="flex flex-col divide-y divide-border/40">
+            <ul className="flex flex-col divide-y divide-border/40 overflow-hidden rounded-2xl bg-muted/35 md:rounded-none md:bg-transparent">
               {sessions.map((session) => {
                 const title =
                   stripSelectedObjectHint(session.title) || t("untitled");
@@ -268,7 +268,7 @@ export function StudioChatsPage() {
                 const renaming = renameId === session.id;
                 return (
                   <li key={session.id} className="group">
-                    <div className="flex min-h-14 items-center gap-2 px-1 py-2 sm:min-h-12 sm:rounded-md sm:px-2 sm:hover:bg-muted/40">
+                    <div className="flex min-h-14 items-center gap-2 px-3 py-2.5 sm:min-h-12 sm:rounded-md sm:px-2 sm:hover:bg-muted/40">
                       {renaming ? (
                         <Input
                           autoFocus

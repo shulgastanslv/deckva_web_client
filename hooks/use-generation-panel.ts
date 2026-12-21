@@ -368,6 +368,20 @@ export function useGenerationPanel(props: {
   }, [working, manager, canvasId, documentEpoch]);
 
   useEffect(() => {
+    if (!manager || working || chatMessages.length === 0) return;
+    let cancelled = false;
+    void import("@/lib/studio/carousel-chat-previews").then(
+      async ({ hydrateCarouselChatPreviews }) => {
+        const next = await hydrateCarouselChatPreviews(manager, chatMessages);
+        if (!cancelled && next) setChatMessages(next);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [manager, working, documentEpoch, chatMessages]);
+
+  useEffect(() => {
     if (prefsBootRef.current) return;
     prefsBootRef.current = true;
     const prefs = readGenerationPrefs();

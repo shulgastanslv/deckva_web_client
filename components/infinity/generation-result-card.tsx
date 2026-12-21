@@ -1,6 +1,7 @@
 "use client";
 
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
+import { ChatSlideCarousel } from "@/components/infinity/chat-slide-carousel";
 import { formatChatDate } from "@/components/infinity/chat-message-body";
 import { CornerDownRightIcon as CornerDownRight } from "@/components/icons/corner-down-right";
 import { EyeIcon as Eye } from "@/components/icons/eye";
@@ -72,37 +73,46 @@ export function GenerationResultCard({
         {item.content}
       </h3>
       {urls.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {urls.map((url, imageIndex) => (
-            <button
-              key={`${url}-${imageIndex}`}
-              type="button"
-              className="overflow-hidden rounded-xl bg-muted/30 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/20"
-              onClick={() => onOpenGallery(urls, imageIndex, item.content)}
-            >
-              {isVideo ? (
-                <video
-                  src={
-                    /^https?:\/\//i.test(url) || url.startsWith("/media/")
-                      ? `/api/studio/media/video?src=${encodeURIComponent(url)}`
-                      : url
-                  }
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="aspect-video w-full object-cover"
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={url}
-                  alt=""
-                  className="aspect-[4/5] w-full object-cover"
-                />
-              )}
-            </button>
-          ))}
-        </div>
+        isVideo || isImage ? (
+          <div className="flex flex-col gap-2">
+            {urls.map((url, imageIndex) => (
+              <button
+                key={`${url}-${imageIndex}`}
+                type="button"
+                className="overflow-hidden rounded-2xl bg-muted/30 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/20"
+                onClick={() => onOpenGallery(urls, imageIndex, item.content)}
+              >
+                {isVideo ? (
+                  <video
+                    src={
+                      /^https?:\/\//i.test(url) || url.startsWith("/media/")
+                        ? `/api/studio/media/video?src=${encodeURIComponent(url)}`
+                        : url
+                    }
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="aspect-video w-full object-cover"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={url}
+                    alt=""
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                )}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <ChatSlideCarousel
+            urls={urls}
+            onOpen={(imageIndex) =>
+              onOpenGallery(urls, imageIndex, item.content)
+            }
+          />
+        )
       ) : null}
       <p className="text-[15px] leading-[1.55] text-foreground">{body}</p>
       <div className="flex flex-col items-start gap-1.5 pt-0.5">

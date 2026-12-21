@@ -29,6 +29,8 @@ export function scaleToFitBox(
 type ImageMeta = FabricImage & {
   infinityTargetWidth?: number;
   infinityTargetHeight?: number;
+  infinityTargetLeft?: number;
+  infinityTargetTop?: number;
   infinityFitMode?: "cover" | "contain";
   infinityFrameId?: string;
 };
@@ -87,8 +89,39 @@ export function fitImportedImages(canvas: Canvas): void {
     const origin = frame
       ? frameOrigin(frame)
       : { left: obj.left ?? 0, top: obj.top ?? 0 };
-    const expectedLeft = origin.left + (targetW - scaledW) / 2;
-    const expectedTop = origin.top + (targetH - scaledH) / 2;
+    const frameW = frame
+      ? Math.max(1, (frame.width ?? 0) * (frame.scaleX ?? 1))
+      : targetW;
+    const frameH = frame
+      ? Math.max(1, (frame.height ?? 0) * (frame.scaleY ?? 1))
+      : targetH;
+    const relLeft = obj.infinityTargetLeft;
+    const relTop = obj.infinityTargetTop;
+    const hasRel =
+      typeof relLeft === "number" &&
+      Number.isFinite(relLeft) &&
+      typeof relTop === "number" &&
+      Number.isFinite(relTop);
+    const fullBleed =
+      Boolean(frame) &&
+      Math.abs(targetW - frameW) < 2 &&
+      Math.abs(targetH - frameH) < 2;
+    const boxLeft = frame
+      ? hasRel
+        ? origin.left + relLeft
+        : fullBleed
+          ? origin.left
+          : (obj.left ?? origin.left)
+      : (obj.left ?? 0);
+    const boxTop = frame
+      ? hasRel
+        ? origin.top + relTop
+        : fullBleed
+          ? origin.top
+          : (obj.top ?? origin.top)
+      : (obj.top ?? 0);
+    const expectedLeft = boxLeft + (targetW - scaledW) / 2;
+    const expectedTop = boxTop + (targetH - scaledH) / 2;
     const scaleX = obj.scaleX ?? 1;
     const scaleY = obj.scaleY ?? 1;
     const alreadyScaled = near(scaleX, scale, 0.002) && near(scaleY, scale, 0.002);
@@ -123,8 +156,8 @@ export function fitImportedImages(canvas: Canvas): void {
     obj.set({
       scaleX: scale,
       scaleY: scale,
-      left: frame ? expectedLeft : left + (targetW - scaledW) / 2,
-      top: frame ? expectedTop : top + (targetH - scaledH) / 2,
+      left: expectedLeft,
+      top: expectedTop,
     });
     obj.setCoords();
   }
@@ -151,6 +184,8 @@ export function stampImageFitTarget(
   const next = { ...obj };
   next.infinityTargetWidth = width;
   next.infinityTargetHeight = height;
+  if (typeof obj.left === "number") next.infinityTargetLeft = obj.left;
+  if (typeof obj.top === "number") next.infinityTargetTop = obj.top;
   next.infinityFitMode =
     obj.infinityFitMode === "contain" || obj.infinityFitMode === "cover"
       ? obj.infinityFitMode

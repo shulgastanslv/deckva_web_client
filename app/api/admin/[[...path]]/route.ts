@@ -1,6 +1,8 @@
 import { jsonError } from "@/lib/admin/errors";
 import { handleAdminApi } from "@/lib/admin/handlers";
 
+export const maxDuration = 420;
+
 async function dispatch(
   request: Request,
   context: { params: Promise<{ path?: string[] }> },

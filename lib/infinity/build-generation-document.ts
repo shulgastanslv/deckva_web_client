@@ -45,26 +45,27 @@ export function buildGenerationDocument(input: {
       infinityObjectId: frameId,
     });
 
-    objects.push(
-      stampImageFitTarget(
-        {
-          type: "image",
-          version: "6.0.0",
-          originX: "left",
-          originY: "top",
-          left,
-          top: 0,
-          width: FRAME_W,
-          height: FRAME_H,
-          src: image.src,
-          crossOrigin: "anonymous",
-          selectable: true,
-          name: `slide-${i + 1}`,
-          infinityFrameId: frameId,
-        },
-        { width: FRAME_W, height: FRAME_H, mode: "cover" },
-      ),
+    const slideImage = stampImageFitTarget(
+      {
+        type: "image",
+        version: "6.0.0",
+        originX: "left",
+        originY: "top",
+        left: 0,
+        top: 0,
+        width: FRAME_W,
+        height: FRAME_H,
+        src: image.src,
+        crossOrigin: "anonymous",
+        selectable: true,
+        name: `slide-${i + 1}`,
+        infinityFrameId: frameId,
+      },
+      { width: FRAME_W, height: FRAME_H, mode: "cover" },
     );
+    slideImage.left = left;
+    slideImage.top = 0;
+    objects.push(slideImage);
   }
 
   const doc = emptyInfinityDocument(input.viewport);

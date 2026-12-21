@@ -46,6 +46,7 @@ const NAV = [
   { href: "/admin/canvases", label: "Canvases", icon: LayersIcon, perm: "canvases.read" },
   { href: "/admin/chats", label: "Chats", icon: MessageCircleIcon, perm: "canvases.read" },
   { href: "/admin/gallery", label: "Gallery", icon: ImagesIcon, perm: "gallery.read" },
+  { href: "/admin/seed", label: "Seed carousels", icon: BookOpenIcon, perm: "seed.write" },
   { href: "/admin/assets", label: "Assets", icon: FolderIcon, perm: "assets.read" },
   { href: "/admin/connectors", label: "Connectors", icon: PlugIcon, perm: "connectors.read" },
   { href: "/admin/brand-kits", label: "Brand kits", icon: PaletteIcon, perm: "brand.read" },

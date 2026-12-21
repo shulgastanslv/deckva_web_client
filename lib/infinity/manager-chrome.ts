@@ -43,6 +43,8 @@ export type InfinityMeta = FabricObject & {
   infinityLayerRole?: string;
   infinityTargetWidth?: number;
   infinityTargetHeight?: number;
+  infinityTargetLeft?: number;
+  infinityTargetTop?: number;
   infinityFitMode?: string;
   infinityImageFx?: unknown;
   infinityLocked?: boolean;
@@ -74,6 +76,8 @@ export function applySelectionChrome() {
       "infinityFrameId",
       "infinityTargetWidth",
       "infinityTargetHeight",
+      "infinityTargetLeft",
+      "infinityTargetTop",
       "infinityFitMode",
       "infinitySkeleton",
       "infinityLayerRole",

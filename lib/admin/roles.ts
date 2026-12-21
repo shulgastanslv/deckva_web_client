@@ -22,6 +22,7 @@ export type AdminPermission =
   | "canvases.write"
   | "gallery.read"
   | "gallery.moderate"
+  | "seed.write"
   | "assets.read"
   | "assets.write"
   | "connectors.read"
@@ -51,6 +52,7 @@ const ALL_PERMS: AdminPermission[] = [
   "canvases.write",
   "gallery.read",
   "gallery.moderate",
+  "seed.write",
   "assets.read",
   "assets.write",
   "connectors.read",

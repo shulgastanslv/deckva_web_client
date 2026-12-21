@@ -146,7 +146,9 @@ export function GenerationChatComposer({
     <div
       className={cn(
         "relative shrink-0 px-3.5 pt-1",
-        compact ? "pb-3" : "pb-2.5",
+        compact
+          ? "pb-[max(0.85rem,env(safe-area-inset-bottom))]"
+          : "pb-2.5",
       )}
     >
       <ChatCommandsMenu
@@ -165,7 +167,7 @@ export function GenerationChatComposer({
       <div
         className={cn(
           "rounded-2xl bg-muted/40 dark:bg-muted/30",
-          compact ? "p-3" : "rounded-md p-2",
+          compact ? "rounded-[1.35rem] p-3" : "rounded-md p-2",
           publishHint && "bg-muted/70 dark:bg-muted/50",
         )}
       >

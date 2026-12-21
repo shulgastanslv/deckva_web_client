@@ -237,17 +237,11 @@ function EditorShell() {
       </div>
 
       {!chatPage && isPhone && chatOpen ? (
-        <div className="absolute inset-0 z-30 flex animate-in fade-in duration-200 md:hidden">
+        <div className="absolute inset-0 z-30 flex animate-in fade-in slide-in-from-bottom-2 duration-200 md:hidden">
           <InfinityGenerationPanel
-            className="flex w-[min(100%,22rem)] shadow-sm"
+            className="flex h-full w-full bg-background pt-[env(safe-area-inset-top)]"
             onClose={() => setChatOpen(false)}
             onMaximize={maximizeChat}
-          />
-          <button
-            type="button"
-            className="min-w-0 flex-1 bg-foreground/20 transition-opacity duration-200"
-            aria-label={tGenerate("expandCanvas")}
-            onClick={() => setChatOpen(false)}
           />
         </div>
       ) : null}

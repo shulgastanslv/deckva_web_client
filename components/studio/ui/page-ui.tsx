@@ -8,7 +8,7 @@ export const studioPageShell =
   "flex h-full w-full min-h-0 flex-1 flex-col gap-4 px-3.5 py-4 sm:gap-6 sm:px-8 sm:py-6";
 
 export const studioPageTitle =
-  "text-[28px] font-semibold tracking-tight text-foreground";
+  "text-[34px] font-semibold leading-[1.05] tracking-tight text-foreground md:text-[28px] md:leading-tight";
 
 export const studioPageSubtitle = "text-[13px] text-muted-foreground";
 

@@ -15,6 +15,7 @@ import {
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
+import { ChatSlideCarousel } from "@/components/infinity/chat-slide-carousel";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
 import { GenerationResultCard } from "@/components/infinity/generation-result-card";
 import {
@@ -34,6 +35,7 @@ import {
   ChatMessageKind,
   ChatMessageRole,
 } from "@/lib/studio/chat-types";
+import { useInfinityStore } from "@/store/useInfinityStore";
 
 export function GenerationChatThread({
   chatMessages,
@@ -159,10 +161,19 @@ export function GenerationChatThread({
     resultBodyCarousel: string;
     resultBodyImage: string;
     resultBodyVideo: string;
+    generatingSlide: string;
   };
 }) {
   const locale = useLocale();
   const hostRef = useRef<HTMLDivElement>(null);
+  const busyMode = useInfinityStore((s) => s.busyMode);
+  const busyAppendCount = useInfinityStore((s) => s.busyAppendCount);
+  const busyFrameCount = useInfinityStore((s) => s.busyFrameIds.length);
+  const generatingCarousel =
+    (working || publishBusy) &&
+    (busyMode === "carousel" || busyMode === "publish");
+  const generatingCount =
+    busyFrameCount || busyAppendCount || slidesCount || 4;
   const locked = working || publishBusy;
   const empty =
     chatMessages.length === 0 &&
@@ -218,7 +229,7 @@ export function GenerationChatThread({
       ref={hostRef}
       className={
         seamless
-          ? "scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-3 pt-10"
+          ? "scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-4 pt-12 sm:px-5"
           : "scrollbar-none min-h-0 flex-1 overflow-y-auto px-4 pb-3"
       }
     >
@@ -442,6 +453,17 @@ export function GenerationChatThread({
                 }
                 variant="steps"
                 foldWhenDone={false}
+              />
+            </li>
+          ) : null}
+
+          {generatingCarousel ? (
+            <li>
+              <ChatSlideCarousel
+                urls={[]}
+                slideCount={generatingCount}
+                generating
+                generatingLabel={labels.generatingSlide}
               />
             </li>
           ) : null}
