@@ -1,7 +1,11 @@
 import { FabricObject } from "fabric";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { applyFrameBackgrounds } from "@/lib/infinity/frame-bg";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
-import { prepareCanvasObjectsForPaint } from "@/lib/infinity/serialize";
+import {
+  prepareCanvasObjectsForPaint,
+  waitForCanvasImages,
+} from "@/lib/infinity/serialize";
 import type { InfinityMeta } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
 
@@ -130,6 +134,29 @@ function flattenDataUrl(
     : canvas.toDataURL("image/jpeg", quality);
 }
 
+/** Load frame photos, decode images, and fonts before a slide snapshot. */
+export async function prepareSlideCapture(mgr: InfinityManager): Promise<void> {
+  if (typeof document === "undefined") return;
+  await applyFrameBackgrounds(mgr.canvas);
+  await waitForCanvasImages(mgr.canvas);
+  if (document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      /* missing faces still paint with fallbacks */
+    }
+  }
+  hydrateFrameClipsOnCanvas(mgr.canvas);
+  prepareCanvasObjectsForPaint(mgr.canvas);
+  const prevSkipOffscreen = mgr.canvas.skipOffscreen;
+  mgr.canvas.skipOffscreen = false;
+  try {
+    mgr.canvas.renderAll();
+  } finally {
+    mgr.canvas.skipOffscreen = prevSkipOffscreen;
+  }
+}
+
 export function captureObjectDataUrl(
   mgr: InfinityManager,
   obj: FabricObject | null,
@@ -138,11 +165,14 @@ export function captureObjectDataUrl(
 ): string | null {
   if (!obj || typeof document === "undefined") return null;
   if (isInfinityFrame(obj)) {
-    return mgr.captureSceneRectDataUrl(
-      frameSceneRect(obj),
-      format,
-      quality,
-      framePreviewFill(obj),
+    return (
+      captureFrameCompositeDataUrl(mgr, obj, format, quality) ??
+      mgr.captureSceneRectDataUrl(
+        frameSceneRect(obj),
+        format,
+        quality,
+        framePreviewFill(obj),
+      )
     );
   }
   return withCanvasCapture(mgr, () => {
@@ -343,9 +373,60 @@ function captureSceneRectNow(
   }
 }
 
+function boxesOverlap(
+  a: { left: number; top: number; width: number; height: number },
+  b: { left: number; top: number; width: number; height: number },
+) {
+  return (
+    a.left < b.left + b.width &&
+    a.left + a.width > b.left &&
+    a.top < b.top + b.height &&
+    a.top + a.height > b.top
+  );
+}
+
+function childBelongsToFrame(
+  child: FabricObject,
+  frame: FabricObject,
+  frameId: string,
+  rect: { left: number; top: number; width: number; height: number },
+) {
+  if (child === frame || isInfinityFrame(child)) return false;
+  const childFrameId = (child as InfinityMeta).infinityFrameId;
+  if (typeof childFrameId === "string" && childFrameId.trim()) {
+    return Boolean(frameId) && childFrameId.trim() === frameId;
+  }
+  try {
+    return boxesOverlap(child.getBoundingRect(), rect);
+  } catch {
+    return false;
+  }
+}
+
+function snapshotChild(child: FabricObject): HTMLCanvasElement | null {
+  const clip = child.clipPath;
+  const absoluteClip = Boolean(
+    clip &&
+      typeof clip === "object" &&
+      "absolutePositioned" in clip &&
+      (clip as { absolutePositioned?: boolean }).absolutePositioned,
+  );
+  if (absoluteClip) child.clipPath = undefined;
+  try {
+    return child.toCanvasElement({
+      multiplier: CAPTURE_MULTIPLIER,
+      enableRetinaScaling: false,
+    });
+  } catch {
+    return null;
+  } finally {
+    if (absoluteClip) child.clipPath = clip;
+  }
+}
+
 /**
- * Rebuild one frame from its fill and children.
- * Used when a live-canvas crop comes back as an empty plate.
+ * Rebuild one frame from its photo fill and children.
+ * Live-canvas crops drop type when absolute clip paths meet a resized export canvas.
  */
 export function captureFrameCompositeDataUrl(
   mgr: InfinityManager,
@@ -385,6 +466,11 @@ function captureFrameCompositeNow(
   canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
   canvas.skipOffscreen = false;
 
+  const prevStroke = frame.stroke;
+  const prevStrokeWidth = frame.strokeWidth ?? 0;
+  frame.set({ stroke: null, strokeWidth: 0 });
+  frame.setCoords();
+
   try {
     const rect = frameSceneRect(frame);
     const frameId =
@@ -399,24 +485,30 @@ function captureFrameCompositeNow(
 
     ctx.fillStyle = framePreviewFill(frame);
     ctx.fillRect(0, 0, out.width, out.height);
+    try {
+      const plate = frame.toCanvasElement({
+        multiplier: CAPTURE_MULTIPLIER,
+        enableRetinaScaling: false,
+      });
+      ctx.drawImage(plate, 0, 0, out.width, out.height);
+    } catch {
+      /* solid fill already painted */
+    }
+
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, out.width, out.height);
     ctx.clip();
 
     for (const child of canvas.getObjects()) {
-      if (child === frame) continue;
-      const childFrameId = (child as InfinityMeta).infinityFrameId;
-      if (!frameId || childFrameId !== frameId) continue;
+      if (!childBelongsToFrame(child, frame, frameId, rect)) continue;
       const wasVisible = child.visible;
       child.visible = true;
       child.setCoords();
       try {
         const bound = child.getBoundingRect();
-        const piece = child.toCanvasElement({
-          multiplier: CAPTURE_MULTIPLIER,
-          enableRetinaScaling: false,
-        });
+        const piece = snapshotChild(child);
+        if (!piece) continue;
         ctx.drawImage(
           piece,
           (bound.left - rect.left) * CAPTURE_MULTIPLIER,
@@ -433,6 +525,8 @@ function captureFrameCompositeNow(
       ? out.toDataURL("image/png")
       : out.toDataURL("image/jpeg", quality);
   } finally {
+    frame.set({ stroke: prevStroke, strokeWidth: prevStrokeWidth });
+    frame.setCoords();
     canvas.skipOffscreen = prevSkipOffscreen;
     canvas.setViewportTransform(prevVpt);
     mgr.cullViewport(false);

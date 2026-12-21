@@ -8,15 +8,30 @@ import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-rig
 import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { beginCanvasCapture } from "@/lib/infinity/manager/capture";
+import {
+  beginCanvasCapture,
+  captureFrameCompositeDataUrl,
+  prepareSlideCapture,
+} from "@/lib/infinity/manager/capture";
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { localizedCanvasTitle } from "@/lib/studio/canvas-title";
-import { listCarouselSlideObjects } from "@/lib/studio/carousel-groups";
+import {
+  listCarouselGroups,
+  resolvePublishCarouselGroup,
+  type CarouselGroup,
+} from "@/lib/studio/carousel-groups";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { cn } from "@/lib/utils";
 
 type PreviewSlide = {
   id: string;
   src: string;
+};
+
+type PreviewGroup = {
+  id: string;
+  label: string;
+  slides: PreviewSlide[];
 };
 
 function SlideImage({
@@ -39,6 +54,10 @@ function SlideImage({
   );
 }
 
+function groupLabel(group: CarouselGroup, index: number, fallback: string) {
+  return group.topic?.trim() || `${fallback} ${index + 1}`;
+}
+
 export function CarouselPreviewDialog({
   open,
   onOpenChange,
@@ -51,11 +70,14 @@ export function CarouselPreviewDialog({
   const tc = useTranslations("common");
   const manager = useInfinityManager();
   const canvasTitle = useInfinityStore((s) => s.canvasTitle);
-  const [slides, setSlides] = useState<PreviewSlide[]>([]);
+  const [groups, setGroups] = useState<PreviewGroup[]>([]);
+  const [groupIndex, setGroupIndex] = useState(0);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const title = localizedCanvasTitle(canvasTitle, tc("untitledCarousel"));
+  const activeGroup = groups[Math.min(groupIndex, Math.max(groups.length - 1, 0))];
+  const slides = activeGroup?.slides ?? [];
   const current = slides[Math.min(index, Math.max(slides.length - 1, 0))];
 
   useEffect(() => {
@@ -65,37 +87,54 @@ export function CarouselPreviewDialog({
     }
     setIndex(0);
     if (!manager) {
-      setSlides([]);
+      setGroups([]);
       return;
     }
     let cancelled = false;
     setBusy(true);
-    const frame = window.requestAnimationFrame(() => {
+    void (async () => {
+      await prepareSlideCapture(manager);
+      if (cancelled) return;
       const release = beginCanvasCapture(manager);
-      const objects = listCarouselSlideObjects(manager);
-      const next: PreviewSlide[] = [];
       try {
-        for (const [slideIndex, obj] of objects.entries()) {
-          const src = manager.captureObjectDataUrl(obj, "png");
-          if (!src) continue;
+        const liveGroups = listCarouselGroups(manager);
+        const preferred = resolvePublishCarouselGroup(manager);
+        const next: PreviewGroup[] = [];
+        for (const [liveIndex, group] of liveGroups.entries()) {
+          const captured: PreviewSlide[] = [];
+          for (const [slideIndex, obj] of group.slides.entries()) {
+            const src = isInfinityFrame(obj)
+              ? captureFrameCompositeDataUrl(manager, obj, "png")
+              : manager.captureObjectDataUrl(obj, "png");
+            if (!src) continue;
+            captured.push({
+              id: manager.ensureObjectId(obj) || `slide-${slideIndex}`,
+              src,
+            });
+          }
+          if (captured.length === 0) continue;
           next.push({
-            id: manager.ensureObjectId(obj) || `slide-${slideIndex}`,
-            src,
+            id: group.id,
+            label: groupLabel(group, liveIndex, t("carousel")),
+            slides: captured,
           });
+        }
+        if (!cancelled) {
+          setGroups(next);
+          const preferredIndex = preferred
+            ? next.findIndex((group) => group.id === preferred.id)
+            : 0;
+          setGroupIndex(preferredIndex >= 0 ? preferredIndex : 0);
+          setBusy(false);
         }
       } finally {
         release();
       }
-      if (!cancelled) {
-        setSlides(next);
-        setBusy(false);
-      }
-    });
+    })();
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(frame);
     };
-  }, [open, manager]);
+  }, [open, manager, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -145,6 +184,29 @@ export function CarouselPreviewDialog({
         </Button>
       </div>
 
+      {groups.length > 1 ? (
+        <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 sm:px-4">
+          {groups.map((group, nextIndex) => (
+            <button
+              key={group.id}
+              type="button"
+              onClick={() => {
+                setGroupIndex(nextIndex);
+                setIndex(0);
+              }}
+              className={cn(
+                "shrink-0 rounded-md px-2.5 py-1.5 text-[12px] font-normal",
+                nextIndex === groupIndex
+                  ? "bg-muted/70 text-foreground"
+                  : "bg-muted/35 text-muted-foreground hover:bg-muted/50",
+              )}
+            >
+              {group.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-12 py-4">
         {slides.length > 1 ? (
           <>
@@ -176,7 +238,7 @@ export function CarouselPreviewDialog({
         ) : (
           <div className="flex h-full w-full max-w-lg flex-col items-center justify-center gap-4">
             <h2 className="w-full truncate text-center text-[20px] font-semibold tracking-tight">
-              {title}
+              {activeGroup?.label || title}
             </h2>
             <div className="flex min-h-0 w-full flex-1 items-center justify-center px-2 py-2">
               <SlideImage
@@ -185,6 +247,24 @@ export function CarouselPreviewDialog({
                 className="max-h-full max-w-full rounded-md object-contain"
               />
             </div>
+            {slides.length > 1 ? (
+              <div className="flex items-center justify-center gap-1.5">
+                {slides.map((slide, slideIndex) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-label={`${slideIndex + 1} / ${slides.length}`}
+                    onClick={() => setIndex(slideIndex)}
+                    className={cn(
+                      "h-1.5 rounded-full transition-all",
+                      slideIndex === index
+                        ? "w-4 bg-foreground"
+                        : "w-1.5 bg-muted-foreground/40",
+                    )}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         )}
       </div>

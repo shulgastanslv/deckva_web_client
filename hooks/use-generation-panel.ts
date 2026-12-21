@@ -367,6 +367,10 @@ export function useGenerationPanel(props: {
     void discardSkeletonPlaceholders(manager);
   }, [working, manager, canvasId, documentEpoch]);
 
+  const chatHydrateKey = chatMessages
+    .map((item) => `${item.id}:${item.groupId ?? ""}:${item.frameCount ?? 0}`)
+    .join("|");
+
   useEffect(() => {
     if (!manager || working || chatMessages.length === 0) return;
     let cancelled = false;
@@ -379,7 +383,9 @@ export function useGenerationPanel(props: {
     return () => {
       cancelled = true;
     };
-  }, [manager, working, documentEpoch, chatMessages]);
+    // chatMessages is read on purpose; preview URL updates must not retrigger capture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manager, working, documentEpoch, chatHydrateKey]);
 
   useEffect(() => {
     if (prefsBootRef.current) return;

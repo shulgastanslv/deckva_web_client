@@ -38,7 +38,9 @@ import {
   localizedCanvasTitle,
 } from "@/lib/studio/canvas-title";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
+import { getOwnCarouselPublishState } from "@/actions/public-feed";
 import { listCarouselSlideObjects } from "@/lib/studio/carousel-groups";
+import { useBusEvent } from "@/store/events";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { cn } from "@/lib/utils";
@@ -98,10 +100,37 @@ export function Header({
   const importRef = useRef<HTMLInputElement>(null);
   const signedIn = status === "authenticated";
   const hasSelection = selectionKind !== "none";
+  const isPublic = useInfinityStore((s) => s.isPublic);
   const hasCarousel = (() => {
     void documentEpoch;
     return Boolean(manager && listCarouselSlideObjects(manager).length > 0);
   })();
+  const [shareReady, setShareReady] = useState(false);
+
+  useEffect(() => {
+    if (!canvasId || !signedIn || !isPublic) {
+      setShareReady(false);
+      return;
+    }
+    let cancelled = false;
+    void getOwnCarouselPublishState({ canvasId }).then((state) => {
+      if (cancelled) return;
+      setShareReady(Boolean(state.success && state.works.length > 0));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canvasId, signedIn, isPublic, documentEpoch]);
+
+  useBusEvent("publicFeed", () => {
+    if (!canvasId || !signedIn || !isPublic) {
+      setShareReady(false);
+      return;
+    }
+    void getOwnCarouselPublishState({ canvasId }).then((state) => {
+      setShareReady(Boolean(state.success && state.works.length > 0));
+    });
+  });
   const mod =
     typeof navigator !== "undefined" &&
     /Mac|iPhone|iPad/.test(navigator.platform)
@@ -391,7 +420,7 @@ export function Header({
               sideOffset={8}
               className="w-max min-w-0 rounded-2xl p-1.5"
             >
-              {hasCarousel ? (
+              {hasCarousel && shareReady ? (
                 <DropdownMenuItem
                   className={cn(menuItem, "gap-2")}
                   onSelect={() =>

@@ -7,20 +7,15 @@ import {
 } from "@/actions/public-feed";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
-import { applyFrameBackgrounds } from "@/lib/infinity/frame-bg";
-import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import {
   getMediaElement,
   type MediaMeta,
 } from "@/lib/infinity/media-objects";
-import {
-  prepareCanvasObjectsForPaint,
-  waitForCanvasImages,
-} from "@/lib/infinity/serialize";
 import type { SelectedCanvasObject } from "@/lib/infinity/selected-object";
 import {
   beginCanvasCapture,
   captureFrameCompositeDataUrl,
+  prepareSlideCapture,
 } from "@/lib/infinity/manager/capture";
 import {
   readVideoDuration,
@@ -28,10 +23,7 @@ import {
   VIDEO_TOO_LONG,
 } from "@/lib/infinity/video-duration";
 import { compressVideoToDataUrl } from "@/lib/infinity/compress-video";
-import {
-  previewLooksFlat,
-  shrinkPublicPreview,
-} from "@/lib/studio/public-preview";
+import { shrinkPublicPreview } from "@/lib/studio/public-preview";
 import {
   peekPublishBusy,
   peekPublishEpoch,
@@ -214,28 +206,6 @@ function selectedObjects(
   );
 }
 
-function frameHasSlideContent(
-  manager: InfinityManager,
-  frame: ReturnType<InfinityManager["getObjects"]>[number],
-) {
-  const meta = frame as {
-    infinityObjectId?: string;
-    infinityFrameBgSrc?: string;
-    infinitySkeleton?: boolean;
-  };
-  if (meta.infinitySkeleton) return false;
-  if (typeof meta.infinityFrameBgSrc === "string" && meta.infinityFrameBgSrc.trim()) {
-    return true;
-  }
-  const id =
-    typeof meta.infinityObjectId === "string" ? meta.infinityObjectId.trim() : "";
-  if (!id) return false;
-  return manager.getObjects().some((object) => {
-    const child = object as { infinityFrameId?: string };
-    return child.infinityFrameId === id;
-  });
-}
-
 function slidesForCarouselPublish(manager: InfinityManager) {
   const group = resolvePublishCarouselGroup(manager);
   if (group && group.slides.length > 0) return group.slides;
@@ -258,23 +228,12 @@ async function captureSlidePreview(
   manager: InfinityManager,
   object: ReturnType<InfinityManager["getActiveObjects"]>[number],
 ) {
-  let raw = manager.captureObjectDataUrl(object, "png");
+  const raw = isInfinityFrame(object)
+    ? (captureFrameCompositeDataUrl(manager, object, "png") ??
+      manager.captureObjectDataUrl(object, "png"))
+    : manager.captureObjectDataUrl(object, "png");
   if (!raw) return null;
-  let preview = await shrinkPublicPreview(raw);
-  if (!isInfinityFrame(object) || !frameHasSlideContent(manager, object)) {
-    return preview;
-  }
-  if (!(await previewLooksFlat(preview.dataUrl))) return preview;
-
-  await waitForPaint();
-  prepareCanvasObjectsForPaint(manager.canvas);
-  raw = manager.captureObjectDataUrl(object, "png");
-  if (raw) preview = await shrinkPublicPreview(raw);
-  if (!(await previewLooksFlat(preview.dataUrl))) return preview;
-
-  const rebuilt = captureFrameCompositeDataUrl(manager, object, "png");
-  if (!rebuilt) return preview;
-  return shrinkPublicPreview(rebuilt);
+  return shrinkPublicPreview(raw);
 }
 
 async function captureItems(
@@ -291,15 +250,8 @@ async function captureItems(
   canvas.skipTargetFind = true;
   canvas.discardActiveObject();
   try {
-    await applyFrameBackgrounds(canvas);
-    await waitForCanvasImages(canvas);
-    hydrateFrameClipsOnCanvas(canvas);
-    if (typeof document !== "undefined" && document.fonts?.ready) {
-      await document.fonts.ready;
-    }
+    await prepareSlideCapture(manager);
     if (publishWasCancelled(epoch)) return { error: "cancelled" };
-    prepareCanvasObjectsForPaint(canvas);
-    canvas.renderAll();
     await waitForPaint();
     const items: PublishDraftItem[] = [];
     for (const [index, object] of objects.entries()) {
