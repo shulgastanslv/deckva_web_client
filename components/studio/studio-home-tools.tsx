@@ -70,6 +70,13 @@ export function StudioHomeTools({
         </div>
       </section>
 
+      <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+        {t("mcpNote")}{" "}
+        <Link href="/studio/mcp" className="text-foreground underline-offset-2 hover:underline">
+          {t("mcpAction")}
+        </Link>
+      </p>
+
       <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#f1ebf9] text-foreground dark:bg-muted/20 @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[17cqw] @min-[44rem]:items-center">
         <div className="relative z-10 px-5 pt-6 text-left @min-[44rem]:w-[52%] @min-[44rem]:max-w-xl @min-[44rem]:px-7 @min-[44rem]:py-6 @min-[64rem]:px-9">
           <h2 className="text-balance text-[22px] leading-tight font-semibold tracking-tight @min-[56rem]:text-2xl">

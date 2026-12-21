@@ -18,6 +18,7 @@ import { FeatureBlocks } from "@/components/landing/feature-blocks";
 import { ScrollFillCopy } from "@/components/landing/pitch-section";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { ModelsSection } from "@/components/landing/models-section";
+import { McpSection } from "@/components/landing/mcp-section";
 import { FaqSection } from "@/components/landing/faq-section";
 import { PricingSection } from "@/components/landing/pricing-section";
 import {
@@ -56,6 +57,7 @@ const FAQ_IDS = [
   "mobile",
   "commercial",
   "googleDrive",
+  "mcp",
 ] as const;
 
 export function LandingPage() {
@@ -84,6 +86,7 @@ export function LandingPage() {
       { name: t("nav.how"), link: "#features" },
       { name: t("nav.tools"), link: "#tools" },
       { name: t("nav.models"), link: "#models" },
+      { name: t("nav.mcp"), link: "#mcp" },
       { name: t("nav.examples"), link: "#examples" },
       { name: t("nav.seeIt"), link: "#studio" },
       { name: t("nav.price"), link: "#pricing" },
@@ -105,6 +108,7 @@ export function LandingPage() {
           { name: t("nav.how"), href: "#features" },
           { name: t("nav.tools"), href: "#tools" },
           { name: t("nav.models"), href: "#models" },
+          { name: t("nav.mcp"), href: "#mcp" },
           { name: t("nav.examples"), href: "#examples" },
           { name: t("nav.seeIt"), href: "#studio" },
           { name: t("nav.price"), href: "#pricing" },
@@ -316,6 +320,7 @@ export function LandingPage() {
           <FeatureBlocks />
           <ToolBlocks />
           <ModelsSection />
+          <McpSection />
         </div>
 
         <div className="land-wash" style={landWash(2, 3)}>

@@ -11,6 +11,7 @@ import { type CanvasListItem } from "@/actions/canvas";
 import { HomeIcon as Home } from "@/components/icons/home";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { MessagesIcon as Messages } from "@/components/icons/messages";
+import { CableIcon as Cable } from "@/components/icons/cable";
 import { PlugIcon as Plug } from "@/components/icons/plug";
 import { SwatchBookIcon as SwatchBook } from "@/components/icons/swatch-book";
 import { TrashIcon as Trash } from "@/components/icons/trash";
@@ -58,6 +59,8 @@ export function StudioRecentCanvases() {
   const connectionsActive =
     pathname === "/studio/connections" ||
     pathname.startsWith("/studio/connections/");
+  const mcpActive =
+    pathname === "/studio/mcp" || pathname.startsWith("/studio/mcp/");
   const trashActive =
     pathname === "/studio/trash" || pathname.startsWith("/studio/trash/");
   const signedIn = status === "authenticated";
@@ -179,6 +182,10 @@ export function StudioRecentCanvases() {
         >
           <Plug className="size-5 shrink-0 stroke-[1.5]" />
           <span className="truncate">{tn("connectors")}</span>
+        </Link>
+        <Link href="/studio/mcp" className={navLinkClass(mcpActive)}>
+          <Cable className="size-5 shrink-0 stroke-[1.5]" />
+          <span className="truncate">{tn("mcp")}</span>
         </Link>
         <Link href="/studio/trash" className={navLinkClass(trashActive)}>
           <Trash className="size-5 shrink-0 stroke-[1.5]" />

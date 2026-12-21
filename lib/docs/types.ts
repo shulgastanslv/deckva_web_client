@@ -14,6 +14,7 @@ export const DOC_SLUGS = [
   "chat",
   "export",
   "shortcuts",
+  "mcp",
 ] as const;
 
 export type DocSlug = (typeof DOC_SLUGS)[number];
@@ -57,5 +58,5 @@ export const DOC_GROUPS: Array<{
       "navigation",
     ],
   },
-  { id: "work", slugs: ["chat", "export", "shortcuts"] },
+  { id: "work", slugs: ["chat", "export", "shortcuts", "mcp"] },
 ];

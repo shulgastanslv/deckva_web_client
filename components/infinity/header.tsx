@@ -10,8 +10,8 @@ import { ExportModal } from "@/components/export/export-modal";
 import { CarouselPreviewDialog } from "@/components/infinity/carousel-preview-dialog";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { EyeIcon as Eye } from "@/components/icons/eye";
+import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { LinkIcon as Link } from "@/components/icons/link";
-import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
 import { ShareWorkDialog } from "@/components/studio/share-work-dialog";
 import {
   infinityChromeH,
@@ -20,7 +20,6 @@ import {
   infinityChromeText,
 } from "@/components/infinity/chrome-ui";
 import { InfinityBrandKitMenu } from "@/components/infinity/brand-kit-menu";
-import { InfinityKeyboardShortcutsMenu } from "@/components/infinity/keyboard-shortcuts-menu";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -36,7 +35,6 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
-import { NotificationsMenu } from "@/components/studio/notifications-menu";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { cn } from "@/lib/utils";
 
@@ -353,13 +351,55 @@ export function Header({
         </div>
 
         <div className={cn(chromeCluster, "gap-1 sm:gap-2")}>
-          <div className="hidden sm:contents">
-            <InfinityKeyboardShortcutsMenu
-              triggerClassName={cn(headerControlSize, ghostBtn)}
-            />
-          </div>
-
-          {signedIn ? <NotificationsMenu /> : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                className={cn(
+                  headerControlH,
+                  infinityChromeText,
+                  "gap-1.5 px-2.5 font-normal",
+                )}
+                aria-label={tc("share")}
+              >
+                <Link className={headerIconClass} />
+                <span className="hidden sm:inline">{tc("share")}</span>
+                <ChevronRight className="size-3.5 stroke-[1.5]" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-max min-w-0 rounded-2xl p-1.5"
+            >
+              <DropdownMenuItem
+                className={cn(menuItem, "gap-2")}
+                onSelect={() =>
+                  requireAuth(() => {
+                    if (canvasId) setShareOpen(true);
+                  })
+                }
+              >
+                <Link className={headerIconClass} />
+                {t("shareLink")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={cn(menuItem, "gap-2")}
+                onSelect={() => setPreviewOpen(true)}
+              >
+                <Eye className={headerIconClass} />
+                {t("preview")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={cn(menuItem, "gap-2")}
+                onSelect={() => setExportOpen(true)}
+              >
+                <Download className={headerIconClass} />
+                {tc("export")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {signedIn ? (
             <div className="hidden md:block">
@@ -384,57 +424,6 @@ export function Header({
           <InfinityBrandKitMenu
             triggerClassName={cn(headerControlH, ghostBtn)}
           />
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className={cn(
-                  headerControlH,
-                  infinityChromeText,
-                  ghostBtn,
-                  "gap-1.5 px-2.5",
-                )}
-                aria-label={tc("share")}
-              >
-                <ShareNodes className={headerIconClass} />
-                <span className="hidden sm:inline">{tc("share")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              sideOffset={8}
-              className="min-w-56 w-auto rounded-2xl p-1.5"
-            >
-              <DropdownMenuItem
-                className={cn(menuItem, "gap-2")}
-                onSelect={() =>
-                  requireAuth(() => {
-                    if (canvasId) setShareOpen(true);
-                  })
-                }
-              >
-                <Link className={headerIconClass} />
-                {t("shareCarouselLink")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className={cn(menuItem, "gap-2")}
-                onSelect={() => setPreviewOpen(true)}
-              >
-                <Eye className={headerIconClass} />
-                {t("previewCarousel")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className={cn(menuItem, "gap-2")}
-                onSelect={() => setExportOpen(true)}
-              >
-                <Download className={headerIconClass} />
-                {tc("export")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </header>
 

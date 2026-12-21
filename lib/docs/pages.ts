@@ -1198,6 +1198,63 @@ export const DOC_PAGES: DocPage[] = [
       ],
     },
   ),
+  page(
+    "mcp",
+    "work",
+    t("MCP", "MCP", "MCP"),
+    t(
+      "MCP доступен на любом аккаунте: Deckva работает и сервером, и клиентом.",
+      "MCP is available on every account: Deckva works as both a server and a client.",
+      "MCP даступны на любым акаўнце: Deckva працуе і серверам, і кліентам.",
+    ),
+    {
+      ru: [
+        p("Откройте студию → MCP. Создайте токен и передайте его MCP-клиенту как Bearer. Адрес сервера: https://deckva.by/api/mcp."),
+        h2("server", "Сервер"),
+        ul([
+          "deckva_list_canvases — список каруселей",
+          "deckva_get_canvas — карусель и ссылка в редактор",
+          "deckva_create_canvas — пустой холст",
+          "deckva_list_styles — стили",
+          "deckva_list_brand_kits — бренд-киты",
+          "deckva_generate_carousel — генерация в рамках лимита аккаунта",
+        ]),
+        h2("client", "Клиент"),
+        p("Добавьте HTTPS MCP-сервер. Студия читает tools, resources и prompts. При генерации карусели Deckva вызывает безопасные read-only инструменты и передаёт короткий контекст."),
+        note("Токен показывается один раз. Храните его как пароль."),
+      ],
+      en: [
+        p("Open Studio → MCP. Create a token and pass it to an MCP client as a Bearer header. Server URL: https://deckva.by/api/mcp."),
+        h2("server", "Server"),
+        ul([
+          "deckva_list_canvases — list carousels",
+          "deckva_get_canvas — carousel and editor link",
+          "deckva_create_canvas — empty canvas",
+          "deckva_list_styles — styles",
+          "deckva_list_brand_kits — brand kits",
+          "deckva_generate_carousel — generate within the account limit",
+        ]),
+        h2("client", "Client"),
+        p("Add an HTTPS MCP server. The studio reads tools, resources, and prompts. While a carousel is generated, Deckva calls safe read-only tools and passes a short context."),
+        note("The token is shown once. Store it like a password."),
+      ],
+      be: [
+        p("Адкрыйце студыю → MCP. Стварыце токен і перадайце яго MCP-кліенту як Bearer. Адрас сервера: https://deckva.by/api/mcp."),
+        h2("server", "Сервер"),
+        ul([
+          "deckva_list_canvases — спіс каруселяў",
+          "deckva_get_canvas — карусель і спасылка ў рэдактар",
+          "deckva_create_canvas — пусты холст",
+          "deckva_list_styles — стылі",
+          "deckva_list_brand_kits — брэнд-кіты",
+          "deckva_generate_carousel — генерацыя ў межах ліміту акаўнта",
+        ]),
+        h2("client", "Кліент"),
+        p("Дадайце HTTPS MCP-сервер. Студыя чытае tools, resources і prompts. Пры генерацыі каруселі Deckva выклікае бяспечныя read-only інструменты і перадае кароткі кантэкст."),
+        note("Токен паказваецца адзін раз. Захоўвайце яго як пароль."),
+      ],
+    },
+  ),
 ];
 
 const PAGE_BY_SLUG = new Map(DOC_PAGES.map((page) => [page.slug, page]));

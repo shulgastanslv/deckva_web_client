@@ -22,6 +22,7 @@ import {
   pipelineRequestId,
 } from "@/lib/studio/generation-pipeline";
 import { lastGenerationFrameIds } from "@/lib/infinity/merge-generated-frames";
+import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { styleForFrameIds } from "@/lib/studio/generation-intent";
 import {
   restoreCanvasTarget,
@@ -45,6 +46,35 @@ import {
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { toast } from "sonner";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+
+function revealCarouselSplit(
+  manager: InfinityManager | null,
+  groupId?: string | null,
+) {
+  useInfinityStore.getState().setCanvasRevealed(true);
+  useInfinityStore.getState().requestChatOpen();
+  const focus = () => {
+    if (!manager) return;
+    const wanted = groupId?.trim() || "";
+    const frames = manager.getObjects().filter((object) => {
+      if (!isInfinityFrame(object)) return false;
+      if (!wanted) return true;
+      const id = (object as { infinityGenerationId?: string }).infinityGenerationId;
+      return id === wanted;
+    });
+    if (frames.length > 0) {
+      manager.setActiveObjects(frames);
+      manager.zoomToObjects(frames);
+      return;
+    }
+    manager.zoomToFit();
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => requestAnimationFrame(focus));
+    return;
+  }
+  focus();
+}
 
 export type PanelRunHost = {
   canvasId: string | null;
@@ -196,9 +226,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
             ? replaceFrameIds.length
             : slidesCountRef.current,
     });
-    if (useInfinityStore.getState().canvasRevealed) {
-      useInfinityStore.getState().requestChatOpen();
-    }
+    revealCarouselSplit(host.manager);
     host.boardBeforeGenerateRef.current = host.manager
       ? host.manager.snapshot()
       : useInfinityStore.getState().document;
@@ -316,7 +344,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
             replaceFrameIds.length > 0 ||
             priorTarget != null,
         );
-        host.manager.zoomToFit();
+        revealCarouselSplit(
+          host.manager,
+          result.historyItem.groupId ?? result.historyItem.id,
+        );
+      } else {
+        revealCarouselSplit(host.manager);
       }
       host.endTrace("done");
       emitGenerationCompleted();
@@ -325,7 +358,6 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         useInfinityStore.getState().clearStudioChatBootstrap();
       }
       useInfinityStore.getState().setPublicWorkSourceId(null);
-      // Stay on chat page — user opens the canvas via CTA.
       host.onStudioGenerateComplete?.();
     } catch (error) {
       if (isStale(token)) {

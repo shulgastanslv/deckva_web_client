@@ -187,6 +187,8 @@
       "pinnedEmpty": "Pin styles you reuse. They’ll show up here.",
       "pinStyle": "Pin a style",
       "comingSoon": "Coming soon",
+      "mcpNote": "MCP is available for every account: connect Deckva from Cursor or Claude, or plug your own MCP servers into the studio.",
+      "mcpAction": "Open MCP",
       "publicFeed": "Public work",
       "publicFeedEmpty": "No public work yet. Make an asset, slide, or element public.",
       "feedFilter": {
@@ -533,6 +535,7 @@
       "chats": "Recent chats",
       "tools": "Tools",
       "connectors": "Connectors",
+      "mcp": "MCP",
       "studio": "Studio",
       "newCanvas": "New carousel",
       "openMenu": "Open menu",
@@ -929,6 +932,29 @@
       "empty": "No posts yet.",
       "missing": "This post is gone.",
       "back": "All news"
+    },
+    "mcp": {
+      "title": "MCP",
+      "lead": "MCP is available for every account. Use Deckva from an MCP client, or connect your own servers so generation can read their tools.",
+      "serverTitle": "Deckva MCP server",
+      "serverBody": "Point Cursor, Claude, or another client at this URL and send the token as a Bearer header.",
+      "tokenName": "Token name",
+      "createToken": "Create token",
+      "revoke": "Revoke",
+      "clientTitle": "Your MCP servers",
+      "clientBody": "Add a public HTTPS endpoint. Deckva stores the token encrypted and calls read-only tools during generation.",
+      "serverName": "Name",
+      "serverUrl": "Server URL",
+      "serverAuth": "Bearer token, optional",
+      "connect": "Connect",
+      "refresh": "Refresh",
+      "disable": "Pause",
+      "enable": "Enable",
+      "remove": "Remove",
+      "catalog": "{tools} tools · {resources} resources · {prompts} prompts",
+      "tool": "Tool",
+      "args": "Arguments JSON",
+      "call": "Call tool"
     },
     "connectors": {
       "title": "Connectors",
@@ -1658,7 +1684,8 @@
       "templates": "Templates",
       "price": "Pricing",
       "questions": "FAQ",
-      "models": "Models"
+      "models": "Models",
+      "mcp": "MCP"
     },
     "menu": {
       "product": "Product",
@@ -2039,6 +2066,10 @@
       "googleDrive": {
         "q": "Why connect Google Drive?",
         "a": "So you can import your own images into the studio library. Access is read-only and only after you connect. Deckva does not use Google APIs for AI-generated non-consensual intimate imagery (AI NCII)."
+      },
+      "mcp": {
+        "q": "Is MCP available to everyone?",
+        "a": "Yes. Every account can create an MCP token and connect Deckva to Cursor, Claude, or another MCP client. You can also add your own MCP servers in the studio."
       }
     },
     "heroPosts": {
@@ -2103,6 +2134,19 @@
       },
       "prompt": "“Plan a trip from Venice to the Dolomites in four slides.”",
       "alt": "Four travel guide slides: cover, Venice, the route to the Alps and Lake Braies"
+    },
+    "mcp": {
+      "kicker": "Available for everyone",
+      "title": "MCP for every account",
+      "body": "Deckva speaks MCP as a server and as a client. Connect the studio from Cursor or Claude, or bring your own MCP tools into generation.",
+      "server": {
+        "title": "Deckva as a server",
+        "body": "Create a token and let an MCP client list carousels, read brand kits, and generate slides."
+      },
+      "client": {
+        "title": "Deckva as a client",
+        "body": "Add an HTTPS MCP server. The studio lists its tools and uses read-only results while a carousel is generated."
+      }
     }
   },
   "docs": {
@@ -3124,7 +3168,9 @@
       "previewingLinkedIn": "Previewing this slide on LinkedIn",
       "previewingInstagram": "Previewing this slide on Instagram",
       "previewingClean": "Minimal preview of this carousel",
-      "preparing": "Preparing preview…"
+      "preparing": "Preparing preview…",
+      "save": "Save",
+      "originalSound": "Original sound"
     },
     "commands": {
       "title": "Commands",

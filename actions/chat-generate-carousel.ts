@@ -47,6 +47,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { CacheTag, canvasCacheTag, studioEditorPath } from "@/lib/keys";
 import { pushUserNotification } from "@/lib/notifications/push";
 import { touchStudioCache } from "@/lib/server/revalidate";
+import { withMcpGenerationContext } from "@/lib/mcp/generation-context";
 
 import {
   type ActionResult,
@@ -183,7 +184,7 @@ export async function generateChatCarousel(
     let result: GenerateCarouselResult;
     try {
       result = await generateCarouselUpstream({
-        topic,
+        topic: await withMcpGenerationContext(userId, topic),
         language: parsed.data.language,
         slidesCount,
         styleName: lookChoice.styleName,

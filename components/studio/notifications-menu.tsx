@@ -70,7 +70,7 @@ export function NotificationsMenu({
           ) : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(92vw,22rem)] p-2">
+      <PopoverContent align="end" className="w-[min(92vw,18rem)] p-2">
         <div className="flex items-center justify-between gap-2 px-2 py-1.5">
           <p className="text-[13px] font-normal text-foreground">{t("title")}</p>
           {unread > 0 ? (

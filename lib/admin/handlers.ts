@@ -154,6 +154,18 @@ export async function handleAdminApi(
   if (resource === "users") return handleUsers(ctx, method);
   if (resource === "canvases") return handleCanvases(ctx, method);
   if (resource === "chats") return handleChats(ctx, method);
+  if (resource === "library") {
+    const { analyzeLibraryImages, publishLibraryImages } = await import(
+      "@/lib/admin/library-fill"
+    );
+    if (method === "POST" && parts[1] === "analyze") {
+      return ok(await analyzeLibraryImages(request, actor));
+    }
+    if (method === "POST" && parts[1] === "publish") {
+      return ok(await publishLibraryImages(request, actor));
+    }
+    throw new AdminHttpError(404, "NOT_FOUND", "Unknown admin endpoint");
+  }
   if (resource === "gallery") return handleGallery(ctx as never, method);
   if (resource === "assets") return handleAssets(ctx as never, method);
   if (resource === "folders") return handleFolders(ctx as never, method);

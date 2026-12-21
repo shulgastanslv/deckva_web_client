@@ -93,6 +93,45 @@ model User {
   savedViews       AdminSavedView[]
   brandKitRevisions BrandKitRevision[]
   personalStyleRevisions PersonalStyleRevision[]
+  mcpTokens        McpAccessToken[]
+  mcpServers       McpRemoteServer[]
+}
+
+/// Personal token for the Deckva MCP server. Only the hash is stored.
+model McpAccessToken {
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  name       String
+  prefix     String
+  tokenHash  String    @unique
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// External MCP server the studio connects to as a client.
+model McpRemoteServer {
+  id          String    @id @default(cuid())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  name        String
+  url         String
+  /// Optional Authorization value, encrypted.
+  authEnc     String?
+  enabled     Boolean   @default(true)
+  lastCheckedAt DateTime?
+  lastError   String?   @db.Text
+  /// Cached tools / resources / prompts from the last successful handshake.
+  catalog     Json?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }
 
 enum PersonalStyleKind {

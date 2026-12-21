@@ -3,24 +3,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
+import { SiX } from "react-icons/si";
 
+import { BookmarkIcon as Bookmark } from "@/components/icons/bookmark";
 import { ChevronLeftIcon as ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRightIcon as ChevronRight } from "@/components/icons/chevron-right";
 import { HeartIcon as Heart } from "@/components/icons/heart";
 import { MessageCircleIcon as MessageCircle } from "@/components/icons/message-circle";
+import { MusicIcon as Music } from "@/components/icons/music";
+import { PlusIcon as Plus } from "@/components/icons/plus";
+import { RepeatIcon as Repeat } from "@/components/icons/repeat";
+import { SearchIcon as Search } from "@/components/icons/search";
+import { SendIcon as Send } from "@/components/icons/send";
 import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
-import {
-  InstagramIcon,
-  ThreadsIcon,
-} from "@/components/landing/brand-icons";
+import { XIcon as X } from "@/components/icons/x";
+import { InstagramIcon, ThreadsIcon } from "@/components/landing/brand-icons";
 import { PhoneFrame } from "@/components/studio/ui/phone-frame";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -83,15 +82,26 @@ function SlideImage({
       src={src}
       alt={alt}
       draggable={false}
-      className={cn("select-none object-contain", className)}
+      className={cn("select-none object-cover", className)}
     />
   );
 }
 
-function Avatar({ name }: { name: string }) {
+function Avatar({
+  name,
+  className,
+}: {
+  name: string;
+  className?: string;
+}) {
   const letter = name.trim().slice(0, 1).toUpperCase() || "D";
   return (
-    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-normal text-foreground">
+    <span
+      className={cn(
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[12px] font-normal text-foreground",
+        className,
+      )}
+    >
       {letter}
     </span>
   );
@@ -107,6 +117,7 @@ export function CarouselPreviewDialog({
   const t = useTranslations("infinity.phonePreview");
   const tHeader = useTranslations("infinity.header");
   const tViewer = useTranslations("studio.workViewer");
+  const tc = useTranslations("common");
   const manager = useInfinityManager();
   const canvasTitle = useInfinityStore((s) => s.canvasTitle);
   const { data: session } = useSession();
@@ -116,6 +127,7 @@ export function CarouselPreviewDialog({
   const [busy, setBusy] = useState(false);
 
   const author = session?.user?.name?.trim() || "Deckva";
+  const handle = author.replace(/\s+/g, "").toLowerCase() || "deckva";
   const title = canvasTitle.trim() || tHeader("untitled");
   const current = slides[Math.min(index, Math.max(slides.length - 1, 0))];
 
@@ -160,8 +172,10 @@ export function CarouselPreviewDialog({
   }, [open, manager]);
 
   useEffect(() => {
-    if (!open || slides.length < 2) return;
+    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onOpenChange(false);
+      if (slides.length < 2) return;
       if (event.key === "ArrowLeft") {
         setIndex((prev) => (prev - 1 + slides.length) % slides.length);
       }
@@ -171,7 +185,7 @@ export function CarouselPreviewDialog({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, slides.length]);
+  }, [open, onOpenChange, slides.length]);
 
   const go = (delta: number) => {
     if (slides.length < 2) return;
@@ -187,185 +201,218 @@ export function CarouselPreviewDialog({
     return t("previewingClean");
   }, [surface, t]);
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(92dvh,52rem)] w-full max-w-[min(100%-1.5rem,56rem)] flex-col gap-4 overflow-hidden p-5 sm:max-w-[min(100%-2rem,56rem)]">
-        <div className="pr-10">
-          <DialogTitle className="text-[15px] font-normal tracking-tight">
-            {tHeader("previewCarousel")}
-          </DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] text-muted-foreground">
-            {caption}
-          </DialogDescription>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Select
-            value={surface}
-            onValueChange={(value) => setSurface(value as PreviewSurface)}
-          >
-            <SelectTrigger className="w-[11.5rem]" aria-label={tHeader("preview")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl p-1.5">
-              {SURFACES.map((id) => (
-                <SelectItem
-                  key={id}
-                  value={id}
-                  className="rounded-md py-2.5 pl-3.5 pr-10 text-[13px] font-normal focus:bg-muted/50"
-                >
-                  {surfaceLabel(id, t)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {slides.length > 1 ? (
-            <p className="ml-auto text-[12px] font-normal text-muted-foreground">
-              {tViewer("slideOf", { current: index + 1, total: slides.length })}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="relative flex min-h-[22rem] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-muted/50 px-10 py-6">
-          {slides.length > 1 ? (
-            <>
-              <button
-                type="button"
-                aria-label={tViewer("previousSlide")}
-                onClick={() => go(-1)}
-                className="absolute top-1/2 left-2 z-10 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md bg-background/80 text-foreground"
+    <div className="fixed inset-0 z-50 flex flex-col bg-background text-foreground">
+      <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
+        <Select
+          value={surface}
+          onValueChange={(value) => setSurface(value as PreviewSurface)}
+        >
+          <SelectTrigger className="w-[11.5rem]" aria-label={tHeader("preview")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="rounded-2xl p-1.5">
+            {SURFACES.map((id) => (
+              <SelectItem
+                key={id}
+                value={id}
+                className="rounded-md py-2.5 pl-3.5 pr-10 text-[13px] font-normal focus:bg-muted/50"
               >
-                <ChevronLeft className="size-5 stroke-[1.5]" />
-              </button>
-              <button
-                type="button"
-                aria-label={tViewer("nextSlide")}
-                onClick={() => go(1)}
-                className="absolute top-1/2 right-2 z-10 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md bg-background/80 text-foreground"
-              >
-                <ChevronRight className="size-5 stroke-[1.5]" />
-              </button>
-            </>
-          ) : null}
+                {surfaceLabel(id, t)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="hidden min-w-0 truncate text-[13px] font-normal text-muted-foreground sm:block">
+          {caption}
+        </p>
+        {slides.length > 1 ? (
+          <p className="ml-auto text-[12px] font-normal text-muted-foreground">
+            {tViewer("slideOf", { current: index + 1, total: slides.length })}
+          </p>
+        ) : (
+          <span className="ml-auto" />
+        )}
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={tc("close")}
+          onClick={() => onOpenChange(false)}
+        >
+          <X className="size-5 stroke-[1.5]" />
+        </Button>
+      </div>
 
-          {busy ? (
-            <p className="text-[13px] text-muted-foreground">{t("preparing")}</p>
-          ) : !current ? (
-            <p className="text-[13px] text-muted-foreground">{t("emptySlide")}</p>
-          ) : surface === "clean" ? (
-            <div className="flex h-full w-full max-w-md flex-col items-center justify-center gap-3">
-              <h2 className="w-full truncate text-center text-[20px] font-semibold tracking-tight text-foreground">
-                {title}
-              </h2>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-12 py-4">
+        {slides.length > 1 ? (
+          <>
+            <button
+              type="button"
+              aria-label={tViewer("previousSlide")}
+              onClick={() => go(-1)}
+              className="absolute top-1/2 left-3 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md bg-muted/50 text-foreground hover:bg-muted/70"
+            >
+              <ChevronLeft className="size-5 stroke-[1.5]" />
+            </button>
+            <button
+              type="button"
+              aria-label={tViewer("nextSlide")}
+              onClick={() => go(1)}
+              className="absolute top-1/2 right-3 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md bg-muted/50 text-foreground hover:bg-muted/70"
+            >
+              <ChevronRight className="size-5 stroke-[1.5]" />
+            </button>
+          </>
+        ) : null}
+
+        {busy ? (
+          <p className="text-[13px] text-muted-foreground">{t("preparing")}</p>
+        ) : !current ? (
+          <p className="text-[13px] text-muted-foreground">{t("emptySlide")}</p>
+        ) : surface === "clean" ? (
+          <div className="flex h-full w-full max-w-lg flex-col items-center justify-center gap-4">
+            <h2 className="w-full truncate text-center text-[20px] font-semibold tracking-tight">
+              {title}
+            </h2>
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center rounded-2xl bg-muted/50 px-6 py-6">
               <SlideImage
                 src={current.src}
                 alt={title}
-                className="max-h-[28rem] w-full rounded-md bg-transparent"
+                className="max-h-full max-w-full rounded-md object-contain"
               />
             </div>
-          ) : surface === "linkedin" ? (
-            <LinkedInPreview
-              src={current.src}
-              title={title}
-              author={author}
-              like={t("like")}
-              comment={t("comment")}
-              repost={t("repost")}
-              send={t("send")}
-              bio={t("demoBio")}
-            />
-          ) : (
-            <PhoneFrame size="md" className="h-[min(34rem,62dvh)] w-auto">
-              {surface === "tiktok" ? (
-                <TikTokPreview
-                  src={current.src}
-                  author={author}
-                  title={title}
-                  forYou={t("forYou")}
-                  following={t("following")}
-                  like={t("like")}
-                  comment={t("comment")}
-                  share={t("share")}
-                />
-              ) : surface === "x" ? (
-                <XPreview
-                  src={current.src}
-                  author={author}
-                  title={title}
-                  like={t("like")}
-                  comment={t("comment")}
-                  repost={t("repost")}
-                />
-              ) : surface === "threads" ? (
-                <ThreadsPreview
-                  src={current.src}
-                  author={author}
-                  title={title}
-                  like={t("like")}
-                  comment={t("comment")}
-                  repost={t("repost")}
-                  share={t("share")}
-                />
-              ) : (
-                <InstagramPreview
-                  src={current.src}
-                  author={author}
-                  title={title}
-                  like={t("like")}
-                  comment={t("comment")}
-                  share={t("share")}
-                />
-              )}
-            </PhoneFrame>
-          )}
-        </div>
-
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            {t("close")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+          </div>
+        ) : surface === "linkedin" ? (
+          <LinkedInPreview
+            src={current.src}
+            title={title}
+            author={author}
+            like={t("like")}
+            comment={t("comment")}
+            repost={t("repost")}
+            send={t("send")}
+            bio={t("demoBio")}
+          />
+        ) : (
+          <PhoneFrame size="md" className="h-[min(46rem,86dvh)] w-auto">
+            {surface === "tiktok" ? (
+              <TikTokPreview
+                src={current.src}
+                author={author}
+                handle={handle}
+                title={title}
+                forYou={t("forYou")}
+                following={t("following")}
+                search={t("search")}
+                like={t("like")}
+                comment={t("comment")}
+                save={t("save")}
+                share={t("share")}
+                sound={t("originalSound")}
+                slideOf={tViewer("slideOf", {
+                  current: index + 1,
+                  total: Math.max(slides.length, 1),
+                })}
+              />
+            ) : surface === "x" ? (
+              <XPreview
+                src={current.src}
+                author={author}
+                handle={handle}
+                title={title}
+                like={t("like")}
+                comment={t("comment")}
+                repost={t("repost")}
+              />
+            ) : surface === "threads" ? (
+              <ThreadsPreview
+                src={current.src}
+                author={author}
+                title={title}
+                like={t("like")}
+                comment={t("comment")}
+                repost={t("repost")}
+                share={t("share")}
+              />
+            ) : (
+              <InstagramPreview
+                src={current.src}
+                author={author}
+                handle={handle}
+                title={title}
+                like={t("like")}
+                comment={t("comment")}
+                share={t("share")}
+                save={t("save")}
+                slideOf={tViewer("slideOf", {
+                  current: index + 1,
+                  total: Math.max(slides.length, 1),
+                })}
+              />
+            )}
+          </PhoneFrame>
+        )}
+      </div>
+    </div>
   );
 }
 
 function InstagramPreview({
   src,
   author,
+  handle,
   title,
   like,
   comment,
   share,
+  save,
+  slideOf,
 }: {
   src: string;
   author: string;
+  handle: string;
   title: string;
   like: string;
   comment: string;
   share: string;
+  save: string;
+  slideOf: string;
 }) {
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
-      <div className="flex items-center gap-2 px-3 pt-10 pb-2">
-        <Avatar name={author} />
-        <p className="min-w-0 truncate text-[12px] font-normal">{author}</p>
-        <InstagramIcon className="ml-auto size-4 text-foreground" />
+      <div className="flex items-center justify-between px-3 pt-11 pb-2">
+        <InstagramIcon className="size-5" />
+        <span className="text-[13px] font-normal">{handle}</span>
+        <span className="size-5" />
       </div>
-      <div className="flex min-h-0 flex-1 items-center bg-muted">
-        <SlideImage src={src} alt={title} className="h-full w-full object-cover" />
+      <div className="flex items-center gap-2 px-3 py-2">
+        <span className="rounded-full bg-[conic-gradient(#f9ce34,#ee2a7b,#6228d7)] p-[2px]">
+          <Avatar name={author} className="size-7 bg-background" />
+        </span>
+        <p className="min-w-0 truncate text-[13px] font-normal">{handle}</p>
       </div>
-      <div className="flex items-center gap-3 px-3 py-2 text-foreground">
-        <Heart className="size-5 stroke-[1.5]" aria-label={like} />
-        <MessageCircle className="size-5 stroke-[1.5]" aria-label={comment} />
-        <ShareNodes className="size-5 stroke-[1.5]" aria-label={share} />
+      <div className="relative min-h-0 flex-1 bg-muted">
+        <SlideImage src={src} alt={title} className="h-full w-full" />
+        <span className="absolute top-2 right-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[11px] font-normal text-white">
+          {slideOf}
+        </span>
       </div>
-      <p className="line-clamp-2 px-3 pb-4 text-[12px] font-normal">{title}</p>
+      <div className="flex items-center gap-3 px-3 pt-2.5">
+        <Heart className="size-6 stroke-[1.5]" aria-label={like} />
+        <MessageCircle className="size-6 stroke-[1.5]" aria-label={comment} />
+        <Send className="size-6 stroke-[1.5]" aria-label={share} />
+        <Bookmark className="ml-auto size-6 stroke-[1.5]" aria-label={save} />
+      </div>
+      <p className="px-3 pt-2 text-[13px] font-normal">
+        <span className="mr-1">{handle}</span>
+        {title}
+      </p>
+      <p className="px-3 pt-1 pb-5 text-[12px] font-normal text-muted-foreground">
+        {comment}
+      </p>
     </div>
   );
 }
@@ -373,38 +420,80 @@ function InstagramPreview({
 function TikTokPreview({
   src,
   author,
+  handle,
   title,
   forYou,
   following,
+  search,
   like,
   comment,
+  save,
   share,
+  sound,
+  slideOf,
 }: {
   src: string;
   author: string;
+  handle: string;
   title: string;
   forYou: string;
   following: string;
+  search: string;
   like: string;
   comment: string;
+  save: string;
   share: string;
+  sound: string;
+  slideOf: string;
 }) {
   return (
-    <div className="relative h-full bg-black text-white">
-      <div className="absolute top-10 right-0 left-0 z-10 flex justify-center gap-4 text-[12px] font-normal">
-        <span className="text-white/60">{following}</span>
-        <span>{forYou}</span>
+    <div className="relative flex h-full flex-col bg-black text-white">
+      <div className="absolute top-11 right-0 left-0 z-10 flex items-center justify-center gap-4 text-[15px] font-normal">
+        <span className="text-white/55">{following}</span>
+        <span className="border-b-2 border-white pb-0.5">{forYou}</span>
+        <Search className="absolute right-3 size-5 stroke-[1.5]" aria-label={search} />
       </div>
-      <SlideImage src={src} alt={title} className="h-full w-full object-cover" />
-      <div className="absolute right-2 bottom-24 flex flex-col items-center gap-3 text-white">
-        <Heart className="size-5 stroke-[1.5]" aria-label={like} />
-        <MessageCircle className="size-5 stroke-[1.5]" aria-label={comment} />
-        <ShareNodes className="size-5 stroke-[1.5]" aria-label={share} />
+      <div className="relative mt-16 mb-[7.5rem] min-h-0 flex-1 bg-black">
+        <SlideImage src={src} alt={title} className="h-full w-full object-contain" />
+        <span className="absolute top-2 right-2 rounded-md bg-black/45 px-1.5 py-0.5 text-[11px]">
+          {slideOf}
+        </span>
       </div>
-      <div className="absolute right-10 bottom-8 left-3">
-        <p className="text-[12px] font-normal">{author}</p>
-        <p className="mt-1 line-clamp-2 text-[12px] font-normal text-white/80">
+      <div className="absolute right-2 bottom-36 flex flex-col items-center gap-4">
+        <span className="relative">
+          <Avatar name={author} className="size-10 bg-white/15 text-white" />
+          <span className="absolute -bottom-1 left-1/2 inline-flex size-4 -translate-x-1/2 items-center justify-center rounded-full bg-[#fe2c55] text-white">
+            <Plus className="size-3 stroke-[1.5]" />
+          </span>
+        </span>
+        <span className="flex flex-col items-center gap-0.5">
+          <Heart className="size-7 stroke-[1.5]" aria-label={like} />
+          <span className="text-[11px]">12.4K</span>
+        </span>
+        <span className="flex flex-col items-center gap-0.5">
+          <MessageCircle className="size-7 stroke-[1.5]" aria-label={comment} />
+          <span className="text-[11px]">328</span>
+        </span>
+        <span className="flex flex-col items-center gap-0.5">
+          <Bookmark className="size-7 stroke-[1.5]" aria-label={save} />
+          <span className="text-[11px]">891</span>
+        </span>
+        <span className="flex flex-col items-center gap-0.5">
+          <ShareNodes className="size-7 stroke-[1.5]" aria-label={share} />
+          <span className="text-[11px]">214</span>
+        </span>
+        <span className="mt-1 inline-flex size-9 items-center justify-center rounded-full bg-white/15">
+          <Music className="size-4 stroke-[1.5]" />
+        </span>
+      </div>
+      <div className="absolute right-16 bottom-16 left-3">
+        <p className="text-[14px] font-normal">@{handle}</p>
+        <p className="mt-1 line-clamp-2 text-[13px] font-normal text-white/90">
           {title}
+        </p>
+        <p className="mt-1 flex items-center gap-1 text-[12px] text-white/80">
+          <Music className="size-3.5 stroke-[1.5]" />
+          {sound}
         </p>
       </div>
     </div>
@@ -429,24 +518,26 @@ function ThreadsPreview({
   share: string;
 }) {
   return (
-    <div className="flex h-full flex-col bg-background px-3 pt-10 pb-4 text-foreground">
-      <div className="mb-3 flex items-center gap-2">
-        <ThreadsIcon className="size-4" />
-        <span className="text-[12px] font-normal">Threads</span>
+    <div className="flex h-full flex-col bg-background px-3 pt-11 pb-5 text-foreground">
+      <div className="mb-4 flex items-center justify-center">
+        <ThreadsIcon className="size-6" />
       </div>
-      <div className="flex gap-2">
-        <Avatar name={author} />
+      <div className="flex gap-2.5">
+        <div className="flex flex-col items-center">
+          <Avatar name={author} />
+          <span className="mt-1 w-px flex-1 bg-muted" />
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-normal">{author}</p>
-          <p className="mt-1 text-[12px] font-normal">{title}</p>
-          <div className="mt-2 overflow-hidden rounded-md bg-muted">
-            <SlideImage src={src} alt={title} className="w-full" />
+          <p className="truncate text-[13px] font-normal">{author}</p>
+          <p className="mt-1 text-[14px] font-normal leading-snug">{title}</p>
+          <div className="mt-2 overflow-hidden rounded-xl bg-muted">
+            <SlideImage src={src} alt={title} className="w-full object-contain" />
           </div>
-          <div className="mt-2 flex items-center gap-3">
-            <Heart className="size-4 stroke-[1.5]" aria-label={like} />
-            <MessageCircle className="size-4 stroke-[1.5]" aria-label={comment} />
-            <span className="text-[11px] text-muted-foreground">{repost}</span>
-            <ShareNodes className="size-4 stroke-[1.5]" aria-label={share} />
+          <div className="mt-2.5 flex items-center gap-4 text-foreground">
+            <Heart className="size-5 stroke-[1.5]" aria-label={like} />
+            <MessageCircle className="size-5 stroke-[1.5]" aria-label={comment} />
+            <Repeat className="size-5 stroke-[1.5]" aria-label={repost} />
+            <Send className="size-5 stroke-[1.5]" aria-label={share} />
           </div>
         </div>
       </div>
@@ -457,6 +548,7 @@ function ThreadsPreview({
 function XPreview({
   src,
   author,
+  handle,
   title,
   like,
   comment,
@@ -464,26 +556,33 @@ function XPreview({
 }: {
   src: string;
   author: string;
+  handle: string;
   title: string;
   like: string;
   comment: string;
   repost: string;
 }) {
   return (
-    <div className="flex h-full flex-col bg-background px-3 pt-10 pb-4 text-foreground">
-      <p className="mb-3 text-center text-[13px] font-normal">X</p>
-      <div className="flex gap-2">
+    <div className="flex h-full flex-col bg-background px-3 pt-11 pb-5 text-foreground">
+      <div className="mb-3 flex items-center justify-center">
+        <SiX className="size-4" />
+      </div>
+      <div className="flex gap-2.5">
         <Avatar name={author} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-normal">{author}</p>
-          <p className="mt-1 text-[12px] font-normal">{title}</p>
-          <div className="mt-2 overflow-hidden rounded-md bg-muted">
-            <SlideImage src={src} alt={title} className="w-full" />
+          <p className="truncate text-[13px] font-normal">
+            {author}{" "}
+            <span className="text-muted-foreground">@{handle}</span>
+          </p>
+          <p className="mt-1 text-[14px] font-normal leading-snug">{title}</p>
+          <div className="mt-2 overflow-hidden rounded-2xl bg-muted">
+            <SlideImage src={src} alt={title} className="w-full object-contain" />
           </div>
-          <div className="mt-2 flex items-center justify-between text-muted-foreground">
+          <div className="mt-2.5 flex items-center justify-between pr-4 text-muted-foreground">
             <MessageCircle className="size-4 stroke-[1.5]" aria-label={comment} />
-            <span className="text-[11px]">{repost}</span>
+            <Repeat className="size-4 stroke-[1.5]" aria-label={repost} />
             <Heart className="size-4 stroke-[1.5]" aria-label={like} />
+            <ShareNodes className="size-4 stroke-[1.5]" />
           </div>
         </div>
       </div>
@@ -511,23 +610,23 @@ function LinkedInPreview({
   bio: string;
 }) {
   return (
-    <div className="w-full max-w-md overflow-hidden rounded-md bg-background text-foreground">
-      <div className="flex items-center gap-2 px-3 py-3">
-        <Avatar name={author} />
+    <div className="w-full max-w-[28rem] overflow-hidden rounded-md bg-background text-foreground shadow-none">
+      <div className="flex items-start gap-2 px-3 py-3">
+        <Avatar name={author} className="size-12" />
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-normal">{author}</p>
+          <p className="truncate text-[14px] font-normal">{author}</p>
           <p className="truncate text-[12px] text-muted-foreground">{bio}</p>
         </div>
       </div>
-      <p className="px-3 pb-2 text-[13px] font-normal">{title}</p>
+      <p className="px-3 pb-2 text-[14px] font-normal leading-snug">{title}</p>
       <div className="bg-muted">
-        <SlideImage src={src} alt={title} className="max-h-[22rem] w-full" />
+        <SlideImage src={src} alt={title} className="max-h-[28rem] w-full object-contain" />
       </div>
-      <div className="flex items-center justify-between px-3 py-2 text-[12px] font-normal text-muted-foreground">
-        <span>{like}</span>
-        <span>{comment}</span>
-        <span>{repost}</span>
-        <span>{send}</span>
+      <div className="grid grid-cols-4 px-1 py-1 text-[12px] font-normal text-muted-foreground">
+        <span className="rounded-md px-2 py-2 text-center">{like}</span>
+        <span className="rounded-md px-2 py-2 text-center">{comment}</span>
+        <span className="rounded-md px-2 py-2 text-center">{repost}</span>
+        <span className="rounded-md px-2 py-2 text-center">{send}</span>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { FabricObject } from "fabric";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import { prepareCanvasObjectsForPaint } from "@/lib/infinity/serialize";
 import type { InfinityMeta } from "@/lib/infinity/manager-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
@@ -282,6 +283,7 @@ function captureSceneRectNow(
   quality: number,
   fill: string,
 ): string | null {
+  hydrateFrameClipsOnCanvas(mgr.canvas);
   prepareCanvasObjectsForPaint(mgr.canvas);
 
   const canvas = mgr.canvas;
@@ -366,6 +368,7 @@ function captureFrameCompositeNow(
   format: "png" | "jpeg",
   quality: number,
 ): string | null {
+  hydrateFrameClipsOnCanvas(mgr.canvas);
   prepareCanvasObjectsForPaint(mgr.canvas);
   const canvas = mgr.canvas;
   const prevVpt = canvas.viewportTransform
@@ -406,9 +409,7 @@ function captureFrameCompositeNow(
       const childFrameId = (child as InfinityMeta).infinityFrameId;
       if (!frameId || childFrameId !== frameId) continue;
       const wasVisible = child.visible;
-      const clipPath = child.clipPath;
       child.visible = true;
-      child.clipPath = undefined;
       child.setCoords();
       try {
         const bound = child.getBoundingRect();
@@ -422,7 +423,6 @@ function captureFrameCompositeNow(
           (bound.top - rect.top) * CAPTURE_MULTIPLIER,
         );
       } finally {
-        child.clipPath = clipPath;
         child.visible = wasVisible;
         child.setCoords();
       }

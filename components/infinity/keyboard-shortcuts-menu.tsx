@@ -41,9 +41,11 @@ function tokenLabel(
 export function InfinityKeyboardShortcutsMenu({
   className,
   triggerClassName,
+  side = "bottom",
 }: {
   className?: string;
   triggerClassName?: string;
+  side?: "top" | "bottom" | "left" | "right";
 }) {
   const t = useTranslations("infinity.shortcuts");
   const mod = modKeyLabel();
@@ -67,6 +69,7 @@ export function InfinityKeyboardShortcutsMenu({
 
       <DropdownMenuContent
         align="end"
+        side={side}
         sideOffset={8}
         className={cn("w-[300px] rounded-2xl p-2", className)}
       >

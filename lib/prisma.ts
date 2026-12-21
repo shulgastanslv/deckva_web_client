@@ -21,7 +21,9 @@ function hasPublicWork(client: PrismaClient | undefined) {
       typeof (client as PrismaClient & { adminAuditLog?: unknown }).adminAuditLog !==
         "undefined" &&
       typeof (client as PrismaClient & { notification?: unknown }).notification !==
-        "undefined",
+        "undefined" &&
+      typeof (client as PrismaClient & { mcpAccessToken?: unknown })
+        .mcpAccessToken !== "undefined",
   );
 }
 

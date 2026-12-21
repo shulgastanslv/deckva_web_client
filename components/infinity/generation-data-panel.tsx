@@ -252,45 +252,57 @@ export function GenerationDataPanel({
     );
   }
 
+  const rows = [
+    {
+      label: labels.skill,
+      value: skillId
+        ? (carouselSkills.find((row) => row.id === skillId)?.name ??
+          labels.skillNone)
+        : labels.skillNone,
+    },
+    { label: labels.styleAuto, value: currentStyleLabel },
+    { label: labels.slides, value: String(slidesCount) },
+    {
+      label: labels.brand,
+      value: brandHandle?.trim() || labels.brandNone,
+    },
+  ];
+
   return (
-    <div className="rounded-md bg-muted/40 p-4 dark:bg-muted/40">
+    <div className="flex flex-col gap-3">
       <p className="text-[13px] font-normal text-muted-foreground">
         {labels.title}
       </p>
-      <dl className="mt-2.5 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-        <dt className="font-normal text-muted-foreground">{labels.skill}</dt>
-        <dd className="truncate font-normal text-foreground">
-          {skillId
-            ? (carouselSkills.find((row) => row.id === skillId)?.name ??
-              labels.skillNone)
-            : labels.skillNone}
-        </dd>
-        <dt className="font-normal text-muted-foreground">{labels.styleAuto}</dt>
-        <dd className="truncate font-normal text-foreground">{currentStyleLabel}</dd>
-        <dt className="font-normal text-muted-foreground">{labels.slides}</dt>
-        <dd className="font-normal text-foreground">{slidesCount}</dd>
-        <dt className="font-normal text-muted-foreground">{labels.brand}</dt>
-        <dd className="truncate font-normal text-foreground">
-          {brandHandle?.trim() || labels.brandNone}
-        </dd>
-      </dl>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col gap-1.5">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="flex flex-col gap-0.5 rounded-md bg-muted/40 px-3 py-2"
+          >
+            <span className="text-[12px] font-normal text-muted-foreground">
+              {row.label}
+            </span>
+            <span className="truncate text-[13px] font-normal text-foreground">
+              {row.value}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-1.5">
         <Button
           type="button"
-          size="xs"
-          className="w-auto gap-1.5 font-normal"
+          className="w-full gap-1.5 font-normal"
           disabled={!canConfirm}
           onClick={onConfirm}
         >
-          <Sparkles className="size-3.5 stroke-[1.5]" />
+          <Sparkles className="size-5 stroke-[1.5]" />
           {labels.confirm}
         </Button>
         {onSaveAsSkill ? (
           <Button
             type="button"
-            size="xs"
             variant="secondary"
-            className="w-auto font-normal"
+            className="w-full font-normal"
             onClick={onSaveAsSkill}
           >
             {labels.saveAsSkill}
@@ -298,9 +310,8 @@ export function GenerationDataPanel({
         ) : null}
         <Button
           type="button"
-          size="xs"
           variant="ghost"
-          className="w-auto font-normal text-muted-foreground"
+          className="w-full font-normal text-muted-foreground"
           onClick={onDismiss}
         >
           {labels.dismiss}

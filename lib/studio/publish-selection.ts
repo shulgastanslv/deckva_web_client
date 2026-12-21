@@ -8,6 +8,7 @@ import {
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager";
 import { applyFrameBackgrounds } from "@/lib/infinity/frame-bg";
+import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
 import {
   getMediaElement,
   type MediaMeta,
@@ -292,6 +293,7 @@ async function captureItems(
   try {
     await applyFrameBackgrounds(canvas);
     await waitForCanvasImages(canvas);
+    hydrateFrameClipsOnCanvas(canvas);
     if (typeof document !== "undefined" && document.fonts?.ready) {
       await document.fonts.ready;
     }

@@ -32,6 +32,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { CacheTag, canvasCacheTag, studioEditorPath } from "@/lib/keys";
 import { pushUserNotification } from "@/lib/notifications/push";
 import { touchStudioCache } from "@/lib/server/revalidate";
+import { withMcpGenerationContext } from "@/lib/mcp/generation-context";
 
 export type { GenerateFromPromptInput, FinishGenerateCanvasInput, AiStyleInfo };
 
@@ -196,7 +197,7 @@ export async function finishGenerateCanvas(
     let built;
     try {
       built = await buildDocumentFromGeneration({
-        topic,
+        topic: await withMcpGenerationContext(userId, topic),
         language,
         slidesCount,
         styleName: merged.styleName,
