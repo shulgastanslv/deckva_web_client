@@ -319,6 +319,8 @@ export const queryKeys = {
   },
   user: {
     profile: () => [QueryKeyRoot.profile] as const,
+    notifications: () => [QueryKeyRoot.studio, "notifications"] as const,
+    notifyPrefs: () => [QueryKeyRoot.studio, "notify-prefs"] as const,
     generationQuota: (userId: string) =>
       [QueryKeyRoot.studio, "generation-quota", userId] as const,
   },

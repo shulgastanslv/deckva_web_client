@@ -13,16 +13,12 @@ import {
   deleteAccount,
   updateProfile,
 } from "@/actions/user";
+import { getNotifyPrefs, saveNotifyPrefs } from "@/actions/notifications";
 import {
   useInvalidateStudioQueries,
   useProfileQuery,
 } from "@/lib/studio/query-hooks";
-import {
-  browserLocalStorage,
-  readStorageFlag,
-  writeStorageFlag,
-} from "@/lib/storage/read";
-import type { NotifyPrefs } from "@/schemas/storage";
+import { NOTIFY_DEFAULTS, type NotifyPrefs } from "@/lib/notifications/prefs";
 import { profileNameSchema, type ProfileNameValues } from "@/schemas/forms";
 import { BellIcon as Bell } from "@/components/icons/bell";
 import { LogOutIcon as LogOut } from "@/components/icons/log-out";
@@ -36,14 +32,9 @@ import {
 import { compressAvatarFile } from "@/lib/studio/compress-avatar";
 import { setAppLocale } from "@/lib/i18n/set-locale";
 import { type AppLocale } from "@/lib/i18n/config";
-import { LocalStorageKey } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 
-import {
-  readNotifyPrefs,
-  writeNotifyPrefs,
-  type SettingsTab,
-} from "@/components/studio/settings/user-settings-prefs";
+import { type SettingsTab } from "@/components/studio/settings/user-settings-prefs";
 import {
   SettingsAccountTab,
   SettingsNotificationsTab,
@@ -82,12 +73,7 @@ export function UserSettingsDialog({
   const [imageDirty, setImageDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
-  const [notify, setNotify] = useState<NotifyPrefs>({
-    product: true,
-    community: true,
-    email: false,
-  });
-  const [publicSuggest, setPublicSuggest] = useState(true);
+  const [notify, setNotify] = useState<NotifyPrefs>(NOTIFY_DEFAULTS);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localePending, startLocaleTransition] = useTransition();
@@ -101,14 +87,9 @@ export function UserSettingsDialog({
     setError(null);
     setDeleteConfirm("");
     setImageDirty(false);
-    setNotify(readNotifyPrefs());
-    setPublicSuggest(
-      readStorageFlag(
-        browserLocalStorage(),
-        LocalStorageKey.publicSuggest,
-        true,
-      ),
-    );
+    void getNotifyPrefs().then((result) => {
+      if (result.success === true) setNotify(result.prefs);
+    });
   }, [open]);
 
   useEffect(() => {
@@ -202,18 +183,20 @@ export function UserSettingsDialog({
     }
   };
 
-  const saveNotifications = () => {
-    writeNotifyPrefs(notify);
-    toast.success(t("saved"));
-  };
-
-  const savePreferences = () => {
-    writeStorageFlag(
-      browserLocalStorage(),
-      LocalStorageKey.publicSuggest,
-      publicSuggest,
-    );
-    toast.success(t("saved"));
+  const saveNotifications = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await saveNotifyPrefs(notify);
+      if (result.success === false) {
+        setError(result.error);
+        return;
+      }
+      setNotify(result.prefs);
+      toast.success(t("saved"));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const onDelete = async () => {
@@ -303,8 +286,6 @@ export function UserSettingsDialog({
                   locale={locale}
                   localePending={localePending}
                   pickLocale={pickLocale}
-                  publicSuggest={publicSuggest}
-                  setPublicSuggest={setPublicSuggest}
                 />
               ) : null}
 
@@ -342,12 +323,12 @@ export function UserSettingsDialog({
                   </Button>
                 ) : null}
                 {tab === "notifications" ? (
-                  <Button type="button" size="sm" onClick={saveNotifications}>
-                    {t("save")}
-                  </Button>
-                ) : null}
-                {tab === "preferences" ? (
-                  <Button type="button" size="sm" onClick={savePreferences}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void saveNotifications()}
+                  >
                     {t("save")}
                   </Button>
                 ) : null}

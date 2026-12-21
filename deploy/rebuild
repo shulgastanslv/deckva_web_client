@@ -24,6 +24,8 @@ cd "$ROOT" || {
 }
 
 run "pulling repo" "pull failed" git pull
+run "generating prisma" "prisma generate failed" npx prisma generate
+run "pushing database" "db push failed" npx prisma db push
 run "building app" "build failed" npm run build
 run "restarting service" "restart failed" sudo systemctl restart "$SERVICE"
 

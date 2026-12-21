@@ -31,6 +31,7 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
+import { NotificationsMenu } from "@/components/studio/notifications-menu";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { cn } from "@/lib/utils";
 
@@ -350,6 +351,8 @@ export function Header({
               triggerClassName={cn(headerControlSize, ghostBtn)}
             />
           </div>
+
+          {signedIn ? <NotificationsMenu /> : null}
 
           {signedIn ? (
             <div className="hidden md:block">

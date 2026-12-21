@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import { writeAudit } from "@/lib/admin/audit";
 import { getDashboard } from "@/lib/admin/dashboard";
-import { handleSeed } from "@/lib/admin/handlers-seed";
 import {
   handleAnalytics,
   handleAssets,
@@ -156,7 +155,6 @@ export async function handleAdminApi(
   if (resource === "canvases") return handleCanvases(ctx, method);
   if (resource === "chats") return handleChats(ctx, method);
   if (resource === "gallery") return handleGallery(ctx as never, method);
-  if (resource === "seed") return handleSeed(ctx, method);
   if (resource === "assets") return handleAssets(ctx as never, method);
   if (resource === "folders") return handleFolders(ctx as never, method);
   if (resource === "connectors") return handleConnectors(ctx as never, method);

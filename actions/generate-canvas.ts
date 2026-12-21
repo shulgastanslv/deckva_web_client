@@ -29,7 +29,8 @@ import {
 } from "@/lib/generation-limit";
 import { resolveBrandForUser } from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { CacheTag, canvasCacheTag } from "@/lib/keys";
+import { CacheTag, canvasCacheTag, studioEditorPath } from "@/lib/keys";
+import { pushUserNotification } from "@/lib/notifications/push";
 import { touchStudioCache } from "@/lib/server/revalidate";
 
 export type { GenerateFromPromptInput, FinishGenerateCanvasInput, AiStyleInfo };
@@ -264,6 +265,14 @@ export async function finishGenerateCanvas(
       modelId: styleName ?? null,
     });
     touchStudioCache(CacheTag.canvases, canvasCacheTag(canvasId));
+    await pushUserNotification({
+      userId,
+      kind: "generation",
+      title: messages.notify.generationDone.title,
+      body: messages.notify.generationDone.body,
+      subject: nextTitle,
+      href: studioEditorPath(canvasId),
+    });
     // Do not return the full document through the Server Action — large nested
     // objects/strings trip React Flight's nesting guard. Client reloads via getCanvas.
     return {

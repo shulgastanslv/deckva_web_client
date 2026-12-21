@@ -1230,6 +1230,11 @@
       "telegram": "Telegram",
       "instagram": "Instagram"
     },
+    "notifications": {
+      "aria": "Апавяшчэнні",
+      "markAll": "Прачытаць усе",
+      "delete": "Выдаліць апавяшчэнне"
+    },
     "shortcuts": {
       "title": "Спалучэнні",
       "keyboard": "Гарачыя клавішы",
@@ -2204,8 +2209,8 @@
       "body": "«{title}» гатовы ў рэдактары."
     },
     "generationDone": {
-      "title": "Карусель гатовая",
-      "body": "«{title}» згенераваная — адкрыйце, каб правіць і экспартаваць."
+      "title": "Генерацыя гатовая",
+      "body": "«{title}» гатова — адкрыйце, каб паглядзець і правіць."
     },
     "published": {
       "title": "Апублікавана ў супольнасці",
@@ -3407,6 +3412,12 @@
         "preferences": "Перавагі",
         "account": "Акаўнт"
       },
+      "notifyEnabled": "Усе апавяшчэнні",
+      "notifyEnabledHint": "Уключыць або выключыць усе апавяшчэнні ў праграме",
+      "notifyGeneration": "Генерацыя",
+      "notifyGenerationHint": "Калі карусель, выява або відэа гатовыя",
+      "notifyPublish": "Публікацыя",
+      "notifyPublishHint": "Калі праца апублікаваная, абноўленая або знятая з стужкі",
       "notifyProduct": "Абнаўленні прадукту",
       "notifyProductHint": "Новыя магчымасці, парады і рэліз-ноты",
       "notifyCommunity": "Супольнасць",

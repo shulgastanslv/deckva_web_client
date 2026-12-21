@@ -1230,6 +1230,11 @@
       "telegram": "Telegram",
       "instagram": "Instagram"
     },
+    "notifications": {
+      "aria": "Notifications",
+      "markAll": "Mark all read",
+      "delete": "Delete notification"
+    },
     "shortcuts": {
       "title": "Shortcuts",
       "keyboard": "Keyboard shortcuts",
@@ -2204,8 +2209,8 @@
       "body": "“{title}” is ready in the editor."
     },
     "generationDone": {
-      "title": "Carousel ready",
-      "body": "“{title}” is generated — open it to edit and export."
+      "title": "Generation ready",
+      "body": "“{title}” is ready — open it to review and edit."
     },
     "published": {
       "title": "Published to community",
@@ -3407,6 +3412,12 @@
         "preferences": "Preferences",
         "account": "Account"
       },
+      "notifyEnabled": "All notifications",
+      "notifyEnabledHint": "Turn every in-app notification on or off",
+      "notifyGeneration": "Generation",
+      "notifyGenerationHint": "When a carousel, image, or video is ready",
+      "notifyPublish": "Publishing",
+      "notifyPublishHint": "When work is published, updated, or removed from the feed",
       "notifyProduct": "Product updates",
       "notifyProductHint": "New features, tips, and release notes",
       "notifyCommunity": "Community",

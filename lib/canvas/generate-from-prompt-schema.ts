@@ -128,4 +128,7 @@ export type GenerateChatMediaInput = z.input<typeof generateChatMediaSchema>;
 
 export const pollChatMediaVideoSchema = z.object({
   jobId: z.string().trim().min(1).max(200),
+  canvasId: z.string().trim().min(1).optional(),
+  sessionId: z.string().trim().min(1).optional(),
+  prompt: z.string().trim().max(2000).optional(),
 });

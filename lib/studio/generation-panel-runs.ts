@@ -468,7 +468,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         for (let i = 0; i < 60; i += 1) {
           if (isStale(token)) return;
           await new Promise((resolve) => setTimeout(resolve, 2500));
-          const polled = await pollChatMediaVideo({ jobId: result.jobId });
+          const polled = await pollChatMediaVideo({
+            jobId: result.jobId,
+            canvasId: host.canvasId,
+            sessionId,
+            prompt: text,
+          });
           if (isStale(token)) return;
           if (polled.success === false) {
             host.endTrace("error");

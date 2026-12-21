@@ -44,7 +44,8 @@ import {
   resolveBrandForUser,
 } from "@/lib/studio/resolve-brand";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { CacheTag, canvasCacheTag } from "@/lib/keys";
+import { CacheTag, canvasCacheTag, studioEditorPath } from "@/lib/keys";
+import { pushUserNotification } from "@/lib/notifications/push";
 import { touchStudioCache } from "@/lib/server/revalidate";
 
 import {
@@ -361,6 +362,14 @@ export async function generateChatCarousel(
       modelId: parsed.data.styleName ?? null,
     });
     touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id), CacheTag.chats);
+    await pushUserNotification({
+      userId,
+      kind: "generation",
+      title: messages.notify.generationDone.title,
+      body: messages.notify.generationDone.body,
+      subject: sharedTitle,
+      href: studioEditorPath(canvas.id, session.id),
+    });
     return {
       success: true,
       title: sharedTitle,

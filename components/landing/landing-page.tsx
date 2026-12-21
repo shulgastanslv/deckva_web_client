@@ -15,7 +15,7 @@ import {
 } from "@/components/landing/landing-shell";
 import { HeroSection } from "@/components/landing/hero-stage";
 import { FeatureBlocks } from "@/components/landing/feature-blocks";
-import { PitchSection, ScrollFillCopy } from "@/components/landing/pitch-section";
+import { ScrollFillCopy } from "@/components/landing/pitch-section";
 import { ToolBlocks } from "@/components/landing/tool-blocks";
 import { ModelsSection } from "@/components/landing/models-section";
 import { FaqSection } from "@/components/landing/faq-section";
@@ -314,7 +314,6 @@ export function LandingPage() {
             className="mx-auto max-w-[1120px] px-6 text-center text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.13] font-medium tracking-[-0.04em] text-balance text-[#050038] sm:px-10 dark:text-foreground"
           />
           <FeatureBlocks />
-          <PitchSection />
           <ToolBlocks />
           <ModelsSection />
         </div>

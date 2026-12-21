@@ -7,6 +7,7 @@ import { MenuIcon as Menu } from "@/components/icons/menu";
 import { PanelLeftOpenIcon as PanelLeftOpen } from "@/components/icons/panel-left-open";
 import { GenerationQuotaButton } from "@/components/studio/header/generation-quota-button";
 import { StudioHomeHeaderActions } from "@/components/studio/header/studio-home-header-actions";
+import { NotificationsMenu } from "@/components/studio/notifications-menu";
 import Logo from "@/components/logo/logo";
 import {
   Tooltip,
@@ -92,13 +93,12 @@ export function StudioHeader({
         ) : null}
       </div>
 
-      {isHome ? (
-        <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
-          <StudioHomeHeaderActions />
-        </div>
-      ) : (
-        <div className="ml-auto" />
-      )}
+      <div className="ml-auto flex min-w-0 items-center justify-end gap-1 sm:gap-2">
+        <NotificationsMenu
+          className={cn(!sidebarCollapsed && "md:hidden")}
+        />
+        {isHome ? <StudioHomeHeaderActions /> : null}
+      </div>
     </header>
   );
 }

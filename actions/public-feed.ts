@@ -3,7 +3,8 @@
 import { z } from "zod";
 
 import type { ActionResult } from "@/lib/action-result";
-import { CacheTag } from "@/lib/keys";
+import { CacheTag, publicWorkPath, studioEditorPath } from "@/lib/keys";
+import { pushUserNotification } from "@/lib/notifications/push";
 import { publicFeedListSchema } from "@/schemas/actions";
 import { touchStudioCache } from "@/lib/server/revalidate";
 
@@ -504,6 +505,18 @@ export async function publishPublicWork(
     }
 
     touchStudioCache(CacheTag.publicFeed);
+    await pushUserNotification({
+      userId,
+      kind: "publish",
+      title: existing
+        ? messages.notify.republished.title
+        : messages.notify.published.title,
+      body: existing
+        ? messages.notify.republished.body
+        : messages.notify.published.body,
+      subject: parsed.data.title,
+      href: canvasId ? studioEditorPath(canvasId) : publicWorkPath(row.id),
+    });
     return { success: true, id: row.id };
   } catch (err) {
     console.error("publishPublicWork error:", err);
@@ -524,7 +537,7 @@ export async function unpublishCanvasObjects(
     }
     const rows = await prisma.publicWork.findMany({
       where: { userId, canvasId: parsed.data.canvasId },
-      select: { id: true, objectIds: true, layout: true },
+      select: { id: true, objectIds: true, layout: true, title: true },
     });
     const drop = new Set(parsed.data.objectIds);
     const ids = rows
@@ -540,6 +553,15 @@ export async function unpublishCanvasObjects(
       .map((row) => row.id);
     if (ids.length > 0) {
       await prisma.publicWork.deleteMany({ where: { id: { in: ids }, userId } });
+      const dropped = rows.find((row) => ids.includes(row.id));
+      await pushUserNotification({
+        userId,
+        kind: "publish",
+        title: messages.notify.unpublished.title,
+        body: messages.notify.unpublished.body,
+        subject: dropped?.title || messages.notify.unpublished.title,
+        href: studioEditorPath(parsed.data.canvasId),
+      });
     }
     if (parsed.data.carousel) {
       const remaining = await prisma.publicWork.count({
@@ -571,10 +593,24 @@ export async function unpublishAssetWork(
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
+    const existing = await prisma.publicWork.findFirst({
+      where: { userId, assetId },
+      select: { title: true },
+    });
     await prisma.publicWork.deleteMany({
       where: { userId, assetId },
     });
     touchStudioCache(CacheTag.publicFeed);
+    if (existing) {
+      await pushUserNotification({
+        userId,
+        kind: "publish",
+        title: messages.notify.unpublished.title,
+        body: messages.notify.unpublished.body,
+        subject: existing.title,
+        href: "/studio/assets",
+      });
+    }
     return { success: true };
   } catch (err) {
     console.error("unpublishAssetWork error:", err);
@@ -976,7 +1012,7 @@ export async function unpublishPublicWork(
     }
     const existing = await prisma.publicWork.findFirst({
       where: { id: parsed.data.id, userId },
-      select: { id: true, canvasId: true, assetId: true, layout: true },
+      select: { id: true, canvasId: true, assetId: true, layout: true, title: true },
     });
     if (!existing) {
       return { success: false, error: messages.errors.generic };
@@ -1006,6 +1042,16 @@ export async function unpublishPublicWork(
       touchStudioCache(CacheTag.canvases);
     }
     touchStudioCache(CacheTag.publicFeed);
+    await pushUserNotification({
+      userId,
+      kind: "publish",
+      title: messages.notify.unpublished.title,
+      body: messages.notify.unpublished.body,
+      subject: existing.title,
+      href: existing.canvasId
+        ? studioEditorPath(existing.canvasId)
+        : publicWorkPath(existing.id),
+    });
     return { success: true };
   } catch (err) {
     console.error("unpublishPublicWork error:", err);

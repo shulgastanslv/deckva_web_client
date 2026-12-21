@@ -25,8 +25,10 @@ import {
   generationLimitMessage,
 } from "@/lib/generation-limit";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { CacheTag } from "@/lib/keys";
+import { CacheTag, studioEditorPath } from "@/lib/keys";
+import { pushUserNotification } from "@/lib/notifications/push";
 import { touchStudioCache } from "@/lib/server/revalidate";
+import { MediaKind } from "@/lib/studio/chat-types";
 
 import {
   type ActionResult,
@@ -179,6 +181,16 @@ export async function generateChatMedia(
       modelId: result.model,
     });
     touchStudioCache(CacheTag.chats, CacheTag.assets);
+    if (result.kind !== MediaKind.Video || previewUrls.length > 0) {
+      await pushUserNotification({
+        userId,
+        kind: "generation",
+        title: messages.notify.generationDone.title,
+        body: messages.notify.generationDone.body,
+        subject: parsed.data.prompt.slice(0, 72),
+        href: studioEditorPath(canvas.id, session.id),
+      });
+    }
     return {
       success: true,
       kind: result.kind,
@@ -222,6 +234,54 @@ export async function pollChatMediaVideo(
     }
 
     const status = await pollMediaVideoUpstream(parsed.data.jobId);
+    if (
+      status.urls.length > 0 &&
+      parsed.data.canvasId &&
+      parsed.data.sessionId
+    ) {
+      try {
+        const canvas = await prisma.canvas.findFirst({
+          where: { id: parsed.data.canvasId, userId },
+          select: { id: true },
+        });
+        const session = canvas
+          ? await prisma.canvasChatSession.findFirst({
+              where: { id: parsed.data.sessionId, canvasId: canvas.id },
+              select: { id: true },
+            })
+          : null;
+        if (canvas && session) {
+          const href = studioEditorPath(canvas.id, session.id);
+          const subject = (parsed.data.prompt ?? "").trim().slice(0, 72);
+          const title = messages.notify.generationDone.title.replaceAll(
+            "{title}",
+            subject || messages.notify.generationDone.title,
+          );
+          const recent = await prisma.notification.findFirst({
+            where: {
+              userId,
+              kind: "generation",
+              href,
+              title,
+              createdAt: { gte: new Date(Date.now() - 15 * 60 * 1000) },
+            },
+            select: { id: true },
+          });
+          if (!recent) {
+            await pushUserNotification({
+              userId,
+              kind: "generation",
+              title: messages.notify.generationDone.title,
+              body: messages.notify.generationDone.body,
+              subject: subject || messages.notify.generationDone.title,
+              href,
+            });
+          }
+        }
+      } catch (notifyErr) {
+        console.error("pollChatMediaVideo notify error:", notifyErr);
+      }
+    }
     return {
       success: true,
       jobId: status.jobId,

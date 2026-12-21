@@ -1230,6 +1230,11 @@
       "telegram": "Telegram",
       "instagram": "Instagram"
     },
+    "notifications": {
+      "aria": "Уведомления",
+      "markAll": "Прочитать все",
+      "delete": "Удалить уведомление"
+    },
     "shortcuts": {
       "title": "Сочетания",
       "keyboard": "Горячие клавиши",
@@ -2204,8 +2209,8 @@
       "body": "«{title}» готов в редакторе."
     },
     "generationDone": {
-      "title": "Карусель готова",
-      "body": "«{title}» сгенерирована — откройте, чтобы править и экспортировать."
+      "title": "Генерация готова",
+      "body": "«{title}» готово — откройте, чтобы посмотреть и править."
     },
     "published": {
       "title": "Опубликовано в сообществе",
@@ -3407,6 +3412,12 @@
         "preferences": "Предпочтения",
         "account": "Аккаунт"
       },
+      "notifyEnabled": "Все уведомления",
+      "notifyEnabledHint": "Включить или выключить все уведомления в приложении",
+      "notifyGeneration": "Генерация",
+      "notifyGenerationHint": "Когда карусель, картинка или видео готовы",
+      "notifyPublish": "Публикация",
+      "notifyPublishHint": "Когда работа опубликована, обновлена или снята с ленты",
       "notifyProduct": "Обновления продукта",
       "notifyProductHint": "Новые возможности, советы и релиз-ноты",
       "notifyCommunity": "Сообщество",

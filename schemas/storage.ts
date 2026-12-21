@@ -12,13 +12,10 @@ export const generationPrefsSchema = z.object({
 
 export type GenerationPrefsParsed = z.infer<typeof generationPrefsSchema>;
 
-export const notifyPrefsSchema = z.object({
-  product: z.boolean().optional().default(true),
-  community: z.boolean().optional().default(true),
-  email: z.boolean().optional().default(false),
-});
-
-export type NotifyPrefs = z.infer<typeof notifyPrefsSchema>;
+export {
+  notifyPrefsSchema,
+  type NotifyPrefs,
+} from "@/lib/notifications/prefs";
 
 export const pendingAssetIdsSchema = z.object({
   canvasId: z.string().trim().min(1),

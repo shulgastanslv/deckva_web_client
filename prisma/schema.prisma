@@ -69,10 +69,13 @@ model User {
   productRatingMessage String? @db.Text
   productRatedAt DateTime?
   ratingDismissedAt DateTime?
+  /// In-app notification switches. Null = defaults.
+  notifyPrefs Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   canvases           Canvas[]
+  notifications      Notification[]
   mediaAssets        MediaAsset[]
   mediaFolders       MediaFolder[]
   publicWorks        PublicWork[]
@@ -405,6 +408,22 @@ model PublicWork {
   @@index([layout, createdAt])
   @@index([moderationStatus, createdAt])
   @@index([featured, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+  kind      String
+  title     String
+  body      String    @db.Text
+  href      String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 model UserSession {

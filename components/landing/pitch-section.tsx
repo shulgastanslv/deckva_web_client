@@ -1,8 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
 import {
   motion,
   useReducedMotion,
@@ -12,20 +10,7 @@ import {
   type MotionValue,
 } from "motion/react";
 
-import { landMuted, landStackBoard, landStackTitle } from "@/components/landing/landing-shell";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import voiceArt from "@/public/landing/art/pitch-voice.webp";
-import libraryArt from "@/public/landing/art/community.webp";
-import referenceArt from "@/public/landing/art/pitch-reference.webp";
-
-const PITCH_IDS = ["voice", "library", "community"] as const;
-
-type PitchId = (typeof PITCH_IDS)[number];
-
-const PITCH_ART = { voice: voiceArt, library: libraryArt, community: referenceArt };
-
-const easeOut = [0.18, 1, 0.36, 1] as const;
 
 function FillWord({
   word,
@@ -134,81 +119,5 @@ export function ScrollFillTitle({
         );
       })}
     </h2>
-  );
-}
-
-function PitchCopy({ id }: { id: PitchId }) {
-  const t = useTranslations("landing.pitch");
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <header className="flex flex-col items-center gap-4 text-center text-balance">
-      <ScrollFillTitle text={t(`${id}.title`)} className={landStackTitle} />
-      <motion.p
-        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.5 }}
-        transition={{ duration: reduceMotion ? 0 : 0.5, ease: easeOut }}
-        className={cn(landMuted, "max-w-[52ch]")}
-      >
-        {t(`${id}.body`)}
-      </motion.p>
-    </header>
-  );
-}
-
-function PitchVisual({ id }: { id: PitchId }) {
-  const t = useTranslations("landing.pitch");
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 28, scale: 0.98 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.35, margin: "0px 0px -6% 0px" }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.65,
-        ease: easeOut,
-        delay: reduceMotion ? 0 : 0.08,
-      }}
-      className="w-full max-w-[44rem]"
-    >
-      <Image
-        src={PITCH_ART[id]}
-        alt={t(`${id}.alt`)}
-        sizes="(max-width: 768px) 92vw, 704px"
-        className="h-auto w-full rounded-3xl"
-        placeholder="blur"
-        draggable={false}
-      />
-    </motion.div>
-  );
-}
-
-export function PitchSection() {
-  const t = useTranslations("landing.pitch");
-
-  return (
-    <section
-      id="pitch"
-      className="relative mx-auto w-full max-w-[1440px] scroll-mt-42 px-3 sm:px-5 mt-4 mb-4"
-    >
-      <article className={cn(landStackBoard, "gap-20 sm:gap-28 lg:gap-32")}>
-        {PITCH_IDS.map((id) => (
-          <div key={id} className="flex w-full flex-col items-center gap-8 sm:gap-10">
-            <PitchCopy id={id} />
-            <PitchVisual id={id} />
-            {id === "community" && (
-              <Button
-                asChild
-                className="rounded-md bg-[#050038] px-5 text-white hover:bg-[#050038]/90 dark:bg-foreground dark:text-background"
-              >
-                <a href="/studio">{t("community.cta")}</a>
-              </Button>
-            )}
-          </div>
-        ))}
-      </article>
-    </section>
   );
 }

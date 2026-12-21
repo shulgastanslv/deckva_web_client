@@ -16,6 +16,7 @@ import { ArrowLeftIcon as ArrowLeft } from "@/components/icons/arrow-left";
 import { CanvasSaveCloud } from "@/components/infinity/canvas-save-cloud";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/logo/logo";
+import { NotificationsMenu } from "@/components/studio/notifications-menu";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { useInfinityCanvas } from "@/hooks/use-infinity-canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -115,6 +116,8 @@ export function InfinityChatHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {signedIn ? <NotificationsMenu /> : null}
+
           {signedIn ? (
             <div className="hidden md:block">
               <StudioUserNav variant="header" />

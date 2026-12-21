@@ -133,34 +133,50 @@ export function SettingsNotificationsTab({
   setNotify: Dispatch<SetStateAction<NotifyPrefs>>;
 }) {
   const t = useTranslations("dialogs.settings");
+  const rows = [
+    {
+      key: "generation" as const,
+      title: t("notifyGeneration"),
+      hint: t("notifyGenerationHint"),
+    },
+    {
+      key: "publish" as const,
+      title: t("notifyPublish"),
+      hint: t("notifyPublishHint"),
+    },
+    {
+      key: "product" as const,
+      title: t("notifyProduct"),
+      hint: t("notifyProductHint"),
+    },
+  ] as const;
 
   return (
     <div className="space-y-4">
       <h3 className="text-[14px] font-normal tracking-tight text-foreground">
         {t("nav.notifications")}
       </h3>
-      {(
-        [
-          {
-            key: "product" as const,
-            title: t("notifyProduct"),
-            hint: t("notifyProductHint"),
-          },
-          {
-            key: "community" as const,
-            title: t("notifyCommunity"),
-            hint: t("notifyCommunityHint"),
-          },
-          {
-            key: "email" as const,
-            title: t("notifyEmail"),
-            hint: t("notifyEmailHint"),
-          },
-        ] as const
-      ).map((row) => (
+      <div className="flex items-center justify-between gap-4 rounded-md bg-muted/30 px-3.5 py-2.5">
+        <div className="min-w-0">
+          <p className="text-[13px] font-normal text-foreground">
+            {t("notifyEnabled")}
+          </p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            {t("notifyEnabledHint")}
+          </p>
+        </div>
+        <Switch
+          checked={notify.enabled}
+          onCheckedChange={(checked) =>
+            setNotify((prev) => ({ ...prev, enabled: checked }))
+          }
+          aria-label={t("notifyEnabled")}
+        />
+      </div>
+      {rows.map((row) => (
         <div
           key={row.key}
-          className="flex items-center justify-between gap-4 rounded-xl bg-muted/30 px-3.5 py-2.5"
+          className="flex items-center justify-between gap-4 rounded-md bg-muted/30 px-3.5 py-2.5"
         >
           <div className="min-w-0">
             <p className="text-[13px] font-normal text-foreground">
@@ -172,9 +188,11 @@ export function SettingsNotificationsTab({
           </div>
           <Switch
             checked={notify[row.key]}
+            disabled={!notify.enabled}
             onCheckedChange={(checked) =>
               setNotify((prev) => ({ ...prev, [row.key]: checked }))
             }
+            aria-label={row.title}
           />
         </div>
       ))}
@@ -188,16 +206,12 @@ export function SettingsPreferencesTab({
   locale,
   localePending,
   pickLocale,
-  publicSuggest,
-  setPublicSuggest,
 }: {
   isDark: boolean;
   setTheme: (theme: string) => void;
   locale: AppLocale;
   localePending: boolean;
   pickLocale: (next: AppLocale) => void;
-  publicSuggest: boolean;
-  setPublicSuggest: Dispatch<SetStateAction<boolean>>;
 }) {
   const t = useTranslations("dialogs.settings");
   const tc = useTranslations("common");
@@ -273,22 +287,6 @@ export function SettingsPreferencesTab({
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-4 rounded-xl bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
-        <div className="min-w-0">
-          <p className="text-[13px] font-normal text-foreground">
-            {t("publicSuggest")}
-          </p>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">
-            {t("publicSuggestHint")}
-          </p>
-        </div>
-        <Switch
-          checked={publicSuggest}
-          onCheckedChange={setPublicSuggest}
-          aria-label={t("publicSuggestAria")}
-        />
       </div>
     </div>
   );
