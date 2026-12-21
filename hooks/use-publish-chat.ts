@@ -20,7 +20,7 @@ export function usePublishChat(): PublishChatState | null {
     return subscribePendingPublish(sync);
   }, []);
 
-  return chat?.draft.layout === "carousel" ? chat : null;
+  return chat;
 }
 
 export function usePublishBusy(): boolean {

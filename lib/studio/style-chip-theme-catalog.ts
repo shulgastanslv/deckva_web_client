@@ -1607,9 +1607,9 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Спачатку дыф"
       },
       "prompt": {
-        "en": "Threads carousel of developer tools: a dark card, one hook, and a laptop screenshot of a code review.",
-        "ru": "Карусель Threads про инструменты: тёмная карточка, один хук и скрин ревью кода в ноутбуке.",
-        "be": "Карусель Threads пра інструменты: цёмная картка, адзін хук і скрын рэв’ю кода ў ноўтбуку."
+        "en": "Threads carousel of developer tools: first who they are for, then a real tool, its live link, and a laptop screenshot of a code review.",
+        "ru": "Карусель Threads про инструменты: сначала для кого подборка, затем реальный инструмент, живая ссылка и скрин ревью кода в ноутбуке.",
+        "be": "Карусель Threads пра інструменты: спачатку для каго падборка, потым сапраўдны інструмент, жывая спасылка і скрын рэв’ю кода ў ноўтбуку."
       }
     },
     {
@@ -1620,9 +1620,9 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Тыдзень CLI"
       },
       "prompt": {
-        "en": "Show three CLI tools for a 2026 frontend week, one laptop screen per Threads card, and end with a question.",
-        "ru": "Покажи три CLI-инструмента недели фронтендера 2026, один экран ноутбука на карточку Threads и вопрос в конце.",
-        "be": "Пакажы тры CLI-інструменты тыдня франтэндэра 2026, адзін экран ноўтбука на картку Threads і пытанне ў канцы."
+        "en": "For frontend developers: first who the stack is for, then three real CLI tools with official links, one laptop screen per Threads card, and a question at the end.",
+        "ru": "Для фронтендеров: сначала для кого стек, затем три реальных CLI-инструмента с официальными ссылками, один экран ноутбука на карточку Threads и вопрос в конце.",
+        "be": "Для франтэндэраў: спачатку для каго стэк, потым тры сапраўдныя CLI-інструменты з афіцыйнымі спасылкамі, адзін экран ноўтбука на картку Threads і пытанне ў канцы."
       }
     }
   ],
@@ -1635,9 +1635,9 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Тур па прадукце"
       },
       "prompt": {
-        "en": "Threads product tour: a bold title, one app screen in a phone mockup, and a closing question.",
-        "ru": "Тур по продукту для Threads: крупный заголовок, один экран в мокапе телефона и вопрос в конце.",
-        "be": "Тур па прадукце для Threads: буйны загаловак, адзін экран у макапе тэлефона і пытанне ў канцы."
+        "en": "Threads product tour: first who the product is for, then one app screen in a phone mockup, and a closing question.",
+        "ru": "Тур по продукту для Threads: сначала для кого продукт, затем один экран в мокапе телефона и вопрос в конце.",
+        "be": "Тур па прадукце для Threads: спачатку для каго прадукт, потым адзін экран у макапе тэлефона і пытанне ў канцы."
       }
     },
     {
@@ -1648,9 +1648,9 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Запуск фічы"
       },
       "prompt": {
-        "en": "Launch a new feature on Threads with four phone screenshots: the hook, two actions, and a reply prompt.",
-        "ru": "Запусти новую фичу в Threads четырьмя скринами телефона: хук, два действия и вопрос к ответам.",
-        "be": "Запусці новую фічу ў Threads чатырма скрынамі тэлефона: хук, два дзеянні і пытанне да адказаў."
+        "en": "Launch a new feature on Threads: first who it is for, then two phone screens, and a reply prompt.",
+        "ru": "Запусти новую фичу в Threads: сначала для кого она, затем два экрана телефона и вопрос к ответам.",
+        "be": "Запусці новую фічу ў Threads: спачатку для каго яна, потым два экраны тэлефона і пытанне да адказаў."
       }
     }
   ],
@@ -1663,9 +1663,9 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Чатыры спасылкі"
       },
       "prompt": {
-        "en": "Threads resource roundup: four cards, one useful site each, tablet mockup, cream editorial layout.",
-        "ru": "Подборка ресурсов для Threads: четыре карточки, один полезный сайт, мокап планшета, кремовая вёрстка.",
-        "be": "Падборка рэсурсаў для Threads: чатыры карткі, адзін карысны сайт, макап планшэта, крэмавая вёрстка."
+        "en": "Threads resource roundup: first who the links are for, then real sites with live URLs and a tablet mockup.",
+        "ru": "Подборка ресурсов для Threads: сначала для кого ссылки, затем реальные сайты с живыми адресами и мокап планшета.",
+        "be": "Падборка рэсурсаў для Threads: спачатку для каго спасылкі, потым сапраўдныя сайты з жывымі адрасамі і макап планшэта."
       }
     },
     {
@@ -1676,9 +1676,9 @@ export const STYLE_CHIP_THEME_CATALOG: Record<StyleKey, StyleChipThemeSeed[]> = 
         "be": "Паліца захаванняў"
       },
       "prompt": {
-        "en": "A weekly shelf of resources for designers: name, why open it, and a tablet screenshot on each Threads card.",
-        "ru": "Недельная полка ресурсов для дизайнеров: имя, зачем открыть и скрин планшета на каждой карточке Threads.",
-        "be": "Тыднёвая паліца рэсурсаў для дызайнераў: імя, навошта адкрыць і скрын планшэта на кожнай картцы Threads."
+        "en": "A weekly shelf for designers: first who the resources are for, then name, why open it, a live link, and a tablet screenshot.",
+        "ru": "Недельная полка для дизайнеров: сначала для кого ресурсы, затем имя, зачем открыть, живая ссылка и скрин планшета.",
+        "be": "Тыднёвая паліца для дызайнераў: спачатку для каго рэсурсы, потым імя, навошта адкрыць, жывая спасылка і скрын планшэта."
       }
     }
   ]

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { useCarouselPublishStale } from "@/hooks/use-carousel-publish-stale";
-import { republishCarouselNow } from "@/lib/studio/publish-selection";
+import { beginCarouselPublish } from "@/lib/studio/publish-selection";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -32,7 +32,6 @@ export function CanvasSaveCloud({
   iconClassName?: string;
 }) {
   const t = useTranslations("infinity.header");
-  const tGenerate = useTranslations("infinity.generate");
   const manager = useInfinityManager();
   const canvasId = useInfinityStore((s) => s.canvasId);
   const canvasTitle = useInfinityStore((s) => s.canvasTitle);
@@ -73,7 +72,7 @@ export function CanvasSaveCloud({
           return;
         }
       }
-      const result = await republishCarouselNow({
+      const result = await beginCarouselPublish({
         manager,
         canvasId,
         title: canvasTitle,
@@ -81,9 +80,7 @@ export function CanvasSaveCloud({
       if (result.success === false) {
         if (result.error === "busy" || result.error === "cancelled") return;
         toast.error(t("carouselUpdateFailed"));
-        return;
       }
-      toast.success(tGenerate("publishUpdated", { title: result.title }));
     } finally {
       setBusy(false);
     }

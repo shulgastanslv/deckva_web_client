@@ -86,7 +86,7 @@ export async function answerPublishChat(
   styleId?: string,
 ): Promise<"ignored" | "step" | { published: true; title: string; updated: boolean }> {
   const chat = peekPublishChat();
-  if (!chat || chat.draft.layout !== "carousel" || peekPublishBusy()) {
+  if (!chat || peekPublishBusy()) {
     return "ignored";
   }
 

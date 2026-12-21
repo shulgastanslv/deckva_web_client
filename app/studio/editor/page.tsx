@@ -14,7 +14,6 @@ import { markCanvasViewed } from "@/lib/studio/recently-viewed";
 
 import { InfinityBottomToolbar } from "@/components/infinity/bottom-toolbar";
 import { InfinityReplacePhotoHost } from "@/components/infinity/replace-photo-host";
-import { PublishWorkDialog } from "@/components/infinity/publish-work-dialog";
 import { InfinityCanvasView } from "@/components/infinity/canvas-view";
 import { InfinityCanvasContextMenu } from "@/components/infinity/canvas-context-menu";
 import { InfinityContextToolbar } from "@/components/infinity/context-toolbar";
@@ -245,7 +244,6 @@ function EditorShell() {
           />
         </div>
       ) : null}
-      <PublishWorkDialog />
     </div>
   );
 }

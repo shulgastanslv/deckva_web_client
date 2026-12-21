@@ -479,10 +479,8 @@ export async function beginSelectionPublish(options: {
   const attached = await attachExistingPublish(draft);
   const { stashPendingPublish } = await import("@/lib/studio/pending-publish");
   stashPendingPublish(attached);
-  if (attached.layout === "carousel") {
-    const { useInfinityStore } = await import("@/store/useInfinityStore");
-    useInfinityStore.getState().requestChatOpen();
-  }
+  const { useInfinityStore } = await import("@/store/useInfinityStore");
+  useInfinityStore.getState().requestChatOpen();
   return { success: true };
 }
 

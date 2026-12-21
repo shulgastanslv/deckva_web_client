@@ -30,9 +30,30 @@ export function PublishCarouselChat({
   const busy = usePublishBusy();
   if (!chat) return null;
 
+  const updating = Boolean(chat.draft.existingId);
+  const titleKey =
+    chat.draft.layout === "carousel"
+      ? updating
+        ? "publishAskTitleUpdate"
+        : "publishAskTitle"
+      : chat.draft.kind === "frame"
+        ? updating
+          ? "publishAskSlideUpdate"
+          : "publishAskSlide"
+        : chat.draft.kind === "video" || chat.draft.layout === "video"
+          ? updating
+            ? "publishAskVideoUpdate"
+            : "publishAskVideo"
+          : chat.draft.layout === "single"
+            ? updating
+              ? "publishAskImageUpdate"
+              : "publishAskImage"
+            : updating
+              ? "publishAskTitleUpdate"
+              : "publishAskTitle";
   const question =
     chat.step === "title"
-      ? t(chat.draft.existingId ? "publishAskTitleUpdate" : "publishAskTitle", {
+      ? t(titleKey, {
           title: chat.title || chat.draft.defaultTitle,
         })
       : chat.step === "description"
