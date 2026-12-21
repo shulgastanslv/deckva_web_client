@@ -3121,7 +3121,10 @@
       "previewingThreads": "Previewing this slide in Threads",
       "previewingTikTok": "Previewing this slide on TikTok",
       "previewingX": "Previewing this slide on X",
-      "previewingLinkedIn": "Previewing this slide on LinkedIn"
+      "previewingLinkedIn": "Previewing this slide on LinkedIn",
+      "previewingInstagram": "Previewing this slide on Instagram",
+      "previewingClean": "Minimal preview of this carousel",
+      "preparing": "Preparing preview…"
     },
     "commands": {
       "title": "Commands",
@@ -4558,8 +4561,9 @@
       "brandKit": "Brand Kit",
       "brandKitNone": "None",
       "preview": "Preview",
-      "previewCarousel": "Preview Carousel",
+      "previewCarousel": "Preview carousel",
       "previewPhone": "Preview on Phone",
+      "shareCarouselLink": "Share carousel link",
       "community": "Community",
       "exportPngZip": "Export • {count}x PNGs / ZIP",
       "exportPngZipShort": "Export · {count} PNG / ZIP"

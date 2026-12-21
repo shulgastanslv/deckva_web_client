@@ -3121,7 +3121,10 @@
       "previewingThreads": "Прэвью слайда ў Threads",
       "previewingTikTok": "Прэвью слайда ў TikTok",
       "previewingX": "Прэвью слайда ў X",
-      "previewingLinkedIn": "Прэвью слайда ў LinkedIn"
+      "previewingLinkedIn": "Прэвью слайда ў LinkedIn",
+      "previewingInstagram": "Прэвью слайда ў Instagram",
+      "previewingClean": "Мінімальнае прэвью каруселі",
+      "preparing": "Рыхтуем прэвью…"
     },
     "commands": {
       "title": "Каманды",
@@ -4560,6 +4563,7 @@
       "preview": "Прэвью",
       "previewCarousel": "Прэвью каруселі",
       "previewPhone": "Прэвью на тэлефоне",
+      "shareCarouselLink": "Падзяліцца каруселлю спасылкай",
       "community": "Супольнасць",
       "exportPngZip": "Экспарт • {count}x PNG / ZIP",
       "exportPngZipShort": "Экспарт · {count} PNG / ZIP"

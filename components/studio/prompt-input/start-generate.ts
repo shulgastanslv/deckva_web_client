@@ -4,11 +4,6 @@ import { createEmptyCanvas } from "@/actions/canvas";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
 import { stashPendingAssetIds } from "@/lib/studio/pending-assets";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
-import {
-  localizeChipTheme,
-  pickRandomChipTheme,
-  topicHasChipTheme,
-} from "@/lib/studio/style-chip-themes";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
 import { messages } from "@/lib/messages";
@@ -59,13 +54,7 @@ export async function startPromptGenerate(host: {
     .map((row) => row.assetId!);
 
   const facts = extractSkillFacts(host.activeCommand?.promptTemplate);
-  const themeStyle = host.selectedStyleName ?? facts.styleName;
-  const theme = pickRandomChipTheme(themeStyle);
-  const topicWithTheme =
-    theme && !topicHasChipTheme(host.topic, themeStyle, host.locale)
-      ? `${host.topic}\n\n${localizeChipTheme(theme, host.locale, "prompt")}`
-      : host.topic;
-  const topicWithSkill = applySkillToTopic(topicWithTheme, host.activeCommand);
+  const topicWithSkill = applySkillToTopic(host.topic, host.activeCommand);
   const title = host.topic.slice(0, 120);
   const slidesCount =
     host.activeCommand?.slidesCount ?? facts.slidesCount ?? 6;

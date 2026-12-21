@@ -226,14 +226,12 @@ export function StudioPromptInput({
       styleName: command.styleName ?? facts.styleName ?? null,
     });
     const cleared = applyCommandToPrompt(value);
-    const styleName = command.styleName ?? facts.styleName ?? null;
-    const theme = pickRandomChipTheme(styleName);
-    const fullTheme = theme ? localizeChipTheme(theme, locale, "prompt") : "";
-    const template = command.promptTemplate?.trim() || fullTheme;
     if (!cleared.trim()) {
+      const styleName = command.styleName ?? facts.styleName ?? null;
+      const theme = pickRandomChipTheme(styleName);
+      const fullTheme = theme ? localizeChipTheme(theme, locale, "prompt") : "";
+      const template = command.promptTemplate?.trim() || fullTheme;
       setValue(template);
-    } else if (template && !cleared.includes(template)) {
-      setValue(`${cleared.trim()}\n\n${template}`);
     } else {
       setValue(cleared);
     }

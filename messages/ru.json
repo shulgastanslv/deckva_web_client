@@ -3121,7 +3121,10 @@
       "previewingThreads": "Превью слайда в Threads",
       "previewingTikTok": "Превью слайда в TikTok",
       "previewingX": "Превью слайда в X",
-      "previewingLinkedIn": "Превью слайда в LinkedIn"
+      "previewingLinkedIn": "Превью слайда в LinkedIn",
+      "previewingInstagram": "Превью слайда в Instagram",
+      "previewingClean": "Минимальное превью карусели",
+      "preparing": "Готовим превью…"
     },
     "commands": {
       "title": "Команды",
@@ -4560,6 +4563,7 @@
       "preview": "Превью",
       "previewCarousel": "Превью карусели",
       "previewPhone": "Превью на телефоне",
+      "shareCarouselLink": "Поделиться каруселью ссылкой",
       "community": "Сообщество",
       "exportPngZip": "Экспорт • {count}x PNG / ZIP",
       "exportPngZipShort": "Экспорт · {count} PNG / ZIP"

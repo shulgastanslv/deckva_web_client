@@ -7,7 +7,12 @@ import { useTranslations } from "next-intl";
 
 import { AuthModal } from "@/components/auth/auth-modal";
 import { ExportModal } from "@/components/export/export-modal";
+import { CarouselPreviewDialog } from "@/components/infinity/carousel-preview-dialog";
 import { DownloadIcon as Download } from "@/components/icons/download";
+import { EyeIcon as Eye } from "@/components/icons/eye";
+import { LinkIcon as Link } from "@/components/icons/link";
+import { ShareNodesIcon as ShareNodes } from "@/components/icons/share-nodes";
+import { ShareWorkDialog } from "@/components/studio/share-work-dialog";
 import {
   infinityChromeH,
   infinityChromeIcon,
@@ -65,6 +70,8 @@ export function Header({
   const router = useRouter();
   const manager = useInfinityManager();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chromeDimmed, setChromeDimmed] = useState(false);
@@ -378,26 +385,67 @@ export function Header({
             triggerClassName={cn(headerControlH, ghostBtn)}
           />
 
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className={cn(
-              headerControlH,
-              infinityChromeText,
-              ghostBtn,
-              "gap-1.5 px-2.5",
-            )}
-            aria-label={tc("export")}
-            onClick={() => setExportOpen(true)}
-          >
-            <Download className={headerIconClass} />
-            <span className="hidden sm:inline">{tc("export")}</span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className={cn(
+                  headerControlH,
+                  infinityChromeText,
+                  ghostBtn,
+                  "gap-1.5 px-2.5",
+                )}
+                aria-label={tc("share")}
+              >
+                <ShareNodes className={headerIconClass} />
+                <span className="hidden sm:inline">{tc("share")}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="min-w-56 w-auto rounded-2xl p-1.5"
+            >
+              <DropdownMenuItem
+                className={cn(menuItem, "gap-2")}
+                onSelect={() =>
+                  requireAuth(() => {
+                    if (canvasId) setShareOpen(true);
+                  })
+                }
+              >
+                <Link className={headerIconClass} />
+                {t("shareCarouselLink")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={cn(menuItem, "gap-2")}
+                onSelect={() => setPreviewOpen(true)}
+              >
+                <Eye className={headerIconClass} />
+                {t("previewCarousel")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className={cn(menuItem, "gap-2")}
+                onSelect={() => setExportOpen(true)}
+              >
+                <Download className={headerIconClass} />
+                {tc("export")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
       <ExportModal open={exportOpen} onOpenChange={setExportOpen} />
+      <CarouselPreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} />
+      {shareOpen && canvasId ? (
+        <ShareWorkDialog
+          target={{ source: "canvas", id: canvasId }}
+          onClose={() => setShareOpen(false)}
+        />
+      ) : null}
       <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
     </>
   );

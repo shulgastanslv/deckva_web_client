@@ -16,7 +16,10 @@ import {
 } from "@/components/ui/responsive-modal";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { useInfinityManager } from "@/context/infinity-canvas";
-import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import {
+  exportItemLabel,
+  safeExportFilename,
+} from "@/lib/infinity/export-heading";
 import { cn } from "@/lib/utils";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -29,16 +32,6 @@ type ExportItem = {
   label: string;
   obj: FabricObject;
 };
-
-function safeFilename(base: string) {
-  return (
-    base
-      .trim()
-      .replace(/[^\w\-]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 48) || "frame"
-  );
-}
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
   const comma = dataUrl.indexOf(",");
@@ -70,23 +63,6 @@ async function loadImage(url: string) {
   return img;
 }
 
-function objectLabel(obj: FabricObject, index: number) {
-  const meta = obj as FabricObject & { name?: string; text?: string };
-  if (typeof meta.text === "string" && meta.text.trim()) {
-    return meta.text.replace(/\s+/g, " ").trim().slice(0, 42);
-  }
-  if (
-    typeof meta.name === "string" &&
-    meta.name.trim() &&
-    meta.name !== "frame"
-  ) {
-    return meta.name.trim();
-  }
-  if (isInfinityFrame(obj)) return `Frame ${index + 1}`;
-  if (obj.type === "image" || obj.type === "Image") return `Image ${index + 1}`;
-  return `Item ${index + 1}`;
-}
-
 export function ExportModal({
   open,
   onOpenChange,
@@ -115,14 +91,20 @@ export function ExportModal({
     });
     const next = objects.map((obj, index) => ({
       id: manager?.ensureObjectId(obj) || `item-${index}`,
-      label: objectLabel(obj, index),
+      label: exportItemLabel({
+        manager,
+        obj,
+        index,
+        total: objects.length,
+        canvasTitle,
+      }),
       obj,
     }));
     setItems(next);
     setFormat(next.length > 1 ? "zip" : "png");
-  }, [open, manager]);
+  }, [open, manager, canvasTitle]);
 
-  const baseName = safeFilename(canvasTitle || "canvas");
+  const baseName = safeExportFilename(canvasTitle || "carousel");
   const selectedItems = items;
 
   const captureItem = (item: ExportItem, nextFormat: "png" | "jpeg") =>
@@ -141,7 +123,7 @@ export function ExportModal({
       if (!url) continue;
       index += 1;
       zip.file(
-        `${String(index).padStart(2, "0")}-${safeFilename(item.label)}.${ext}`,
+        `${String(index).padStart(2, "0")}-${safeExportFilename(item.label, "slide")}.${ext}`,
         dataUrlToBytes(url),
       );
     }
@@ -211,7 +193,7 @@ export function ExportModal({
       }
       manager.downloadDataUrl(
         url,
-        `${safeFilename(item.label)}.${format === "jpeg" ? "jpg" : "png"}`,
+        `${safeExportFilename(item.label, baseName)}.${format === "jpeg" ? "jpg" : "png"}`,
       );
       onOpenChange(false);
     } catch {
