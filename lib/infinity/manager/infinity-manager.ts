@@ -398,7 +398,7 @@ export class InfinityManager {
   beginPan(clientX: number, clientY: number) { return pointer.beginPan(this, clientX, clientY); }
   movePan(clientX: number, clientY: number) { return pointer.movePan(this, clientX, clientY); }
   endPan() { return pointer.endPan(this); }
-  onWindowPointerMove = (event: MouseEvent) => { pointer.onWindowPointerMove(this, event); };
+  onWindowPointerMove = (event: PointerEvent) => { pointer.onWindowPointerMove(this, event); };
   onWindowPointerUp = () => { pointer.onWindowPointerUp(this); };
   bindWindowPanListeners() { return pointer.bindWindowPanListeners(this); }
   unbindWindowPanListeners() { return pointer.unbindWindowPanListeners(this); }

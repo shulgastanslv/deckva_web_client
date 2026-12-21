@@ -93,10 +93,10 @@ export function StudioHomeSkeleton() {
   const phoneRows = [CHIP_WIDTHS.slice(0, 4), CHIP_WIDTHS.slice(4, 7)];
 
   return (
-    <div className="flex w-full min-w-0 flex-col items-center px-4 pt-5 pb-10 sm:px-6 md:px-8 md:pt-8">
-      <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
-        <Skeleton className="mb-4 size-[6.75rem] rounded-[1.35rem] bg-muted/60 sm:mb-5 sm:size-[7.75rem]" />
-        <div className="mb-3 flex w-full justify-center sm:mb-4">
+    <div className="flex w-full min-w-0 flex-col items-stretch px-4 pt-2 pb-10 sm:px-6 md:items-center md:px-8 md:pt-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-start px-0 sm:items-center sm:px-4">
+        <Skeleton className="mb-4 size-[8.25rem] rounded-[1.35rem] bg-muted/60 sm:mb-5 sm:size-[7.75rem]" />
+        <div className="mb-3 flex w-full justify-start sm:mb-4 sm:justify-center">
           <Skeleton className="h-[20px] w-[min(100%,11.5rem)] sm:h-[24px] sm:w-[13.5rem]" />
         </div>
 
@@ -114,7 +114,7 @@ export function StudioHomeSkeleton() {
           </div>
         </div>
 
-        <div className="mt-3 flex w-full min-w-0 flex-col items-center gap-2 sm:mt-5">
+        <div className="mt-4 flex w-full min-w-0 flex-col items-stretch gap-2 sm:mt-5 sm:items-center">
           <div className="hidden w-full min-w-0 flex-col items-center gap-1.5 px-0.5 sm:flex sm:gap-2 sm:px-0">
             {desktopRows.map((row, rowIndex) => (
               <div
@@ -130,16 +130,16 @@ export function StudioHomeSkeleton() {
               </div>
             ))}
           </div>
-          <div className="flex w-full min-w-0 flex-col items-center gap-1.5 px-0.5 sm:hidden">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-2 px-0 sm:hidden">
             {phoneRows.map((row, rowIndex) => (
               <div
                 key={rowIndex === 0 ? "phone-top" : "phone-bottom"}
-                className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-1.5"
+                className="flex w-full min-w-0 flex-nowrap items-center justify-start gap-1.5"
               >
                 {row.map((_, index) => (
                   <Skeleton
                     key={`${rowIndex}-${index}`}
-                    className="h-[30px] w-[calc((100%-1.125rem)/4)] rounded-full"
+                    className="h-9 w-[calc((100%-1.125rem)/4)] rounded-full"
                   />
                 ))}
               </div>
@@ -148,11 +148,11 @@ export function StudioHomeSkeleton() {
         </div>
       </div>
 
-      <section className="@container mt-4 w-full max-w-[88rem]">
+      <section className="@container mt-6 w-full max-w-[88rem] sm:mt-4">
         <Skeleton className="mb-3 h-6 w-28 rounded-md" />
-        <div className="grid grid-cols-3 gap-2 @min-[44rem]:grid-cols-6 @min-[70rem]:gap-3">
+        <div className="grid grid-cols-2 gap-2.5 @min-[32rem]:grid-cols-3 @min-[32rem]:gap-2 @min-[44rem]:grid-cols-6 @min-[70rem]:gap-3">
           {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-[5.5rem] rounded-md @min-[64rem]:h-16 @min-[70rem]:h-[4.5rem]" />
+            <Skeleton key={index} className="h-[7.5rem] rounded-md @min-[32rem]:h-[5.5rem] @min-[64rem]:h-16 @min-[70rem]:h-[4.5rem]" />
           ))}
         </div>
         <Skeleton className="mt-5 h-80 rounded-2xl @min-[44rem]:mt-6 @min-[44rem]:h-52 @min-[44rem]:min-h-[17cqw]" />

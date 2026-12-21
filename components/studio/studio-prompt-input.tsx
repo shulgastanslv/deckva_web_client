@@ -379,7 +379,7 @@ export function StudioPromptInput({
           setShellFocused(false);
         }}
         className={cn(
-          "box-border flex w-full min-w-0 flex-col gap-3 rounded-3xl px-3 py-3.5 sm:px-3.5 sm:py-4",
+          "box-border flex w-full min-w-0 flex-col gap-3.5 rounded-3xl px-3.5 py-4 sm:gap-3 sm:px-3.5 sm:py-4",
           "transition-colors",
           shellFocused ? "bg-muted/70 dark:bg-muted/60" : "bg-muted/50 dark:bg-muted/40",
         )}
@@ -497,7 +497,7 @@ export function StudioPromptInput({
 
   return (
     <>
-      <div ref={heroRef} className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-center px-1 sm:px-4">
+      <div ref={heroRef} className="mx-auto flex w-full min-w-0 max-w-[48rem] flex-col items-start px-0 sm:items-center sm:px-4">
         {deckSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -506,15 +506,15 @@ export function StudioPromptInput({
             width={128}
             height={128}
             draggable={false}
-            className="mb-4 size-[6.75rem] select-none object-contain sm:mb-5 sm:size-[7.75rem]"
+            className="mb-4 size-[8.25rem] select-none object-contain sm:mb-5 sm:size-[7.75rem]"
           />
         ) : (
           <div
-            className="mb-4 size-[6.75rem] sm:mb-5 sm:size-[7.75rem]"
+            className="mb-4 size-[8.25rem] sm:mb-5 sm:size-[7.75rem]"
             aria-hidden
           />
         )}
-        <h2 className="mb-3 px-1 text-center text-[20px] font-normal tracking-tight text-foreground sm:mb-4 sm:text-[24px]">
+        <h2 className="mb-3 w-full px-0 text-left text-[24px] font-normal tracking-tight text-foreground sm:mb-4 sm:px-1 sm:text-center sm:text-[24px]">
           {headline}
         </h2>
         <input

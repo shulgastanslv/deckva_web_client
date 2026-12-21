@@ -21,6 +21,8 @@ export type LocalChatMessage = {
   content: string;
   suggestions?: string[];
   previewUrls?: string[];
+  /** Photos the generator found, before slide layout and type. */
+  sourceUrls?: string[];
   kind?: ChatMessageKindT;
   answer?: QuestionAnswer | null;
   mediaKind?: MediaKind;
@@ -105,6 +107,15 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
       : Array.isArray(meta.previewUrls)
         ? meta.previewUrls.filter((u): u is string => typeof u === "string")
         : undefined,
+    sourceUrls: Array.isArray(meta.sourceUrls)
+      ? meta.sourceUrls.filter((u): u is string => typeof u === "string")
+      : Array.isArray(historyItem?.previewUrls)
+        ? historyItem.previewUrls.filter(
+            (u): u is string => typeof u === "string",
+          )
+        : Array.isArray(meta.previewUrls)
+          ? meta.previewUrls.filter((u): u is string => typeof u === "string")
+          : undefined,
   };
 }
 

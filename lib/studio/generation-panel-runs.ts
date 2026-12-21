@@ -287,6 +287,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           role: ChatMessageRole.Generation,
           content: stripSelectedObjectHint(result.title) || result.title,
           previewUrls: result.historyItem.previewUrls,
+          sourceUrls: result.sourceUrls,
           createdAt: result.historyItem.createdAt,
           styleName:
             result.historyItem.style || styleNameRef.current || undefined,

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CanvasImagesMenuItems } from "@/components/infinity/canvas-images-menu";
 import { InsertTools } from "@/components/infinity/insert-tools";
+import { InfinityMobileTools } from "@/components/infinity/mobile-tools-sheet";
 import { placeImageFilesOnCanvas } from "@/lib/infinity/place-image-files";
 import { Kbd } from "@/components/ui/kbd";
 import {
@@ -79,6 +80,7 @@ export function InfinityBottomToolbar() {
   const videoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
   const [pinned, setPinned] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   useEffect(() => {
     setPinned(Boolean(manager?.isActiveObjectLocked()));
@@ -175,30 +177,41 @@ export function InfinityBottomToolbar() {
 
   return (
     <TooltipProvider>
-      <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-3">
+      <input
+        ref={imageRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => void placeImage(e.target.files)}
+      />
+      <input
+        ref={videoRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => void placeVideo(e.target.files)}
+      />
+      <input
+        ref={audioRef}
+        type="file"
+        accept="audio/*"
+        className="hidden"
+        onChange={(e) => void placeAudio(e.target.files)}
+      />
+      <InfinityMobileTools
+        open={toolsOpen}
+        onOpenChange={setToolsOpen}
+        tool={tool}
+        pinned={pinned}
+        onSelectTool={setTool}
+        onTogglePin={togglePin}
+        onUploadImage={() => imageRef.current?.click()}
+        onUploadVideo={() => videoRef.current?.click()}
+        onUploadAudio={() => audioRef.current?.click()}
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-20 hidden justify-center px-3 md:flex">
         <div className={shell}>
-          <input
-            ref={imageRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(e) => void placeImage(e.target.files)}
-          />
-          <input
-            ref={videoRef}
-            type="file"
-            accept="video/*"
-            className="hidden"
-            onChange={(e) => void placeVideo(e.target.files)}
-          />
-          <input
-            ref={audioRef}
-            type="file"
-            accept="audio/*"
-            className="hidden"
-            onChange={(e) => void placeAudio(e.target.files)}
-          />
 
           <DropdownMenu>
             <Tooltip>

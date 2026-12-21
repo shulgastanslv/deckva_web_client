@@ -46,7 +46,7 @@ export function PromptStylesFooter({
   allStylesLabel: string;
 }) {
   return (
-    <div className="mt-3 flex w-full min-w-0 flex-col items-center gap-2 sm:mt-5">
+    <div className="mt-4 flex w-full min-w-0 flex-col items-stretch gap-2 sm:mt-5 sm:items-center">
       {stylesOpen ? (
         <div className="w-full max-w-[22rem] overflow-hidden rounded-2xl bg-popover shadow-sm dark:border dark:border-border/50">
           <ChatStylesBrowser

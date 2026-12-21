@@ -61,6 +61,7 @@ export async function generateChatCarousel(
     title: string;
     historyItem: GenerationHistoryItem;
     frameCount: number;
+    sourceUrls: string[];
   }>
 > {
   const messages = await getMessages();
@@ -123,14 +124,19 @@ export async function generateChatCarousel(
               requestId?: string;
               historyItem?: GenerationHistoryItem;
               frameCount?: number;
+              sourceUrls?: unknown;
             })
           : null;
       if (previous && meta?.requestId === parsed.data.requestId && meta.historyItem) {
+        const sourceUrls = Array.isArray(meta.sourceUrls)
+          ? meta.sourceUrls.filter((url): url is string => typeof url === "string")
+          : meta.historyItem.previewUrls;
         return {
           success: true,
           title: previous.content,
           historyItem: meta.historyItem,
           frameCount: meta.frameCount ?? meta.historyItem.frameCount,
+          sourceUrls,
         };
       }
     }
@@ -332,6 +338,7 @@ export async function generateChatCarousel(
           historyItem,
           frameCount: historyItem.frameCount,
           previewUrls: chatPreviews,
+          sourceUrls: chatPreviews,
           requestId: parsed.data.requestId,
         } as Prisma.InputJsonValue,
       },
@@ -359,6 +366,7 @@ export async function generateChatCarousel(
       title: sharedTitle,
       historyItem,
       frameCount: historyItem.frameCount,
+      sourceUrls: chatPreviews,
     };
   } catch (err) {
     console.error("generateChatCarousel error:", err);

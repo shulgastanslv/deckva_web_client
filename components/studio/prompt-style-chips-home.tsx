@@ -26,12 +26,12 @@ export function HomeStyleChips({
     : [visible.slice(0, 5), visible.slice(5, 8)];
 
   return (
-    <div className="flex w-full min-w-0 flex-col items-center gap-1.5 px-0.5 sm:gap-2 sm:px-0">
+    <div className="flex w-full min-w-0 flex-col items-stretch gap-2 px-0 sm:items-center sm:gap-2 sm:px-0">
       {rows.map((row, rowIndex) =>
         row.length === 0 ? null : (
           <div
             key={rowIndex === 0 ? "styles-row-top" : "styles-row-bottom"}
-            className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2"
+            className="flex w-full min-w-0 flex-nowrap items-center justify-start gap-2 sm:justify-center sm:gap-2"
           >
             {row.map((command) => {
               const FallbackIcon = iconForKind(command.kind);
@@ -60,7 +60,7 @@ export function HomeStyleChips({
                   onFocus={() => onHoverId?.(command.id)}
                   onBlur={() => onHoverId?.(null)}
                   className={cn(
-                    "relative inline-flex min-w-0 rounded-full text-[12px] font-normal text-foreground shadow-none transition-opacity disabled:opacity-50 sm:shrink-0 sm:text-[13px]",
+                    "relative inline-flex min-w-0 rounded-full text-[13px] font-normal text-foreground shadow-none transition-opacity disabled:opacity-50 sm:shrink-0 sm:text-[13px]",
                     chipHoverClass(command.id, hoverId, related),
                     isPhone ? "w-[calc((100%-1.125rem)/4)] shrink" : "shrink-0",
                     featured
@@ -82,7 +82,7 @@ export function HomeStyleChips({
                   ) : null}
                   <span
                     className={cn(
-                      "relative inline-flex w-full min-w-0 items-center justify-center gap-1 rounded-full px-2 py-1.5 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2",
+                      "relative inline-flex w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 py-2 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-2",
                       featured && "bg-background dark:bg-card",
                       featured &&
                         active &&

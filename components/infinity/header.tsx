@@ -352,7 +352,9 @@ export function Header({
           </div>
 
           {signedIn ? (
-            <StudioUserNav variant="header" />
+            <div className="hidden md:block">
+              <StudioUserNav variant="header" />
+            </div>
           ) : (
             <Button
               variant="ghost"

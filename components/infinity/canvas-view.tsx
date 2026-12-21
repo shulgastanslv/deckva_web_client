@@ -80,7 +80,7 @@ export function InfinityCanvasView({ className }: { className?: string }) {
     <div
       ref={hostRef}
       className={cn(
-        "relative h-full w-full overflow-hidden",
+        "relative h-full w-full touch-none overflow-hidden",
         themeWash && "bg-[var(--wash-3)]",
         className,
       )}

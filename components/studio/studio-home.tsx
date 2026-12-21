@@ -48,7 +48,7 @@ export function StudioHome() {
         {showSkeleton ? (
           <StudioHomeSkeleton />
         ) : (
-          <div className="flex w-full min-w-0 flex-col items-center px-4 pt-3 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-24">
+          <div className="flex w-full min-w-0 flex-col items-stretch px-4 pt-2 pb-10 sm:px-6 md:items-center md:px-8 md:pt-8 md:pb-24">
             <StudioPromptInput heroRef={heroRef} docked={docked} dockHost={dockHost} />
             <StudioPublicMasonry scrollRoot={viewport} />
           </div>
@@ -56,7 +56,7 @@ export function StudioHome() {
       </OverlayScroll>
       <div
         ref={setDockHost}
-        className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 sm:px-6 md:bottom-6 md:px-8"
+        className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-start px-4 sm:justify-center sm:px-6 md:bottom-6 md:px-8"
       />
     </div>
   );

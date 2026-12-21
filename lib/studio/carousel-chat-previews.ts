@@ -29,6 +29,12 @@ function alreadyComposited(urls: string[] | undefined): boolean {
   );
 }
 
+function foundPhotoUrls(item: LocalChatMessage): string[] {
+  if (item.sourceUrls?.length) return item.sourceUrls;
+  if (alreadyComposited(item.previewUrls)) return [];
+  return item.previewUrls ?? [];
+}
+
 /** Render the live carousel frames so chat shows the designed slides, not raw photos. */
 export async function captureCarouselChatPreviews(
   manager: InfinityManager,
@@ -72,10 +78,12 @@ export async function hydrateCarouselChatPreviews(
       continue;
     }
     changed = true;
+    const sourceUrls = foundPhotoUrls(item);
     next.push({
       ...item,
       previewUrls: urls,
       frameCount: urls.length,
+      sourceUrls: sourceUrls.length > 0 ? sourceUrls : item.sourceUrls,
     });
   }
   return changed ? next : null;

@@ -8,11 +8,11 @@ import { RunKind } from "@/lib/studio/chat-types";
 
 const mediaTools = [RunKind.Carousel, RunKind.Image, RunKind.Video] as const;
 const tileClass =
-  "group flex min-w-0 flex-col items-center gap-2 rounded-md bg-muted/35 px-1 py-2 text-center text-xs font-normal text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 @min-[32rem]:text-[13px] @min-[64rem]:flex-row @min-[64rem]:px-2 @min-[64rem]:text-left @min-[70rem]:gap-3";
+  "group flex min-w-0 flex-col items-start gap-2.5 rounded-md bg-muted/35 px-3 py-3.5 text-left text-[14px] font-normal text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 @min-[32rem]:items-center @min-[32rem]:px-1 @min-[32rem]:py-2 @min-[32rem]:text-center @min-[32rem]:text-[13px] @min-[64rem]:flex-row @min-[64rem]:px-2 @min-[64rem]:text-left @min-[70rem]:gap-3";
 
 function ToolArt({ name }: { name: string }) {
   return (
-    <span className="size-12 shrink-0 overflow-hidden rounded-md @min-[70rem]:size-14">
+    <span className="size-16 shrink-0 overflow-hidden rounded-md @min-[32rem]:size-12 @min-[70rem]:size-14">
       <Image
         src={`/studio/home/${name}.webp`}
         alt=""
@@ -39,10 +39,10 @@ export function StudioHomeTools({
   const commands = useTranslations("infinity.generate.commands");
 
   return (
-    <div className="@container mx-auto mt-4 w-full max-w-[88rem] sm:mt-4">
+    <div className="@container mx-auto mt-6 w-full max-w-[88rem] sm:mt-4">
       <section aria-label={t("tools.title")}>
-        <h2 className="mb-3 text-base font-semibold tracking-tight">{t("tools.title")}</h2>
-        <div className="grid grid-cols-3 gap-2 @min-[44rem]:grid-cols-6 @min-[70rem]:gap-3">
+        <h2 className="mb-3 text-left text-lg font-semibold tracking-tight sm:text-base">{t("tools.title")}</h2>
+        <div className="grid grid-cols-2 gap-2.5 @min-[32rem]:grid-cols-3 @min-[32rem]:gap-2 @min-[44rem]:grid-cols-6 @min-[70rem]:gap-3">
           {mediaTools.map((kind) => (
             <button
               key={kind}
@@ -71,11 +71,11 @@ export function StudioHomeTools({
       </section>
 
       <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#f1ebf9] text-foreground dark:bg-muted/20 @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[17cqw] @min-[44rem]:items-center">
-        <div className="relative z-10 px-5 pt-5 @min-[44rem]:w-[52%] @min-[44rem]:max-w-xl @min-[44rem]:px-7 @min-[44rem]:py-6 @min-[64rem]:px-9">
-          <h2 className="text-balance text-xl leading-tight font-semibold tracking-tight @min-[56rem]:text-2xl">
+        <div className="relative z-10 px-5 pt-6 text-left @min-[44rem]:w-[52%] @min-[44rem]:max-w-xl @min-[44rem]:px-7 @min-[44rem]:py-6 @min-[64rem]:px-9">
+          <h2 className="text-balance text-[22px] leading-tight font-semibold tracking-tight @min-[56rem]:text-2xl">
             {t("library.title")}
           </h2>
-          <p className="mt-2 max-w-md text-pretty text-[13px] leading-relaxed text-foreground/75 @min-[64rem]:text-sm">
+          <p className="mt-2 max-w-md text-pretty text-[15px] leading-relaxed text-foreground/75 @min-[64rem]:text-sm">
             {t("library.body")}
           </p>
           <Button

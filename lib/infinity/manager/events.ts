@@ -135,6 +135,8 @@ export function bindEvents(mgr: InfinityManager) {
     mgr.canvas.on("mouse:up", () => mgr.onPointerUp());
 
     const el = mgr.canvas.upperCanvasEl;
+    el.style.touchAction = "none";
+    mgr.canvas.lowerCanvasEl.style.touchAction = "none";
     el.addEventListener("auxclick", mgr.preventAuxClick);
     el.addEventListener("contextmenu", mgr.preventContextMenu);
 

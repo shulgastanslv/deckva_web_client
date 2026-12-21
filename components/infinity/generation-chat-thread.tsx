@@ -161,6 +161,8 @@ export function GenerationChatThread({
     resultBodyCarousel: string;
     resultBodyImage: string;
     resultBodyVideo: string;
+    foundImages: string;
+    finishedCarousel: string;
     generatingSlide: string;
   };
 }) {
@@ -312,6 +314,8 @@ export function GenerationChatThread({
                       bodyCarousel: labels.resultBodyCarousel,
                       bodyImage: labels.resultBodyImage,
                       bodyVideo: labels.resultBodyVideo,
+                      foundImages: labels.foundImages,
+                      finishedCarousel: labels.finishedCarousel,
                       openCanvas: labels.openCanvas,
                       edit: labels.editMessage,
                       regenerate: labels.regenerateMessage,

@@ -17,6 +17,20 @@ type CanvasGesture = Canvas & {
 
 const FRAME_EDGE_PX = 10;
 
+function eventClientPoint(event: Event): { x: number; y: number } {
+  if ("clientX" in event && typeof (event as PointerEvent).clientX === "number") {
+    const pointer = event as PointerEvent;
+    if (!("touches" in event)) {
+      return { x: pointer.clientX, y: pointer.clientY };
+    }
+  }
+  const touchEvent = event as TouchEvent;
+  const touch = touchEvent.touches?.[0] ?? touchEvent.changedTouches?.[0];
+  if (touch) return { x: touch.clientX, y: touch.clientY };
+  const mouse = event as MouseEvent;
+  return { x: mouse.clientX ?? 0, y: mouse.clientY ?? 0 };
+}
+
 function pointerOnFrameEdge(
   frame: FabricObject,
   point: { x: number; y: number },
@@ -81,7 +95,8 @@ export function onPointerDown(mgr: InfinityManager, opt: TPointerEventInfo) {
     if (hand) {
       event.preventDefault();
       event.stopPropagation();
-      mgr.beginPan(event.clientX, event.clientY);
+      const point = eventClientPoint(opt.e);
+      mgr.beginPan(point.x, point.y);
       return;
     }
     if (event.button === 2) return;
@@ -118,7 +133,8 @@ export function onPointerMove(mgr: InfinityManager, opt: TPointerEventInfo) {
     if (!mgr.panning || !mgr.lastPan) return;
     const event = opt.e as MouseEvent;
     event.preventDefault();
-    mgr.movePan(event.clientX, event.clientY);
+    const point = eventClientPoint(opt.e);
+    mgr.movePan(point.x, point.y);
   }
 
 export function onPointerUp(mgr: InfinityManager) {
@@ -159,7 +175,8 @@ export function endPan(mgr: InfinityManager) {
 export function onWindowPointerMove(mgr: InfinityManager, event: MouseEvent) {
     if (!mgr.panning) return;
     event.preventDefault();
-    mgr.movePan(event.clientX, event.clientY);
+    const point = eventClientPoint(event);
+    mgr.movePan(point.x, point.y);
   }
 
 export function onWindowPointerUp(mgr: InfinityManager) {
@@ -169,7 +186,9 @@ export function onWindowPointerUp(mgr: InfinityManager) {
 export function bindWindowPanListeners(mgr: InfinityManager) {
     if (mgr.panListenersBound || typeof window === "undefined") return;
     mgr.panListenersBound = true;
-    window.addEventListener("pointermove", mgr.onWindowPointerMove);
+    window.addEventListener("pointermove", mgr.onWindowPointerMove, {
+      passive: false,
+    });
     window.addEventListener("pointerup", mgr.onWindowPointerUp);
     window.addEventListener("pointercancel", mgr.onWindowPointerUp);
   }

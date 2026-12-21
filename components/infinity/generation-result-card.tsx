@@ -36,6 +36,8 @@ export function GenerationResultCard({
     bodyCarousel: string;
     bodyImage: string;
     bodyVideo: string;
+    foundImages: string;
+    finishedCarousel: string;
     openCanvas: string;
     edit: string;
     regenerate: string;
@@ -45,8 +47,15 @@ export function GenerationResultCard({
   };
 }) {
   const urls = item.previewUrls ?? [];
+  const sourceUrls = item.sourceUrls ?? [];
   const isVideo = item.mediaKind === MediaKind.Video;
   const isImage = item.mediaKind === MediaKind.Image;
+  const showFoundImages =
+    !isVideo &&
+    !isImage &&
+    sourceUrls.length > 0 &&
+    (sourceUrls.length !== urls.length ||
+      sourceUrls.some((url, index) => url !== urls[index]));
   const intro = isVideo
     ? labels.introVideo
     : isImage
@@ -72,6 +81,17 @@ export function GenerationResultCard({
       <h3 className="text-[16px] font-semibold leading-snug text-foreground">
         {item.content}
       </h3>
+      {showFoundImages ? (
+        <div className="space-y-2">
+          <p className="text-[13px] text-muted-foreground">{labels.foundImages}</p>
+          <ChatSlideCarousel
+            urls={sourceUrls}
+            onOpen={(imageIndex) =>
+              onOpenGallery(sourceUrls, imageIndex, labels.foundImages)
+            }
+          />
+        </div>
+      ) : null}
       {urls.length > 0 ? (
         isVideo || isImage ? (
           <div className="flex flex-col gap-2">
@@ -106,12 +126,19 @@ export function GenerationResultCard({
             ))}
           </div>
         ) : (
-          <ChatSlideCarousel
-            urls={urls}
-            onOpen={(imageIndex) =>
-              onOpenGallery(urls, imageIndex, item.content)
-            }
-          />
+          <div className="space-y-2">
+            {showFoundImages ? (
+              <p className="text-[13px] text-muted-foreground">
+                {labels.finishedCarousel}
+              </p>
+            ) : null}
+            <ChatSlideCarousel
+              urls={urls}
+              onOpen={(imageIndex) =>
+                onOpenGallery(urls, imageIndex, item.content)
+              }
+            />
+          </div>
         )
       ) : null}
       <p className="text-[15px] leading-[1.55] text-foreground">{body}</p>
