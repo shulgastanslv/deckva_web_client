@@ -19,10 +19,60 @@ import {
 } from "@/lib/studio/public-work-style";
 
 const MAX_IMAGES = 8;
+const FILL_TTL_MS = 30 * 60 * 1000;
+
+type CachedFillImage = {
+  name: string;
+  dataUrl: string;
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+};
+
+type CachedFill = {
+  actorId: string;
+  createdAt: number;
+  images: CachedFillImage[];
+};
+
+const fillCache = new Map<string, CachedFill>();
+
+function pruneFillCache() {
+  const now = Date.now();
+  for (const [id, row] of fillCache) {
+    if (now - row.createdAt > FILL_TTL_MS) fillCache.delete(id);
+  }
+}
+
+function rememberFill(actorId: string, images: CachedFillImage[]) {
+  pruneFillCache();
+  const id = crypto.randomUUID();
+  fillCache.set(id, { actorId, createdAt: Date.now(), images });
+  return id;
+}
+
+function readFill(actorId: string, fillId: string) {
+  pruneFillCache();
+  const row = fillCache.get(fillId);
+  if (!row || row.actorId !== actorId) return null;
+  return row;
+}
+
+function parsePublishImage(dataUrl: string) {
+  try {
+    return parseImageDataUrl(dataUrl);
+  } catch (error) {
+    throw new AdminHttpError(
+      400,
+      "BAD_REQUEST",
+      error instanceof Error ? error.message : "Invalid image",
+    );
+  }
+}
 
 const publishItemSchema = z.object({
   name: z.string().trim().min(1).max(240),
-  dataUrl: z.string().min(32).max(12_000_000),
+  dataUrl: z.string().min(32).max(12_000_000).optional(),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(2000).nullable().optional(),
   details: z.string().trim().max(2000).nullable().optional(),
@@ -30,6 +80,7 @@ const publishItemSchema = z.object({
 
 const publishSchema = z.object({
   mode: z.enum(["images", "carousel", "assets"]),
+  fillId: z.string().trim().min(8).max(80).optional(),
   title: z.string().trim().max(160).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   details: z.string().trim().max(2000).nullable().optional(),
@@ -99,7 +150,17 @@ export async function analyzeLibraryImages(request: Request, actor: StaffActor) 
       details: copy?.details || "",
     };
   });
-  return { items };
+  const fillId = rememberFill(
+    actor.id,
+    parsed.map((image) => ({
+      name: image.name,
+      dataUrl: image.dataUrl,
+      mimeType: image.mimeType,
+      width: image.width,
+      height: image.height,
+    })),
+  );
+  return { fillId, items };
 }
 
 export async function publishLibraryImages(
@@ -107,13 +168,38 @@ export async function publishLibraryImages(
   actor: StaffActor,
 ) {
   needLibrary(actor);
-  const parsed = publishSchema.safeParse(await request.json());
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    throw new AdminHttpError(
+      400,
+      "BAD_REQUEST",
+      "Publish payload was cut off. Analyze the images again, then publish.",
+    );
+  }
+  const parsed = publishSchema.safeParse(body);
   if (!parsed.success) {
     throw new AdminHttpError(400, "BAD_REQUEST", "Invalid publish payload");
   }
 
-  const prepared = parsed.data.items.map((item) => {
-    const image = parseImageDataUrl(item.dataUrl);
+  const cached = parsed.data.fillId
+    ? readFill(actor.id, parsed.data.fillId)
+    : null;
+  if (parsed.data.fillId && !cached) {
+    throw new AdminHttpError(
+      400,
+      "BAD_REQUEST",
+      "Analyze the images again, then publish.",
+    );
+  }
+
+  const prepared = parsed.data.items.map((item, index) => {
+    const source = cached?.images[index]?.dataUrl ?? item.dataUrl;
+    if (!source) {
+      throw new AdminHttpError(400, "BAD_REQUEST", "Invalid publish payload");
+    }
+    const image = parsePublishImage(source);
     return {
       ...item,
       dataUrl: image.dataUrl,
@@ -126,7 +212,35 @@ export async function publishLibraryImages(
     };
   });
 
-  if (parsed.data.mode === "assets") {
+  try {
+    return await persistLibraryPublish(request, actor, parsed.data, prepared);
+  } catch (error) {
+    if (error instanceof AdminHttpError) throw error;
+    console.error("library publish error:", error);
+    throw new AdminHttpError(
+      500,
+      "INTERNAL",
+      error instanceof Error ? error.message : "Couldn't publish these images",
+    );
+  }
+}
+
+async function persistLibraryPublish(
+  request: Request,
+  actor: StaffActor,
+  input: z.infer<typeof publishSchema>,
+  prepared: Array<{
+    name: string;
+    dataUrl: string;
+    mimeType: string;
+    width: number | null;
+    height: number | null;
+    title: string;
+    description: string | null;
+    details: string | null;
+  }>,
+) {
+  if (input.mode === "assets") {
     const created = [];
     for (const item of prepared) {
       const row = await prisma.mediaAsset.create({
@@ -158,7 +272,7 @@ export async function publishLibraryImages(
     return { mode: "assets", ids: created.map((row) => row.id) };
   }
 
-  if (parsed.data.mode === "images") {
+  if (input.mode === "images") {
     const ids: string[] = [];
     for (const item of prepared) {
       const row = await prisma.publicWork.create({
@@ -204,13 +318,13 @@ export async function publishLibraryImages(
   }
 
   const title = clipPublishTitle(
-    parsed.data.title || prepared[0]?.title,
+    input.title || prepared[0]?.title,
     "carousel",
   );
   const description = clipPublishText(
-    parsed.data.description || prepared[0]?.description,
+    input.description || prepared[0]?.description,
   );
-  const details = clipPublishText(parsed.data.details || prepared[0]?.details);
+  const details = clipPublishText(input.details || prepared[0]?.details);
   const document = buildGenerationDocument({
     images: prepared.map((item) => ({ src: item.dataUrl })),
   });

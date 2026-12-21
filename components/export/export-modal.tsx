@@ -14,6 +14,7 @@ import {
   ResponsiveModalHeader,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DownloadIcon as Download } from "@/components/icons/download";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
@@ -21,10 +22,7 @@ import {
   exportItemLabel,
   safeExportFilename,
 } from "@/lib/infinity/export-heading";
-import {
-  captureFrameCompositeDataUrl,
-  prepareSlideCapture,
-} from "@/lib/infinity/manager/capture";
+import { prepareSlideCapture } from "@/lib/infinity/manager/capture";
 import {
   listCarouselGroups,
   resolvePublishCarouselGroup,
@@ -136,9 +134,7 @@ export function ExportModal({
           t("carouselGroup", { n: groupIndex + 1 });
         for (const [slideIndex, obj] of group.slides.entries()) {
           const id = objectId(manager, obj, `${group.id}-${slideIndex}`);
-          const thumb = isInfinityFrame(obj)
-            ? captureFrameCompositeDataUrl(manager, obj, "jpeg", 0.7) ?? undefined
-            : manager.captureObjectDataUrl(obj, "jpeg", 0.7) ?? undefined;
+          const thumb = manager.captureObjectDataUrl(obj, "jpeg", 0.7) ?? undefined;
           const item: ExportItem = {
             id,
             label: exportItemLabel({
@@ -244,9 +240,6 @@ export function ExportModal({
 
   const captureItem = (item: ExportItem, nextFormat: "png" | "jpeg") => {
     if (!manager) return null;
-    if (isInfinityFrame(item.obj)) {
-      return captureFrameCompositeDataUrl(manager, item.obj, nextFormat);
-    }
     return manager.captureObjectDataUrl(item.obj, nextFormat);
   };
 
@@ -394,13 +387,25 @@ export function ExportModal({
     </label>
   );
 
+  const applyScope = (id: ExportScope) => {
+    setScope(id);
+    const nextItems =
+      id === "elements"
+        ? elementItems
+        : id === "slides"
+          ? slideItems
+          : carouselItems;
+    setSelected(new Set(nextItems.map((item) => item.id)));
+    setFormat(nextItems.length > 1 ? "zip" : "png");
+  };
+
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      contentClassName="border-0 p-5 shadow-none md:max-w-md"
+      contentClassName="flex max-h-[min(90dvh,44rem)] w-full flex-col gap-3 overflow-hidden border-border/50 p-5 shadow-none sm:max-w-lg"
     >
-      <ResponsiveModalHeader>
+      <ResponsiveModalHeader className="shrink-0 pr-8">
         <ResponsiveModalTitle className="text-[15px] font-normal tracking-tight">
           {t("title")}
         </ResponsiveModalTitle>
@@ -409,39 +414,27 @@ export function ExportModal({
         </ResponsiveModalDescription>
       </ResponsiveModalHeader>
 
-      <div className="mt-2">
+      <div className="shrink-0">
         <p className="mb-1.5 text-[12px] text-muted-foreground">{t("scope")}</p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {SCOPE_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={cn(
-                "rounded-md px-2 py-2 text-[13px] font-normal transition-colors",
-                scope === id
-                  ? "bg-muted/60 text-foreground"
-                  : "bg-muted/40 text-foreground hover:bg-muted/50",
-              )}
-              onClick={() => {
-                setScope(id);
-                const nextItems =
-                  id === "elements"
-                    ? elementItems
+        <Tabs value={scope} onValueChange={(value) => applyScope(value as ExportScope)}>
+          <TabsList className="grid h-10 w-full grid-cols-3">
+            {SCOPE_ORDER.map((id) => (
+              <TabsTrigger key={id} value={id} className="min-w-0 px-2">
+                {t(
+                  id === "carousels"
+                    ? "scopeCarousels"
                     : id === "slides"
-                      ? slideItems
-                      : carouselItems;
-                setSelected(new Set(nextItems.map((item) => item.id)));
-                setFormat(nextItems.length > 1 ? "zip" : "png");
-              }}
-            >
-              {t(id === "carousels" ? "scopeCarousels" : id === "slides" ? "scopeSlides" : "scopeElements")}
-            </button>
-          ))}
-        </div>
+                      ? "scopeSlides"
+                      : "scopeElements",
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
-      <div className="mt-3">
-        <p className="mb-1.5 text-[12px] text-muted-foreground">{t("items")}</p>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <p className="mb-1.5 shrink-0 text-[12px] text-muted-foreground">{t("items")}</p>
         {loading ? (
           <p className="rounded-md bg-muted/40 px-3 py-2.5 text-[13px] font-normal text-muted-foreground">
             {t("preparing")}
@@ -451,7 +444,7 @@ export function ExportModal({
             {scope === "elements" ? t("emptyElements") : t("noFrames")}
           </p>
         ) : scope === "carousels" ? (
-          <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
             {grouped.map((group) => (
               <div key={group.id} className="space-y-1">
                 <button
@@ -469,13 +462,13 @@ export function ExportModal({
             ))}
           </div>
         ) : (
-          <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
             {items.map((item, index) => renderRow(item, index))}
           </div>
         )}
       </div>
 
-      <div className="mt-3">
+      <div className="shrink-0">
         <p className="mb-1.5 text-[12px] text-muted-foreground">{t("format")}</p>
         <div className="grid grid-cols-4 gap-1.5">
           {FORMAT_ORDER.map((id) => (
@@ -483,7 +476,7 @@ export function ExportModal({
               key={id}
               type="button"
               className={cn(
-                "rounded-md px-2 py-2 text-[13px] font-normal transition-colors",
+                "min-w-0 rounded-md px-2 py-2 text-[13px] font-normal transition-colors",
                 format === id
                   ? "bg-muted/60 text-foreground"
                   : "bg-muted/40 text-foreground hover:bg-muted/50",
@@ -504,7 +497,7 @@ export function ExportModal({
         ) : null}
       </div>
 
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="flex shrink-0 justify-end gap-2">
         <Button
           type="button"
           variant="ghost"

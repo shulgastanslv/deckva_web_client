@@ -2,6 +2,7 @@ import { FabricObject } from "fabric";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { applyFrameBackgrounds } from "@/lib/infinity/frame-bg";
 import { hydrateFrameClipsOnCanvas } from "@/lib/infinity/frame-clip";
+import { objectSceneBox } from "@/lib/infinity/frame-parent";
 import {
   prepareCanvasObjectsForPaint,
   waitForCanvasImages,
@@ -134,6 +135,54 @@ function flattenDataUrl(
     : canvas.toDataURL("image/jpeg", quality);
 }
 
+function nextPaint(): Promise<void> {
+  if (typeof requestAnimationFrame !== "function") return Promise.resolve();
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+}
+
+/** True when a snapshot is a flat plate with no slide content. */
+export function canvasLooksFlat(source: HTMLCanvasElement): boolean {
+  const width = source.width;
+  const height = source.height;
+  if (width < 2 || height < 2) return true;
+  const probe = document.createElement("canvas");
+  probe.width = 24;
+  probe.height = 30;
+  const ctx = probe.getContext("2d");
+  if (!ctx) return false;
+  ctx.drawImage(source, 0, 0, probe.width, probe.height);
+  const pixels = ctx.getImageData(0, 0, probe.width, probe.height).data;
+  let min = 255;
+  let max = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const luma = (pixels[i]! + pixels[i + 1]! + pixels[i + 2]!) / 3;
+    if (luma < min) min = luma;
+    if (luma > max) max = luma;
+  }
+  return max - min < 14;
+}
+
+function frameHasPaintedContent(
+  mgr: InfinityManager,
+  frame: FabricObject,
+): boolean {
+  const meta = frame as InfinityMeta & { infinityFrameBgSrc?: string };
+  if (typeof meta.infinityFrameBgSrc === "string" && meta.infinityFrameBgSrc.trim()) {
+    return true;
+  }
+  const fill = frame.fill;
+  if (fill && typeof fill === "object") return true;
+  const frameId =
+    typeof meta.infinityObjectId === "string" ? meta.infinityObjectId.trim() : "";
+  if (!frameId) return false;
+  return mgr.canvas.getObjects().some((object) => {
+    const childId = (object as InfinityMeta).infinityFrameId;
+    return typeof childId === "string" && childId.trim() === frameId;
+  });
+}
+
 /** Load frame photos, decode images, and fonts before a slide snapshot. */
 export async function prepareSlideCapture(mgr: InfinityManager): Promise<void> {
   if (typeof document === "undefined") return;
@@ -155,6 +204,7 @@ export async function prepareSlideCapture(mgr: InfinityManager): Promise<void> {
   } finally {
     mgr.canvas.skipOffscreen = prevSkipOffscreen;
   }
+  await nextPaint();
 }
 
 export function captureObjectDataUrl(
@@ -397,7 +447,7 @@ function childBelongsToFrame(
     return Boolean(frameId) && childFrameId.trim() === frameId;
   }
   try {
-    return boxesOverlap(child.getBoundingRect(), rect);
+    return boxesOverlap(objectSceneBox(child), rect);
   } catch {
     return false;
   }
@@ -411,7 +461,10 @@ function snapshotChild(child: FabricObject): HTMLCanvasElement | null {
       "absolutePositioned" in clip &&
       (clip as { absolutePositioned?: boolean }).absolutePositioned,
   );
+  const prevCache = child.objectCaching;
   if (absoluteClip) child.clipPath = undefined;
+  child.objectCaching = false;
+  child.dirty = true;
   try {
     return child.toCanvasElement({
       multiplier: CAPTURE_MULTIPLIER,
@@ -420,7 +473,9 @@ function snapshotChild(child: FabricObject): HTMLCanvasElement | null {
   } catch {
     return null;
   } finally {
+    child.objectCaching = prevCache;
     if (absoluteClip) child.clipPath = clip;
+    child.dirty = true;
   }
 }
 
@@ -506,13 +561,15 @@ function captureFrameCompositeNow(
       child.visible = true;
       child.setCoords();
       try {
-        const bound = child.getBoundingRect();
+        const bound = objectSceneBox(child);
         const piece = snapshotChild(child);
         if (!piece) continue;
         ctx.drawImage(
           piece,
           (bound.left - rect.left) * CAPTURE_MULTIPLIER,
           (bound.top - rect.top) * CAPTURE_MULTIPLIER,
+          Math.max(1, bound.width * CAPTURE_MULTIPLIER),
+          Math.max(1, bound.height * CAPTURE_MULTIPLIER),
         );
       } finally {
         child.visible = wasVisible;
@@ -521,6 +578,9 @@ function captureFrameCompositeNow(
     }
 
     ctx.restore();
+    if (canvasLooksFlat(out) && frameHasPaintedContent(mgr, frame)) {
+      return null;
+    }
     return format === "png"
       ? out.toDataURL("image/png")
       : out.toDataURL("image/jpeg", quality);

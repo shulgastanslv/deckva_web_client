@@ -10,10 +10,8 @@ import { Button } from "@/components/ui/button";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import {
   beginCanvasCapture,
-  captureFrameCompositeDataUrl,
   prepareSlideCapture,
 } from "@/lib/infinity/manager/capture";
-import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { localizedCanvasTitle } from "@/lib/studio/canvas-title";
 import {
   listCarouselGroups,
@@ -97,27 +95,34 @@ export function CarouselPreviewDialog({
       if (cancelled) return;
       const release = beginCanvasCapture(manager);
       try {
-        const liveGroups = listCarouselGroups(manager);
-        const preferred = resolvePublishCarouselGroup(manager);
-        const next: PreviewGroup[] = [];
-        for (const [liveIndex, group] of liveGroups.entries()) {
-          const captured: PreviewSlide[] = [];
-          for (const [slideIndex, obj] of group.slides.entries()) {
-            const src = isInfinityFrame(obj)
-              ? captureFrameCompositeDataUrl(manager, obj, "png")
-              : manager.captureObjectDataUrl(obj, "png");
-            if (!src) continue;
-            captured.push({
-              id: manager.ensureObjectId(obj) || `slide-${slideIndex}`,
-              src,
+        const captureGroups = () => {
+          const liveGroups = listCarouselGroups(manager);
+          const next: PreviewGroup[] = [];
+          for (const [liveIndex, group] of liveGroups.entries()) {
+            const captured: PreviewSlide[] = [];
+            for (const [slideIndex, obj] of group.slides.entries()) {
+              const src = manager.captureObjectDataUrl(obj, "png");
+              if (!src) continue;
+              captured.push({
+                id: manager.ensureObjectId(obj) || `slide-${slideIndex}`,
+                src,
+              });
+            }
+            if (captured.length === 0) continue;
+            next.push({
+              id: group.id,
+              label: groupLabel(group, liveIndex, t("carousel")),
+              slides: captured,
             });
           }
-          if (captured.length === 0) continue;
-          next.push({
-            id: group.id,
-            label: groupLabel(group, liveIndex, t("carousel")),
-            slides: captured,
-          });
+          return next;
+        };
+        const preferred = resolvePublishCarouselGroup(manager);
+        let next = captureGroups();
+        if (next.length === 0) {
+          await prepareSlideCapture(manager);
+          if (cancelled) return;
+          next = captureGroups();
         }
         if (!cancelled) {
           setGroups(next);

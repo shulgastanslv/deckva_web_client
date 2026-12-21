@@ -33,6 +33,7 @@ async function adminJson<T>(path: string, init: RequestInit): Promise<T> {
 export function LibraryFillModule({ permissions }: { permissions: string[] }) {
   const canFill = permissions.includes("gallery.moderate");
   const [items, setItems] = React.useState<AnalyzedImage[]>([]);
+  const [fillId, setFillId] = React.useState<string | null>(null);
   const [carouselTitle, setCarouselTitle] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
@@ -48,11 +49,12 @@ export function LibraryFillModule({ permissions }: { permissions: string[] }) {
       for (const file of Array.from(files).slice(0, 8)) {
         form.append("images", file);
       }
-      const result = await adminJson<{ items: AnalyzedImage[] }>(
+      const result = await adminJson<{ fillId?: string; items: AnalyzedImage[] }>(
         "library/analyze",
         { method: "POST", body: form },
       );
       setItems(result.items);
+      setFillId(result.fillId ?? null);
       setCarouselTitle(result.items[0]?.title ?? "");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Analyze failed");
@@ -72,12 +74,13 @@ export function LibraryFillModule({ permissions }: { permissions: string[] }) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             mode,
+            fillId: fillId ?? undefined,
             title: carouselTitle || items[0]?.title,
             description: items[0]?.description,
             details: items[0]?.details,
             items: items.map((item) => ({
               name: item.name,
-              dataUrl: item.dataUrl,
+              dataUrl: fillId ? undefined : item.dataUrl,
               title: item.title,
               description: item.description,
               details: item.details,

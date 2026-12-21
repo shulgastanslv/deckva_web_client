@@ -1,5 +1,5 @@
 const DATA_URL =
-  /^data:(image\/(?:png|jpe?g|webp|gif));base64,([a-z0-9+/=\s]+)$/i;
+  /^data:(image\/(?:png|jpe?g|webp|gif))(?:;[^;,]+)*;base64,([a-z0-9+/=\s]+)$/i;
 
 export type ParsedImage = {
   mimeType: string;

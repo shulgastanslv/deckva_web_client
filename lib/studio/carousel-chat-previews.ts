@@ -3,7 +3,7 @@ import type { FabricObject } from "fabric";
 import { captureFrameCompositeDataUrl, prepareSlideCapture } from "@/lib/infinity/manager/capture";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import type { InfinityManager } from "@/lib/infinity/manager/infinity-manager";
-import { shrinkPublicPreview } from "@/lib/studio/public-preview";
+import { previewLooksFlat, shrinkPublicPreview } from "@/lib/studio/public-preview";
 import {
   listCarouselGroups,
   type CarouselGroup,
@@ -105,6 +105,21 @@ export async function hydrateCarouselChatPreviews(
     if (urls.length === 0) {
       next.push(item);
       continue;
+    }
+    const previous = item.previewUrls ?? [];
+    if (previous.length > 0) {
+      let capturedFlat = 0;
+      for (const url of urls) {
+        try {
+          if (await previewLooksFlat(url)) capturedFlat += 1;
+        } catch {
+          capturedFlat += 1;
+        }
+      }
+      if (capturedFlat === urls.length) {
+        next.push(item);
+        continue;
+      }
     }
     const sourceUrls = foundPhotoUrls(item);
     changed = true;
