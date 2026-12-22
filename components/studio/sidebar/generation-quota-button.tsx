@@ -49,7 +49,6 @@ export function GenerationQuotaButton() {
             ? `${t("label")}. ${t("used")}: ${quota.used}/${quota.limit ?? t("unlimited")}`
             : t("label")}
         >
-          <span className="hidden text-muted-foreground lg:inline">{t("label")}</span>
           {usage ?? "—"}
         </Button>
       </PopoverTrigger>

@@ -2,11 +2,10 @@
 
 import { StudioRecentCanvases } from "@/components/studio/sidebar/studio-recent-canvases";
 import { StudioSidebarChrome } from "@/components/studio/sidebar/studio-sidebar-chrome";
-import { NotificationsMenu } from "@/components/studio/notifications-menu";
 import { StudioUserNav } from "@/components/studio/studio-user-nav";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { cn } from "@/lib/utils";
-
+import { GenerationQuotaButton } from "@/components/studio/sidebar/generation-quota-button"; 
 export function StudioSidebar({
   className,
   onCollapse,
@@ -31,11 +30,7 @@ export function StudioSidebar({
           <div className="min-w-0 flex-1">
             <StudioUserNav variant="sidebar" />
           </div>
-          <NotificationsMenu
-            className="hidden md:inline-flex"
-            side="right"
-            align="end"
-          />
+            <GenerationQuotaButton />
         </div>
       </div>
     </aside>

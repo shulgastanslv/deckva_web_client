@@ -44,7 +44,6 @@ export function StudioHomeHeaderActions() {
 
   return (
     <>
-      {/* Desktop only — mobile: feedback → UserNav, add blank → tab More. */}
       <div className="hidden shrink-0 flex-nowrap items-center justify-end gap-2 md:flex">
         <FeedbackMenu
           open={feedbackOpen}
@@ -52,7 +51,7 @@ export function StudioHomeHeaderActions() {
           trigger={
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               size="sm"
               className="px-2.5 font-normal sm:px-3"
             >
@@ -65,9 +64,8 @@ export function StudioHomeHeaderActions() {
           size="sm"
           disabled={creatingBlank}
           onClick={() => setNameOpen(true)}
-          className="px-2.5 sm:px-3"
+          className="h-9 w-9 rounded-full"
         >
-          {creatingBlank ? t("creatingBlank") : t("addBlank")}
           <PlusIcon className="size-5 stroke-[1.5]" />
         </Button>
       </div>
