@@ -51,8 +51,13 @@ describe("format placeholders", () => {
 
   it("keeps text in chat and catalog styles on visual formats", () => {
     assert.equal(formatPlacesOnCanvas("text"), false);
+    assert.equal(formatPlacesOnCanvas("auto"), false);
     assert.equal(formatPlacesOnCanvas("carousel"), true);
+    assert.equal(formatPlacesOnCanvas("presentation"), true);
+    assert.equal(formatPlacesOnCanvas("ad"), true);
+    assert.equal(formatPlacesOnCanvas("reel"), true);
     assert.equal(formatPlacesOnCanvas("image"), true);
+    assert.equal(formatPlacesOnCanvas("video"), true);
     assert.equal(formatUsesCatalogStyles("carousel"), true);
     assert.equal(formatUsesCatalogStyles("presentation"), true);
     assert.equal(formatUsesCatalogStyles("ad"), true);

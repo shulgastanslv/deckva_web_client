@@ -6,6 +6,11 @@ import { stashPendingAssetIds, fileToDataUrl } from "@/lib/studio/pending-assets
 import { stashPendingAgentFiles } from "@/lib/studio/pending-agent-files";
 import { clipAgentFiles, isAgentDocumentFile } from "@/lib/ai/files";
 import { defaultSlidesCount } from "@/lib/ai/formats";
+import {
+  clipPipelineSlidesCount,
+  clipPipelineStyleName,
+  clipPipelineTopic,
+} from "@/lib/studio/generation-pipeline";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
@@ -14,7 +19,10 @@ import {
   resolveAgentFormat,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import { applySkillToTopic, extractSkillFacts } from "@/lib/studio/skill-facts";
+import {
+  extractSkillFacts,
+  pipelineTopicWithSkill,
+} from "@/lib/studio/skill-facts";
 
 import { intentFromCommand } from "./helpers";
 import type { AttachedAsset } from "./types";
@@ -60,18 +68,34 @@ export async function startPromptGenerate(host: {
     .map((row) => row.assetId!);
 
   const facts = extractSkillFacts(host.activeCommand?.promptTemplate);
-  const topicWithSkill = applySkillToTopic(host.topic, host.activeCommand);
-  const title = host.topic.slice(0, 120);
+  const topicWithSkill = pipelineTopicWithSkill(
+    host.topic,
+    host.activeCommand,
+  );
+  if (topicWithSkill.length < 2) {
+    toast.error(
+      host.tPrompt.has("topicRequired")
+        ? host.tPrompt("topicRequired")
+        : messages.errors.topicRequired,
+    );
+    return;
+  }
+  const title =
+    clipPipelineTopic(host.topic).slice(0, 120) || topicWithSkill.slice(0, 120);
   const commandIntent = intentFromCommand(
     host.activeCommand,
     host.selectedStyleName,
   );
   const format = resolveAgentFormat(host.activeCommand);
-  const slidesCount =
+  const slidesCount = clipPipelineSlidesCount(
     host.activeCommand?.slidesCount ??
-    facts.slidesCount ??
-    defaultSlidesCount(format);
-  const styleName = commandIntent.styleName ?? facts.styleName;
+      facts.slidesCount ??
+      defaultSlidesCount(format),
+    defaultSlidesCount(format),
+  );
+  const styleName = clipPipelineStyleName(
+    commandIntent.styleName ?? facts.styleName,
+  );
   const mediaOnly = format === "image" || format === "video";
 
   host.setBusy(true);

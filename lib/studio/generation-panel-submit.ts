@@ -30,7 +30,7 @@ import {
 import type { GenerationPanelSubmitHost } from "@/lib/studio/generation-panel-submit-host";
 import { createGenerationPanelThread } from "@/lib/studio/generation-panel-thread";
 import { parseSkillFromChat } from "@/lib/studio/parse-skill-from-chat";
-import { applySkillToTopic } from "@/lib/studio/skill-facts";
+import { pipelineTopicWithSkill } from "@/lib/studio/skill-facts";
 import {
   isNoBrandAnswer,
   parseSlidesCountAnswer,
@@ -249,7 +249,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
       ]);
       const token = ++workTokenRef.current;
       await host.runGenerate(
-        applySkillToTopic(topic, host.activeCommand),
+        pipelineTopicWithSkill(topic, host.activeCommand),
         panelGenerationAnswers(answers),
         sessionId,
         token,
@@ -306,8 +306,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     );
     const sessionId = pending?.sessionId ?? host.activeSession?.id;
     if (!sessionId || seed.length < 2) return;
-    const withTemplate = applySkillToTopic(seed, host.activeCommand);
-    const text = withTemplate;
+    const text = pipelineTopicWithSkill(seed, host.activeCommand);
     host.setAwaitingConsent(false);
     pendingGenerateRef.current = null;
     const token = ++workTokenRef.current;
@@ -344,7 +343,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     host.setAwaitingConsent(false);
     const token = ++workTokenRef.current;
     void host.runGenerate(
-      applySkillToTopic(seed, host.activeCommand),
+      pipelineTopicWithSkill(seed, host.activeCommand),
       panelGenerationAnswers(nextAnswers),
       sessionId,
       token,

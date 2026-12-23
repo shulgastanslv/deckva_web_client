@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -29,7 +29,11 @@ import { parseAgentFormat } from "@/lib/ai/formats";
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { applyPanelMessages } from "@/lib/studio/generation-panel-sessions";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
-import { applySkillToTopic, extractSkillFacts } from "@/lib/studio/skill-facts";
+import {
+  extractSkillFacts,
+  pipelineTopicWithSkill,
+} from "@/lib/studio/skill-facts";
+import { getGenerationStore } from "@/store/generation";
 import {
   chatLocalAssistantSkillId,
   chatLocalUserId,
@@ -60,7 +64,6 @@ export function useGenerationPanelEffects(params: {
   >["studioChatBootstrap"];
   sessionsReady: boolean;
   activeSessionId: string | null;
-  chatMessagesLength: number;
   busy: boolean;
   isGenerating: boolean;
   bootstrapStartedRef: MutableRefObject<string | null>;
@@ -99,14 +102,13 @@ export function useGenerationPanelEffects(params: {
   runAnalyze: (
     text: string,
     opts?: { skipQuestions?: boolean; format?: string | null },
-  ) => void;
+  ) => Promise<boolean> | boolean;
 }) {
   const {
     canvasId,
     studioChatBootstrap,
     sessionsReady,
     activeSessionId,
-    chatMessagesLength,
     busy,
     isGenerating,
     bootstrapStartedRef,
@@ -133,6 +135,7 @@ export function useGenerationPanelEffects(params: {
 
   const pendingBuiltinSlash = useInfinityStore((s) => s.pendingBuiltinSlash);
   const queryClient = useQueryClient();
+  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
   const aiStylesQuery = useAiStylesQuery();
   const personalStylesQuery = usePersonalStylesQuery();
 
@@ -221,11 +224,6 @@ export function useGenerationPanelEffects(params: {
       return;
     }
     if (bootstrapStartedRef.current === canvasId) return;
-    if (chatMessagesLength > 0) {
-      bootstrapStartedRef.current = canvasId;
-      useInfinityStore.getState().clearStudioChatBootstrap();
-      return;
-    }
     if (busy || isGenerating) return;
     if (
       studioChatBootstrap.personalStyleId &&
@@ -298,7 +296,7 @@ export function useGenerationPanelEffects(params: {
           (s) => s.id === studioChatBootstrap.personalStyleId,
         )
       : null;
-    const text = applySkillToTopic(
+    const text = pipelineTopicWithSkill(
       studioChatBootstrap.topic.trim(),
       personalRow ? personalStyleToCommand(personalRow) : null,
     );
@@ -309,17 +307,6 @@ export function useGenerationPanelEffects(params: {
       useInfinityStore.getState().setCanvasRevealed(true);
       return;
     }
-    bootstrapStartedRef.current = canvasId;
-    slidesCountRef.current = studioChatBootstrap.slidesCount;
-    applyBootstrapCommand();
-    setChatMessages([
-      {
-        id: chatLocalUserId(),
-        role: ChatMessageRole.User,
-        content: text,
-      },
-    ]);
-    useInfinityStore.getState().clearStudioChatBootstrap();
 
     const slash = studioChatBootstrap.builtinSlash;
     const requested = studioChatBootstrap.format?.trim() || "";
@@ -329,30 +316,50 @@ export function useGenerationPanelEffects(params: {
         : slash
           ? parseAgentFormat(slash)
           : parseAgentFormat(formatRef.current);
-    formatRef.current = format;
-    if (slash === "image" || slash === "video" || slash === "reel") {
-      setThinking(false);
-      runAnalyze(text, { skipQuestions: true, format });
-      return;
-    }
+    const skipQuestions =
+      slash === "image" ||
+      slash === "video" ||
+      slash === "reel" ||
+      studioChatBootstrap.skipQuestions === true ||
+      studioChatBootstrap.thinking === false;
+    const slidesCount = studioChatBootstrap.slidesCount;
 
-    const thinkingOn = studioChatBootstrap.thinking !== false;
-    const skipQuestions = studioChatBootstrap.skipQuestions === true;
-    setThinking(thinkingOn && !skipQuestions);
-    if (!thinkingOn || skipQuestions) {
-      runAnalyze(text, { skipQuestions: true, format });
-      return;
-    }
-    runAnalyze(text, { format });
+    bootstrapStartedRef.current = canvasId;
+    slidesCountRef.current = slidesCount;
+    applyBootstrapCommand();
+    formatRef.current = format;
+    getGenerationStore().getState().resetChrome();
+    useInfinityStore.getState().setGenerating(false);
+    setThinking(!skipQuestions);
+    setChatMessages([
+      {
+        id: chatLocalUserId(),
+        role: ChatMessageRole.User,
+        content: text,
+      },
+    ]);
+
+    void Promise.resolve(
+      runAnalyze(text, { skipQuestions, format }),
+    ).then((started) => {
+      if (started) {
+        useInfinityStore.getState().clearStudioChatBootstrap();
+        return;
+      }
+      if (bootstrapStartedRef.current === canvasId) {
+        bootstrapStartedRef.current = null;
+      }
+      setBootstrapAttempt((attempt) => (attempt < 3 ? attempt + 1 : attempt));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     studioChatBootstrap,
     sessionsReady,
     canvasId,
     activeSessionId,
-    chatMessagesLength,
     busy,
     isGenerating,
+    bootstrapAttempt,
     personalStylesQuery.data,
     personalStylesQuery.isLoading,
   ]);

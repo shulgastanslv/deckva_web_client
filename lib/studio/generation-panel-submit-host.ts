@@ -78,7 +78,7 @@ export type GenerationPanelSubmitHost = {
       clarifyingAnswer?: boolean;
       format?: string | null;
     },
-  ) => Promise<void> | void;
+  ) => Promise<boolean> | boolean;
   runMedia: (
     text: string,
     runKind: RunKind,

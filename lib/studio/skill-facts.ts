@@ -1,4 +1,5 @@
 import type { ChatCommand } from "@/lib/studio/chat-commands";
+import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
 
 export type SkillFacts = {
   slidesCount: number | null;
@@ -69,4 +70,12 @@ export function applySkillToTopic(
   if (factLines.length === 0) return withTemplate;
   const block = factLines.join("\n");
   return withTemplate.includes(block) ? withTemplate : `${withTemplate}\n\n${block}`;
+}
+
+/** Skill template + user topic, clipped to analyze/generate limits. */
+export function pipelineTopicWithSkill(
+  topic: string,
+  command: ChatCommand | null | undefined,
+) {
+  return clipPipelineTopic(applySkillToTopic(topic, command));
 }

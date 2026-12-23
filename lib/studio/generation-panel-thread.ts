@@ -7,11 +7,10 @@ import {
   isLocalChatMessageId,
 } from "@/lib/keys";
 import { topicSeed, type LocalChatMessage } from "@/lib/studio/chat-message";
-import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
 import { lastUserPrompt } from "@/lib/studio/generation-panel-helpers";
 import type { GenerationPanelSubmitHost } from "@/lib/studio/generation-panel-submit-host";
 import { isSkillCreatorCommand } from "@/lib/studio/chat-commands";
-import { applySkillToTopic } from "@/lib/studio/skill-facts";
+import { pipelineTopicWithSkill } from "@/lib/studio/skill-facts";
 import { ChatIdPrefix } from "@/lib/keys";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
@@ -110,7 +109,7 @@ export function createGenerationPanelThread(
       const scope = host.manager ? followUpScope(host.manager) : null;
       const frameIds = scope?.frameIds ?? [];
       void host.runGenerate(
-        clipPipelineTopic(applySkillToTopic(prompt, host.activeCommand)),
+        pipelineTopicWithSkill(prompt, host.activeCommand),
         helpers.panelGenerationAnswers(host.answers),
         sessionId,
         token,
@@ -160,7 +159,7 @@ export function createGenerationPanelThread(
       ]);
       const token = ++host.workTokenRef.current;
       void host.runGenerate(
-        clipPipelineTopic(applySkillToTopic(seed, host.activeCommand)),
+        pipelineTopicWithSkill(seed, host.activeCommand),
         helpers.panelGenerationAnswers(nextAnswers),
         sessionId,
         token,

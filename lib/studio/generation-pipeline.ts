@@ -7,6 +7,46 @@ export function clipPipelineAnswer(value: string) {
   return value.trim().slice(0, 240);
 }
 
+export function clipPipelineStyleName(
+  value: string | null | undefined,
+): string | null {
+  const next = value?.trim().slice(0, 80) ?? "";
+  return next || null;
+}
+
+export function clipPipelineSlidesCount(value: unknown, fallback = 6) {
+  const raw = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(raw)) return fallback;
+  return Math.min(20, Math.max(1, Math.round(raw)));
+}
+
+/** Coerce skill/analyze payloads before zod so empty style and long topics still parse. */
+export function sanitizePipelineFields(input: object): Record<string, unknown> {
+  const next: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    next[key] = value;
+  }
+  if (typeof next.topic === "string") {
+    next.topic = clipPipelineTopic(next.topic);
+  }
+  if (typeof next.title === "string") {
+    next.title = next.title.trim().slice(0, 120);
+  }
+  if (typeof next.styleName === "string") {
+    next.styleName = clipPipelineStyleName(next.styleName);
+  }
+  if (typeof next.userContent === "string") {
+    next.userContent = clipPipelineTopic(next.userContent) || undefined;
+  }
+  if (typeof next.prompt === "string") {
+    next.prompt = clipPipelineTopic(next.prompt);
+  }
+  if ("slidesCount" in next && next.slidesCount != null) {
+    next.slidesCount = clipPipelineSlidesCount(next.slidesCount);
+  }
+  return next;
+}
+
 /** Generate idempotency stamp. Follow-ups share a topic, so answers must be part of the key. */
 export function generateRequestStamp(
   topic: string,

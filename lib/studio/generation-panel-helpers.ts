@@ -5,7 +5,7 @@ import { type ChatCommand } from "@/lib/studio/chat-commands";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { topicSeed } from "@/lib/studio/chat-message";
-import { applySkillToTopic } from "@/lib/studio/skill-facts";
+import { pipelineTopicWithSkill } from "@/lib/studio/skill-facts";
 import {
   ChatMessageKind,
   ChatMessageRole,
@@ -71,7 +71,7 @@ export function composePanelPrompt(
   raw: string,
   activeCommand: ChatCommand | null,
 ) {
-  return applySkillToTopic(raw, activeCommand);
+  return pipelineTopicWithSkill(raw, activeCommand);
 }
 
 export function endTraceSteps(

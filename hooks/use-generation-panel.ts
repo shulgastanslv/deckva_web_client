@@ -432,7 +432,6 @@ export function useGenerationPanel(props: {
     studioChatBootstrap,
     sessionsReady,
     activeSessionId,
-    chatMessagesLength: chatMessages.length,
     busy,
     isGenerating,
     bootstrapStartedRef,
@@ -456,7 +455,7 @@ export function useGenerationPanel(props: {
     setStylesLoading,
     runAnalyze: (text, opts) => {
       pendingBriefTextRef.current = text;
-      void runAnalyze(text, activeSession, [], opts);
+      return runAnalyze(text, activeSession, [], opts);
     },
   });
 

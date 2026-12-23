@@ -21,6 +21,7 @@ import {
   type FinishGenerateCanvasInput,
   type GenerateFromPromptInput,
 } from "@/lib/canvas/generate-from-prompt-schema";
+import { sanitizePipelineFields } from "@/lib/studio/generation-pipeline";
 import { draftCanvasTitle } from "@/lib/infinity/build-generation-document";
 import { emptyInfinityDocument } from "@/lib/infinity/types";
 import { buildDocumentFromGeneration } from "@/lib/studio/build-generated-carousel";
@@ -134,7 +135,9 @@ export async function startGenerateCanvas(
       };
     }
 
-    const parsed = generateFromPromptSchema.safeParse(input);
+    const parsed = generateFromPromptSchema.safeParse(
+      sanitizePipelineFields(input),
+    );
     if (!parsed.success) {
       return { success: false, error: messages.errors.topicRequired };
     }
@@ -195,7 +198,9 @@ export async function finishGenerateCanvas(
       };
     }
 
-    const parsed = finishGenerateCanvasSchema.safeParse(input);
+    const parsed = finishGenerateCanvasSchema.safeParse(
+      sanitizePipelineFields(input),
+    );
     if (!parsed.success) {
       return { success: false, error: messages.errors.topicRequired };
     }

@@ -52,6 +52,7 @@ import {
   isVideoDoneStatus,
   MediaKind,
 } from "@/lib/studio/chat-types";
+import { getGenerationStore } from "@/store/generation";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { toast } from "sonner";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
@@ -287,8 +288,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     const generateFormat = parseAgentFormat(
       formatOverride ?? formatRef.current ?? host.format,
     );
-    const placesOnCanvas =
-      formatPlacesOnCanvas(generateFormat) || generateFormat === "auto";
+    const placesOnCanvas = formatPlacesOnCanvas(generateFormat);
     const appendCount =
       !placesOnCanvas || replaceIds.length > 0
         ? 0
@@ -550,16 +550,19 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       skipQuestions?: boolean;
       format?: string | null;
     },
-  ) => {
-    if (!host.canvasId || host.busy || host.isGenerating) {
-      return;
+  ): Promise<boolean> => {
+    const liveBusy = getGenerationStore().getState().busy;
+    const liveGenerating = useInfinityStore.getState().isGenerating;
+    if (!host.canvasId || liveBusy || liveGenerating) {
+      return false;
     }
     const topic = clipPipelineTopic(text);
+    if (topic.length < 2) return false;
     const analyzeFormat = parseAgentFormat(
       opts?.format ?? formatRef.current ?? host.format,
     );
     const sessionId = await ensureSession(activeSession);
-    if (!sessionId) return;
+    if (!sessionId) return false;
     const token = ++workTokenRef.current;
     host.setAwaitingConsent(false);
     host.setBusy(true);
@@ -598,11 +601,11 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           `${topic}:${normalizeBriefAnswers(nextAnswers).join("|")}:${opts?.clarifyingAnswer ? "a" : "q"}`,
         ),
       });
-      if (isStale(token)) return;
+      if (isStale(token)) return true;
       if (result.success === false) {
         host.endTrace("error");
         toast.error(result.error);
-        return;
+        return true;
       }
       host.setBriefField(result.field);
       host.setChatMessages((prev) =>
@@ -629,7 +632,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       if (result.readyToGenerate) {
         if (styleNameRef.current?.trim()) {
           host.askConsent();
-          return;
+          return true;
         }
         await runGenerate(
           topic,
@@ -642,13 +645,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           null,
           decidedFormat,
         );
-        return;
+        return true;
       }
       host.endTrace("done");
+      return true;
     } catch (error) {
-      if (isStale(token)) return;
+      if (isStale(token)) return true;
       host.endTrace("error");
       toast.error(error instanceof Error ? error.message : host.t("failed"));
+      return true;
     } finally {
       if (!isStale(token)) {
         host.setBusy(false);

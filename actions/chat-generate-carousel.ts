@@ -18,6 +18,7 @@ import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import type { GenerateCarouselResult } from "@/lib/ai/types";
 import { requireUserId } from "@/lib/auth/session";
 import { generateChatCarouselSchema } from "@/lib/canvas/generate-from-prompt-schema";
+import { sanitizePipelineFields } from "@/lib/studio/generation-pipeline";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
@@ -90,7 +91,9 @@ export async function generateChatCarousel(
       };
     }
 
-    const parsed = generateChatCarouselSchema.safeParse(input);
+    const parsed = generateChatCarouselSchema.safeParse(
+      sanitizePipelineFields(input),
+    );
     if (!parsed.success) {
       return {
         success: false,

@@ -6,6 +6,7 @@ import { analyzeTopicUpstream } from "@/lib/ai/analyze";
 import { parseAgentFormat } from "@/lib/ai/formats";
 import { requireUserId } from "@/lib/auth/session";
 import { analyzeChatTopicSchema } from "@/lib/canvas/generate-from-prompt-schema";
+import { sanitizePipelineFields } from "@/lib/studio/generation-pipeline";
 import { splitGenerationAssets } from "@/lib/studio/generation-assets";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { getMessages } from "@/lib/messages";
@@ -40,7 +41,9 @@ export async function analyzeChatTopic(
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const parsed = analyzeChatTopicSchema.safeParse(input);
+    const parsed = analyzeChatTopicSchema.safeParse(
+      sanitizePipelineFields(input),
+    );
     if (!parsed.success) {
       return {
         success: false,
