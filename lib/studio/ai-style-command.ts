@@ -5,14 +5,10 @@ import {
 } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
-  mergeSkillChips,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import { RunKind } from "@/lib/studio/chat-types";
-import {
-  formatUsesCatalogStyles,
-  type AgentFormat,
-} from "@/lib/ai/formats";
+import { type AgentFormat } from "@/lib/ai/formats";
 
 export function aiStyleToCommand(
   style: AiStyleInfo,
@@ -71,30 +67,6 @@ export function styleCommandsForFormat(
     });
   }
   return [];
-}
-
-/** Format skills always; catalog styles only after carousel, presentation, or ad. */
-export function skillChipsForFormat(
-  builtins: ChatCommand[],
-  styleChips: ChatCommand[],
-  format: AgentFormat | null,
-): ChatCommand[] {
-  if (!format || !formatUsesCatalogStyles(format)) return builtins;
-  return mergeSkillChips(builtins, styleCommandsForFormat(styleChips, format));
-}
-
-export function pickRandomCommands(
-  commands: ChatCommand[],
-  count: number,
-): ChatCommand[] {
-  const copy = [...commands];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const a = copy[i]!;
-    copy[i] = copy[j]!;
-    copy[j] = a;
-  }
-  return copy.slice(0, Math.min(count, copy.length));
 }
 
 export function styleHintKey(name: string): string {

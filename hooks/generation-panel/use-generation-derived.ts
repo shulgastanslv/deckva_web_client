@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { ChatSessionDto } from "@/actions/chat";
 import type { AiStyleInfo } from "@/actions/generate-canvas";
@@ -15,8 +15,6 @@ import {
 } from "@/lib/studio/ai-style-label";
 import {
   aiStylesToCommands,
-  pickRandomCommands,
-  skillChipsForFormat,
   styleCommandsForFormat,
 } from "@/lib/studio/ai-style-command";
 import {
@@ -117,37 +115,11 @@ export function useGenerationPanelDerived({
     [personalStyles],
   );
 
-  /** Empty chat: format skills first, then a few catalog styles. */
   const formatStyleCommands = useMemo(
     () => styleCommandsForFormat(styleCommands, format),
     [format, styleCommands],
   );
-  const [emptyStyleIds, setEmptyStyleIds] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (formatStyleCommands.length === 0) {
-      setEmptyStyleIds([]);
-      return;
-    }
-    setEmptyStyleIds((prev) => {
-      if (
-        prev &&
-        prev.length > 0 &&
-        !prev.some((id) => !formatStyleCommands.some((cmd) => cmd.id === id))
-      ) {
-        return prev;
-      }
-      return pickRandomCommands(formatStyleCommands, 4).map((cmd) => cmd.id);
-    });
-  }, [formatStyleCommands]);
-  const emptyCommands = useMemo(() => {
-    const styles =
-      formatStyleCommands.length === 0 || !emptyStyleIds
-        ? []
-        : emptyStyleIds
-            .map((id) => formatStyleCommands.find((cmd) => cmd.id === id))
-            .filter((cmd): cmd is ChatCommand => Boolean(cmd));
-    return skillChipsForFormat(builtinCommands, styles, format);
-  }, [builtinCommands, emptyStyleIds, format, formatStyleCommands]);
+  const emptyCommands = builtinCommands;
 
   /** Explore slash tab: formats first; catalog styles only for styled formats. */
   const exploreCommands = useMemo(() => {

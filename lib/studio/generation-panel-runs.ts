@@ -169,7 +169,6 @@ export type PanelRunHost = {
   beginTrace: (steps: ThinkingStep[]) => void;
   setTraceSteps: Dispatch<SetStateAction<ThinkingStep[]>>;
   endTrace: (status: ThinkingStatus) => void;
-  askConsent: () => void;
 };
 
 export function useGenerationPanelRunners(host: PanelRunHost) {
@@ -630,10 +629,6 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         },
       ]);
       if (result.readyToGenerate) {
-        if (styleNameRef.current?.trim()) {
-          host.askConsent();
-          return true;
-        }
         await runGenerate(
           topic,
           nextAnswers,

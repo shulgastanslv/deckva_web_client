@@ -62,7 +62,6 @@ export function GenerationChatThread({
   publishStyles,
   followUps,
   onPickCommand,
-  onOpenAllStyles,
   onEditMessage,
   onRegenerateMessage,
   onFollowUp,
@@ -101,7 +100,6 @@ export function GenerationChatThread({
   publishStyles: { name: string }[];
   followUps: string[];
   onPickCommand: (command: ChatCommand) => void;
-  onOpenAllStyles: () => void;
   onEditMessage: (item: LocalChatMessage) => void;
   onRegenerateMessage: (item: LocalChatMessage) => void;
   onFollowUp: (text: string) => void;
@@ -248,13 +246,7 @@ export function GenerationChatThread({
           <GenerationEmptyCommands
             commands={emptyCommands}
             activeCommandId={activeCommandId}
-            activeStyleName={activeStyleName}
             onPick={onPickCommand}
-            onOpenStyles={onOpenAllStyles}
-            labels={{
-              tryCommands: labels.tryCommands,
-              allStyles: labels.allStyles,
-            }}
           />
         </div>
       ) : (

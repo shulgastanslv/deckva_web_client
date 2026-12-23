@@ -48,7 +48,6 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
   const workTokenRef = host.workTokenRef;
   const slidesCountRef = host.slidesCountRef;
   const sessionBrandRef = host.sessionBrandRef;
-  const styleNameRef = host.styleNameRef;
   const pendingBriefTextRef = host.pendingBriefTextRef;
   const pendingEditRef = host.pendingEditRef;
   const skipQuestionsOnceRef = host.skipQuestionsOnceRef;
@@ -171,16 +170,6 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
         [],
         { skipQuestions: true },
       );
-      return;
-    }
-    if (styleNameRef.current?.trim()) {
-      pendingBriefTextRef.current = text;
-      host.pendingGenerateRef.current = {
-        text,
-        answers: [],
-        sessionId,
-      };
-      host.setAwaitingConsent(true);
       return;
     }
     const token = ++workTokenRef.current;
@@ -331,15 +320,6 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const sessionId = host.activeSession?.id;
     if (!sessionId || seed.length < 2) return;
     host.setBriefField(null);
-    if (styleNameRef.current?.trim()) {
-      host.pendingGenerateRef.current = {
-        text: seed,
-        answers: nextAnswers,
-        sessionId,
-      };
-      host.setAwaitingConsent(true);
-      return;
-    }
     host.setAwaitingConsent(false);
     const token = ++workTokenRef.current;
     void host.runGenerate(

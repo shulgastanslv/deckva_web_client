@@ -5,14 +5,10 @@ import {
   ChatCommandKind,
   isBuiltinFormatCommand,
   localizeBuiltinCommands,
-  mergeSkillChips,
   resolveAgentFormat,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import {
-  skillChipsForFormat,
-  styleCommandsForFormat,
-} from "@/lib/studio/ai-style-command";
+import { styleCommandsForFormat } from "@/lib/studio/ai-style-command";
 
 const copy = {
   cmdImage: "Image",
@@ -63,25 +59,19 @@ describe("format skills", () => {
     assert.equal(isBuiltinFormatCommand(style), false);
   });
 
-  it("puts format skills before style chips", () => {
-    const builtins = localizeBuiltinCommands((key) => copy[key]);
-    const styles: ChatCommand[] = [
-      {
-        id: "style-s_faq",
-        kind: ChatCommandKind.Style,
-        title: "FAQ",
-        slash: "faq",
-        styleName: "s_faq",
-      },
-    ];
-    const chips = mergeSkillChips(builtins, styles);
-    assert.equal(chips[0]?.kind, ChatCommandKind.Image);
-    assert.equal(chips.at(-1)?.styleName, "s_faq");
-    assert.equal(chips.length, builtins.length + 1);
+  it("keeps chip commands as generation formats only", () => {
+    const chips = localizeBuiltinCommands((key) => copy[key]);
+    assert.equal(
+      chips.every((cmd) => isBuiltinFormatCommand(cmd)),
+      true,
+    );
+    assert.equal(
+      chips.some((cmd) => Boolean(cmd.styleName)),
+      false,
+    );
   });
 
-  it("shows catalog styles only after carousel, presentation, or ad", () => {
-    const builtins = localizeBuiltinCommands((key) => copy[key]);
+  it("filters catalog styles by the selected generation format", () => {
     const styles: ChatCommand[] = [
       {
         id: "style-s_faq",
@@ -105,14 +95,6 @@ describe("format skills", () => {
         styleName: "c_offer",
       },
     ];
-    assert.deepEqual(
-      skillChipsForFormat(builtins, styles, "auto").map((cmd) => cmd.id),
-      builtins.map((cmd) => cmd.id),
-    );
-    assert.deepEqual(
-      skillChipsForFormat(builtins, styles, "text").map((cmd) => cmd.styleName ?? cmd.id),
-      builtins.map((cmd) => cmd.id),
-    );
     assert.deepEqual(
       styleCommandsForFormat(styles, "carousel").map((cmd) => cmd.styleName),
       ["s_faq"],

@@ -110,8 +110,8 @@ export async function startPromptGenerate(host: {
           styleName,
           isPublic: false,
         });
-    if (!result.success) {
-      toast.error(messages.errors.generateCarousel);
+    if (result.success === false) {
+      toast.error(result.error || messages.errors.generateCarousel);
       return;
     }
 

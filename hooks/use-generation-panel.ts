@@ -18,7 +18,7 @@ import {
   slashQuery,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import { topicSeed, type LocalChatMessage } from "@/lib/studio/chat-message";
+import { type LocalChatMessage } from "@/lib/studio/chat-message";
 import { useGenerationPanelCommands } from "@/lib/studio/generation-panel-commands";
 import { endTraceSteps, isOutputtingTrace } from "@/lib/studio/generation-panel-helpers";
 import { useGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
@@ -191,38 +191,6 @@ export function useGenerationPanel(props: {
     });
   };
 
-  const showGeneratePanel = (
-    text: string,
-    nextAnswers: string[],
-    sessionId: string,
-    replaceLastGeneration = false,
-  ) => {
-    pendingBriefTextRef.current = text;
-    pendingGenerateRef.current = {
-      text,
-      answers: nextAnswers,
-      sessionId,
-      replaceLastGeneration,
-    };
-    setAwaitingConsent(true);
-    endTrace("done");
-  };
-
-  const askConsent = () => {
-    const seed = topicSeed(
-      pendingBriefTextRef.current || topic,
-      chatMessages,
-      "",
-    );
-    const sessionId = activeSession?.id;
-    if (sessionId && seed.length >= 2) {
-      showGeneratePanel(seed, answers, sessionId);
-      return;
-    }
-    setAwaitingConsent(true);
-    endTrace("done");
-  };
-
   const { ensureSession, runGenerate, runAnalyze, runMedia, restoreBoardBeforeGenerate } =
     useGenerationPanelRunners({
       canvasId,
@@ -252,7 +220,6 @@ export function useGenerationPanel(props: {
       beginTrace,
       setTraceSteps,
       endTrace,
-      askConsent,
     });
 
   const {
@@ -436,6 +403,7 @@ export function useGenerationPanel(props: {
     isGenerating,
     bootstrapStartedRef,
     slidesCountRef,
+    styleNameRef,
     formatRef,
     skillCreatorTitle: tCommands("skillCreator"),
     skillCreatorHint: tCommands("skillCreatorHint"),
@@ -519,7 +487,6 @@ export function useGenerationPanel(props: {
     confirmGenerate,
     skipClarifying,
     answerClarifying,
-    askConsent,
     editMessage,
     regenerateMessage,
     sendFollowUp,

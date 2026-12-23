@@ -161,14 +161,6 @@ export function isBuiltinFormatCommand(
   return FORMAT_COMMAND_KINDS.has(command.kind) && !command.styleName;
 }
 
-/** Format chips first, then catalog style chips. */
-export function mergeSkillChips(
-  builtins: ChatCommand[],
-  styleChips: ChatCommand[],
-): ChatCommand[] {
-  return [...builtins, ...styleChips];
-}
-
 /** Slash skill for creating a personal style via chat (Lovart Skill Creator). */
 export function skillCreatorCommand(title: string, description?: string): ChatCommand {
   return {

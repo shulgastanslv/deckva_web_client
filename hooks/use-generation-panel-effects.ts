@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import {
   createChatSession,
@@ -68,6 +69,7 @@ export function useGenerationPanelEffects(params: {
   isGenerating: boolean;
   bootstrapStartedRef: MutableRefObject<string | null>;
   slidesCountRef: MutableRefObject<number>;
+  styleNameRef: MutableRefObject<string | null>;
   formatRef: MutableRefObject<string>;
   skillCreatorTitle: string;
   skillCreatorHint: string;
@@ -113,6 +115,7 @@ export function useGenerationPanelEffects(params: {
     isGenerating,
     bootstrapStartedRef,
     slidesCountRef,
+    styleNameRef,
     formatRef,
     setSessions,
     setActiveSessionId,
@@ -179,10 +182,18 @@ export function useGenerationPanelEffects(params: {
         queryKey: queryKeys.chats.sessions(canvasId),
         queryFn: () => listChatSessions({ canvasId }),
       });
-      if (cancelled || !listed.success) return;
+      if (cancelled) return;
+      if (listed.success === false) {
+        toast.error(listed.error);
+        return;
+      }
       if (listed.sessions.length === 0) {
         const created = await createChatSession({ canvasId });
-        if (!created.success || cancelled) return;
+        if (cancelled) return;
+        if (created.success === false) {
+          toast.error(created.error);
+          return;
+        }
         setSessions([created.session]);
         setActiveSessionId(created.session.id);
         setChatMessages([]);
@@ -251,6 +262,7 @@ export function useGenerationPanelEffects(params: {
 
     const applyBootstrapCommand = () => {
       if (studioChatBootstrap.styleName) {
+        styleNameRef.current = studioChatBootstrap.styleName;
         setStyleName(studioChatBootstrap.styleName);
       }
       if (studioChatBootstrap.personalStyleId) {
@@ -269,8 +281,12 @@ export function useGenerationPanelEffects(params: {
         else if (facts.styleName) setStyleName(facts.styleName);
         return;
       }
-      if (studioChatBootstrap.builtinSlash) {
-        const slash = studioChatBootstrap.builtinSlash;
+      const slash =
+        studioChatBootstrap.builtinSlash?.trim() ||
+        (studioChatBootstrap.format && studioChatBootstrap.format !== "auto"
+          ? studioChatBootstrap.format
+          : "");
+      if (slash) {
         const match = localizeBuiltinCommands(localizeBuiltin).find(
           (cmd) => cmd.slash === slash,
         );

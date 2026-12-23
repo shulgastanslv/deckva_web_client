@@ -308,7 +308,6 @@ export function InfinityGenerationPanel({
             t("followUpLighter"),
           ]}
           onPickCommand={panel.pickCommand}
-          onOpenAllStyles={() => panel.setStylesOpen(true)}
           onEditMessage={(item) => {
             if (publishBusy) return;
             void panel.editMessage(item).then(() => {
