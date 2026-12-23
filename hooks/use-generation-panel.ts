@@ -87,6 +87,8 @@ export function useGenerationPanel(props: {
   const [stylesLoading, setStylesLoading] = useState(false);
   const [styleName, setStyleName] = useState<string | null>(null);
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
+  const formatRef = useRef(resolveAgentFormat(null));
+  formatRef.current = resolveAgentFormat(activeCommand);
   const [traceStatus, setTraceStatus] = useState<ThinkingStatus>("done");
   const [traceSteps, setTraceSteps] = useState<ThinkingStep[]>([]);
   const [traceStartedAt, setTraceStartedAt] = useState<number | undefined>();
@@ -225,7 +227,8 @@ export function useGenerationPanel(props: {
       styleName,
       styleNameRef,
       slidesCountRef,
-      format: resolveAgentFormat(activeCommand),
+      format: formatRef.current,
+      formatRef,
       sessionBrand,
       sessionBrandRef,
       workTokenRef,
@@ -262,6 +265,7 @@ export function useGenerationPanel(props: {
     personalStyles,
     personalCommands,
     styleNameRef,
+    formatRef,
     slidesCountRef,
     sessionBrandRef,
     tCommands,
@@ -429,6 +433,7 @@ export function useGenerationPanel(props: {
     isGenerating,
     bootstrapStartedRef,
     slidesCountRef,
+    formatRef,
     skillCreatorTitle: tCommands("skillCreator"),
     skillCreatorHint: tCommands("skillCreatorHint"),
     skillCreatorWelcome: t("skillCreatorWelcome"),

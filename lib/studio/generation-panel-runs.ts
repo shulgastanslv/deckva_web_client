@@ -13,6 +13,7 @@ import {
   formatFrameSize,
   formatPlacesOnCanvas,
   formatTraceLabelKey,
+  lockRequestedFormat,
   parseAgentFormat,
 } from "@/lib/ai/formats";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
@@ -146,6 +147,7 @@ export type PanelRunHost = {
   styleName: string | null;
   styleNameRef: MutableRefObject<string | null>;
   format: string;
+  formatRef: MutableRefObject<string>;
   slidesCountRef: MutableRefObject<number>;
   sessionBrand: string | null;
   sessionBrandRef: MutableRefObject<string | null>;
@@ -281,7 +283,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         : replaceLastGeneration && host.manager
           ? [...lastGenerationFrameIds(host.manager.snapshot())]
           : [];
-    const generateFormat = parseAgentFormat(formatOverride ?? host.format);
+    const generateFormat = parseAgentFormat(
+      formatOverride ?? host.formatRef.current ?? host.format,
+    );
     const placesOnCanvas =
       formatPlacesOnCanvas(generateFormat) || generateFormat === "auto";
     const appendCount =
@@ -543,6 +547,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       userContent?: string;
       clarifyingAnswer?: boolean;
       skipQuestions?: boolean;
+      format?: string | null;
     },
   ) => {
     if (!host.canvasId || host.busy || host.isGenerating) {
@@ -555,7 +560,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
-    const analyzeFormat = parseAgentFormat(host.format);
+    const analyzeFormat = parseAgentFormat(
+      opts?.format ?? host.formatRef.current ?? host.format,
+    );
     useInfinityStore.getState().setCanvasBusy({
       mode: "analyze",
       format: analyzeFormat,
@@ -582,7 +589,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         userContent: opts?.userContent,
         clarifyingAnswer: opts?.clarifyingAnswer ?? false,
         skipQuestions: opts?.skipQuestions ?? false,
-        format: parseAgentFormat(host.format),
+        format: analyzeFormat,
         assetIds: peekPendingAssetIds(host.canvasId),
         files: peekPendingAgentFiles(host.canvasId),
         requestId: pipelineRequestId(
@@ -605,6 +612,8 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           takenAnswers: nextAnswers,
         }),
       );
+      const decidedFormat = lockRequestedFormat(analyzeFormat, result.format);
+      host.formatRef.current = decidedFormat;
       host.setTraceSteps([
         {
           label: host.t("traceClarify"),
@@ -612,9 +621,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           detail: result.message.slice(0, 120),
         },
         {
-          label: host.t(
-            formatTraceLabelKey(parseAgentFormat(result.format, analyzeFormat)),
-          ),
+          label: host.t(formatTraceLabelKey(decidedFormat)),
           status: "pending",
         },
       ]);
@@ -632,7 +639,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           [],
           [],
           null,
-          parseAgentFormat(result.format, analyzeFormat),
+          decidedFormat,
         );
         return;
       }

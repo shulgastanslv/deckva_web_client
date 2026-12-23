@@ -8,6 +8,7 @@ import {
   formatPlacesOnCanvas,
   formatTraceLabelKey,
   formatUsesCatalogStyles,
+  lockRequestedFormat,
 } from "@/lib/ai/formats";
 import { composeGeneratedTextPost } from "@/lib/ai/text-post";
 import {
@@ -40,6 +41,12 @@ describe("format placeholders", () => {
     assert.equal(formatBusyLabelKey("presentation"), "busyPresentation");
     assert.equal(formatTraceLabelKey("reel"), "traceGenerateReel");
     assert.equal(formatTraceLabelKey("auto"), "traceGenerateAuto");
+  });
+
+  it("keeps an explicit skill format even if analyze returns carousel", () => {
+    assert.equal(lockRequestedFormat("reel", "carousel"), "reel");
+    assert.equal(lockRequestedFormat("auto", "carousel"), "carousel");
+    assert.equal(lockRequestedFormat("auto", "nope"), "auto");
   });
 
   it("keeps text in chat and catalog styles on visual formats", () => {

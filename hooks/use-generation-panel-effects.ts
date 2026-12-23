@@ -21,9 +21,11 @@ import { displayStyleLabel } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
   localizeBuiltinCommands,
+  resolveAgentFormat,
   skillCreatorCommand,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
+import { parseAgentFormat } from "@/lib/ai/formats";
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { applyPanelMessages } from "@/lib/studio/generation-panel-sessions";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
@@ -41,9 +43,13 @@ function styleNameToCommand(styleName: string): ChatCommand {
     id: `style-${styleName}`,
     kind: ChatCommandKind.Style,
     title: displayStyleLabel(styleName),
-    slash: styleName.replace(/^s_/, ""),
+    slash: styleName.replace(/^[spcg]_/, ""),
     styleName,
-    runKind: RunKind.Carousel,
+    runKind: styleName.startsWith("p_")
+      ? RunKind.Presentation
+      : styleName.startsWith("c_")
+        ? RunKind.Ad
+        : RunKind.Carousel,
   };
 }
 
@@ -59,6 +65,7 @@ export function useGenerationPanelEffects(params: {
   isGenerating: boolean;
   bootstrapStartedRef: MutableRefObject<string | null>;
   slidesCountRef: MutableRefObject<number>;
+  formatRef: MutableRefObject<string>;
   skillCreatorTitle: string;
   skillCreatorHint: string;
   skillCreatorWelcome: string;
@@ -89,7 +96,10 @@ export function useGenerationPanelEffects(params: {
   setStyles: Dispatch<SetStateAction<AiStyleInfo[]>>;
   setPersonalStyles: Dispatch<SetStateAction<PersonalStyleDto[]>>;
   setStylesLoading: Dispatch<SetStateAction<boolean>>;
-  runAnalyze: (text: string, opts?: { skipQuestions?: boolean }) => void;
+  runAnalyze: (
+    text: string,
+    opts?: { skipQuestions?: boolean; format?: string | null },
+  ) => void;
 }) {
   const {
     canvasId,
@@ -101,6 +111,7 @@ export function useGenerationPanelEffects(params: {
     isGenerating,
     bootstrapStartedRef,
     slidesCountRef,
+    formatRef,
     setSessions,
     setActiveSessionId,
     setChatMessages,
@@ -146,9 +157,12 @@ export function useGenerationPanelEffects(params: {
     const match = localizeBuiltinCommands(localizeBuiltin).find(
       (cmd) => cmd.slash === pendingBuiltinSlash,
     );
-    if (match) setActiveCommand(match);
+    if (match) {
+      formatRef.current = resolveAgentFormat(match);
+      setActiveCommand(match);
+    }
     useInfinityStore.getState().clearPendingBuiltinSlash();
-  }, [pendingBuiltinSlash, localizeBuiltin, setActiveCommand]);
+  }, [pendingBuiltinSlash, localizeBuiltin, setActiveCommand, formatRef]);
 
   useEffect(() => {
     if (!canvasId) {
@@ -222,9 +236,9 @@ export function useGenerationPanelEffects(params: {
 
     if (studioChatBootstrap.mode === "skill-creator") {
       bootstrapStartedRef.current = canvasId;
-      setActiveCommand(
-        skillCreatorCommand(skillCreatorTitle, skillCreatorHint),
-      );
+      const creator = skillCreatorCommand(skillCreatorTitle, skillCreatorHint);
+      formatRef.current = resolveAgentFormat(creator);
+      setActiveCommand(creator);
       setThinking(false);
       setChatMessages([
         {
@@ -248,6 +262,7 @@ export function useGenerationPanelEffects(params: {
         if (!row) return;
         setPersonalStyles(styles);
         const command = personalStyleToCommand(row);
+        formatRef.current = resolveAgentFormat(command);
         setActiveCommand(command);
         const facts = extractSkillFacts(row.prompt);
         if (row.slidesCount) slidesCountRef.current = row.slidesCount;
@@ -261,12 +276,21 @@ export function useGenerationPanelEffects(params: {
         const match = localizeBuiltinCommands(localizeBuiltin).find(
           (cmd) => cmd.slash === slash,
         );
-        if (match) setActiveCommand(match);
+        if (match) {
+          formatRef.current = resolveAgentFormat(match);
+          setActiveCommand(match);
+        }
         return;
       }
       if (studioChatBootstrap.styleName) {
-        setActiveCommand(styleNameToCommand(studioChatBootstrap.styleName));
+        const command = styleNameToCommand(studioChatBootstrap.styleName);
+        formatRef.current = resolveAgentFormat(command);
+        setActiveCommand(command);
+        return;
       }
+      formatRef.current = parseAgentFormat(
+        studioChatBootstrap.format ?? studioChatBootstrap.builtinSlash,
+      );
     };
 
     const personalRow = studioChatBootstrap.personalStyleId
@@ -298,9 +322,17 @@ export function useGenerationPanelEffects(params: {
     useInfinityStore.getState().clearStudioChatBootstrap();
 
     const slash = studioChatBootstrap.builtinSlash;
+    const requested = studioChatBootstrap.format?.trim() || "";
+    const format =
+      requested && requested !== "auto"
+        ? parseAgentFormat(requested)
+        : slash
+          ? parseAgentFormat(slash)
+          : parseAgentFormat(formatRef.current);
+    formatRef.current = format;
     if (slash === "image" || slash === "video" || slash === "reel") {
       setThinking(false);
-      runAnalyze(text, { skipQuestions: true });
+      runAnalyze(text, { skipQuestions: true, format });
       return;
     }
 
@@ -308,10 +340,10 @@ export function useGenerationPanelEffects(params: {
     const skipQuestions = studioChatBootstrap.skipQuestions === true;
     setThinking(thinkingOn && !skipQuestions);
     if (!thinkingOn || skipQuestions) {
-      runAnalyze(text, { skipQuestions: true });
+      runAnalyze(text, { skipQuestions: true, format });
       return;
     }
-    runAnalyze(text);
+    runAnalyze(text, { format });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     studioChatBootstrap,

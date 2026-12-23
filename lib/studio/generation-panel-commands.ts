@@ -13,6 +13,7 @@ import {
   applyCommandToPrompt,
   ChatCommandKind,
   isBuiltinFormatCommand,
+  resolveAgentFormat,
   skillCreatorCommand,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
@@ -26,6 +27,7 @@ export type GenerationPanelCommandsHost = {
   personalStyles: PersonalStyleDto[];
   personalCommands: ChatCommand[];
   styleNameRef: MutableRefObject<string | null>;
+  formatRef: MutableRefObject<string>;
   slidesCountRef: MutableRefObject<number>;
   sessionBrandRef: MutableRefObject<string | null>;
   tCommands: (key: string) => string;
@@ -58,6 +60,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   };
 
   const pickCommand = (command: ChatCommand, asDefault = false) => {
+    host.formatRef.current = resolveAgentFormat(command);
     host.setActiveCommand(command);
     if (command.styleName) {
       // Keep exact catalog id (`s_faq`); never send mood/display labels.
@@ -99,9 +102,11 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   const applyPanelSkill = (skillId: string | null) => {
     writeGenerationPrefs({ defaultSkillId: skillId });
     if (!skillId) {
-      host.setActiveCommand((cmd) =>
-        cmd?.kind === ChatCommandKind.Personal ? null : cmd,
-      );
+      host.setActiveCommand((cmd) => {
+        const next = cmd?.kind === ChatCommandKind.Personal ? null : cmd;
+        host.formatRef.current = resolveAgentFormat(next);
+        return next;
+      });
       return;
     }
     const found = host.personalStyles.find((row) => row.id === skillId);
@@ -124,18 +129,19 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   };
 
   const startSkillCreator = () => {
-    host.setActiveCommand(
-      skillCreatorCommand(
-        host.tCommands("skillCreator"),
-        host.tCommands("skillCreatorHint"),
-      ),
+    const command = skillCreatorCommand(
+      host.tCommands("skillCreator"),
+      host.tCommands("skillCreatorHint"),
     );
+    host.formatRef.current = resolveAgentFormat(command);
+    host.setActiveCommand(command);
     host.setTopic(applyCommandToPrompt(host.topic));
   };
 
   const setDefaultSkillId = (personalId: string | null) => {
     writeGenerationPrefs({ defaultSkillId: personalId });
     if (!personalId) {
+      host.formatRef.current = resolveAgentFormat(null);
       host.setActiveCommand(null);
       return;
     }
@@ -147,12 +153,15 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
     styleNameRef.current = next;
     host.setStyleName(next);
     if (next == null) {
-      host.setActiveCommand((cmd) =>
-        cmd?.kind === ChatCommandKind.Style ||
-        cmd?.kind === ChatCommandKind.Personal
-          ? null
-          : cmd,
-      );
+      host.setActiveCommand((cmd) => {
+        const cleared =
+          cmd?.kind === ChatCommandKind.Style ||
+          cmd?.kind === ChatCommandKind.Personal
+            ? null
+            : cmd;
+        host.formatRef.current = resolveAgentFormat(cleared);
+        return cleared;
+      });
     }
     host.setStylesOpen(false);
     host.setStylesQuery("");

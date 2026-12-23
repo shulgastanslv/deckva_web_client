@@ -6,6 +6,7 @@ import {
   isBuiltinFormatCommand,
   localizeBuiltinCommands,
   mergeSkillChips,
+  resolveAgentFormat,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import {
@@ -124,5 +125,21 @@ describe("format skills", () => {
       styleCommandsForFormat(styles, "ad").map((cmd) => cmd.styleName),
       ["c_offer"],
     );
+  });
+
+  it("reads the generation format from the selected skill", () => {
+    const commands = localizeBuiltinCommands((key) => copy[key]);
+    const reel = commands.find((cmd) => cmd.kind === ChatCommandKind.Reel) ?? null;
+    const presentationStyle: ChatCommand = {
+      id: "style-p_pitch",
+      kind: ChatCommandKind.Style,
+      title: "Pitch",
+      slash: "pitch",
+      styleName: "p_pitch",
+      runKind: "presentation",
+    };
+    assert.equal(resolveAgentFormat(null), "auto");
+    assert.equal(resolveAgentFormat(reel), "reel");
+    assert.equal(resolveAgentFormat(presentationStyle), "presentation");
   });
 });

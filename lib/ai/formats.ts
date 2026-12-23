@@ -148,3 +148,13 @@ export function formatFromBuiltinSlash(
 ): AgentFormat {
   return parseAgentFormat(slash, AgentFormat.Auto);
 }
+
+/** Keep an explicit skill format. `auto` may follow the analyzer. */
+export function lockRequestedFormat(
+  requested: unknown,
+  analyzed?: unknown,
+): AgentFormat {
+  const locked = parseAgentFormat(requested);
+  if (locked !== AgentFormat.Auto) return locked;
+  return parseAgentFormat(analyzed, AgentFormat.Auto);
+}

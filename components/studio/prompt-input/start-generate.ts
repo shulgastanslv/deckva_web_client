@@ -5,15 +5,15 @@ import { startGenerateCanvas } from "@/actions/generate-canvas";
 import { stashPendingAssetIds, fileToDataUrl } from "@/lib/studio/pending-assets";
 import { stashPendingAgentFiles } from "@/lib/studio/pending-agent-files";
 import { clipAgentFiles, isAgentDocumentFile } from "@/lib/ai/files";
-import {
-  defaultSlidesCount,
-  formatFromBuiltinSlash,
-} from "@/lib/ai/formats";
+import { defaultSlidesCount } from "@/lib/ai/formats";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
 import { messages } from "@/lib/messages";
-import type { ChatCommand } from "@/lib/studio/chat-commands";
+import {
+  resolveAgentFormat,
+  type ChatCommand,
+} from "@/lib/studio/chat-commands";
 import { applySkillToTopic, extractSkillFacts } from "@/lib/studio/skill-facts";
 
 import { intentFromCommand } from "./helpers";
@@ -66,15 +66,13 @@ export async function startPromptGenerate(host: {
     host.activeCommand,
     host.selectedStyleName,
   );
-  const format = formatFromBuiltinSlash(commandIntent.builtinSlash);
+  const format = resolveAgentFormat(host.activeCommand);
   const slidesCount =
     host.activeCommand?.slidesCount ??
     facts.slidesCount ??
     defaultSlidesCount(format);
   const styleName = commandIntent.styleName ?? facts.styleName;
-  const mediaOnly =
-    commandIntent.builtinSlash === "image" ||
-    commandIntent.builtinSlash === "video";
+  const mediaOnly = format === "image" || format === "video";
 
   host.setBusy(true);
   try {
@@ -130,7 +128,9 @@ export async function startPromptGenerate(host: {
       thinking: mediaOnly ? false : host.thinking,
       skipQuestions: mediaOnly || !host.thinking,
       personalStyleId: commandIntent.personalStyleId,
-      builtinSlash: commandIntent.builtinSlash,
+      builtinSlash:
+        commandIntent.builtinSlash ??
+        (format === "auto" ? null : format),
       format,
     });
     useInfinityStore.getState().setCanvasRevealed(false);
