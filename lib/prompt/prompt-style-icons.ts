@@ -17,7 +17,6 @@ import {
   Presentation,
   Sliders,
   Sparkles,
-  TextQuote,
   Type,
   Wand2,
   type LucideIcon,
