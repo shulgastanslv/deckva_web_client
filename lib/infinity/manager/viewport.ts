@@ -51,6 +51,28 @@ export function zoomToFit(mgr: InfinityManager, padding = 64) {
     zoomToObjects(mgr, mgr.canvas.getObjects(), padding);
   }
 
+/** Frame a scene rect that is not a Fabric object yet (generation skeletons). */
+export function fitSceneRect(
+  mgr: InfinityManager,
+  box: { left: number; top: number; width: number; height: number },
+  padding = 64,
+) {
+  const canvasW = mgr.canvas.getWidth() || 1;
+  const canvasH = mgr.canvas.getHeight() || 1;
+  const worldW = Math.max(1, box.width);
+  const worldH = Math.max(1, box.height);
+  const zoom = clampZoom(
+    Math.min(
+      (canvasW - padding * 2) / worldW,
+      (canvasH - padding * 2) / worldH,
+    ),
+  );
+  const panX = (canvasW - worldW * zoom) / 2 - box.left * zoom;
+  const panY = (canvasH - worldH * zoom) / 2 - box.top * zoom;
+  mgr.viewport = { zoom, panX, panY };
+  mgr.applyViewport();
+}
+
 export function zoomToObjects(
   mgr: InfinityManager,
   objects: ReturnType<InfinityManager["canvas"]["getObjects"]>,

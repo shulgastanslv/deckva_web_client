@@ -12,12 +12,14 @@ export function ChatSlideCarousel({
   slideCount,
   generating = false,
   generatingLabel,
+  aspectClass = "aspect-[4/5]",
   onOpen,
 }: {
   urls: string[];
   slideCount?: number;
   generating?: boolean;
   generatingLabel?: string;
+  aspectClass?: string;
   onOpen?: (index: number) => void;
 }) {
   const t = useTranslations("infinity.phonePreview");
@@ -55,10 +57,15 @@ export function ChatSlideCarousel({
             <img
               src={url}
               alt=""
-              className="aspect-[4/5] w-full object-cover"
+              className={cn(aspectClass, "w-full object-cover")}
             />
           ) : (
-            <span className="flex aspect-[4/5] w-full items-end justify-center bg-muted/50 pb-5">
+            <span
+              className={cn(
+                "flex w-full items-end justify-center bg-muted/50 pb-5",
+                aspectClass,
+              )}
+            >
               <span className="rounded-md bg-background/80 px-2.5 py-1 text-[12px] font-normal text-muted-foreground">
                 {generatingLabel}
               </span>

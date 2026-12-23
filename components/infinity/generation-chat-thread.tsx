@@ -16,7 +16,7 @@ import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
 import { usePublishChat } from "@/hooks/use-publish-chat";
-import { ChatSlideCarousel } from "@/components/infinity/chat-slide-carousel";
+import { formatPlacesOnCanvas, parseAgentFormat } from "@/lib/ai/formats";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
 import { GenerationResultCard } from "@/components/infinity/generation-result-card";
 import {
@@ -36,7 +36,6 @@ import {
   ChatMessageKind,
   ChatMessageRole,
 } from "@/lib/studio/chat-types";
-import { useInfinityStore } from "@/store/useInfinityStore";
 
 export function GenerationChatThread({
   chatMessages,
@@ -159,9 +158,17 @@ export function GenerationChatThread({
     resultIntroCarousel: string;
     resultIntroImage: string;
     resultIntroVideo: string;
+    resultIntroPresentation: string;
+    resultIntroAd: string;
+    resultIntroReel: string;
+    resultIntroText: string;
     resultBodyCarousel: string;
     resultBodyImage: string;
     resultBodyVideo: string;
+    resultBodyPresentation: string;
+    resultBodyAd: string;
+    resultBodyReel: string;
+    resultBodyText: string;
     foundImages: string;
     finishedCarousel: string;
     generatingSlide: string;
@@ -170,15 +177,6 @@ export function GenerationChatThread({
   const locale = useLocale();
   const hostRef = useRef<HTMLDivElement>(null);
   const publishChat = usePublishChat();
-  const busyMode = useInfinityStore((s) => s.busyMode);
-  const busyAppendCount = useInfinityStore((s) => s.busyAppendCount);
-  const busyFrameCount = useInfinityStore((s) => s.busyFrameIds.length);
-  const generatingCarousel =
-    (working && busyMode === "carousel") ||
-    (publishBusy &&
-      (!publishChat || publishChat.draft.layout === "carousel"));
-  const generatingCount =
-    busyFrameCount || busyAppendCount || slidesCount || 4;
   const locked = working || publishBusy;
   const empty =
     chatMessages.length === 0 &&
@@ -307,7 +305,9 @@ export function GenerationChatThread({
                     onOpenGallery={onOpenGallery}
                     onFollowUp={onFollowUp}
                     onOpenCanvas={
-                      showOpenCanvas && onOpenCanvas
+                      showOpenCanvas &&
+                      onOpenCanvas &&
+                      formatPlacesOnCanvas(parseAgentFormat(item.format))
                         ? () => onOpenCanvas(item)
                         : undefined
                     }
@@ -315,9 +315,17 @@ export function GenerationChatThread({
                       introCarousel: labels.resultIntroCarousel,
                       introImage: labels.resultIntroImage,
                       introVideo: labels.resultIntroVideo,
+                      introPresentation: labels.resultIntroPresentation,
+                      introAd: labels.resultIntroAd,
+                      introReel: labels.resultIntroReel,
+                      introText: labels.resultIntroText,
                       bodyCarousel: labels.resultBodyCarousel,
                       bodyImage: labels.resultBodyImage,
                       bodyVideo: labels.resultBodyVideo,
+                      bodyPresentation: labels.resultBodyPresentation,
+                      bodyAd: labels.resultBodyAd,
+                      bodyReel: labels.resultBodyReel,
+                      bodyText: labels.resultBodyText,
                       foundImages: labels.foundImages,
                       finishedCarousel: labels.finishedCarousel,
                       openCanvas: labels.openCanvas,
@@ -461,17 +469,6 @@ export function GenerationChatThread({
                 }
                 variant="steps"
                 foldWhenDone={false}
-              />
-            </li>
-          ) : null}
-
-          {generatingCarousel ? (
-            <li>
-              <ChatSlideCarousel
-                urls={[]}
-                slideCount={generatingCount}
-                generating
-                generatingLabel={labels.generatingSlide}
               />
             </li>
           ) : null}

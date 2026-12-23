@@ -62,6 +62,7 @@ type InfinityStore = {
   isGenerating: boolean;
   /** Canvas placeholders and chat loader while generate / publish runs. */
   busyMode: "carousel" | "image" | "video" | "publish" | "analyze" | null;
+  busyFormat: string | null;
   busyFrameIds: string[];
   busyAppendCount: number;
   /**
@@ -112,6 +113,7 @@ type InfinityStore = {
   setGenerating: (generating: boolean) => void;
   setCanvasBusy: (busy: {
     mode: "carousel" | "image" | "video" | "publish" | "analyze" | null;
+    format?: string | null;
     frameIds?: string[];
     appendCount?: number;
   }) => void;
@@ -186,6 +188,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
   isLoading: false,
   isGenerating: false,
   busyMode: null,
+  busyFormat: null,
   busyFrameIds: [],
   busyAppendCount: 0,
   canvasRevealed: true,
@@ -231,13 +234,15 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
           : {
               isGenerating: false,
               busyMode: null,
+              busyFormat: null,
               busyFrameIds: [],
               busyAppendCount: 0,
             },
     ),
-  setCanvasBusy: ({ mode, frameIds, appendCount }) =>
+  setCanvasBusy: ({ mode, format, frameIds, appendCount }) =>
     set({
       busyMode: mode,
+      busyFormat: format === undefined ? null : format,
       busyFrameIds: frameIds ?? [],
       busyAppendCount: appendCount ?? 0,
     }),
@@ -416,6 +421,7 @@ export const useInfinityStore = create<InfinityStore>((set) => ({
       isLoading: false,
       isGenerating: false,
       busyMode: null,
+      busyFormat: null,
       busyFrameIds: [],
       busyAppendCount: 0,
       canvasRevealed: true,

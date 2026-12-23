@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { usePublishBusy, usePublishChat } from "@/hooks/use-publish-chat";
+import {
+  formatBusyLabelKey,
+  parseAgentFormat,
+} from "@/lib/ai/formats";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 function clock(ms: number) {
@@ -14,9 +18,15 @@ function clock(ms: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-function estimateMinutes(mode: string | null, publishing: boolean) {
+function estimateMinutes(
+  mode: string | null,
+  format: string | null,
+  publishing: boolean,
+) {
   if (publishing || mode === "publish") return 1;
-  if (mode === "image" || mode === "analyze") return 1;
+  if (mode === "analyze") return 1;
+  if (format === "image" || mode === "image") return 1;
+  if (format === "video" || format === "reel" || mode === "video") return 3;
   return 2;
 }
 
@@ -27,6 +37,7 @@ export function GenerationBusyStatus({ working }: { working: boolean }) {
   const publishChat = usePublishChat();
   const isGenerating = useInfinityStore((s) => s.isGenerating);
   const busyMode = useInfinityStore((s) => s.busyMode);
+  const busyFormat = useInfinityStore((s) => s.busyFormat);
   const active = working || isGenerating || publishBusy;
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
@@ -50,14 +61,10 @@ export function GenerationBusyStatus({ working }: { working: boolean }) {
     ? publishChat?.draft.existingId || useInfinityStore.getState().isPublic
       ? t("busyUpdating")
       : t("busyPublishing")
-    : busyMode === "image"
-      ? t("busyImages")
-      : busyMode === "video"
-        ? t("busyVideo")
-        : busyMode === "analyze"
-          ? t("busyAnalyze")
-          : t("busyCarousel");
-  const minutes = estimateMinutes(busyMode, publishing);
+    : busyMode === "analyze"
+      ? t("busyAnalyze")
+      : t(formatBusyLabelKey(parseAgentFormat(busyFormat)));
+  const minutes = estimateMinutes(busyMode, busyFormat, publishing);
 
   return (
     <div className="mb-2 flex items-center gap-2 px-0.5">

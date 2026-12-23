@@ -16,15 +16,6 @@ const mediaTools = [
   RunKind.Video,
 ] as const;
 
-const toolArt: Record<(typeof mediaTools)[number], string> = {
-  carousel: "carousel",
-  presentation: "carousel",
-  ad: "image",
-  reel: "video",
-  text: "carousel",
-  image: "image",
-  video: "video",
-};
 const tileClass =
   "group flex min-w-0 flex-col items-start gap-2.5 rounded-md bg-muted/35 px-3 py-3.5 text-left text-[14px] font-normal text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 @min-[32rem]:items-center @min-[32rem]:px-1 @min-[32rem]:py-2 @min-[32rem]:text-center @min-[32rem]:text-[13px] @min-[64rem]:flex-row @min-[64rem]:px-2 @min-[64rem]:text-left @min-[70rem]:gap-3";
 
@@ -69,7 +60,7 @@ export function StudioHomeTools({
               disabled={disabled}
               onClick={() => onGenerate(kind)}
             >
-              <ToolArt name={toolArt[kind]} />
+              <ToolArt name={kind} />
               {t(`tools.${kind}`)}
             </button>
           ))}

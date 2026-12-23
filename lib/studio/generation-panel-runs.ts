@@ -9,7 +9,13 @@ import {
   generateChatMedia,
   pollChatMediaVideo,
 } from "@/actions/chat-generate";
-import { parseAgentFormat } from "@/lib/ai/formats";
+import {
+  formatFrameSize,
+  formatPlacesOnCanvas,
+  formatTraceLabelKey,
+  parseAgentFormat,
+} from "@/lib/ai/formats";
+import { SLIDE_GAP } from "@/lib/infinity/from-slides";
 import { playSound } from "@/components/effects/ui-sounds";
 import { emitGenerationCompleted } from "@/store/events";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
@@ -24,6 +30,7 @@ import {
 } from "@/lib/studio/generation-pipeline";
 import { lastGenerationFrameIds } from "@/lib/infinity/merge-generated-frames";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
+import { objectSceneBox } from "@/lib/infinity/frame-parent";
 import { styleForFrameIds } from "@/lib/studio/generation-intent";
 import {
   restoreCanvasTarget,
@@ -48,9 +55,60 @@ import { useInfinityStore } from "@/store/useInfinityStore";
 import { toast } from "sonner";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
+function skeletonSceneBox(
+  manager: InfinityManager,
+  format: ReturnType<typeof parseAgentFormat>,
+  count: number,
+) {
+  const size = formatFrameSize(format === "auto" ? "carousel" : format);
+  const n = Math.max(1, count);
+  const frames = manager.getObjects().filter((object) => isInfinityFrame(object));
+  let left = 0;
+  let top = 0;
+  if (frames.length > 0) {
+    let right = 0;
+    let seen = false;
+    for (const frame of frames) {
+      const box = objectSceneBox(frame);
+      const edge = box.left + box.width;
+      if (!seen || edge >= right) {
+        right = edge;
+        top = box.top;
+        seen = true;
+      }
+    }
+    left = right + SLIDE_GAP;
+  }
+  const append = {
+    left,
+    top,
+    width: n * size.width + Math.max(0, n - 1) * SLIDE_GAP,
+    height: size.height,
+  };
+  if (frames.length === 0) return append;
+  let minX = append.left;
+  let minY = append.top;
+  let maxX = append.left + append.width;
+  let maxY = append.top + append.height;
+  for (const frame of frames) {
+    const box = objectSceneBox(frame);
+    minX = Math.min(minX, box.left);
+    minY = Math.min(minY, box.top);
+    maxX = Math.max(maxX, box.left + box.width);
+    maxY = Math.max(maxY, box.top + box.height);
+  }
+  return {
+    left: minX,
+    top: minY,
+    width: maxX - minX,
+    height: maxY - minY,
+  };
+}
+
 function revealCarouselSplit(
   manager: InfinityManager | null,
   groupId?: string | null,
+  sceneBox?: { left: number; top: number; width: number; height: number } | null,
 ) {
   useInfinityStore.getState().setCanvasRevealed(true);
   useInfinityStore.getState().requestChatOpen();
@@ -63,6 +121,10 @@ function revealCarouselSplit(
       const id = (object as { infinityGenerationId?: string }).infinityGenerationId;
       return id === wanted;
     });
+    if (sceneBox) {
+      manager.fitSceneRect(sceneBox);
+      return;
+    }
     if (frames.length > 0) {
       manager.setActiveObjects(frames);
       manager.zoomToObjects(frames);
@@ -204,6 +266,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     replaceFrameIds: string[] = [],
     replaceObjectIds: string[] = [],
     selection: string | null = null,
+    formatOverride?: string | null,
   ) => {
     if (!host.canvasId) return;
     host.setBusy(true);
@@ -218,17 +281,39 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         : replaceLastGeneration && host.manager
           ? [...lastGenerationFrameIds(host.manager.snapshot())]
           : [];
+    const generateFormat = parseAgentFormat(formatOverride ?? host.format);
+    const placesOnCanvas =
+      formatPlacesOnCanvas(generateFormat) || generateFormat === "auto";
+    const appendCount =
+      !placesOnCanvas || replaceIds.length > 0
+        ? 0
+        : replaceFrameIds.length > 0
+          ? replaceFrameIds.length
+          : slidesCountRef.current;
     useInfinityStore.getState().setCanvasBusy({
-      mode: "carousel",
+      mode:
+        generateFormat === "image"
+          ? "image"
+          : generateFormat === "video"
+            ? "video"
+            : "carousel",
+      format: generateFormat,
       frameIds: replaceIds,
-      appendCount:
-        replaceIds.length > 0
-          ? 0
-          : replaceFrameIds.length > 0
-            ? replaceFrameIds.length
-            : slidesCountRef.current,
+      appendCount,
     });
-    revealCarouselSplit(host.manager);
+    if (placesOnCanvas) {
+      const sceneBox =
+        host.manager && replaceIds.length === 0
+          ? skeletonSceneBox(
+              host.manager,
+              generateFormat,
+              Math.max(1, appendCount),
+            )
+          : null;
+      revealCarouselSplit(host.manager, null, sceneBox);
+    } else {
+      useInfinityStore.getState().setCanvasRevealed(false);
+    }
     host.boardBeforeGenerateRef.current = host.manager
       ? host.manager.snapshot()
       : useInfinityStore.getState().document;
@@ -236,7 +321,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     const cleanTopic = clipPipelineTopic(stripSelectedObjectHint(text) || text);
     host.beginTrace([
       { label: host.t("tracePrepare"), status: "done" },
-      { label: host.t("traceGenerate"), status: "running" },
+      { label: host.t(formatTraceLabelKey(generateFormat)), status: "running" },
     ]);
     try {
       await flushBoardBeforeGenerate();
@@ -283,12 +368,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         brandKitId: brandState.brandKitId,
         assetIds,
         publicWorkId: useInfinityStore.getState().publicWorkSourceId,
-        format: parseAgentFormat(host.format),
+        format: generateFormat,
         files,
         generateMedia:
-          host.format === "image" ||
-          host.format === "video" ||
-          host.format === "reel",
+          generateFormat === "image" ||
+          generateFormat === "video" ||
+          generateFormat === "reel",
         replaceLastGeneration:
           replaceFrameIds.length > 0 ? false : replaceLastGeneration,
         replaceFrameIds,
@@ -316,6 +401,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         await reloadBoard();
         return;
       }
+      let mediaUrls = result.mediaUrls;
       if (result.mediaKind === "video" && result.mediaJobId) {
         for (let i = 0; i < 60; i += 1) {
           if (isStale(token)) return;
@@ -328,7 +414,11 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           });
           if (isStale(token)) return;
           if (polled.success === false) break;
-          if (polled.urls.length > 0 || isVideoDoneStatus(polled.status)) break;
+          if (polled.urls.length > 0) {
+            mediaUrls = polled.urls;
+            break;
+          }
+          if (isVideoDoneStatus(polled.status)) break;
         }
       }
       useInfinityStore.getState().prependGeneration(result.historyItem);
@@ -352,6 +442,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           topic: result.historyItem.topic,
           frameCount: result.frameCount,
           groupId: result.historyItem.groupId ?? result.historyItem.id,
+          format: result.format,
         },
       ]);
       host.setAnswers([]);
@@ -360,6 +451,23 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       host.pendingBriefTextRef.current = "";
       const loaded = await listChatSessions({ canvasId: host.canvasId });
       if (!isStale(token) && loaded.success) host.setSessions(loaded.sessions);
+      const placedFormat = parseAgentFormat(result.format, generateFormat);
+      if (!formatPlacesOnCanvas(placedFormat)) {
+        useInfinityStore.getState().setCanvasRevealed(false);
+        host.endTrace("done");
+        emitGenerationCompleted();
+        playSound("success", 0.55);
+        if (useInfinityStore.getState().studioChatBootstrap) {
+          useInfinityStore.getState().clearStudioChatBootstrap();
+        }
+        useInfinityStore.getState().setPublicWorkSourceId(null);
+        const { clearPendingAgentFiles } = await import(
+          "@/lib/studio/pending-agent-files"
+        );
+        clearPendingAgentFiles();
+        host.onStudioGenerateComplete?.();
+        return;
+      }
       await reloadBoard();
       if (host.manager && host.canvasId) {
         const { applyPendingAssetsAsBackgrounds } = await import(
@@ -378,6 +486,24 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           host.manager,
           result.historyItem.groupId ?? result.historyItem.id,
         );
+        const videoUrl = mediaUrls[0]?.trim();
+        if (
+          videoUrl &&
+          (placedFormat === "video" || placedFormat === "reel")
+        ) {
+          try {
+            const frames = host.manager
+              .getObjects()
+              .filter((object) => isInfinityFrame(object));
+            const last = frames.at(-1);
+            const left = last
+              ? (last.left ?? 0) + (last.width ?? 0) + SLIDE_GAP
+              : 0;
+            await host.manager.addVideoFromUrl(videoUrl, left, last?.top ?? 0);
+          } catch {
+            /* best-effort */
+          }
+        }
       } else {
         revealCarouselSplit(host.manager);
       }
@@ -429,11 +555,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
-    useInfinityStore.getState().setCanvasBusy({ mode: "analyze" });
+    const analyzeFormat = parseAgentFormat(host.format);
+    useInfinityStore.getState().setCanvasBusy({
+      mode: "analyze",
+      format: analyzeFormat,
+    });
     useInfinityStore.getState().setCanvasRevealed(false);
     host.beginTrace([
       { label: host.t("traceClarify"), status: "running" },
-      { label: host.t("traceGenerate"), status: "pending" },
+      { label: host.t(formatTraceLabelKey(analyzeFormat)), status: "pending" },
     ]);
     try {
       const { peekPendingAssetIds } = await import(
@@ -482,8 +612,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           detail: result.message.slice(0, 120),
         },
         {
-          label: host.t("traceGenerate"),
-          status: result.readyToGenerate ? "pending" : "pending",
+          label: host.t(
+            formatTraceLabelKey(parseAgentFormat(result.format, analyzeFormat)),
+          ),
+          status: "pending",
         },
       ]);
       if (result.readyToGenerate) {
@@ -491,7 +623,17 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           host.askConsent();
           return;
         }
-        await runGenerate(topic, nextAnswers, sessionId, token);
+        await runGenerate(
+          topic,
+          nextAnswers,
+          sessionId,
+          token,
+          false,
+          [],
+          [],
+          null,
+          parseAgentFormat(result.format, analyzeFormat),
+        );
         return;
       }
       host.endTrace("done");
@@ -518,6 +660,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     useInfinityStore.getState().setGenerating(true);
     useInfinityStore.getState().setCanvasBusy({
       mode: kind === MediaKind.Video ? "video" : "image",
+      format: kind === MediaKind.Video ? "video" : "image",
       appendCount: 1,
     });
     if (useInfinityStore.getState().canvasRevealed) {

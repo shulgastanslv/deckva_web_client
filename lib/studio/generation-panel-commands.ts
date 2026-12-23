@@ -8,6 +8,7 @@ import {
   type PersonalStyleDto,
 } from "@/actions/personal-styles";
 import { queryKeys } from "@/lib/keys";
+import { defaultSlidesCount, parseAgentFormat } from "@/lib/ai/formats";
 import {
   applyCommandToPrompt,
   ChatCommandKind,
@@ -69,6 +70,9 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
       styleNameRef.current = null;
       host.setStyleName(null);
       writeGenerationPrefs({ styleName: null });
+      if (typeof command.slidesCount !== "number") {
+        updateSlidesPref(defaultSlidesCount(parseAgentFormat(command.kind)));
+      }
     }
     host.setTopic(applyCommandToPrompt(host.topic));
     host.setStylesOpen(false);

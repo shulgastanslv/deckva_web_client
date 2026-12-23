@@ -25,6 +25,7 @@ import { useGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
 import { useGenerationPanelSessionActions } from "@/lib/studio/generation-panel-session-actions";
 import { useGenerationPanelSubmit } from "@/lib/studio/generation-panel-submit";
 import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { formatTraceLabelKey, parseAgentFormat } from "@/lib/ai/formats";
 import { resolveAgentFormat } from "@/lib/studio/chat-commands";
 import { readGenerationPrefs } from "@/lib/studio/generation-prefs";
 import { useGenerationStore } from "@/store/generation";
@@ -143,6 +144,7 @@ export function useGenerationPanel(props: {
     stylesQuery,
     styleName,
     personalStyles,
+    format: resolveAgentFormat(activeCommand),
     t,
     tCommands,
   });
@@ -150,10 +152,15 @@ export function useGenerationPanel(props: {
   const slashMenuOpen = isSlashMenuOpen(topic);
   const slashFilter = slashQuery(topic);
   const working = busy || isGenerating;
+  const busyFormat = useInfinityStore((s) => s.busyFormat);
   const outputting = isOutputtingTrace(
     traceStatus,
     traceSteps,
-    t("traceGenerate"),
+    t(
+      formatTraceLabelKey(
+        parseAgentFormat(busyFormat, resolveAgentFormat(activeCommand)),
+      ),
+    ),
   );
 
   const beginTrace = useCallback((steps: ThinkingStep[]) => {

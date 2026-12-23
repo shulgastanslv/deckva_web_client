@@ -47,6 +47,19 @@ describe("agent client parsers", () => {
     assert.equal(frame?.height, 1080);
   });
 
+  it("spaces presentation frames by their own width", () => {
+    const doc = infinityDocumentFromFabricExport({
+      slides: [
+        { width: 1920, height: 1080, objects: [] },
+        { width: 1920, height: 1080, objects: [] },
+      ],
+    });
+    const frames = doc?.objects.filter((obj) => obj.infinityKind === "frame") ?? [];
+    assert.equal(frames.length, 2);
+    assert.equal(frames[0]?.left, 0);
+    assert.equal(frames[1]?.left, 2000);
+  });
+
   it("accepts document attachments and format names", () => {
     assert.equal(parseAgentFormat("reel"), "reel");
     assert.equal(parseAgentFormat("nope"), "auto");

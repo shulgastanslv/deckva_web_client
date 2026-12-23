@@ -31,6 +31,8 @@ export type LocalChatMessage = {
   topic?: string;
   frameCount?: number;
   groupId?: string;
+  readyToGenerate?: boolean;
+  format?: string;
 };
 
 function takenSuggestion(answer: string): string {
@@ -100,6 +102,8 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
     suggestions: Array.isArray(meta.suggestions)
       ? meta.suggestions.filter((s): s is string => typeof s === "string")
       : undefined,
+    readyToGenerate: meta.readyToGenerate === true,
+    format: typeof meta.format === "string" ? meta.format : undefined,
     previewUrls: Array.isArray(historyItem?.previewUrls)
       ? historyItem.previewUrls.filter(
           (u): u is string => typeof u === "string",
@@ -164,6 +168,21 @@ export function briefClosedAfter(
   });
 }
 
+/** Ready-to-generate briefs are not a chat turn — generation starts immediately. */
+export function isReadyBriefMessage(message: LocalChatMessage): boolean {
+  return (
+    message.role === ChatMessageRole.Assistant &&
+    message.readyToGenerate === true &&
+    (message.suggestions?.length ?? 0) === 0
+  );
+}
+
+export function withoutReadyBriefMessages(
+  messages: LocalChatMessage[],
+): LocalChatMessage[] {
+  return messages.filter((message) => !isReadyBriefMessage(message));
+}
+
 export function lastLiveQuestionIndex(
   messages: LocalChatMessage[],
 ): number {
@@ -205,7 +224,11 @@ export function mergeAnalyzeMessages(params: {
     const assistants = incoming.filter(
       (m) => m.role === ChatMessageRole.Assistant,
     );
-    return [...withoutLocal, ...(answer ? [answer] : []), ...assistants];
+    return withoutReadyBriefMessages([
+      ...withoutLocal,
+      ...(answer ? [answer] : []),
+      ...assistants,
+    ]);
   }
 
   const serverUser = incoming.find(
@@ -224,7 +247,7 @@ export function mergeAnalyzeMessages(params: {
   const seen = new Set(kept.map((message) => message.id));
   const extra = rest.filter((message) => !seen.has(message.id));
   if (serverUser && !seen.has(serverUser.id)) {
-    return [...kept, serverUser, ...extra];
+    return withoutReadyBriefMessages([...kept, serverUser, ...extra]);
   }
-  return [...kept, ...extra];
+  return withoutReadyBriefMessages([...kept, ...extra]);
 }

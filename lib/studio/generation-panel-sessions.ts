@@ -7,7 +7,11 @@ import {
   type ChatSessionDto,
 } from "@/actions/chat";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
-import { dtoToLocal, type LocalChatMessage } from "@/lib/studio/chat-message";
+import {
+  dtoToLocal,
+  withoutReadyBriefMessages,
+  type LocalChatMessage,
+} from "@/lib/studio/chat-message";
 import { renameCanvas } from "@/actions/canvas";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { toast } from "sonner";
@@ -46,7 +50,7 @@ export async function loadPanelSession(
     toast.error(msgs.error);
     return;
   }
-  setChatMessages(msgs.messages.map(dtoToLocal));
+  setChatMessages(withoutReadyBriefMessages(msgs.messages.map(dtoToLocal)));
   setAnswers([]);
   setBriefField(null);
   setAwaitingConsent(false);
@@ -108,5 +112,5 @@ export function applyPanelMessages(
   rows: ChatMessageDto[],
   setChatMessages: Dispatch<SetStateAction<LocalChatMessage[]>>,
 ) {
-  setChatMessages(rows.map(dtoToLocal));
+  setChatMessages(withoutReadyBriefMessages(rows.map(dtoToLocal)));
 }

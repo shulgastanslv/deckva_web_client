@@ -7,7 +7,11 @@ import { useInfinityManager } from "@/context/infinity-canvas";
 import { isInfinityFrame } from "@/lib/infinity/frame-chrome";
 import { objectSceneBox } from "@/lib/infinity/frame-parent";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
-import { FRAME_H, FRAME_W } from "@/lib/infinity/types";
+import {
+  formatFrameSize,
+  formatPlacesOnCanvas,
+  parseAgentFormat,
+} from "@/lib/ai/formats";
 import { resolvePublishCarouselGroup } from "@/lib/studio/carousel-groups";
 import { peekPublishBusy, peekPublishChat } from "@/lib/studio/pending-publish";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -57,14 +61,20 @@ export function CanvasBusySkeletons() {
   const isGenerating = useInfinityStore((s) => s.isGenerating);
   const canvasRevealed = useInfinityStore((s) => s.canvasRevealed);
   const busyMode = useInfinityStore((s) => s.busyMode);
+  const busyFormat = useInfinityStore((s) => s.busyFormat);
   const busyFrameIds = useInfinityStore((s) => s.busyFrameIds);
   const busyAppendCount = useInfinityStore((s) => s.busyAppendCount);
   const documentEpoch = useInfinityStore((s) => s.documentEpoch);
   const [boxes, setBoxes] = useState<ScreenBox[]>([]);
   const publishing = busyMode === "publish";
+  const format = parseAgentFormat(busyFormat);
   const active =
     Boolean(manager) &&
-    ((isGenerating && canvasRevealed && busyMode !== "analyze") || publishing);
+    ((isGenerating &&
+      canvasRevealed &&
+      busyMode !== "analyze" &&
+      formatPlacesOnCanvas(format)) ||
+      publishing);
 
   useEffect(() => {
     if (!active || !manager) {
@@ -122,15 +132,16 @@ export function CanvasBusySkeletons() {
           }
         }
         const origin = seen ? right + SLIDE_GAP : 0;
+        const size = formatFrameSize(parseAgentFormat(busyFormat));
         for (let index = 0; index < busyAppendCount; index += 1) {
           next.push({
             key: `append-${index}`,
             ...sceneToScreen(
               {
-                left: origin + index * (FRAME_W + SLIDE_GAP),
+                left: origin + index * (size.width + SLIDE_GAP),
                 top,
-                width: FRAME_W,
-                height: FRAME_H,
+                width: size.width,
+                height: size.height,
               },
               vpt,
             ),
@@ -158,6 +169,7 @@ export function CanvasBusySkeletons() {
   }, [
     active,
     busyAppendCount,
+    busyFormat,
     busyFrameIds,
     documentEpoch,
     manager,

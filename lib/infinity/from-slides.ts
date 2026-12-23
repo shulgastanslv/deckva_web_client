@@ -127,10 +127,15 @@ export function infinityDocumentFromSlides(
   for (let i = 0; i < slides.length; i += 1) {
     const raw = slides[i]!.canvasJSON;
     if (isInfinityDocument(raw)) {
+      let span = FRAME_W;
       for (const obj of raw.objects) {
         objects.push(offsetObject(obj, offsetX, 0));
+        if (obj.infinityKind !== "frame") continue;
+        const width = typeof obj.width === "number" ? obj.width : 0;
+        const left = typeof obj.left === "number" ? obj.left : 0;
+        span = Math.max(span, left + width);
       }
-      offsetX += FRAME_W + SLIDE_GAP;
+      offsetX += span + SLIDE_GAP;
       continue;
     }
 

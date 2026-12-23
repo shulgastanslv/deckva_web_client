@@ -276,6 +276,12 @@ export class InfinityManager {
   zoomBy(factor: number, center?: { x: number; y: number }) { return viewport.zoomBy(this, factor, center); }
   zoomToFit(padding = 64) { return viewport.zoomToFit(this, padding); }
   zoomToObjects(objects: FabricObject[], padding = 64) { return viewport.zoomToObjects(this, objects, padding); }
+  fitSceneRect(
+    box: { left: number; top: number; width: number; height: number },
+    padding = 64,
+  ) {
+    return viewport.fitSceneRect(this, box, padding);
+  }
   async duplicateSelection() { return clipboard.duplicateSelection(this); }
   async copySelection() { return clipboard.copySelection(this); }
   async cutSelection() { return clipboard.cutSelection(this); }

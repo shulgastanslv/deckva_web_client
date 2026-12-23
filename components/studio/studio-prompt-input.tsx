@@ -51,12 +51,12 @@ const DECK_COVERS = [
 import {
   aiStylesToCommands,
   pickRandomCommands,
+  skillChipsForFormat,
+  styleCommandsForFormat,
 } from "@/lib/studio/ai-style-command";
+import { resolveAgentFormat } from "@/lib/studio/chat-commands";
 import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
-import {
-  localizeBuiltinCommands,
-  mergeSkillChips,
-} from "@/lib/studio/chat-commands";
+import { localizeBuiltinCommands } from "@/lib/studio/chat-commands";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
   applyCommandToPrompt,
@@ -224,9 +224,10 @@ export function StudioPromptInput({
   const pickStyleCommand = (command: ChatCommand) => {
     setActiveCommand(command);
     const facts = extractSkillFacts(command.promptTemplate);
-    setSelectedStyleName(command.styleName ?? facts.styleName ?? null);
+    const nextStyle = command.styleName ?? facts.styleName ?? null;
+    setSelectedStyleName(nextStyle);
     writeGenerationPrefs({
-      styleName: command.styleName ?? facts.styleName ?? null,
+      styleName: nextStyle,
     });
     const cleared = applyCommandToPrompt(value);
     if (!cleared.trim()) {
@@ -336,30 +337,40 @@ export function StudioPromptInput({
     () => localizeBuiltinCommands((key) => tCommands(key)),
     [tCommands],
   );
+  const selectedFormat = resolveAgentFormat(activeCommand);
+  const formatStyleCommands = useMemo(
+    () => styleCommandsForFormat(styleCommands, selectedFormat),
+    [selectedFormat, styleCommands],
+  );
   const chipCommands = useMemo(() => {
     const styles = (() => {
-      if (styleCommands.length === 0) return [];
+      if (formatStyleCommands.length === 0) return [];
       const idsReady =
         chipIds.length > 0 &&
-        chipIds.every((id) => styleCommands.some((cmd) => cmd.id === id));
-      if (!idsReady) return styleCommands.slice(0, 8);
+        chipIds.every((id) =>
+          formatStyleCommands.some((cmd) => cmd.id === id),
+        );
+      if (!idsReady) return formatStyleCommands.slice(0, 8);
       return chipIds
-        .map((id) => styleCommands.find((cmd) => cmd.id === id))
+        .map((id) => formatStyleCommands.find((cmd) => cmd.id === id))
         .filter((cmd): cmd is ChatCommand => Boolean(cmd));
     })();
-    return mergeSkillChips(builtinCommands, styles);
-  }, [builtinCommands, chipIds, styleCommands]);
+    return skillChipsForFormat(builtinCommands, styles, selectedFormat);
+  }, [builtinCommands, chipIds, formatStyleCommands, selectedFormat]);
 
   useEffect(() => {
-    if (styleCommands.length === 0) return;
+    if (formatStyleCommands.length === 0) {
+      setChipIds([]);
+      return;
+    }
     setChipIds((prev) => {
       const stale =
         prev.length === 0 ||
-        prev.some((id) => !styleCommands.some((cmd) => cmd.id === id));
+        prev.some((id) => !formatStyleCommands.some((cmd) => cmd.id === id));
       if (!stale) return prev;
-      return pickRandomCommands(styleCommands, 8).map((cmd) => cmd.id);
+      return pickRandomCommands(formatStyleCommands, 8).map((cmd) => cmd.id);
     });
-  }, [styleCommands]);
+  }, [formatStyleCommands]);
 
   useEffect(() => {
     if (chipCommands.length === 0) return;

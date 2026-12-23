@@ -1,10 +1,9 @@
 import { stampImageFitTarget } from "@/lib/infinity/fit-image";
 import { genFrameId } from "@/lib/keys";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
+import { formatFrameSize, parseAgentFormat } from "@/lib/ai/formats";
 import {
   emptyInfinityDocument,
-  FRAME_H,
-  FRAME_W,
   type GenerationHistoryItem,
   type InfinityDocument,
 } from "@/lib/infinity/types";
@@ -19,12 +18,14 @@ export function buildGenerationDocument(input: {
   images: GenerationSlideImage[];
   historyItem?: GenerationHistoryItem;
   viewport?: InfinityDocument["viewport"];
+  format?: string | null;
 }): InfinityDocument {
   const objects: Record<string, unknown>[] = [];
+  const size = formatFrameSize(parseAgentFormat(input.format));
 
   for (let i = 0; i < input.images.length; i += 1) {
     const image = input.images[i]!;
-    const left = i * (FRAME_W + SLIDE_GAP);
+    const left = i * (size.width + SLIDE_GAP);
     const frameId = genFrameId(i + 1);
 
     objects.push({
@@ -34,8 +35,8 @@ export function buildGenerationDocument(input: {
       originY: "top",
       left,
       top: 0,
-      width: FRAME_W,
-      height: FRAME_H,
+      width: size.width,
+      height: size.height,
       fill: "#ffffff",
       stroke: "#e5e5e5",
       strokeWidth: 1,
@@ -53,15 +54,15 @@ export function buildGenerationDocument(input: {
         originY: "top",
         left: 0,
         top: 0,
-        width: FRAME_W,
-        height: FRAME_H,
+        width: size.width,
+        height: size.height,
         src: image.src,
         crossOrigin: "anonymous",
         selectable: true,
         name: `slide-${i + 1}`,
         infinityFrameId: frameId,
       },
-      { width: FRAME_W, height: FRAME_H, mode: "cover" },
+      { width: size.width, height: size.height, mode: "cover" },
     );
     slideImage.left = left;
     slideImage.top = 0;

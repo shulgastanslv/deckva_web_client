@@ -3,7 +3,8 @@
 import { z } from "zod";
 
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
-import { parseAgentFormat } from "@/lib/ai/formats";
+import { formatPlacesOnCanvas, parseAgentFormat } from "@/lib/ai/formats";
+import { composeGeneratedTextPost } from "@/lib/ai/text-post";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { mediaResultUrls } from "@/lib/ai/media";
 import { splitGenerationAssets } from "@/lib/studio/generation-assets";
@@ -248,6 +249,80 @@ export async function generateChatCarousel(
       throw err;
     }
 
+    const outFormat = parseAgentFormat(
+      result.format,
+      parseAgentFormat(parsed.data.format),
+    );
+    if (!formatPlacesOnCanvas(outFormat)) {
+      const post = composeGeneratedTextPost({
+        title: result.title,
+        content: result.content,
+        assist: result.assist,
+      });
+      if (post.length < 2) {
+        return { success: false, error: messages.errors.emptyCarousel };
+      }
+      const historyId = crypto.randomUUID();
+      const historyItem: GenerationHistoryItem = {
+        id: historyId,
+        topic,
+        style: result.style,
+        language: result.language,
+        brand: result.brand,
+        createdAt: new Date().toISOString(),
+        frameCount: 0,
+        previewUrls: [],
+        groupId: historyId,
+      };
+      await prisma.canvasChatMessage.create({
+        data: {
+          sessionId: session.id,
+          role: "generation",
+          content: post,
+          meta: {
+            historyItem,
+            frameCount: 0,
+            previewUrls: [],
+            sourceUrls: [],
+            requestId: parsed.data.requestId,
+            format: outFormat,
+            caption: post,
+            mediaJobId: null,
+            mediaKind: null,
+            mediaUrls: [],
+          } as Prisma.InputJsonValue,
+        },
+      });
+      await prisma.canvasChatSession.update({
+        where: { id: session.id },
+        data: {
+          updatedAt: new Date(),
+          title: (stripSelectedObjectHint(topic) || topic).slice(0, 72),
+        },
+      });
+      await recordGenerationJob({
+        userId,
+        kind: outFormat,
+        status: "SUCCESS",
+        topic,
+        canvasId: canvas.id,
+        modelId: parsed.data.styleName ?? null,
+      });
+      touchStudioCache(CacheTag.chats);
+      return {
+        success: true,
+        title: result.title,
+        historyItem,
+        frameCount: 0,
+        sourceUrls: [],
+        format: outFormat,
+        caption: post,
+        mediaJobId: null,
+        mediaKind: null,
+        mediaUrls: [],
+      };
+    }
+
     const fabric = await readFabricExport(result);
     let generated = fabric ? infinityDocumentFromFabricExport(fabric) : null;
 
@@ -263,18 +338,50 @@ export async function generateChatCarousel(
       if (previewUrls.length > 0) {
         generated = buildGenerationDocument({
           images: previewUrls.map((src) => ({ src })),
+          format: outFormat,
         });
       } else {
         const dataUrls = await readSlideImagesAsDataUrls(result);
         if (dataUrls.length > 0) {
           generated = buildGenerationDocument({
             images: dataUrls.map((src) => ({ src })),
+            format: outFormat,
           });
         }
       }
     }
 
-    if (!generated) {
+    const mediaUrls = result.media
+      ? mediaResultUrls({
+          kind: result.media.kind,
+          model: "",
+          prompt: topic,
+          images: result.media.images,
+          jobId: result.media.jobId,
+          status: result.media.status,
+          pollingUrl: null,
+          id: null,
+        })
+      : [];
+
+    if (!generated && result.media?.kind === "image") {
+      const imageUrls = mediaUrls.filter(
+        (url) => /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
+      );
+      if (imageUrls.length > 0) {
+        generated = buildGenerationDocument({
+          images: imageUrls.map((src) => ({ src })),
+          format: outFormat,
+        });
+      }
+    }
+
+    const mediaOnlyVideo =
+      !generated &&
+      (outFormat === "video" || outFormat === "reel") &&
+      Boolean(result.media?.jobId || mediaUrls.length > 0);
+
+    if (!generated && !mediaOnlyVideo) {
       await clearSkeletonCanvas({
         canvasId: canvas.id,
         userId,
@@ -283,7 +390,7 @@ export async function generateChatCarousel(
       return { success: false, error: messages.errors.emptyCarousel };
     }
 
-    const framePreviews = generated.objects
+    const framePreviews = (generated?.objects ?? [])
       .filter((object) => object.infinityKind === "frame")
       .map((object) =>
         typeof object.infinityFrameBgSrc === "string"
@@ -295,7 +402,11 @@ export async function generateChatCarousel(
       )
       .slice(0, 20);
     const chatPreviews =
-      framePreviews.length > 0 ? framePreviews : previewUrls;
+      framePreviews.length > 0
+        ? framePreviews
+        : previewUrls.length > 0
+          ? previewUrls
+          : mediaUrls;
 
     const historyId = crypto.randomUUID();
     const groupId =
@@ -313,32 +424,44 @@ export async function generateChatCarousel(
       language: result.language,
       brand: result.brand,
       createdAt: new Date().toISOString(),
-      frameCount: Math.max(
-        1,
-        generated.objects.filter((o) => o.infinityKind === "frame").length,
-      ),
+      frameCount: generated
+        ? Math.max(
+            1,
+            generated.objects.filter((o) => o.infinityKind === "frame").length,
+          )
+        : 0,
       previewUrls: chatPreviews,
       groupId,
     };
 
-    const stamped = {
-      ...generated,
-      objects: stampGenerationId(generated.objects, groupId),
-      generationHistory: [historyItem],
+    let merged: InfinityDocument = {
+      ...existing,
+      generationHistory: [
+        historyItem,
+        ...(existing.generationHistory ?? []),
+      ],
     };
-    const merged =
-      replaceObjectIds.length > 0 && replaceFrameIds.length > 0
-        ? patchSelectedObjects(
-            existing,
-            stamped,
-            replaceFrameIds,
-            replaceObjectIds,
-          )
-        : replaceFrameIds.length > 0
-          ? replaceFramesByIds(existing, stamped, replaceFrameIds)
-          : parsed.data.replaceLastGeneration
-            ? replaceGeneratedFrames(existing, stamped)
-            : mergeGeneratedFrames(existing, stamped);
+    if (generated) {
+      const stamped = {
+        ...generated,
+        objects: stampGenerationId(generated.objects, groupId),
+        generationHistory: [historyItem],
+      };
+      if (replaceObjectIds.length > 0 && replaceFrameIds.length > 0) {
+        merged = patchSelectedObjects(
+          existing,
+          stamped,
+          replaceFrameIds,
+          replaceObjectIds,
+        );
+      } else if (replaceFrameIds.length > 0) {
+        merged = replaceFramesByIds(existing, stamped, replaceFrameIds);
+      } else if (parsed.data.replaceLastGeneration) {
+        merged = replaceGeneratedFrames(existing, stamped);
+      } else {
+        merged = mergeGeneratedFrames(existing, stamped);
+      }
+    }
 
     const sharedTitle = (
       stripSelectedObjectHint(canvas.title) ||
@@ -368,22 +491,11 @@ export async function generateChatCarousel(
           previewUrls: chatPreviews,
           sourceUrls: chatPreviews,
           requestId: parsed.data.requestId,
-          format: result.format,
+          format: outFormat,
           caption: result.assist?.caption ?? "",
           mediaJobId: result.media?.jobId ?? null,
           mediaKind: result.media?.kind ?? null,
-          mediaUrls: result.media
-            ? mediaResultUrls({
-                kind: result.media.kind,
-                model: "",
-                prompt: topic,
-                images: result.media.images,
-                jobId: result.media.jobId,
-                status: result.media.status,
-                pollingUrl: null,
-                id: null,
-              })
-            : [],
+          mediaUrls,
         } as Prisma.InputJsonValue,
       },
     });
@@ -419,22 +531,11 @@ export async function generateChatCarousel(
       historyItem,
       frameCount: historyItem.frameCount,
       sourceUrls: chatPreviews,
-      format: result.format,
+      format: outFormat,
       caption: result.assist?.caption ?? "",
       mediaJobId: result.media?.jobId ?? null,
       mediaKind: result.media?.kind ?? null,
-      mediaUrls: result.media
-        ? mediaResultUrls({
-            kind: result.media.kind,
-            model: "",
-            prompt: topic,
-            images: result.media.images,
-            jobId: result.media.jobId,
-            status: result.media.status,
-            pollingUrl: null,
-            id: null,
-          })
-        : [],
+      mediaUrls,
     };
   } catch (err) {
     console.error("generateChatCarousel error:", err);

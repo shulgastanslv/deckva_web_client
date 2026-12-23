@@ -8,6 +8,10 @@ import {
   mergeSkillChips,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
+import {
+  skillChipsForFormat,
+  styleCommandsForFormat,
+} from "@/lib/studio/ai-style-command";
 
 const copy = {
   cmdImage: "Image",
@@ -73,5 +77,52 @@ describe("format skills", () => {
     assert.equal(chips[0]?.kind, ChatCommandKind.Image);
     assert.equal(chips.at(-1)?.styleName, "s_faq");
     assert.equal(chips.length, builtins.length + 1);
+  });
+
+  it("shows catalog styles only after carousel, presentation, or ad", () => {
+    const builtins = localizeBuiltinCommands((key) => copy[key]);
+    const styles: ChatCommand[] = [
+      {
+        id: "style-s_faq",
+        kind: ChatCommandKind.Style,
+        title: "FAQ",
+        slash: "faq",
+        styleName: "s_faq",
+      },
+      {
+        id: "style-p_pitch",
+        kind: ChatCommandKind.Style,
+        title: "Pitch",
+        slash: "pitch",
+        styleName: "p_pitch",
+      },
+      {
+        id: "style-c_offer",
+        kind: ChatCommandKind.Style,
+        title: "Offer",
+        slash: "offer",
+        styleName: "c_offer",
+      },
+    ];
+    assert.deepEqual(
+      skillChipsForFormat(builtins, styles, "auto").map((cmd) => cmd.id),
+      builtins.map((cmd) => cmd.id),
+    );
+    assert.deepEqual(
+      skillChipsForFormat(builtins, styles, "text").map((cmd) => cmd.styleName ?? cmd.id),
+      builtins.map((cmd) => cmd.id),
+    );
+    assert.deepEqual(
+      styleCommandsForFormat(styles, "carousel").map((cmd) => cmd.styleName),
+      ["s_faq"],
+    );
+    assert.deepEqual(
+      styleCommandsForFormat(styles, "presentation").map((cmd) => cmd.styleName),
+      ["p_pitch"],
+    );
+    assert.deepEqual(
+      styleCommandsForFormat(styles, "ad").map((cmd) => cmd.styleName),
+      ["c_offer"],
+    );
   });
 });

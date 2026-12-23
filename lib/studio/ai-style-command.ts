@@ -5,9 +5,14 @@ import {
 } from "@/lib/studio/ai-style-label";
 import {
   ChatCommandKind,
+  mergeSkillChips,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import { RunKind } from "@/lib/studio/chat-types";
+import {
+  formatUsesCatalogStyles,
+  type AgentFormat,
+} from "@/lib/ai/formats";
 
 export function aiStyleToCommand(
   style: AiStyleInfo,
@@ -46,6 +51,36 @@ export function aiStylesToCommands(
     out.push(aiStyleToCommand(style, options));
   }
   return out;
+}
+
+/** Catalog styles that belong to the selected generation format. */
+export function styleCommandsForFormat(
+  commands: ChatCommand[],
+  format: AgentFormat | null,
+): ChatCommand[] {
+  if (format === "presentation") {
+    return commands.filter((cmd) => cmd.styleName?.startsWith("p_"));
+  }
+  if (format === "ad") {
+    return commands.filter((cmd) => cmd.styleName?.startsWith("c_"));
+  }
+  if (format === "carousel") {
+    return commands.filter((cmd) => {
+      const name = cmd.styleName ?? "";
+      return name.length > 0 && !name.startsWith("p_") && !name.startsWith("c_");
+    });
+  }
+  return [];
+}
+
+/** Format skills always; catalog styles only after carousel, presentation, or ad. */
+export function skillChipsForFormat(
+  builtins: ChatCommand[],
+  styleChips: ChatCommand[],
+  format: AgentFormat | null,
+): ChatCommand[] {
+  if (!format || !formatUsesCatalogStyles(format)) return builtins;
+  return mergeSkillChips(builtins, styleCommandsForFormat(styleChips, format));
 }
 
 export function pickRandomCommands(

@@ -6,16 +6,21 @@ import type { ChatSessionDto } from "@/actions/chat";
 import type { AiStyleInfo } from "@/actions/generate-canvas";
 import { type PersonalStyleDto } from "@/actions/personal-styles";
 import {
+  formatUsesCatalogStyles,
+  type AgentFormat,
+} from "@/lib/ai/formats";
+import {
   normalizeStyleKey,
   displayStyleLabel,
 } from "@/lib/studio/ai-style-label";
 import {
   aiStylesToCommands,
   pickRandomCommands,
+  skillChipsForFormat,
+  styleCommandsForFormat,
 } from "@/lib/studio/ai-style-command";
 import {
   localizeBuiltinCommands,
-  mergeSkillChips,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
@@ -33,6 +38,7 @@ export function useGenerationPanelDerived({
   stylesQuery,
   styleName,
   personalStyles,
+  format,
   t,
   tCommands,
 }: {
@@ -43,6 +49,7 @@ export function useGenerationPanelDerived({
   stylesQuery: string;
   styleName: string | null;
   personalStyles: PersonalStyleDto[];
+  format: AgentFormat;
   t: {
     (key: string): string;
     has: (key: string) => boolean;
@@ -111,34 +118,44 @@ export function useGenerationPanelDerived({
   );
 
   /** Empty chat: format skills first, then a few catalog styles. */
+  const formatStyleCommands = useMemo(
+    () => styleCommandsForFormat(styleCommands, format),
+    [format, styleCommands],
+  );
   const [emptyStyleIds, setEmptyStyleIds] = useState<string[] | null>(null);
   useEffect(() => {
-    if (styleCommands.length === 0) return;
+    if (formatStyleCommands.length === 0) {
+      setEmptyStyleIds([]);
+      return;
+    }
     setEmptyStyleIds((prev) => {
       if (
         prev &&
-        !prev.some((id) => !styleCommands.some((cmd) => cmd.id === id))
+        prev.length > 0 &&
+        !prev.some((id) => !formatStyleCommands.some((cmd) => cmd.id === id))
       ) {
         return prev;
       }
-      return pickRandomCommands(styleCommands, 4).map((cmd) => cmd.id);
+      return pickRandomCommands(formatStyleCommands, 4).map((cmd) => cmd.id);
     });
-  }, [styleCommands]);
+  }, [formatStyleCommands]);
   const emptyCommands = useMemo(() => {
     const styles =
-      styleCommands.length === 0 || !emptyStyleIds
+      formatStyleCommands.length === 0 || !emptyStyleIds
         ? []
         : emptyStyleIds
-            .map((id) => styleCommands.find((cmd) => cmd.id === id))
+            .map((id) => formatStyleCommands.find((cmd) => cmd.id === id))
             .filter((cmd): cmd is ChatCommand => Boolean(cmd));
-    return mergeSkillChips(builtinCommands, styles);
-  }, [builtinCommands, emptyStyleIds, styleCommands]);
+    return skillChipsForFormat(builtinCommands, styles, format);
+  }, [builtinCommands, emptyStyleIds, format, formatStyleCommands]);
 
-  /** Explore slash tab: commands first, then unique catalog styles (no repeats). */
-  const exploreCommands = useMemo(
-    () => [...builtinCommands, ...styleCommands],
-    [builtinCommands, styleCommands],
-  );
+  /** Explore slash tab: formats first; catalog styles only for styled formats. */
+  const exploreCommands = useMemo(() => {
+    if (!formatUsesCatalogStyles(format)) {
+      return [...builtinCommands, ...styleCommands];
+    }
+    return [...builtinCommands, ...formatStyleCommands];
+  }, [builtinCommands, format, formatStyleCommands, styleCommands]);
 
   const favoriteCommands = useMemo(
     () => personalCommands.filter((cmd) => cmd.favorite),

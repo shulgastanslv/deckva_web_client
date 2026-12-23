@@ -61,7 +61,86 @@ export function formatGeneratesMedia(format: AgentFormat): boolean {
 }
 
 export function defaultSlidesCount(format: AgentFormat): number {
-  return format === AgentFormat.Presentation ? 8 : 6;
+  if (format === AgentFormat.Presentation) return 8;
+  if (
+    format === AgentFormat.Image ||
+    format === AgentFormat.Video ||
+    format === AgentFormat.Ad ||
+    format === AgentFormat.Text ||
+    format === AgentFormat.Reel
+  ) {
+    return 1;
+  }
+  return 6;
+}
+
+/** Canvas size used for placeholders before the generator returns real frames. */
+export function formatFrameSize(format: AgentFormat): {
+  width: number;
+  height: number;
+} {
+  if (format === AgentFormat.Presentation) {
+    return { width: 1920, height: 1080 };
+  }
+  if (format === AgentFormat.Ad) {
+    return { width: 1080, height: 1080 };
+  }
+  if (format === AgentFormat.Reel || format === AgentFormat.Video) {
+    return { width: 1080, height: 1920 };
+  }
+  if (format === AgentFormat.Image) {
+    return { width: 1080, height: 1440 };
+  }
+  return { width: 1080, height: 1350 };
+}
+
+export function formatAspectClass(format: AgentFormat): string {
+  if (format === AgentFormat.Presentation) return "aspect-video";
+  if (format === AgentFormat.Ad) return "aspect-square";
+  if (format === AgentFormat.Reel || format === AgentFormat.Video) {
+    return "aspect-[9/16]";
+  }
+  if (format === AgentFormat.Image) return "aspect-[3/4]";
+  return "aspect-[4/5]";
+}
+
+export function formatBusyLabelKey(format: AgentFormat): string {
+  if (format === AgentFormat.Presentation) return "busyPresentation";
+  if (format === AgentFormat.Ad) return "busyAd";
+  if (format === AgentFormat.Reel) return "busyReel";
+  if (format === AgentFormat.Text) return "busyText";
+  if (format === AgentFormat.Image) return "busyImages";
+  if (format === AgentFormat.Video) return "busyVideo";
+  if (format === AgentFormat.Auto) return "busyGenerate";
+  return "busyCarousel";
+}
+
+export function formatTraceLabelKey(format: AgentFormat): string {
+  if (format === AgentFormat.Presentation) return "traceGeneratePresentation";
+  if (format === AgentFormat.Ad) return "traceGenerateAd";
+  if (format === AgentFormat.Reel) return "traceGenerateReel";
+  if (format === AgentFormat.Text) return "traceGenerateText";
+  if (format === AgentFormat.Image) return "traceGenerateImage";
+  if (format === AgentFormat.Video) return "traceGenerateVideo";
+  if (format === AgentFormat.Auto) return "traceGenerateAuto";
+  return "traceGenerate";
+}
+
+/** Text posts stay in chat; every other format is built on the canvas. */
+export function formatPlacesOnCanvas(format: AgentFormat): boolean {
+  return format !== AgentFormat.Text;
+}
+
+export function formatUsesCatalogStyles(format: AgentFormat): boolean {
+  return (
+    format === AgentFormat.Carousel ||
+    format === AgentFormat.Presentation ||
+    format === AgentFormat.Ad
+  );
+}
+
+export function formatShowsSlideSkeletons(format: AgentFormat): boolean {
+  return formatPlacesOnCanvas(format);
 }
 
 export function formatFromBuiltinSlash(

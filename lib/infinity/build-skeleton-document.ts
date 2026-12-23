@@ -1,7 +1,6 @@
+import { formatFrameSize, parseAgentFormat } from "@/lib/ai/formats";
 import {
   emptyInfinityDocument,
-  FRAME_H,
-  FRAME_W,
   type InfinityDocument,
 } from "@/lib/infinity/types";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
@@ -30,12 +29,14 @@ export function documentHasSkeletons(doc: InfinityDocument): boolean {
 export function buildSkeletonDocument(
   slideCount: number,
   viewport?: InfinityDocument["viewport"],
+  format?: string | null,
 ): InfinityDocument {
   const count = Math.min(20, Math.max(1, Math.floor(slideCount)));
+  const size = formatFrameSize(parseAgentFormat(format));
   const objects: Record<string, unknown>[] = [];
 
   for (let i = 0; i < count; i += 1) {
-    const left = i * (FRAME_W + SLIDE_GAP);
+    const left = i * (size.width + SLIDE_GAP);
     objects.push({
       type: "rect",
       version: "6.0.0",
@@ -43,8 +44,8 @@ export function buildSkeletonDocument(
       originY: "top",
       left,
       top: 0,
-      width: FRAME_W,
-      height: FRAME_H,
+      width: size.width,
+      height: size.height,
       fill: "rgba(163,163,163,0.14)",
       stroke: "rgba(163,163,163,0.35)",
       strokeWidth: 2,
