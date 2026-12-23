@@ -46,6 +46,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   const slidesCountRef = host.slidesCountRef;
   const sessionBrandRef = host.sessionBrandRef;
   const styleNameRef = host.styleNameRef;
+  const formatRef = host.formatRef;
   const updateSlidesPref = (count: number) => {
     slidesCountRef.current = count;
     host.setSlidesCount(count);
@@ -60,7 +61,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   };
 
   const pickCommand = (command: ChatCommand, asDefault = false) => {
-    host.formatRef.current = resolveAgentFormat(command);
+    formatRef.current = resolveAgentFormat(command);
     host.setActiveCommand(command);
     if (command.styleName) {
       // Keep exact catalog id (`s_faq`); never send mood/display labels.
@@ -104,7 +105,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
     if (!skillId) {
       host.setActiveCommand((cmd) => {
         const next = cmd?.kind === ChatCommandKind.Personal ? null : cmd;
-        host.formatRef.current = resolveAgentFormat(next);
+        formatRef.current = resolveAgentFormat(next);
         return next;
       });
       return;
@@ -133,7 +134,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
       host.tCommands("skillCreator"),
       host.tCommands("skillCreatorHint"),
     );
-    host.formatRef.current = resolveAgentFormat(command);
+    formatRef.current = resolveAgentFormat(command);
     host.setActiveCommand(command);
     host.setTopic(applyCommandToPrompt(host.topic));
   };
@@ -141,7 +142,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
   const setDefaultSkillId = (personalId: string | null) => {
     writeGenerationPrefs({ defaultSkillId: personalId });
     if (!personalId) {
-      host.formatRef.current = resolveAgentFormat(null);
+      formatRef.current = resolveAgentFormat(null);
       host.setActiveCommand(null);
       return;
     }
@@ -159,7 +160,7 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
           cmd?.kind === ChatCommandKind.Personal
             ? null
             : cmd;
-        host.formatRef.current = resolveAgentFormat(cleared);
+        formatRef.current = resolveAgentFormat(cleared);
         return cleared;
       });
     }

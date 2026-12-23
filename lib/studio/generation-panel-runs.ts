@@ -176,6 +176,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
   const slidesCountRef = host.slidesCountRef;
   const sessionBrandRef = host.sessionBrandRef;
   const styleNameRef = host.styleNameRef;
+  const formatRef = host.formatRef;
   const isStale = (token: number) => token !== workTokenRef.current;
 
   const ensureSession = async (
@@ -284,7 +285,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           ? [...lastGenerationFrameIds(host.manager.snapshot())]
           : [];
     const generateFormat = parseAgentFormat(
-      formatOverride ?? host.formatRef.current ?? host.format,
+      formatOverride ?? formatRef.current ?? host.format,
     );
     const placesOnCanvas =
       formatPlacesOnCanvas(generateFormat) || generateFormat === "auto";
@@ -554,15 +555,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       return;
     }
     const topic = clipPipelineTopic(text);
+    const analyzeFormat = parseAgentFormat(
+      opts?.format ?? formatRef.current ?? host.format,
+    );
     const sessionId = await ensureSession(activeSession);
     if (!sessionId) return;
     const token = ++workTokenRef.current;
     host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
-    const analyzeFormat = parseAgentFormat(
-      opts?.format ?? host.formatRef.current ?? host.format,
-    );
     useInfinityStore.getState().setCanvasBusy({
       mode: "analyze",
       format: analyzeFormat,
@@ -613,7 +614,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         }),
       );
       const decidedFormat = lockRequestedFormat(analyzeFormat, result.format);
-      host.formatRef.current = decidedFormat;
+      formatRef.current = decidedFormat;
       host.setTraceSteps([
         {
           label: host.t("traceClarify"),

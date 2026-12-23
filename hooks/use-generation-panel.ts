@@ -87,8 +87,8 @@ export function useGenerationPanel(props: {
   const [stylesLoading, setStylesLoading] = useState(false);
   const [styleName, setStyleName] = useState<string | null>(null);
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
-  const formatRef = useRef(resolveAgentFormat(null));
-  formatRef.current = resolveAgentFormat(activeCommand);
+  const selectedFormat = resolveAgentFormat(activeCommand);
+  const formatRef = useRef(selectedFormat);
   const [traceStatus, setTraceStatus] = useState<ThinkingStatus>("done");
   const [traceSteps, setTraceSteps] = useState<ThinkingStep[]>([]);
   const [traceStartedAt, setTraceStartedAt] = useState<number | undefined>();
@@ -121,6 +121,10 @@ export function useGenerationPanel(props: {
     styleNameRef.current = styleName;
     sessionBrandRef.current = sessionBrand;
   }, [styleName, sessionBrand]);
+
+  useEffect(() => {
+    formatRef.current = selectedFormat;
+  }, [selectedFormat]);
 
   useEffect(() => {
     resetChrome();
@@ -227,7 +231,7 @@ export function useGenerationPanel(props: {
       styleName,
       styleNameRef,
       slidesCountRef,
-      format: formatRef.current,
+      format: selectedFormat,
       formatRef,
       sessionBrand,
       sessionBrandRef,
