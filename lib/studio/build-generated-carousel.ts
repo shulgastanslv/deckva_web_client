@@ -1,4 +1,6 @@
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
+import type { AgentFile } from "@/lib/ai/files";
+import type { AgentFormat } from "@/lib/ai/formats";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
@@ -25,6 +27,8 @@ export async function buildDocumentFromGeneration(input: {
   assets?: string[];
   references?: string[];
   questions?: string[];
+  format?: AgentFormat;
+  files?: AgentFile[];
 }): Promise<{
   document: InfinityDocument;
   title: string;
@@ -40,6 +44,8 @@ export async function buildDocumentFromGeneration(input: {
     questions: input.questions,
     assets: input.assets,
     references: input.references,
+    format: input.format,
+    files: input.files,
   });
 
   const brandKit = await loadBrandKitPayload(input.userId, input.brandKitId);

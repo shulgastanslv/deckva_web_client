@@ -21,9 +21,13 @@ export function aiStyleToCommand(
     kind: ChatCommandKind.Style,
     title: options.localizeStyle(style.name, style.label),
     description: options.localizeHint(style.name, style.description),
-    slash: style.name.replace(/^s_/, ""),
+    slash: style.name.replace(/^[spcg]_/, ""),
     styleName: style.name,
-    runKind: RunKind.Carousel,
+    runKind: style.name.startsWith("p_")
+      ? RunKind.Presentation
+      : style.name.startsWith("c_")
+        ? RunKind.Ad
+        : RunKind.Carousel,
   };
 }
 

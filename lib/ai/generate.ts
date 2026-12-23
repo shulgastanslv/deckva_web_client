@@ -1,4 +1,10 @@
-import { fetchAiJson } from "@/lib/ai/client";
+import { clipAgentFiles } from "@/lib/ai/files";
+import {
+  defaultSlidesCount,
+  formatGeneratesMedia,
+  parseAgentFormat,
+} from "@/lib/ai/formats";
+import { runAgentJob } from "@/lib/ai/jobs";
 import { parseGenerateResponse } from "@/lib/ai/parse-generate";
 import type {
   GenerateCarouselInput,
@@ -8,7 +14,7 @@ import { toAiStyleName } from "@/lib/studio/ai-style-label";
 
 const TIMEOUT_MS = 420_000;
 
-/** Call deckva_ai `POST /generate`. */
+/** Queue deckva_ai `/jobs` (`agent.produce`) and wait for the design. */
 export async function generateCarouselUpstream(
   input: GenerateCarouselInput,
 ): Promise<GenerateCarouselResult> {
@@ -17,7 +23,11 @@ export async function generateCarouselUpstream(
     throw new Error("Describe what the carousel should be about");
   }
 
-  const slidesCount = Math.min(20, Math.max(1, input.slidesCount ?? 6));
+  const format = parseAgentFormat(input.format);
+  const slidesCount = Math.min(
+    20,
+    Math.max(1, input.slidesCount ?? defaultSlidesCount(format)),
+  );
   const language = input.language?.trim() || "ru";
   const brand = input.brand?.trim() || null;
   const styleName = toAiStyleName(input.styleName);
@@ -41,13 +51,17 @@ export async function generateCarouselUpstream(
         .filter(Boolean)
         .slice(0, 8);
   const selection = input.selection?.trim() || "";
+  const files = clipAgentFiles(input.files ?? []);
+  const generateMedia =
+    input.generateMedia ?? formatGeneratesMedia(format);
 
-  const payload = await fetchAiJson(
-    "/generate",
+  const payload = await runAgentJob(
     {
-      topic,
+      prompt: topic,
+      format,
       language,
       slides_count: slidesCount,
+      generate_media: generateMedia,
       ...(styleName ? { style_name: styleName } : {}),
       ...(brand ? { brand } : {}),
       ...(answers.length > 0 ? { answers } : {}),
@@ -55,8 +69,14 @@ export async function generateCarouselUpstream(
       ...(assets.length > 0 ? { assets } : {}),
       ...(references.length > 0 ? { references } : {}),
       ...(selection ? { selection } : {}),
+      ...(files.length > 0 ? { files } : {}),
+      ...(input.imperfect ? { imperfect: true } : {}),
+      ...(input.aspectRatio?.trim()
+        ? { aspect_ratio: input.aspectRatio.trim() }
+        : {}),
+      ...(input.duration != null ? { duration: input.duration } : {}),
     },
-    { timeoutMs: TIMEOUT_MS, label: "Carousel generation" },
+    TIMEOUT_MS,
   );
 
   return parseGenerateResponse(payload, topic);

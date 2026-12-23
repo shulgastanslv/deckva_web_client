@@ -32,12 +32,7 @@ import {
   chatLocalAssistantSkillId,
   chatLocalUserId,
 } from "@/lib/keys";
-import {
-  ChatMessageRole,
-  MediaKind,
-  RunKind,
-  type MediaKind as MediaKindT,
-} from "@/lib/studio/chat-types";
+import { ChatMessageRole, RunKind } from "@/lib/studio/chat-types";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
@@ -67,7 +62,21 @@ export function useGenerationPanelEffects(params: {
   skillCreatorTitle: string;
   skillCreatorHint: string;
   skillCreatorWelcome: string;
-  localizeBuiltin: (key: "cmdImage" | "cmdImageHint" | "cmdVideo" | "cmdVideoHint" | "cmdCarousel" | "cmdCarouselHint") => string;
+  localizeBuiltin: (key:
+    | "cmdImage"
+    | "cmdImageHint"
+    | "cmdVideo"
+    | "cmdVideoHint"
+    | "cmdCarousel"
+    | "cmdCarouselHint"
+    | "cmdPresentation"
+    | "cmdPresentationHint"
+    | "cmdAd"
+    | "cmdAdHint"
+    | "cmdReel"
+    | "cmdReelHint"
+    | "cmdText"
+    | "cmdTextHint") => string;
   setSessions: Dispatch<SetStateAction<ChatSessionDto[]>>;
   setActiveSessionId: Dispatch<SetStateAction<string | null>>;
   setChatMessages: Dispatch<SetStateAction<LocalChatMessage[]>>;
@@ -81,7 +90,6 @@ export function useGenerationPanelEffects(params: {
   setPersonalStyles: Dispatch<SetStateAction<PersonalStyleDto[]>>;
   setStylesLoading: Dispatch<SetStateAction<boolean>>;
   runAnalyze: (text: string, opts?: { skipQuestions?: boolean }) => void;
-  runMedia: (text: string, kind: MediaKindT) => void;
 }) {
   const {
     canvasId,
@@ -106,7 +114,6 @@ export function useGenerationPanelEffects(params: {
     setPersonalStyles,
     setStylesLoading,
     runAnalyze,
-    runMedia,
     skillCreatorTitle,
     skillCreatorHint,
     skillCreatorWelcome,
@@ -291,12 +298,9 @@ export function useGenerationPanelEffects(params: {
     useInfinityStore.getState().clearStudioChatBootstrap();
 
     const slash = studioChatBootstrap.builtinSlash;
-    if (slash === "image" || slash === "video") {
+    if (slash === "image" || slash === "video" || slash === "reel") {
       setThinking(false);
-      runMedia(
-        text,
-        slash === "video" ? MediaKind.Video : MediaKind.Image,
-      );
+      runAnalyze(text, { skipQuestions: true });
       return;
     }
 

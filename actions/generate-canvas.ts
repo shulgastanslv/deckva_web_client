@@ -7,6 +7,11 @@ import {
   mergePublicWorkLook,
   resolvePublicWorkLook,
 } from "@/lib/studio/public-work-look";
+import {
+  listAiLooksUpstream,
+  listAiMockupsUpstream,
+  listAiTemplatesUpstream,
+} from "@/lib/ai/catalog";
 import { listAiStylesUpstream, type AiStyleInfo } from "@/lib/ai/styles";
 import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { requireUserId } from "@/lib/auth/session";
@@ -50,6 +55,23 @@ export async function getMyGenerationQuota() {
   return { used, limit, remaining };
 }
 
+export async function listAiMockups(): Promise<
+  ActionResult<{ mockups: Awaited<ReturnType<typeof listAiMockupsUpstream>> }>
+> {
+  const messages = await getMessages();
+  try {
+    const userId = await requireUserId();
+    if (!userId) return { success: false, error: messages.errors.signIn };
+    const mockups = await listAiMockupsUpstream();
+    return { success: true, mockups };
+  } catch (error) {
+    return {
+      success: false,
+      error: actionErrorMessage(error, messages.errors.aiUnreachable),
+    };
+  }
+}
+
 export async function listAiStyles(): Promise<
   ActionResult<{ styles: AiStyleInfo[] }>
 > {
@@ -57,7 +79,29 @@ export async function listAiStyles(): Promise<
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
-    const styles = resolveCatalogStyles(await listAiStylesUpstream());
+    const [live, looks, templates] = await Promise.all([
+      listAiStylesUpstream().catch(() => []),
+      listAiLooksUpstream().catch(() => ({ presentations: [], creatives: [] })),
+      listAiTemplatesUpstream().catch(() => []),
+    ]);
+    const extra: AiStyleInfo[] = [
+      ...looks.presentations.map((look) => ({
+        name: look.id,
+        label: look.label,
+        description: null,
+      })),
+      ...looks.creatives.map((look) => ({
+        name: look.id,
+        label: look.label,
+        description: null,
+      })),
+      ...templates.map((item) => ({
+        name: item.id,
+        label: item.label,
+        description: null,
+      })),
+    ];
+    const styles = resolveCatalogStyles([...live, ...extra]);
     return { success: true, styles };
   } catch (error) {
     return {
@@ -207,6 +251,8 @@ export async function finishGenerateCanvas(
         assets: assetUrls,
         references,
         questions,
+        format: parsed.data.format,
+        files: parsed.data.files,
       });
     } catch (error) {
       const message = actionErrorMessage(

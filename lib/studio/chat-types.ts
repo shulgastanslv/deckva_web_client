@@ -29,6 +29,10 @@ export const RunKind = {
   Carousel: "carousel",
   Image: "image",
   Video: "video",
+  Presentation: "presentation",
+  Ad: "ad",
+  Reel: "reel",
+  Text: "text",
 } as const;
 export type RunKind = (typeof RunKind)[keyof typeof RunKind];
 
@@ -36,6 +40,10 @@ export const ChatCommandKind = {
   Carousel: "carousel",
   Image: "image",
   Video: "video",
+  Presentation: "presentation",
+  Ad: "ad",
+  Reel: "reel",
+  Text: "text",
   Style: "style",
   Personal: "personal",
   SkillCreator: "skill-creator",

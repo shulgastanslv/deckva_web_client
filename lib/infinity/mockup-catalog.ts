@@ -63,3 +63,15 @@ export const MOCKUP_CATALOG: MockupItem[] = FILES.map((file) => ({
 export function mockupById(id: string): MockupItem | null {
   return MOCKUP_CATALOG.find((item) => item.id === id) ?? null;
 }
+
+export function mockupsFromUpstream(
+  rows: Array<{ id: string; file: string; src: string; thumb: string }>,
+): MockupItem[] {
+  if (rows.length === 0) return MOCKUP_CATALOG;
+  return rows.map((row) => ({
+    id: row.id,
+    label: labelOf(row.file),
+    src: row.src.startsWith("/") ? row.src : `/mockups/${row.file}`,
+    thumb: row.thumb.startsWith("/") ? row.thumb : `/mockups/${row.file}`,
+  }));
+}

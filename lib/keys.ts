@@ -26,6 +26,7 @@ export function collapsibleGroupStorageKey(id: string): `group-${string}` {
 
 export const SessionStorageKey = {
   pendingAssetIds: "deckva_pending_asset_ids",
+  pendingAgentFiles: "deckva_pending_agent_files",
   studioGenerateIntent: "deckva_studio_generate_intent",
 } as const;
 
@@ -316,6 +317,9 @@ export const queryKeys = {
     ai: () => [QueryKeyRoot.studio, QueryKeyRoot.styles] as const,
     personal: () =>
       [QueryKeyRoot.studio, QueryKeyRoot.personalStyles] as const,
+  },
+  mockups: {
+    list: () => [QueryKeyRoot.studio, "mockups"] as const,
   },
   user: {
     profile: () => [QueryKeyRoot.profile] as const,

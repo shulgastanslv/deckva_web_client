@@ -13,6 +13,10 @@ import {
   MAX_ASSETS,
   MAX_BYTES,
 } from "@/lib/studio/pending-assets";
+import {
+  AGENT_FILE_MAX,
+  isAgentDocumentFile,
+} from "@/lib/ai/files";
 import { messages } from "@/lib/messages";
 
 import { revokeAttachedPreviews, uploadsAreBusy } from "./helpers";
@@ -137,20 +141,24 @@ export function usePromptAttachments({
       setAuthOpen(true);
       return;
     }
-    const images = Array.from(files).filter((file) =>
-      file.type.startsWith("image/"),
-    );
+    const incoming = Array.from(files);
+    const images = incoming.filter((file) => file.type.startsWith("image/"));
+    const documents = incoming.filter((file) => isAgentDocumentFile(file));
     if (images.some((file) => file.size > MAX_BYTES)) {
       toast.error(messages.errors.assetTooLarge);
     }
-    const nextFiles = filterImageFiles(images);
-    if (nextFiles.length === 0) return;
-    const room = Math.max(0, MAX_ASSETS - attached.length);
-    if (room === 0) {
+    const nextImages = filterImageFiles(images);
+    const imageCount = attached.filter((row) => row.type.startsWith("image/")).length;
+    const docCount = attached.filter((row) => !row.type.startsWith("image/")).length;
+    const imageRoom = Math.max(0, MAX_ASSETS - imageCount);
+    const docRoom = Math.max(0, AGENT_FILE_MAX - docCount);
+    if (nextImages.length > 0 && imageRoom === 0) {
       toast.message(tPrompt("tooManyFiles", { max: MAX_ASSETS }));
-      return;
     }
-    const rows: AttachedAsset[] = nextFiles.slice(0, room).map((file) => ({
+    if (documents.length > 0 && docRoom === 0) {
+      toast.message(tPrompt("tooManyFiles", { max: AGENT_FILE_MAX }));
+    }
+    const imageRows: AttachedAsset[] = nextImages.slice(0, imageRoom).map((file) => ({
       localId: `file-${crypto.randomUUID()}`,
       name: file.name,
       size: file.size,
@@ -160,8 +168,19 @@ export function usePromptAttachments({
       status: "uploading",
       progress: 0,
     }));
-    setAttached((prev) => [...prev, ...rows]);
-    for (const row of rows) void uploadAttached(row);
+    const docRows: AttachedAsset[] = documents.slice(0, docRoom).map((file) => ({
+      localId: `doc-${crypto.randomUUID()}`,
+      name: file.name,
+      size: file.size,
+      type: file.type || "application/octet-stream",
+      file,
+      previewUrl: "",
+      status: "ready",
+      progress: 1,
+    }));
+    if (imageRows.length === 0 && docRows.length === 0) return;
+    setAttached((prev) => [...prev, ...imageRows, ...docRows]);
+    for (const row of imageRows) void uploadAttached(row);
   };
 
   const clearAttached = () => {

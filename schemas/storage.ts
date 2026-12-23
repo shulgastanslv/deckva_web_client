@@ -22,6 +22,19 @@ export const pendingAssetIdsSchema = z.object({
   assetIds: z.array(z.string().trim().min(1)).max(8),
 });
 
+export const pendingAgentFilesSchema = z.object({
+  canvasId: z.string().trim().min(1),
+  files: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(240),
+        text: z.string().optional(),
+        dataUrl: z.string().optional(),
+      }),
+    )
+    .max(6),
+});
+
 export const studioGenerateIntentSchema = z.object({
   type: z.literal("generate"),
   canvasId: z.string().trim().min(1),
@@ -40,4 +53,5 @@ export const studioGenerateIntentSchema = z.object({
   personalStyleId: z.string().nullable().optional(),
   builtinSlash: z.string().nullable().optional(),
   publicWorkId: z.string().trim().min(1).max(80).nullable().optional(),
+  format: z.string().trim().min(1).max(24).nullable().optional(),
 });

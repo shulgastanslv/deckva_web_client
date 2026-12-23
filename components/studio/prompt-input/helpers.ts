@@ -19,7 +19,11 @@ export function intentFromCommand(
   const isBuiltin =
     command.kind === ChatCommandKind.Image ||
     command.kind === ChatCommandKind.Video ||
-    command.kind === ChatCommandKind.Carousel;
+    command.kind === ChatCommandKind.Carousel ||
+    command.kind === ChatCommandKind.Presentation ||
+    command.kind === ChatCommandKind.Ad ||
+    command.kind === ChatCommandKind.Reel ||
+    command.kind === ChatCommandKind.Text;
   return {
     styleName: command.styleName ?? selectedStyleName,
     personalStyleId: command.personalId ?? null,

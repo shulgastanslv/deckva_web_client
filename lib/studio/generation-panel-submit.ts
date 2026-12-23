@@ -146,7 +146,7 @@ export function useGenerationPanelSubmit(host: GenerationPanelSubmitHost) {
     const runKind = resolveRunKind(host.activeCommand);
     if (runKind === RunKind.Image || runKind === RunKind.Video) {
       const token = ++workTokenRef.current;
-      await host.runMedia(text, runKind, sessionId, token);
+      await host.runGenerate(text, panelGenerationAnswers([]), sessionId, token);
       return;
     }
     pendingBriefTextRef.current = text;

@@ -43,6 +43,7 @@ export type StudioChatBootstrap = {
   /** Prefill builtin slash (image / video / carousel). */
   builtinSlash?: string | null;
   publicWorkId?: string | null;
+  format?: string | null;
 };
 
 const NEW_CHAT_TITLE = "New chat";

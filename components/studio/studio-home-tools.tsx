@@ -6,7 +6,25 @@ import { ArrowUpRightIcon } from "@/components/icons/arrow-up-right";
 import { Button } from "@/components/ui/button";
 import { RunKind } from "@/lib/studio/chat-types";
 
-const mediaTools = [RunKind.Carousel, RunKind.Image, RunKind.Video] as const;
+const mediaTools = [
+  RunKind.Carousel,
+  RunKind.Presentation,
+  RunKind.Ad,
+  RunKind.Reel,
+  RunKind.Text,
+  RunKind.Image,
+  RunKind.Video,
+] as const;
+
+const toolArt: Record<(typeof mediaTools)[number], string> = {
+  carousel: "carousel",
+  presentation: "carousel",
+  ad: "image",
+  reel: "video",
+  text: "carousel",
+  image: "image",
+  video: "video",
+};
 const tileClass =
   "group flex min-w-0 flex-col items-start gap-2.5 rounded-md bg-muted/35 px-3 py-3.5 text-left text-[14px] font-normal text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 @min-[32rem]:items-center @min-[32rem]:px-1 @min-[32rem]:py-2 @min-[32rem]:text-center @min-[32rem]:text-[13px] @min-[64rem]:flex-row @min-[64rem]:px-2 @min-[64rem]:text-left @min-[70rem]:gap-3";
 
@@ -42,7 +60,7 @@ export function StudioHomeTools({
     <div className="@container mx-auto mt-6 w-full max-w-[88rem] sm:mt-4">
       <section aria-label={t("tools.title")}>
         <h2 className="mb-3 text-left text-lg font-semibold tracking-tight sm:text-base">{t("tools.title")}</h2>
-        <div className="grid grid-cols-2 gap-2.5 @min-[32rem]:grid-cols-3 @min-[32rem]:gap-2 @min-[44rem]:grid-cols-6 @min-[70rem]:gap-3">
+        <div className="grid grid-cols-2 gap-2.5 @min-[32rem]:grid-cols-3 @min-[32rem]:gap-2 @min-[44rem]:grid-cols-5 @min-[70rem]:gap-3">
           {mediaTools.map((kind) => (
             <button
               key={kind}
@@ -51,7 +69,7 @@ export function StudioHomeTools({
               disabled={disabled}
               onClick={() => onGenerate(kind)}
             >
-              <ToolArt name={kind} />
+              <ToolArt name={toolArt[kind]} />
               {t(`tools.${kind}`)}
             </button>
           ))}

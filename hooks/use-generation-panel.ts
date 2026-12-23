@@ -25,6 +25,7 @@ import { useGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
 import { useGenerationPanelSessionActions } from "@/lib/studio/generation-panel-session-actions";
 import { useGenerationPanelSubmit } from "@/lib/studio/generation-panel-submit";
 import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
+import { resolveAgentFormat } from "@/lib/studio/chat-commands";
 import { readGenerationPrefs } from "@/lib/studio/generation-prefs";
 import { useGenerationStore } from "@/store/generation";
 import { useInfinityStore } from "@/store/useInfinityStore";
@@ -217,6 +218,7 @@ export function useGenerationPanel(props: {
       styleName,
       styleNameRef,
       slidesCountRef,
+      format: resolveAgentFormat(activeCommand),
       sessionBrand,
       sessionBrandRef,
       workTokenRef,
@@ -439,14 +441,6 @@ export function useGenerationPanel(props: {
     runAnalyze: (text, opts) => {
       pendingBriefTextRef.current = text;
       void runAnalyze(text, activeSession, [], opts);
-    },
-    runMedia: (text, kind) => {
-      void (async () => {
-        const sessionId = await ensureSession(activeSession);
-        if (!sessionId) return;
-        const token = ++workTokenRef.current;
-        await runMedia(text, kind, sessionId, token);
-      })();
     },
   });
 

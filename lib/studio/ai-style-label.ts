@@ -10,10 +10,10 @@ const ACRONYMS = new Set([
   "ux",
 ]);
 
-/** `s_absurd_qa` → `absurd_qa` */
+/** `s_absurd_qa` / `p_pitch` → `absurd_qa` / `pitch` */
 export function normalizeStyleKey(name: string): string {
   return name
-    .replace(/^s_/i, "")
+    .replace(/^[spcg]_/i, "")
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, "_")
@@ -23,7 +23,7 @@ export function normalizeStyleKey(name: string): string {
 
 /**
  * Canonical deckva_ai style id for `style_name`.
- * `faq` / `FAQ` / `s_faq` → `s_faq`.
+ * `faq` / `FAQ` / `s_faq` → `s_faq`; `p_pitch` stays `p_pitch`.
  * Unknown mood labels (e.g. Minimal) → null so the server auto-picks.
  */
 export function toAiStyleName(name: string | null | undefined): string | null {
@@ -35,7 +35,7 @@ export function toAiStyleName(name: string | null | undefined): string | null {
 
 /** Human title case for unknown AI style slugs. */
 export function titleCaseStyleLabel(name: string): string {
-  const raw = name.replace(/^s_/i, "").replace(/_/g, " ").trim();
+  const raw = name.replace(/^[spcg]_/i, "").replace(/_/g, " ").trim();
   if (!raw) return name;
   return raw
     .split(/\s+/)

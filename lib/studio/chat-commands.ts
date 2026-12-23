@@ -1,3 +1,4 @@
+import type { AgentFormat } from "@/lib/ai/formats";
 import {
   ChatCommandKind,
   PersonalStyleKind,
@@ -49,6 +50,30 @@ export const BUILTIN_MEDIA_COMMANDS: Omit<
     slash: "carousel",
     runKind: RunKind.Carousel,
   },
+  {
+    id: "cmd-presentation",
+    kind: ChatCommandKind.Presentation,
+    slash: "presentation",
+    runKind: RunKind.Presentation,
+  },
+  {
+    id: "cmd-ad",
+    kind: ChatCommandKind.Ad,
+    slash: "ad",
+    runKind: RunKind.Ad,
+  },
+  {
+    id: "cmd-reel",
+    kind: ChatCommandKind.Reel,
+    slash: "reel",
+    runKind: RunKind.Reel,
+  },
+  {
+    id: "cmd-text",
+    kind: ChatCommandKind.Text,
+    slash: "text",
+    runKind: RunKind.Text,
+  },
 ];
 
 export function isSlashMenuOpen(value: string): boolean {
@@ -75,12 +100,38 @@ export function applyCommandToPrompt(current: string): string {
   return current;
 }
 
+export function resolveAgentFormat(
+  command: ChatCommand | null,
+): AgentFormat {
+  if (!command) return "auto";
+  if (command.runKind) return command.runKind;
+  if (
+    command.kind === ChatCommandKind.Image ||
+    command.kind === ChatCommandKind.Video ||
+    command.kind === ChatCommandKind.Presentation ||
+    command.kind === ChatCommandKind.Ad ||
+    command.kind === ChatCommandKind.Reel ||
+    command.kind === ChatCommandKind.Text ||
+    command.kind === ChatCommandKind.Carousel
+  ) {
+    return command.kind;
+  }
+  if (command.styleName?.startsWith("p_")) return "presentation";
+  if (command.styleName?.startsWith("c_")) return "ad";
+  return "auto";
+}
+
 export function resolveRunKind(command: ChatCommand | null): RunKindT {
   if (!command) return RunKind.Carousel;
   if (command.kind === ChatCommandKind.SkillCreator) return RunKind.Carousel;
   if (
     command.kind === ChatCommandKind.Image ||
-    command.kind === ChatCommandKind.Video
+    command.kind === ChatCommandKind.Video ||
+    command.kind === ChatCommandKind.Presentation ||
+    command.kind === ChatCommandKind.Ad ||
+    command.kind === ChatCommandKind.Reel ||
+    command.kind === ChatCommandKind.Text ||
+    command.kind === ChatCommandKind.Carousel
   ) {
     return command.kind;
   }
@@ -115,7 +166,15 @@ type BuiltinCommandCopyKey =
   | "cmdVideo"
   | "cmdVideoHint"
   | "cmdCarousel"
-  | "cmdCarouselHint";
+  | "cmdCarouselHint"
+  | "cmdPresentation"
+  | "cmdPresentationHint"
+  | "cmdAd"
+  | "cmdAdHint"
+  | "cmdReel"
+  | "cmdReelHint"
+  | "cmdText"
+  | "cmdTextHint";
 
 /** Attach i18n titles to builtin slash commands. */
 export function localizeBuiltinCommands(
@@ -134,6 +193,34 @@ export function localizeBuiltinCommands(
         ...cmd,
         title: t("cmdVideo"),
         description: t("cmdVideoHint"),
+      };
+    }
+    if (cmd.kind === ChatCommandKind.Presentation) {
+      return {
+        ...cmd,
+        title: t("cmdPresentation"),
+        description: t("cmdPresentationHint"),
+      };
+    }
+    if (cmd.kind === ChatCommandKind.Ad) {
+      return {
+        ...cmd,
+        title: t("cmdAd"),
+        description: t("cmdAdHint"),
+      };
+    }
+    if (cmd.kind === ChatCommandKind.Reel) {
+      return {
+        ...cmd,
+        title: t("cmdReel"),
+        description: t("cmdReelHint"),
+      };
+    }
+    if (cmd.kind === ChatCommandKind.Text) {
+      return {
+        ...cmd,
+        title: t("cmdText"),
+        description: t("cmdTextHint"),
       };
     }
     return {

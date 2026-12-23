@@ -1,3 +1,6 @@
+import type { AgentFile } from "@/lib/ai/files";
+import type { AgentFormat } from "@/lib/ai/formats";
+
 export type GenerateCarouselInput = {
   topic: string;
   styleName?: string | null;
@@ -14,6 +17,12 @@ export type GenerateCarouselInput = {
   references?: string[];
   /** Selected slides or objects the follow-up must edit. */
   selection?: string | null;
+  format?: AgentFormat;
+  files?: AgentFile[];
+  generateMedia?: boolean;
+  imperfect?: boolean;
+  aspectRatio?: string | null;
+  duration?: number | null;
 };
 
 export type GenerateSlideContent = {
@@ -34,8 +43,27 @@ export type GenerateCarouselContent = {
     palette?: Record<string, string>;
     fonts?: Record<string, string>;
     sizes?: Record<string, number>;
+    format?: string;
   };
   slides?: GenerateSlideContent[];
+  headline?: string;
+  body?: string;
+  caption?: string;
+  primary?: string;
+};
+
+export type GenerateAssist = {
+  caption: string;
+  hashtags: string[];
+  cta: string;
+  hooks: string[];
+};
+
+export type GenerateMediaPayload = {
+  kind: "image" | "video";
+  jobId: string | null;
+  status: string | null;
+  images: Array<{ url?: string | null; b64_json?: string | null }>;
 };
 
 export type GenerateCarouselResult = {
@@ -45,10 +73,13 @@ export type GenerateCarouselResult = {
   style: string;
   language: string;
   brand: string | null;
+  format: AgentFormat;
   content: GenerateCarouselContent;
   slidesContent: GenerateSlideContent[];
   /** Inline fabric.json from the AI response (preferred for remote AI). */
   fabricDoc: unknown | null;
   /** Local FS paths from the AI server (readable when co-located). */
   slidePaths: string[];
+  assist: GenerateAssist | null;
+  media: GenerateMediaPayload | null;
 };

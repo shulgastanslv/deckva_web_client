@@ -3,7 +3,9 @@
 import { z } from "zod";
 
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
+import { parseAgentFormat } from "@/lib/ai/formats";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
+import { mediaResultUrls } from "@/lib/ai/media";
 import { splitGenerationAssets } from "@/lib/studio/generation-assets";
 import {
   mergePublicWorkLook,
@@ -64,6 +66,11 @@ export async function generateChatCarousel(
     historyItem: GenerationHistoryItem;
     frameCount: number;
     sourceUrls: string[];
+    format: string;
+    caption: string;
+    mediaJobId: string | null;
+    mediaKind: "image" | "video" | null;
+    mediaUrls: string[];
   }>
 > {
   const messages = await getMessages();
@@ -127,6 +134,11 @@ export async function generateChatCarousel(
               historyItem?: GenerationHistoryItem;
               frameCount?: number;
               sourceUrls?: unknown;
+              format?: unknown;
+              caption?: unknown;
+              mediaJobId?: unknown;
+              mediaKind?: unknown;
+              mediaUrls?: unknown;
             })
           : null;
       if (previous && meta?.requestId === parsed.data.requestId && meta.historyItem) {
@@ -139,6 +151,17 @@ export async function generateChatCarousel(
           historyItem: meta.historyItem,
           frameCount: meta.frameCount ?? meta.historyItem.frameCount,
           sourceUrls,
+          format: parseAgentFormat(meta.format, "carousel"),
+          caption: typeof meta.caption === "string" ? meta.caption : "",
+          mediaJobId:
+            typeof meta.mediaJobId === "string" ? meta.mediaJobId : null,
+          mediaKind:
+            meta.mediaKind === "video" || meta.mediaKind === "image"
+              ? meta.mediaKind
+              : null,
+          mediaUrls: Array.isArray(meta.mediaUrls)
+            ? meta.mediaUrls.filter((url): url is string => typeof url === "string")
+            : [],
         };
       }
     }
@@ -194,6 +217,9 @@ export async function generateChatCarousel(
         assets: assetUrls,
         references,
         selection: parsed.data.selection,
+        format: parseAgentFormat(parsed.data.format),
+        files: parsed.data.files,
+        generateMedia: parsed.data.generateMedia,
       });
 
       if (brandKit) {
@@ -342,6 +368,22 @@ export async function generateChatCarousel(
           previewUrls: chatPreviews,
           sourceUrls: chatPreviews,
           requestId: parsed.data.requestId,
+          format: result.format,
+          caption: result.assist?.caption ?? "",
+          mediaJobId: result.media?.jobId ?? null,
+          mediaKind: result.media?.kind ?? null,
+          mediaUrls: result.media
+            ? mediaResultUrls({
+                kind: result.media.kind,
+                model: "",
+                prompt: topic,
+                images: result.media.images,
+                jobId: result.media.jobId,
+                status: result.media.status,
+                pollingUrl: null,
+                id: null,
+              })
+            : [],
         } as Prisma.InputJsonValue,
       },
     });
@@ -356,7 +398,7 @@ export async function generateChatCarousel(
 
     await recordGenerationJob({
       userId,
-      kind: "carousel",
+      kind: result.format,
       status: "SUCCESS",
       topic,
       canvasId: canvas.id,
@@ -377,6 +419,22 @@ export async function generateChatCarousel(
       historyItem,
       frameCount: historyItem.frameCount,
       sourceUrls: chatPreviews,
+      format: result.format,
+      caption: result.assist?.caption ?? "",
+      mediaJobId: result.media?.jobId ?? null,
+      mediaKind: result.media?.kind ?? null,
+      mediaUrls: result.media
+        ? mediaResultUrls({
+            kind: result.media.kind,
+            model: "",
+            prompt: topic,
+            images: result.media.images,
+            jobId: result.media.jobId,
+            status: result.media.status,
+            pollingUrl: null,
+            id: null,
+          })
+        : [],
     };
   } catch (err) {
     console.error("generateChatCarousel error:", err);

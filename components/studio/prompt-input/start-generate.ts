@@ -2,7 +2,13 @@ import { toast } from "sonner";
 
 import { createEmptyCanvas } from "@/actions/canvas";
 import { startGenerateCanvas } from "@/actions/generate-canvas";
-import { stashPendingAssetIds } from "@/lib/studio/pending-assets";
+import { stashPendingAssetIds, fileToDataUrl } from "@/lib/studio/pending-assets";
+import { stashPendingAgentFiles } from "@/lib/studio/pending-agent-files";
+import { clipAgentFiles, isAgentDocumentFile } from "@/lib/ai/files";
+import {
+  defaultSlidesCount,
+  formatFromBuiltinSlash,
+} from "@/lib/ai/formats";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
@@ -56,12 +62,15 @@ export async function startPromptGenerate(host: {
   const facts = extractSkillFacts(host.activeCommand?.promptTemplate);
   const topicWithSkill = applySkillToTopic(host.topic, host.activeCommand);
   const title = host.topic.slice(0, 120);
-  const slidesCount =
-    host.activeCommand?.slidesCount ?? facts.slidesCount ?? 6;
   const commandIntent = intentFromCommand(
     host.activeCommand,
     host.selectedStyleName,
   );
+  const format = formatFromBuiltinSlash(commandIntent.builtinSlash);
+  const slidesCount =
+    host.activeCommand?.slidesCount ??
+    facts.slidesCount ??
+    defaultSlidesCount(format);
   const styleName = commandIntent.styleName ?? facts.styleName;
   const mediaOnly =
     commandIntent.builtinSlash === "image" ||
@@ -87,6 +96,20 @@ export async function startPromptGenerate(host: {
     if (readyIds.length > 0) {
       stashPendingAssetIds(result.id, readyIds);
     }
+    const docs = host.attached.filter(
+      (row) => row.status === "ready" && isAgentDocumentFile(row.file),
+    );
+    if (docs.length > 0) {
+      const files = clipAgentFiles(
+        await Promise.all(
+          docs.map(async (row) => ({
+            name: row.name,
+            dataUrl: await fileToDataUrl(row.file),
+          })),
+        ),
+      );
+      stashPendingAgentFiles(result.id, files);
+    }
 
     const brandState = useInfinityStore.getState();
     const brand =
@@ -108,6 +131,7 @@ export async function startPromptGenerate(host: {
       skipQuestions: mediaOnly || !host.thinking,
       personalStyleId: commandIntent.personalStyleId,
       builtinSlash: commandIntent.builtinSlash,
+      format,
     });
     useInfinityStore.getState().setCanvasRevealed(false);
     useInfinityStore.getState().setGenerating(false);

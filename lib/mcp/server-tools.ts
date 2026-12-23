@@ -1,3 +1,13 @@
+import {
+  listAiLooksUpstream,
+  listAiModelsUpstream,
+  listAiTemplatesUpstream,
+  listAiTheoryUpstream,
+  pingAiUpstream,
+  searchAiPhotosUpstream,
+} from "@/lib/ai/catalog";
+import { getAgentJobStats } from "@/lib/ai/jobs";
+import { listMediaModelsUpstream } from "@/lib/ai/media";
 import { listAiStylesUpstream } from "@/lib/ai/styles";
 import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { buildDocumentFromGeneration } from "@/lib/studio/build-generated-carousel";
@@ -59,6 +69,24 @@ export const DECKVA_MCP_TOOLS: McpToolDef[] = [
   {
     name: "deckva_list_brand_kits",
     description: "List the user's brand kits.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "deckva_search_photos",
+    description: "Search reference photos for a topic through deckva_ai.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        topic: { type: "string" },
+        count: { type: "number", minimum: 1, maximum: 12 },
+      },
+      required: ["topic"],
+    },
+  },
+  {
+    name: "deckva_ai_catalog",
+    description:
+      "Health, model routes, theory notes, media models, and generation queue stats.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -150,13 +178,66 @@ export async function callDeckvaMcpTool(
   }
 
   if (name === "deckva_list_styles") {
-    const styles = resolveCatalogStyles(await listAiStylesUpstream());
+    const [live, looks, templates] = await Promise.all([
+      listAiStylesUpstream().catch(() => []),
+      listAiLooksUpstream().catch(() => ({ presentations: [], creatives: [] })),
+      listAiTemplatesUpstream().catch(() => []),
+    ]);
+    const styles = resolveCatalogStyles([
+      ...live,
+      ...looks.presentations.map((look) => ({
+        name: look.id,
+        label: look.label,
+        description: null,
+      })),
+      ...looks.creatives.map((look) => ({
+        name: look.id,
+        label: look.label,
+        description: null,
+      })),
+      ...templates.map((item) => ({
+        name: item.id,
+        label: item.label,
+        description: null,
+      })),
+    ]);
     return textResult({
       styles: styles.map((style) => ({
         name: style.name,
         label: style.label,
         description: style.description,
       })),
+    });
+  }
+
+  if (name === "deckva_search_photos") {
+    const topic = asString(input.topic).trim();
+    if (topic.length < 2) return textResult({ error: "topic is required" }, true);
+    const images = await searchAiPhotosUpstream({
+      topic,
+      count: Math.min(12, Math.max(1, Number(input.count) || 4)),
+    });
+    return textResult({ images, count: images.length });
+  }
+
+  if (name === "deckva_ai_catalog") {
+    const [ok, models, theory, media, jobs] = await Promise.all([
+      pingAiUpstream().catch(() => false),
+      listAiModelsUpstream().catch(() => ({ routes: {} })),
+      listAiTheoryUpstream().catch(() => []),
+      listMediaModelsUpstream().catch(() => ({
+        defaults: {},
+        imageModels: [],
+        videoModels: [],
+      })),
+      getAgentJobStats().catch(() => null),
+    ]);
+    return textResult({
+      ok,
+      models: models.routes,
+      theory,
+      media,
+      jobs,
     });
   }
 

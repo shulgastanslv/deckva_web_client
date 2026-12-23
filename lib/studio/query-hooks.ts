@@ -19,7 +19,11 @@ import {
   getConnectorsAnalytics,
   listConnectors,
 } from "@/actions/connectors";
-import { listAiStyles } from "@/actions/generate-canvas";
+import { listAiMockups, listAiStyles } from "@/actions/generate-canvas";
+import {
+  MOCKUP_CATALOG,
+  mockupsFromUpstream,
+} from "@/lib/infinity/mockup-catalog";
 import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { listPersonalStyles } from "@/actions/personal-styles";
 import { fetchGoogleFontFamilies } from "@/lib/fonts/google-fonts";
@@ -134,6 +138,21 @@ export function useAiStylesQuery(enabled = true) {
     staleTime: 5 * 60_000,
     queryFn: async () =>
       resolveCatalogStyles(unwrapAction(await listAiStyles()).styles),
+  });
+}
+
+export function useAiMockupsQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.mockups.list(),
+    enabled,
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      try {
+        return mockupsFromUpstream(unwrapAction(await listAiMockups()).mockups);
+      } catch {
+        return MOCKUP_CATALOG;
+      }
+    },
   });
 }
 

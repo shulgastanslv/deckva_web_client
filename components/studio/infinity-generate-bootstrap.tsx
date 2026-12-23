@@ -18,6 +18,7 @@ import {
 } from "@/lib/infinity/types";
 import { UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
+import { parseAgentFormat } from "@/lib/ai/formats";
 import {
   clearStudioIntent,
   peekStudioIntent,
@@ -78,6 +79,7 @@ export function InfinityGenerateBootstrap() {
         personalStyleId: intent.personalStyleId ?? null,
         builtinSlash: intent.builtinSlash ?? null,
         publicWorkId: intent.publicWorkId ?? null,
+        format: intent.format ?? intent.builtinSlash ?? "auto",
       });
       useInfinityStore.getState().setGenerating(false);
       return;
@@ -115,6 +117,7 @@ export function InfinityGenerateBootstrap() {
             assetIds,
             publicWorkId: intent.publicWorkId ?? null,
             questions: intent.questions ?? [],
+            format: parseAgentFormat(intent.format ?? intent.builtinSlash),
           }),
           fontsWarm,
         ]);

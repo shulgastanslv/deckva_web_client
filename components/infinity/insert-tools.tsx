@@ -18,7 +18,8 @@ import {
 import { SmartphoneIcon as Smartphone } from "@/components/icons/smartphone";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import type { MockupSpec } from "@/lib/infinity/insert-spec";
-import { MOCKUP_CATALOG, mockupById } from "@/lib/infinity/mockup-catalog";
+import { MOCKUP_CATALOG } from "@/lib/infinity/mockup-catalog";
+import { useAiMockupsQuery } from "@/lib/studio/query-hooks";
 import { composeMockup } from "@/lib/infinity/render-insert";
 import { cn } from "@/lib/utils";
 
@@ -53,15 +54,17 @@ export function InsertTools({
   const [mockupId, setMockupId] = useState(MOCKUP_CATALOG[0]?.id ?? "");
   const [mockupQuery, setMockupQuery] = useState("");
   const [busy, setBusy] = useState(false);
+  const mockupsQuery = useAiMockupsQuery();
+  const catalog = mockupsQuery.data ?? MOCKUP_CATALOG;
 
   const mockups = useMemo(() => {
     const q = mockupQuery.trim().toLowerCase();
-    if (!q) return MOCKUP_CATALOG;
-    return MOCKUP_CATALOG.filter((item) => item.label.toLowerCase().includes(q));
-  }, [mockupQuery]);
+    if (!q) return catalog;
+    return catalog.filter((item) => item.label.toLowerCase().includes(q));
+  }, [catalog, mockupQuery]);
 
   const placeMockup = async () => {
-    const mockup = mockupById(mockupId);
+    const mockup = catalog.find((item) => item.id === mockupId) ?? null;
     if (!mockup || !manager) return;
     const spec: MockupSpec = { mockupId };
     setBusy(true);

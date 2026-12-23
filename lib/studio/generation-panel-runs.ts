@@ -9,6 +9,7 @@ import {
   generateChatMedia,
   pollChatMediaVideo,
 } from "@/actions/chat-generate";
+import { parseAgentFormat } from "@/lib/ai/formats";
 import { playSound } from "@/components/effects/ui-sounds";
 import { emitGenerationCompleted } from "@/store/events";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
@@ -82,6 +83,7 @@ export type PanelRunHost = {
   language: "ru" | "en" | "be";
   styleName: string | null;
   styleNameRef: MutableRefObject<string | null>;
+  format: string;
   slidesCountRef: MutableRefObject<number>;
   sessionBrand: string | null;
   sessionBrandRef: MutableRefObject<string | null>;
@@ -251,6 +253,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         "@/lib/studio/pending-assets"
       );
       const assetIds = peekPendingAssetIds(host.canvasId);
+      const { peekPendingAgentFiles } = await import(
+        "@/lib/studio/pending-agent-files"
+      );
+      const files = peekPendingAgentFiles(host.canvasId);
       const result = await generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
@@ -277,6 +283,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         brandKitId: brandState.brandKitId,
         assetIds,
         publicWorkId: useInfinityStore.getState().publicWorkSourceId,
+        format: parseAgentFormat(host.format),
+        files,
+        generateMedia:
+          host.format === "image" ||
+          host.format === "video" ||
+          host.format === "reel",
         replaceLastGeneration:
           replaceFrameIds.length > 0 ? false : replaceLastGeneration,
         replaceFrameIds,
@@ -304,6 +316,21 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         await reloadBoard();
         return;
       }
+      if (result.mediaKind === "video" && result.mediaJobId) {
+        for (let i = 0; i < 60; i += 1) {
+          if (isStale(token)) return;
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          const polled = await pollChatMediaVideo({
+            jobId: result.mediaJobId,
+            canvasId: host.canvasId,
+            sessionId,
+            prompt: cleanTopic,
+          });
+          if (isStale(token)) return;
+          if (polled.success === false) break;
+          if (polled.urls.length > 0 || isVideoDoneStatus(polled.status)) break;
+        }
+      }
       useInfinityStore.getState().prependGeneration(result.historyItem);
       useInfinityStore
         .getState()
@@ -313,7 +340,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         {
           id: result.historyItem.id,
           role: ChatMessageRole.Generation,
-          content: stripSelectedObjectHint(result.title) || result.title,
+          content:
+            result.caption?.trim() ||
+            stripSelectedObjectHint(result.title) ||
+            result.title,
           previewUrls: result.historyItem.previewUrls,
           sourceUrls: result.sourceUrls,
           createdAt: result.historyItem.createdAt,
@@ -358,6 +388,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         useInfinityStore.getState().clearStudioChatBootstrap();
       }
       useInfinityStore.getState().setPublicWorkSourceId(null);
+      const { clearPendingAgentFiles } = await import(
+        "@/lib/studio/pending-agent-files"
+      );
+      clearPendingAgentFiles();
       host.onStudioGenerateComplete?.();
     } catch (error) {
       if (isStale(token)) {
@@ -402,6 +436,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       { label: host.t("traceGenerate"), status: "pending" },
     ]);
     try {
+      const { peekPendingAssetIds } = await import(
+        "@/lib/studio/pending-assets"
+      );
+      const { peekPendingAgentFiles } = await import(
+        "@/lib/studio/pending-agent-files"
+      );
       const result = await analyzeChatTopic({
         canvasId: host.canvasId,
         sessionId,
@@ -412,6 +452,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         userContent: opts?.userContent,
         clarifyingAnswer: opts?.clarifyingAnswer ?? false,
         skipQuestions: opts?.skipQuestions ?? false,
+        format: parseAgentFormat(host.format),
+        assetIds: peekPendingAssetIds(host.canvasId),
+        files: peekPendingAgentFiles(host.canvasId),
         requestId: pipelineRequestId(
           sessionId,
           `${topic}:${normalizeBriefAnswers(nextAnswers).join("|")}:${opts?.clarifyingAnswer ? "a" : "q"}`,

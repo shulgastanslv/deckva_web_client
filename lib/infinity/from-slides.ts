@@ -35,14 +35,27 @@ export function offsetObject(
   return next;
 }
 
+function slideSize(raw: unknown): { width: number; height: number } {
+  if (!raw || typeof raw !== "object") {
+    return { width: FRAME_W, height: FRAME_H };
+  }
+  const width = (raw as { width?: unknown }).width;
+  const height = (raw as { height?: unknown }).height;
+  return {
+    width: typeof width === "number" && width > 0 ? width : FRAME_W,
+    height: typeof height === "number" && height > 0 ? height : FRAME_H,
+  };
+}
+
 function prepareSlideObject(
   obj: Record<string, unknown>,
   offsetX: number,
   frameId: string,
+  size: { width: number; height: number },
 ): Record<string, unknown> {
   const stamped = stampImageFitTarget(obj, {
-    width: FRAME_W,
-    height: FRAME_H,
+    width: size.width,
+    height: size.height,
     mode: "cover",
   });
   const moved = offsetObject(stamped, offsetX, 0);
@@ -50,7 +63,10 @@ function prepareSlideObject(
   return moved;
 }
 
-function isFullBleedBackground(obj: Record<string, unknown>): boolean {
+function isFullBleedBackground(
+  obj: Record<string, unknown>,
+  size: { width: number; height: number },
+): boolean {
   const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
   if (type !== "rect") return false;
   const width = typeof obj.width === "number" ? obj.width : 0;
@@ -60,14 +76,17 @@ function isFullBleedBackground(obj: Record<string, unknown>): boolean {
   return (
     left === 0 &&
     top === 0 &&
-    Math.abs(width - FRAME_W) < 1 &&
-    Math.abs(height - FRAME_H) < 1 &&
+    Math.abs(width - size.width) < 1 &&
+    Math.abs(height - size.height) < 1 &&
     obj.selectable === false
   );
 }
 
 /** Full-bleed slide photo → frame fill (not a separate Image layer). */
-function isFullBleedImage(obj: Record<string, unknown>): boolean {
+function isFullBleedImage(
+  obj: Record<string, unknown>,
+  size: { width: number; height: number },
+): boolean {
   const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
   if (type !== "image") return false;
   const left = typeof obj.left === "number" ? obj.left : 0;
@@ -78,7 +97,7 @@ function isFullBleedImage(obj: Record<string, unknown>): boolean {
   const role =
     typeof obj.infinityLayerRole === "string" ? obj.infinityLayerRole : "";
   const coversFrame =
-    Math.abs(width - FRAME_W) < 2 && Math.abs(height - FRAME_H) < 2;
+    Math.abs(width - size.width) < 2 && Math.abs(height - size.height) < 2;
   if (role === "bg-image") return true;
   return coversFrame;
 }
@@ -104,24 +123,26 @@ export function infinityDocumentFromSlides(
   }
 
   const objects: Record<string, unknown>[] = [];
+  let offsetX = 0;
   for (let i = 0; i < slides.length; i += 1) {
-    const offsetX = i * (FRAME_W + SLIDE_GAP);
     const raw = slides[i]!.canvasJSON;
     if (isInfinityDocument(raw)) {
       for (const obj of raw.objects) {
         objects.push(offsetObject(obj, offsetX, 0));
       }
+      offsetX += FRAME_W + SLIDE_GAP;
       continue;
     }
 
+    const size = slideSize(raw);
     const frameId = genFrameId(i + 1);
     const slideObjects = extractObjects(raw);
-    const bg = slideObjects.find(isFullBleedBackground);
+    const bg = slideObjects.find((obj) => isFullBleedBackground(obj, size));
     const fill =
       bg && typeof bg.fill === "string" && bg.fill.trim()
         ? bg.fill
         : "#ffffff";
-    const bgImage = slideObjects.find(isFullBleedImage);
+    const bgImage = slideObjects.find((obj) => isFullBleedImage(obj, size));
     const bgSrc = bgImage ? imageSrc(bgImage) : null;
     const slideLabel =
       raw &&
@@ -135,8 +156,8 @@ export function infinityDocumentFromSlides(
       version: "6.0.0",
       left: offsetX,
       top: 0,
-      width: FRAME_W,
-      height: FRAME_H,
+      width: size.width,
+      height: size.height,
       fill,
       stroke: "#e5e5e5",
       strokeWidth: 1,
@@ -152,10 +173,11 @@ export function infinityDocumentFromSlides(
     objects.push(frame);
 
     for (const obj of slideObjects) {
-      if (isFullBleedBackground(obj)) continue;
-      if (isFullBleedImage(obj)) continue;
-      objects.push(prepareSlideObject(obj, offsetX, frameId));
+      if (isFullBleedBackground(obj, size)) continue;
+      if (isFullBleedImage(obj, size)) continue;
+      objects.push(prepareSlideObject(obj, offsetX, frameId, size));
     }
+    offsetX += size.width + SLIDE_GAP;
   }
 
   return {

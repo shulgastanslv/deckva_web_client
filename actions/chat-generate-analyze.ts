@@ -3,8 +3,10 @@
 import { z } from "zod";
 
 import { analyzeTopicUpstream } from "@/lib/ai/analyze";
+import { parseAgentFormat } from "@/lib/ai/formats";
 import { requireUserId } from "@/lib/auth/session";
 import { analyzeChatTopicSchema } from "@/lib/canvas/generate-from-prompt-schema";
+import { splitGenerationAssets } from "@/lib/studio/generation-assets";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import { getMessages } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
@@ -29,6 +31,7 @@ export async function analyzeChatTopic(
     questions: string[];
     field: string | null;
     readyToGenerate: boolean;
+    format: string;
     messages: ChatMessageDto[];
   }>
 > {
@@ -74,7 +77,7 @@ export async function analyzeChatTopic(
       });
       const prevMeta =
         previous?.meta && typeof previous.meta === "object"
-          ? (previous.meta as { requestId?: string; suggestions?: string[]; questions?: string[]; field?: string | null; readyToGenerate?: boolean })
+          ? (previous.meta as { requestId?: string; suggestions?: string[]; questions?: string[]; field?: string | null; readyToGenerate?: boolean; format?: unknown })
           : null;
       if (previous && prevMeta?.requestId === parsed.data.requestId) {
         const userPrev = await prisma.canvasChatMessage.findFirst({
@@ -88,6 +91,7 @@ export async function analyzeChatTopic(
           questions: prevMeta.questions ?? [],
           field: prevMeta.field ?? null,
           readyToGenerate: Boolean(prevMeta.readyToGenerate),
+          format: parseAgentFormat(prevMeta.format),
           messages: [
             ...(userPrev ? [toMessageDto(userPrev)] : []),
             toMessageDto(previous),
@@ -107,11 +111,19 @@ export async function analyzeChatTopic(
       },
     });
 
+    const split = await splitGenerationAssets(
+      userId,
+      parsed.data.assetIds ?? [],
+    );
     const upstream = await analyzeTopicUpstream({
       topic,
       language: parsed.data.language,
       answers: parsed.data.answers,
       styleName: parsed.data.styleName ?? null,
+      assets: split.assets,
+      references: split.references,
+      format: parseAgentFormat(parsed.data.format),
+      files: parsed.data.files,
     });
     const noOpenQuestions =
       upstream.questions.length === 0 && !upstream.field;
@@ -146,6 +158,8 @@ export async function analyzeChatTopic(
           field: result.field,
           readyToGenerate: result.readyToGenerate,
           brief: result.brief,
+          format: result.format,
+          suggestedFormats: result.suggestedFormats,
           requestId: parsed.data.requestId,
         } as Prisma.InputJsonValue,
       },
@@ -167,6 +181,7 @@ export async function analyzeChatTopic(
       questions: result.questions,
       field: result.field,
       readyToGenerate: result.readyToGenerate,
+      format: result.format,
       messages: [toMessageDto(userRow), toMessageDto(assistantRow)],
     };
   } catch (err) {

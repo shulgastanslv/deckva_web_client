@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-/** Clarifying answers / rules mixed into `/generate` (max 12 × 240). */
+import { AGENT_FILE_MAX, AGENT_FILE_MAX_DATA_URL } from "@/lib/ai/files";
+import { AGENT_FORMATS } from "@/lib/ai/formats";
+
+/** Clarifying answers / rules mixed into generation (max 12 × 240). */
 export const clarifyingAnswersField = z
   .array(z.string().trim().min(1).max(240))
   .max(12)
@@ -18,6 +21,22 @@ const assetIdsField = z
   .max(8)
   .optional()
   .default([]);
+const formatField = z.enum(AGENT_FORMATS).optional().default("auto");
+const filesField = z
+  .array(
+    z
+      .object({
+        name: z.string().trim().min(1).max(240),
+        text: z.string().trim().min(1).max(20_000).optional(),
+        dataUrl: z.string().trim().min(32).max(AGENT_FILE_MAX_DATA_URL).optional(),
+      })
+      .refine((row) => Boolean(row.text || row.dataUrl), {
+        message: "file needs text or dataUrl",
+      }),
+  )
+  .max(AGENT_FILE_MAX)
+  .optional()
+  .default([]);
 
 export const generateFromPromptSchema = z.object({
   topic: topicField,
@@ -29,6 +48,7 @@ export const generateFromPromptSchema = z.object({
   brandKitId: brandKitIdField,
   isPublic: z.boolean().default(false),
   questions: clarifyingAnswersField,
+  format: formatField,
 });
 
 /** Caller-facing input (defaults applied in safeParse). */
@@ -46,6 +66,8 @@ export const finishGenerateCanvasSchema = z.object({
   assetIds: assetIdsField,
   publicWorkId: z.string().trim().min(1).max(80).optional().nullable(),
   questions: clarifyingAnswersField,
+  format: formatField,
+  files: filesField,
 });
 
 export type FinishGenerateCanvasInput = z.input<
@@ -68,11 +90,14 @@ export const analyzeChatTopicSchema = z.object({
   skipQuestions: z.boolean().optional().default(false),
   /** Idempotency key for retries of the same analyze call. */
   requestId: z.string().trim().min(1).max(200).optional(),
+  format: formatField,
+  assetIds: assetIdsField,
+  files: filesField,
 });
 
 export type AnalyzeChatTopicInput = z.input<typeof analyzeChatTopicSchema>;
 
-/** Editor chat: generate carousel from topic + chip answers. */
+/** Editor chat: generate from topic + chip answers. */
 export const generateChatCarouselSchema = z.object({
   canvasId: z.string().trim().min(1),
   sessionId: z.string().trim().min(1),
@@ -84,7 +109,7 @@ export const generateChatCarouselSchema = z.object({
   assetIds: assetIdsField,
   publicWorkId: z.string().trim().min(1).max(80).optional().nullable(),
   slidesCount: slidesCountField,
-  /** Answers for `/generate` (`field=value` or free text). */
+  /** Answers for generate (`field=value` or free text). */
   answers: clarifyingAnswersField,
   /** Extra free-text rules mixed into the generate prompt. */
   questions: clarifyingAnswersField,
@@ -106,6 +131,9 @@ export const generateChatCarouselSchema = z.object({
   selection: z.string().trim().max(2000).optional().nullable(),
   /** Idempotency key for retries of the same generate call. */
   requestId: z.string().trim().min(1).max(200).optional(),
+  format: formatField,
+  files: filesField,
+  generateMedia: z.boolean().optional(),
 });
 
 export type GenerateChatCarouselInput = z.input<

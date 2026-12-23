@@ -1,8 +1,11 @@
-import { asRecord } from "@/lib/ai/json";
+import { asRecord, asStringList } from "@/lib/ai/json";
+import { parseAgentFormat, type AgentFormat } from "@/lib/ai/formats";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import type {
+  GenerateAssist,
   GenerateCarouselContent,
   GenerateCarouselResult,
+  GenerateMediaPayload,
   GenerateSlideContent,
 } from "@/lib/ai/types";
 
@@ -19,6 +22,36 @@ function parseSlide(value: unknown): GenerateSlideContent | null {
     arenaQueries: Array.isArray(record.arenaQueries)
       ? record.arenaQueries.filter((q): q is string => typeof q === "string")
       : undefined,
+  };
+}
+
+function parseAssist(value: unknown): GenerateAssist | null {
+  const record = asRecord(value);
+  if (!record) return null;
+  return {
+    caption: typeof record.caption === "string" ? record.caption.trim() : "",
+    hashtags: asStringList(record.hashtags),
+    cta: typeof record.cta === "string" ? record.cta.trim() : "",
+    hooks: asStringList(record.hooks),
+  };
+}
+
+function parseMedia(value: unknown): GenerateMediaPayload | null {
+  const record = asRecord(value);
+  if (!record) return null;
+  const kind = record.kind === "video" ? "video" : record.kind === "image" ? "image" : null;
+  if (!kind) return null;
+  const images = Array.isArray(record.images)
+    ? record.images.filter(
+        (item): item is { url?: string | null; b64_json?: string | null } =>
+          !!item && typeof item === "object" && !Array.isArray(item),
+      )
+    : [];
+  return {
+    kind,
+    jobId: typeof record.job_id === "string" ? record.job_id : null,
+    status: typeof record.status === "string" ? record.status : null,
+    images,
   };
 }
 
@@ -54,10 +87,16 @@ export function parseGenerateResponse(
       : typeof meta.brand === "string"
         ? meta.brand
         : null;
+  const format: AgentFormat = parseAgentFormat(
+    root.format ?? meta.format,
+    "carousel",
+  );
   const rawTitle =
     typeof meta.title === "string" && meta.title.trim()
       ? meta.title.trim()
-      : topic;
+      : typeof content.headline === "string" && content.headline.trim()
+        ? content.headline.trim()
+        : topic;
   const title = (stripSelectedObjectHint(rawTitle) || stripSelectedObjectHint(topic) || topic).slice(
     0,
     80,
@@ -66,7 +105,6 @@ export function parseGenerateResponse(
     ? root.slides.filter((s): s is string => typeof s === "string")
     : [];
   const outDir = typeof root.out_dir === "string" ? root.out_dir : "";
-  // Prefer inline fabric object; legacy servers returned a filesystem path string.
   const fabricRaw = root.fabric;
   const fabricDoc =
     fabricRaw && typeof fabricRaw === "object" && !Array.isArray(fabricRaw)
@@ -80,9 +118,12 @@ export function parseGenerateResponse(
     style,
     language,
     brand,
+    format,
     content: { ...content, slides: slidesContent },
     slidesContent,
     fabricDoc,
     slidePaths,
+    assist: parseAssist(root.assist),
+    media: parseMedia(root.media),
   };
 }
