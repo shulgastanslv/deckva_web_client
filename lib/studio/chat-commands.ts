@@ -143,6 +143,32 @@ export function isSkillCreatorCommand(command: ChatCommand | null): boolean {
   return command?.kind === ChatCommandKind.SkillCreator;
 }
 
+const FORMAT_COMMAND_KINDS = new Set<ChatCommandKindT>([
+  ChatCommandKind.Image,
+  ChatCommandKind.Video,
+  ChatCommandKind.Carousel,
+  ChatCommandKind.Presentation,
+  ChatCommandKind.Ad,
+  ChatCommandKind.Reel,
+  ChatCommandKind.Text,
+]);
+
+/** Builtin generation format selected as a skill (no catalog style attached). */
+export function isBuiltinFormatCommand(
+  command: ChatCommand | null,
+): boolean {
+  if (!command) return false;
+  return FORMAT_COMMAND_KINDS.has(command.kind) && !command.styleName;
+}
+
+/** Format chips first, then catalog style chips. */
+export function mergeSkillChips(
+  builtins: ChatCommand[],
+  styleChips: ChatCommand[],
+): ChatCommand[] {
+  return [...builtins, ...styleChips];
+}
+
 /** Slash skill for creating a personal style via chat (Lovart Skill Creator). */
 export function skillCreatorCommand(title: string, description?: string): ChatCommand {
   return {

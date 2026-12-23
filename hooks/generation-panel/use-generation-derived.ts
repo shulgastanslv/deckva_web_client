@@ -15,6 +15,7 @@ import {
 } from "@/lib/studio/ai-style-command";
 import {
   localizeBuiltinCommands,
+  mergeSkillChips,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
@@ -109,7 +110,7 @@ export function useGenerationPanelDerived({
     [personalStyles],
   );
 
-  /** Empty chat: style chips only (media gens live in the canvas toolbar). */
+  /** Empty chat: format skills first, then a few catalog styles. */
   const [emptyStyleIds, setEmptyStyleIds] = useState<string[] | null>(null);
   useEffect(() => {
     if (styleCommands.length === 0) return;
@@ -120,15 +121,18 @@ export function useGenerationPanelDerived({
       ) {
         return prev;
       }
-      return pickRandomCommands(styleCommands, 8).map((cmd) => cmd.id);
+      return pickRandomCommands(styleCommands, 4).map((cmd) => cmd.id);
     });
   }, [styleCommands]);
   const emptyCommands = useMemo(() => {
-    if (styleCommands.length === 0 || !emptyStyleIds) return [];
-    return emptyStyleIds
-      .map((id) => styleCommands.find((cmd) => cmd.id === id))
-      .filter((cmd): cmd is ChatCommand => Boolean(cmd));
-  }, [emptyStyleIds, styleCommands]);
+    const styles =
+      styleCommands.length === 0 || !emptyStyleIds
+        ? []
+        : emptyStyleIds
+            .map((id) => styleCommands.find((cmd) => cmd.id === id))
+            .filter((cmd): cmd is ChatCommand => Boolean(cmd));
+    return mergeSkillChips(builtinCommands, styles);
+  }, [builtinCommands, emptyStyleIds, styleCommands]);
 
   /** Explore slash tab: commands first, then unique catalog styles (no repeats). */
   const exploreCommands = useMemo(

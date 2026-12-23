@@ -7,13 +7,17 @@ import { StudioStyleCard } from "@/components/studio/pages/studio-style-card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
+import { ClapperboardIcon as Clapperboard } from "@/components/icons/clapperboard";
 import { FilmIcon as Film } from "@/components/icons/film";
 import { ImagesIcon as Images } from "@/components/icons/images";
 import { LayersIcon as Layers } from "@/components/icons/layers";
+import { MegaphoneIcon as Megaphone } from "@/components/icons/megaphone";
 import { PlusIcon as Plus } from "@/components/icons/plus";
+import { PresentationIcon as Presentation } from "@/components/icons/presentation";
 import { SearchIcon as Search } from "@/components/icons/search";
 import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
 import { StoreIcon as Store } from "@/components/icons/store";
+import { TypeIcon as Type } from "@/components/icons/type";
 import type { ChatCommand } from "@/lib/studio/chat-commands";
 import { commandMatchesQuery } from "@/lib/studio/chat-commands";
 import { StyleGlyph } from "@/components/studio/style-glyph";
@@ -31,6 +35,18 @@ function KindIcon({ command }: { command: ChatCommand }) {
   }
   if (command.kind === ChatCommandKind.Video) {
     return <Film className={className} />;
+  }
+  if (command.kind === ChatCommandKind.Presentation) {
+    return <Presentation className={className} />;
+  }
+  if (command.kind === ChatCommandKind.Ad) {
+    return <Megaphone className={className} />;
+  }
+  if (command.kind === ChatCommandKind.Reel) {
+    return <Clapperboard className={className} />;
+  }
+  if (command.kind === ChatCommandKind.Text) {
+    return <Type className={className} />;
   }
   if (command.kind === ChatCommandKind.Style) {
     return (

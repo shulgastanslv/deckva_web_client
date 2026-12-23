@@ -11,6 +11,7 @@ import { queryKeys } from "@/lib/keys";
 import {
   applyCommandToPrompt,
   ChatCommandKind,
+  isBuiltinFormatCommand,
   skillCreatorCommand,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
@@ -64,9 +65,10 @@ export function useGenerationPanelCommands(host: GenerationPanelCommandsHost) {
       host.setStyleName(nextStyle);
       writeGenerationPrefs({ styleName: nextStyle });
     }
-    if (command.kind === ChatCommandKind.Carousel && !command.styleName) {
+    if (isBuiltinFormatCommand(command)) {
       styleNameRef.current = null;
       host.setStyleName(null);
+      writeGenerationPrefs({ styleName: null });
     }
     host.setTopic(applyCommandToPrompt(host.topic));
     host.setStylesOpen(false);

@@ -1,5 +1,5 @@
 import {
-  ChatCommandKind,
+  isBuiltinFormatCommand,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 
@@ -16,16 +16,9 @@ export function intentFromCommand(
       builtinSlash: null as string | null,
     };
   }
-  const isBuiltin =
-    command.kind === ChatCommandKind.Image ||
-    command.kind === ChatCommandKind.Video ||
-    command.kind === ChatCommandKind.Carousel ||
-    command.kind === ChatCommandKind.Presentation ||
-    command.kind === ChatCommandKind.Ad ||
-    command.kind === ChatCommandKind.Reel ||
-    command.kind === ChatCommandKind.Text;
+  const isBuiltin = isBuiltinFormatCommand(command);
   return {
-    styleName: command.styleName ?? selectedStyleName,
+    styleName: command.styleName ?? (isBuiltin ? null : selectedStyleName),
     personalStyleId: command.personalId ?? null,
     builtinSlash: isBuiltin ? command.slash : null,
   };

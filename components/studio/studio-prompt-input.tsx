@@ -53,7 +53,10 @@ import {
   pickRandomCommands,
 } from "@/lib/studio/ai-style-command";
 import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
-import { localizeBuiltinCommands } from "@/lib/studio/chat-commands";
+import {
+  localizeBuiltinCommands,
+  mergeSkillChips,
+} from "@/lib/studio/chat-commands";
 import { personalStyleToCommand } from "@/lib/studio/personal-style-command";
 import {
   applyCommandToPrompt,
@@ -334,15 +337,18 @@ export function StudioPromptInput({
     [tCommands],
   );
   const chipCommands = useMemo(() => {
-    if (styleCommands.length === 0) return [];
-    const idsReady =
-      chipIds.length > 0 &&
-      chipIds.every((id) => styleCommands.some((cmd) => cmd.id === id));
-    if (!idsReady) return styleCommands.slice(0, 8);
-    return chipIds
-      .map((id) => styleCommands.find((cmd) => cmd.id === id))
-      .filter((cmd): cmd is ChatCommand => Boolean(cmd));
-  }, [chipIds, styleCommands]);
+    const styles = (() => {
+      if (styleCommands.length === 0) return [];
+      const idsReady =
+        chipIds.length > 0 &&
+        chipIds.every((id) => styleCommands.some((cmd) => cmd.id === id));
+      if (!idsReady) return styleCommands.slice(0, 8);
+      return chipIds
+        .map((id) => styleCommands.find((cmd) => cmd.id === id))
+        .filter((cmd): cmd is ChatCommand => Boolean(cmd));
+    })();
+    return mergeSkillChips(builtinCommands, styles);
+  }, [builtinCommands, chipIds, styleCommands]);
 
   useEffect(() => {
     if (styleCommands.length === 0) return;
