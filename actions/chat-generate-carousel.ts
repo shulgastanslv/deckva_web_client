@@ -20,7 +20,8 @@ import { requireUserId } from "@/lib/auth/session";
 import { generateChatCarouselSchema } from "@/lib/canvas/generate-from-prompt-schema";
 import { sanitizePipelineFields } from "@/lib/studio/generation-pipeline";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
-import { buildGenerationDocument, buildTextPostDocument } from "@/lib/infinity/build-generation-document";
+import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
+import { buildTextPostDocument } from "@/lib/infinity/build-text-post-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import {
   groupIdForFrameIds,
@@ -372,20 +373,6 @@ export async function generateChatCarousel(
           id: null,
         })
       : [];
-
-    if (!generated && outFormat === "text") {
-      const content = asRecord(result.content) ?? {};
-      generated = buildTextPostDocument({
-        title: typeof content.title === "string" ? content.title : result.title,
-        hook: typeof content.hook === "string" ? content.hook : "",
-        body: typeof content.body === "string" ? content.body : "",
-        cta: typeof content.cta === "string" ? content.cta : "",
-        hashtags: Array.isArray(content.hashtags)
-          ? content.hashtags.filter((tag): tag is string => typeof tag === "string")
-          : result.assist?.hashtags,
-      });
-      if (generated.objects.length === 0) generated = null;
-    }
 
     if (!generated && result.media?.kind === "image") {
       const imageUrls = mediaUrls.filter(
