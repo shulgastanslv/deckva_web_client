@@ -126,15 +126,25 @@ export function formatTraceLabelKey(format: AgentFormat): string {
   return "traceGenerate";
 }
 
-/** Visual formats are built on the canvas. Text, auto, and unknown stay in chat. */
+/** Visual formats are built on the canvas. Auto and unknown stay in chat. */
 export function formatPlacesOnCanvas(format: AgentFormat): boolean {
   return (
     format === AgentFormat.Carousel ||
     format === AgentFormat.Presentation ||
     format === AgentFormat.Ad ||
+    format === AgentFormat.Text ||
     format === AgentFormat.Reel ||
     format === AgentFormat.Image ||
     format === AgentFormat.Video
+  );
+}
+
+/** Carousel-like formats stay inside slide frames. Posts and ads sit on the canvas directly. */
+export function formatUsesSlideFrames(format: AgentFormat): boolean {
+  return (
+    formatPlacesOnCanvas(format) &&
+    format !== AgentFormat.Ad &&
+    format !== AgentFormat.Text
   );
 }
 
@@ -147,7 +157,7 @@ export function formatUsesCatalogStyles(format: AgentFormat): boolean {
 }
 
 export function formatShowsSlideSkeletons(format: AgentFormat): boolean {
-  return formatPlacesOnCanvas(format);
+  return formatUsesSlideFrames(format);
 }
 
 export function formatFromBuiltinSlash(

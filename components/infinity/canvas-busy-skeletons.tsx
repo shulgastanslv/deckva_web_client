@@ -9,7 +9,7 @@ import { objectSceneBox } from "@/lib/infinity/frame-parent";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
 import {
   formatFrameSize,
-  formatPlacesOnCanvas,
+  formatUsesSlideFrames,
   parseAgentFormat,
 } from "@/lib/ai/formats";
 import { resolvePublishCarouselGroup } from "@/lib/studio/carousel-groups";
@@ -73,7 +73,7 @@ export function CanvasBusySkeletons() {
     ((isGenerating &&
       canvasRevealed &&
       busyMode !== "analyze" &&
-      formatPlacesOnCanvas(format)) ||
+      formatUsesSlideFrames(format)) ||
       publishing);
 
   useEffect(() => {

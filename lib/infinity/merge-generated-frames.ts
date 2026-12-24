@@ -149,6 +149,21 @@ export function maxFrameRight(objects: Record<string, unknown>[]): number {
   return max;
 }
 
+function objectRight(obj: Record<string, unknown>): number {
+  const left = typeof obj.left === "number" ? obj.left : 0;
+  const width = typeof obj.width === "number" ? obj.width : 0;
+  const scaleX = typeof obj.scaleX === "number" ? obj.scaleX : 1;
+  return left + width * scaleX;
+}
+
+export function maxContentRight(objects: Record<string, unknown>[]): number {
+  let max = 0;
+  for (const obj of objects) {
+    max = Math.max(max, objectRight(obj), isFrameObject(obj) ? frameRight(obj) : 0);
+  }
+  return max;
+}
+
 /**
  * Give appended frames unique infinityObjectId values and retarget children.
  * Duplicate gen_frame_N ids make hydrateFrameClips / layer-tree keep only the
@@ -199,7 +214,7 @@ export function mergeGeneratedFrames(
   newId?: () => string,
 ): InfinityDocument {
   const base = stripSkeletonFrames(existing).objects;
-  const offsetX = base.length === 0 ? 0 : maxFrameRight(base) + SLIDE_GAP;
+  const offsetX = base.length === 0 ? 0 : maxContentRight(base) + SLIDE_GAP;
 
   const remapped = remapGeneratedFrameIds(generated.objects, newId);
   const shifted = remapped.map((obj) => {
@@ -228,6 +243,9 @@ export function replaceGeneratedFrames(
   newId?: () => string,
 ): InfinityDocument {
   const stripped = stripSkeletonFrames(existing);
+  if (!generated.objects.some(isFrameObject)) {
+    return replaceLooseGeneration(stripped, generated);
+  }
   const replaceIds = lastGenerationFrameIds(stripped);
   if (replaceIds.size === 0) {
     return mergeGeneratedFrames(stripped, generated, newId);
@@ -260,6 +278,43 @@ export function replaceGeneratedFrames(
     generationHistory: [
       ...(generated.generationHistory ?? []),
       ...(stripped.generationHistory ?? []),
+    ],
+  };
+}
+
+function replaceLooseGeneration(
+  existing: InfinityDocument,
+  generated: InfinityDocument,
+): InfinityDocument {
+  const groupId = generationGroupId(existing.generationHistory?.[0]);
+  const previous = groupId
+    ? existing.objects.filter(
+        (obj) =>
+          generationIdOf(obj) === groupId &&
+          !isFrameObject(obj) &&
+          !(typeof obj.infinityFrameId === "string" && obj.infinityFrameId.trim()),
+      )
+    : [];
+  if (previous.length === 0) {
+    return mergeGeneratedFrames(existing, generated);
+  }
+  const kept = existing.objects.filter((obj) => !previous.includes(obj));
+  const origin = previous.reduce(
+    (min, obj) => Math.min(min, typeof obj.left === "number" ? obj.left : 0),
+    Number.POSITIVE_INFINITY,
+  );
+  const offsetX = Number.isFinite(origin) ? origin : 0;
+  const shifted = generated.objects.map((obj) => {
+    const next = { ...obj };
+    if (typeof next.left === "number") next.left = next.left + offsetX;
+    return next;
+  });
+  return {
+    ...existing,
+    objects: [...kept, ...shifted],
+    generationHistory: [
+      ...(generated.generationHistory ?? []),
+      ...(existing.generationHistory ?? []),
     ],
   };
 }

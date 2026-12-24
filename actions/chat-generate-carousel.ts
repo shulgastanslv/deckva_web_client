@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
-import { formatPlacesOnCanvas, parseAgentFormat } from "@/lib/ai/formats";
+import { formatPlacesOnCanvas, formatUsesSlideFrames, parseAgentFormat } from "@/lib/ai/formats";
 import { composeGeneratedTextPost } from "@/lib/ai/text-post";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { mediaResultUrls } from "@/lib/ai/media";
@@ -342,6 +342,7 @@ export async function generateChatCarousel(
         generated = buildGenerationDocument({
           images: previewUrls.map((src) => ({ src })),
           format: outFormat,
+          framed: formatUsesSlideFrames(outFormat),
         });
       } else {
         const dataUrls = await readSlideImagesAsDataUrls(result);
@@ -349,6 +350,7 @@ export async function generateChatCarousel(
           generated = buildGenerationDocument({
             images: dataUrls.map((src) => ({ src })),
             format: outFormat,
+            framed: formatUsesSlideFrames(outFormat),
           });
         }
       }
@@ -375,6 +377,7 @@ export async function generateChatCarousel(
         generated = buildGenerationDocument({
           images: imageUrls.map((src) => ({ src })),
           format: outFormat,
+          framed: formatUsesSlideFrames(outFormat),
         });
       }
     }
@@ -429,7 +432,7 @@ export async function generateChatCarousel(
       createdAt: new Date().toISOString(),
       frameCount: generated
         ? Math.max(
-            1,
+            generated.objects.length > 0 ? 1 : 0,
             generated.objects.filter((o) => o.infinityKind === "frame").length,
           )
         : 0,
@@ -485,9 +488,15 @@ export async function generateChatCarousel(
         sessionId: session.id,
         role: "generation",
         content:
-          stripSelectedObjectHint(result.title) ||
-          stripSelectedObjectHint(topic) ||
-          topic,
+          outFormat === "text"
+            ? composeGeneratedTextPost({
+                title: result.title,
+                content: result.content,
+                assist: result.assist,
+              })
+            : stripSelectedObjectHint(result.title) ||
+              stripSelectedObjectHint(topic) ||
+              topic,
         meta: {
           historyItem,
           frameCount: historyItem.frameCount,

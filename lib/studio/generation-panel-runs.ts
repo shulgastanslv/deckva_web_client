@@ -12,6 +12,7 @@ import {
 import {
   formatFrameSize,
   formatPlacesOnCanvas,
+  formatUsesSlideFrames,
   formatTraceLabelKey,
   lockRequestedFormat,
   parseAgentFormat,
@@ -288,8 +289,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       formatOverride ?? formatRef.current ?? host.format,
     );
     const placesOnCanvas = formatPlacesOnCanvas(generateFormat);
+    const usesFrames = formatUsesSlideFrames(generateFormat);
     const appendCount =
-      !placesOnCanvas || replaceIds.length > 0
+      !usesFrames || replaceIds.length > 0
         ? 0
         : replaceFrameIds.length > 0
           ? replaceFrameIds.length

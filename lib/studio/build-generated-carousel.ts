@@ -1,6 +1,6 @@
 import { applyBrandKitUpstream } from "@/lib/ai/brand";
 import type { AgentFile } from "@/lib/ai/files";
-import type { AgentFormat } from "@/lib/ai/formats";
+import { formatUsesSlideFrames, type AgentFormat } from "@/lib/ai/formats";
 import { generateCarouselUpstream } from "@/lib/ai/generate";
 import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
@@ -79,9 +79,12 @@ export async function buildDocumentFromGeneration(input: {
     .slice(0, 8);
 
   if (!document) {
+    const framed = input.format ? formatUsesSlideFrames(input.format) : true;
     if (httpPreviews.length > 0) {
       document = buildGenerationDocument({
         images: httpPreviews.map((src) => ({ src })),
+        format: input.format,
+        framed,
       });
     } else {
       const dataUrls = await readSlideImagesAsDataUrls(result);
@@ -90,6 +93,8 @@ export async function buildDocumentFromGeneration(input: {
       }
       document = buildGenerationDocument({
         images: dataUrls.map((src) => ({ src })),
+        format: input.format,
+        framed,
       });
     }
   }

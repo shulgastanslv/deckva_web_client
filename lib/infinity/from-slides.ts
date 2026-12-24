@@ -114,6 +114,7 @@ function imageSrc(obj: Record<string, unknown>): string | null {
 export function infinityDocumentFromSlides(
   slides: SlideLike[],
   existing?: unknown,
+  framed = true,
 ): InfinityDocument {
   if (isInfinityDocument(existing) && existing.objects.length > 0) {
     return existing;
@@ -140,8 +141,15 @@ export function infinityDocumentFromSlides(
     }
 
     const size = slideSize(raw);
-    const frameId = genFrameId(i + 1);
     const slideObjects = extractObjects(raw);
+    if (!framed) {
+      for (const obj of slideObjects) {
+        objects.push(offsetObject(obj, offsetX, 0));
+      }
+      offsetX += size.width + SLIDE_GAP;
+      continue;
+    }
+    const frameId = genFrameId(i + 1);
     const bg = slideObjects.find((obj) => isFullBleedBackground(obj, size));
     const fill =
       bg && typeof bg.fill === "string" && bg.fill.trim()
@@ -195,6 +203,13 @@ export function infinityDocumentFromSlides(
 }
 
 /** Parse deckva_ai `fabric.json` (`{ slides: FabricCanvas[] }`). */
+function fabricUsesFrames(fabricDoc: object): boolean {
+  const meta = (fabricDoc as { meta?: unknown }).meta;
+  if (!meta || typeof meta !== "object") return true;
+  const format = (meta as { format?: unknown }).format;
+  return format !== "ad" && format !== "text";
+}
+
 export function infinityDocumentFromFabricExport(
   fabricDoc: unknown,
 ): InfinityDocument | null {
@@ -203,5 +218,7 @@ export function infinityDocumentFromFabricExport(
   if (!Array.isArray(slides) || slides.length === 0) return null;
   return infinityDocumentFromSlides(
     slides.map((canvasJSON) => ({ canvasJSON })),
+    undefined,
+    fabricUsesFrames(fabricDoc),
   );
 }

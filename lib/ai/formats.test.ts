@@ -8,6 +8,7 @@ import {
   formatPlacesOnCanvas,
   formatTraceLabelKey,
   formatUsesCatalogStyles,
+  formatUsesSlideFrames,
   lockRequestedFormat,
 } from "@/lib/ai/formats";
 import { composeGeneratedTextPost } from "@/lib/ai/text-post";
@@ -49,8 +50,8 @@ describe("format placeholders", () => {
     assert.equal(lockRequestedFormat("auto", "nope"), "auto");
   });
 
-  it("keeps text in chat and catalog styles on visual formats", () => {
-    assert.equal(formatPlacesOnCanvas("text"), false);
+  it("places posts and ads without slide frames", () => {
+    assert.equal(formatPlacesOnCanvas("text"), true);
     assert.equal(formatPlacesOnCanvas("auto"), false);
     assert.equal(formatPlacesOnCanvas("carousel"), true);
     assert.equal(formatPlacesOnCanvas("presentation"), true);
@@ -58,6 +59,10 @@ describe("format placeholders", () => {
     assert.equal(formatPlacesOnCanvas("reel"), true);
     assert.equal(formatPlacesOnCanvas("image"), true);
     assert.equal(formatPlacesOnCanvas("video"), true);
+    assert.equal(formatUsesSlideFrames("text"), false);
+    assert.equal(formatUsesSlideFrames("ad"), false);
+    assert.equal(formatUsesSlideFrames("carousel"), true);
+    assert.equal(formatUsesSlideFrames("presentation"), true);
     assert.equal(formatUsesCatalogStyles("carousel"), true);
     assert.equal(formatUsesCatalogStyles("presentation"), true);
     assert.equal(formatUsesCatalogStyles("ad"), true);

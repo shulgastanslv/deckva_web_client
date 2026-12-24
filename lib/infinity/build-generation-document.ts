@@ -19,13 +19,38 @@ export function buildGenerationDocument(input: {
   historyItem?: GenerationHistoryItem;
   viewport?: InfinityDocument["viewport"];
   format?: string | null;
+  framed?: boolean;
 }): InfinityDocument {
   const objects: Record<string, unknown>[] = [];
   const size = formatFrameSize(parseAgentFormat(input.format));
+  const framed = input.framed !== false;
 
   for (let i = 0; i < input.images.length; i += 1) {
     const image = input.images[i]!;
     const left = i * (size.width + SLIDE_GAP);
+    if (!framed) {
+      const slideImage = stampImageFitTarget(
+        {
+          type: "image",
+          version: "6.0.0",
+          originX: "left",
+          originY: "top",
+          left,
+          top: 0,
+          width: size.width,
+          height: size.height,
+          src: image.src,
+          crossOrigin: "anonymous",
+          selectable: true,
+          name: `slide-${i + 1}`,
+        },
+        { width: size.width, height: size.height, mode: "cover" },
+      );
+      slideImage.left = left;
+      slideImage.top = 0;
+      objects.push(slideImage);
+      continue;
+    }
     const frameId = genFrameId(i + 1);
 
     objects.push({
