@@ -251,6 +251,40 @@ export async function pollChatMediaVideo(
             })
           : null;
         if (canvas && session) {
+          try {
+            const latest = await prisma.canvasChatMessage.findFirst({
+              where: { sessionId: session.id, role: "generation" },
+              orderBy: { createdAt: "desc" },
+              select: { id: true, meta: true },
+            });
+            const meta =
+              latest?.meta &&
+              typeof latest.meta === "object" &&
+              !Array.isArray(latest.meta)
+                ? (latest.meta as Record<string, unknown>)
+                : null;
+            const jobId =
+              typeof meta?.mediaJobId === "string"
+                ? meta.mediaJobId
+                : typeof meta?.jobId === "string"
+                  ? meta.jobId
+                  : null;
+            if (latest && meta && jobId === parsed.data.jobId) {
+              await prisma.canvasChatMessage.update({
+                where: { id: latest.id },
+                data: {
+                  meta: {
+                    ...meta,
+                    previewUrls: status.urls,
+                    mediaUrls: status.urls,
+                    mediaKind: "video",
+                  } as Prisma.InputJsonValue,
+                },
+              });
+            }
+          } catch (persistErr) {
+            console.error("pollChatMediaVideo persist error:", persistErr);
+          }
           const href = studioEditorPath(canvas.id, session.id);
           const subject = (parsed.data.prompt ?? "").trim().slice(0, 72);
           const title = messages.notify.generationDone.title.replaceAll(

@@ -51,6 +51,21 @@ export function freshSuggestions(
     .filter((s) => s.length > 0 && !used.has(s.toLowerCase()));
 }
 
+function stringUrls(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (url): url is string => typeof url === "string" && url.trim().length > 0,
+  );
+}
+
+function firstUrls(...groups: unknown[]): string[] | undefined {
+  for (const group of groups) {
+    const urls = stringUrls(group);
+    if (urls.length > 0) return urls;
+  }
+  return undefined;
+}
+
 export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
   const meta =
     row.meta && typeof row.meta === "object" && !Array.isArray(row.meta)
@@ -104,22 +119,14 @@ export function dtoToLocal(row: ChatMessageDto): LocalChatMessage {
       : undefined,
     readyToGenerate: meta.readyToGenerate === true,
     format: typeof meta.format === "string" ? meta.format : undefined,
-    previewUrls: Array.isArray(historyItem?.previewUrls)
-      ? historyItem.previewUrls.filter(
-          (u): u is string => typeof u === "string",
-        )
-      : Array.isArray(meta.previewUrls)
-        ? meta.previewUrls.filter((u): u is string => typeof u === "string")
-        : undefined,
-    sourceUrls: Array.isArray(meta.sourceUrls)
-      ? meta.sourceUrls.filter((u): u is string => typeof u === "string")
-      : Array.isArray(historyItem?.previewUrls)
-        ? historyItem.previewUrls.filter(
-            (u): u is string => typeof u === "string",
-          )
-        : Array.isArray(meta.previewUrls)
-          ? meta.previewUrls.filter((u): u is string => typeof u === "string")
-          : undefined,
+    previewUrls: firstUrls(
+      historyItem?.previewUrls,
+      meta.previewUrls,
+      meta.mediaUrls,
+    ),
+    sourceUrls:
+      firstUrls(meta.sourceUrls, historyItem?.previewUrls, meta.previewUrls) ??
+      firstUrls(meta.mediaUrls),
   };
 }
 

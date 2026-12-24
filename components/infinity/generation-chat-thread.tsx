@@ -16,9 +16,15 @@ import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
 import { usePublishChat } from "@/hooks/use-publish-chat";
-import { formatPlacesOnCanvas, parseAgentFormat } from "@/lib/ai/formats";
+import { ChatSlideCarousel } from "@/components/infinity/chat-slide-carousel";
 import { GenerationEmptyCommands } from "@/components/infinity/generation-empty-commands";
 import { GenerationResultCard } from "@/components/infinity/generation-result-card";
+import {
+  formatAspectClass,
+  formatPlacesOnCanvas,
+  formatShowsSlideSkeletons,
+  parseAgentFormat,
+} from "@/lib/ai/formats";
 import {
   ThinkingTrace,
   type ThinkingStatus,
@@ -36,6 +42,7 @@ import {
   ChatMessageKind,
   ChatMessageRole,
 } from "@/lib/studio/chat-types";
+import { useInfinityStore } from "@/store/useInfinityStore";
 
 export function GenerationChatThread({
   chatMessages,
@@ -175,6 +182,26 @@ export function GenerationChatThread({
   const locale = useLocale();
   const hostRef = useRef<HTMLDivElement>(null);
   const publishChat = usePublishChat();
+  const busyMode = useInfinityStore((s) => s.busyMode);
+  const busyFormat = useInfinityStore((s) => s.busyFormat);
+  const busyAppendCount = useInfinityStore((s) => s.busyAppendCount);
+  const busyFrameCount = useInfinityStore((s) => s.busyFrameIds.length);
+  const generatingFormat = parseAgentFormat(busyFormat);
+  const generatingSlides =
+    (working &&
+      busyMode !== "analyze" &&
+      (formatShowsSlideSkeletons(generatingFormat) ||
+        (!busyFormat &&
+          (busyMode === "carousel" ||
+            busyMode === "image" ||
+            busyMode === "video")))) ||
+    (publishBusy &&
+      (!publishChat || publishChat.draft.layout === "carousel"));
+  const generatingCount =
+    busyFrameCount || busyAppendCount || slidesCount || 1;
+  const generatingAspect = formatAspectClass(
+    generatingFormat === "auto" ? "carousel" : generatingFormat,
+  );
   const locked = working || publishBusy;
   const empty =
     chatMessages.length === 0 &&
@@ -224,6 +251,7 @@ export function GenerationChatThread({
     traceSteps.length,
     working,
     publishBusy,
+    generatingSlides,
   ]);
 
   return (
@@ -461,6 +489,18 @@ export function GenerationChatThread({
                 }
                 variant="steps"
                 foldWhenDone={false}
+              />
+            </li>
+          ) : null}
+
+          {generatingSlides ? (
+            <li>
+              <ChatSlideCarousel
+                urls={[]}
+                slideCount={generatingCount}
+                generating
+                generatingLabel={labels.generatingSlide}
+                aspectClass={generatingAspect}
               />
             </li>
           ) : null}

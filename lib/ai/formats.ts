@@ -126,7 +126,7 @@ export function formatTraceLabelKey(format: AgentFormat): string {
   return "traceGenerate";
 }
 
-/** Visual formats are built on the canvas. Text, auto, and unknown stay in chat. */
+/** Visual formats and posts are built on the canvas. Auto and unknown stay in chat. */
 export function formatPlacesOnCanvas(format: AgentFormat): boolean {
   return (
     format === AgentFormat.Carousel ||
@@ -134,7 +134,8 @@ export function formatPlacesOnCanvas(format: AgentFormat): boolean {
     format === AgentFormat.Ad ||
     format === AgentFormat.Reel ||
     format === AgentFormat.Image ||
-    format === AgentFormat.Video
+    format === AgentFormat.Video ||
+    format === AgentFormat.Text
   );
 }
 

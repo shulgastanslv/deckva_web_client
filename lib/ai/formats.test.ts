@@ -49,8 +49,8 @@ describe("format placeholders", () => {
     assert.equal(lockRequestedFormat("auto", "nope"), "auto");
   });
 
-  it("keeps text in chat and catalog styles on visual formats", () => {
-    assert.equal(formatPlacesOnCanvas("text"), false);
+  it("places posts and visual formats on canvas; auto stays in chat", () => {
+    assert.equal(formatPlacesOnCanvas("text"), true);
     assert.equal(formatPlacesOnCanvas("auto"), false);
     assert.equal(formatPlacesOnCanvas("carousel"), true);
     assert.equal(formatPlacesOnCanvas("presentation"), true);

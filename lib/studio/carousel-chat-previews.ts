@@ -16,6 +16,7 @@ import type { LocalChatMessage } from "@/lib/studio/chat-message";
 
 function isCarouselMessage(item: LocalChatMessage): boolean {
   if (item.mediaKind) return false;
+  if (item.format === "text" && (item.frameCount ?? 0) === 0) return false;
   return (
     item.role === ChatMessageRole.Generation ||
     item.kind === ChatMessageKind.Media

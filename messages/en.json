@@ -4532,7 +4532,7 @@
       "resultBodyPresentation": "Presentation slides are on the canvas. Keep editing, or send a follow-up.",
       "resultBodyAd": "The ad layout is on the canvas. Keep editing, or send a follow-up.",
       "resultBodyReel": "The reel is on the canvas. Keep editing, or send a follow-up.",
-      "resultBodyText": "The post is ready. Copy it, or ask for another version.",
+      "resultBodyText": "The post is ready and on the canvas. Copy it, or ask for another version.",
       "somethingElse": "Something else",
       "agentWillDecide": "generate now",
       "skipGenerate": "Generate now",
