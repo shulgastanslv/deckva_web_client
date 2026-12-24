@@ -47,9 +47,13 @@ export type GenerateCarouselContent = {
   };
   slides?: GenerateSlideContent[];
   headline?: string;
+  title?: string;
+  hook?: string;
   body?: string;
   caption?: string;
   primary?: string;
+  cta?: string;
+  hashtags?: string[];
 };
 
 export type GenerateAssist = {

@@ -331,7 +331,7 @@ export async function generateChatCarousel(
       };
     }
 
-    const fabric = await readFabricExport(result);
+    const fabric = outFormat === "text" ? null : await readFabricExport(result);
     let generated = fabric ? infinityDocumentFromFabricExport(fabric) : null;
 
     const previewUrls = result.slidesContent
@@ -396,13 +396,7 @@ export async function generateChatCarousel(
         });
         return { success: false, error: messages.errors.emptyCarousel };
       }
-      const hasTextLayer = (generated?.objects ?? []).some((obj) => {
-        const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
-        return type === "textbox" || type === "i-text" || type === "text";
-      });
-      if (!generated || !hasTextLayer) {
-        generated = buildTextPostDocument({ text: postText, format: outFormat });
-      }
+      generated = buildTextPostDocument({ text: postText, format: outFormat });
     }
 
     const mediaOnlyVideo =

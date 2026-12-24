@@ -21,7 +21,7 @@ function extractObjects(canvasJSON: unknown): Record<string, unknown>[] {
   return objects.filter(
     (item): item is Record<string, unknown> =>
       Boolean(item) && typeof item === "object" && !Array.isArray(item),
-  );
+  ).filter((item) => item.infinityLayerRole !== "brand");
 }
 
 export function offsetObject(
@@ -130,6 +130,7 @@ export function infinityDocumentFromSlides(
     if (isInfinityDocument(raw)) {
       let span = FRAME_W;
       for (const obj of raw.objects) {
+        if (obj.infinityLayerRole === "brand") continue;
         objects.push(offsetObject(obj, offsetX, 0));
         if (obj.infinityKind !== "frame") continue;
         const width = typeof obj.width === "number" ? obj.width : 0;

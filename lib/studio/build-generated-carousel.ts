@@ -69,7 +69,7 @@ export async function buildDocumentFromGeneration(input: {
     };
   }
 
-  const fabric = await readFabricExport(result);
+  const fabric = input.format === "text" ? null : await readFabricExport(result);
   let document = fabric ? infinityDocumentFromFabricExport(fabric) : null;
 
   const httpPreviews = result.slidesContent
