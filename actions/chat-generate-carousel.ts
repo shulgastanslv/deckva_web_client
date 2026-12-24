@@ -256,12 +256,16 @@ export async function generateChatCarousel(
       result.format,
       parseAgentFormat(parsed.data.format),
     );
+    const postText =
+      outFormat === "text" || !formatPlacesOnCanvas(outFormat)
+        ? composeGeneratedTextPost({
+            title: result.title,
+            content: result.content,
+            assist: result.assist,
+          })
+        : "";
     if (!formatPlacesOnCanvas(outFormat)) {
-      const post = composeGeneratedTextPost({
-        title: result.title,
-        content: result.content,
-        assist: result.assist,
-      });
+      const post = postText;
       if (post.length < 2) {
         return { success: false, error: messages.errors.emptyCarousel };
       }
@@ -396,6 +400,24 @@ export async function generateChatCarousel(
       }
     }
 
+    if (outFormat === "text") {
+      if (postText.length < 2) {
+        await clearSkeletonCanvas({
+          canvasId: canvas.id,
+          userId,
+          existing,
+        });
+        return { success: false, error: messages.errors.emptyCarousel };
+      }
+      const hasTextLayer = (generated?.objects ?? []).some((obj) => {
+        const type = typeof obj.type === "string" ? obj.type.toLowerCase() : "";
+        return type === "textbox" || type === "i-text" || type === "text";
+      });
+      if (!generated || !hasTextLayer) {
+        generated = buildTextPostDocument({ text: postText, format: outFormat });
+      }
+    }
+
     const mediaOnlyVideo =
       !generated &&
       (outFormat === "video" || outFormat === "reel") &&
@@ -518,7 +540,7 @@ export async function generateChatCarousel(
           sourceUrls: chatPreviews,
           requestId: parsed.data.requestId,
           format: outFormat,
-          caption: result.assist?.caption ?? "",
+          caption: outFormat === "text" ? postText : (result.assist?.caption ?? ""),
           mediaJobId: result.media?.jobId ?? null,
           mediaKind: result.media?.kind ?? null,
           mediaUrls,
@@ -558,7 +580,7 @@ export async function generateChatCarousel(
       frameCount: historyItem.frameCount,
       sourceUrls: chatPreviews,
       format: outFormat,
-      caption: result.assist?.caption ?? "",
+      caption: outFormat === "text" ? postText : (result.assist?.caption ?? ""),
       mediaJobId: result.media?.jobId ?? null,
       mediaKind: result.media?.kind ?? null,
       mediaUrls,

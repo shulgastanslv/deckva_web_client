@@ -431,6 +431,12 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       useInfinityStore
         .getState()
         .setTitle(stripSelectedObjectHint(result.title) || result.title);
+      const previewUrls =
+        result.mediaKind === "video" && mediaUrls.length > 0
+          ? mediaUrls
+          : result.historyItem.previewUrls.length > 0
+            ? result.historyItem.previewUrls
+            : mediaUrls;
       host.setChatMessages((prev) => [
         ...prev,
         {
@@ -440,8 +446,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
             result.caption?.trim() ||
             stripSelectedObjectHint(result.title) ||
             result.title,
-          previewUrls: result.historyItem.previewUrls,
-          sourceUrls: result.sourceUrls,
+          previewUrls,
+          sourceUrls:
+            result.sourceUrls.length > 0 ? result.sourceUrls : previewUrls,
           createdAt: result.historyItem.createdAt,
           styleName:
             result.historyItem.style || styleNameRef.current || undefined,
@@ -449,6 +456,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           frameCount: result.frameCount,
           groupId: result.historyItem.groupId ?? result.historyItem.id,
           format: result.format,
+          mediaKind:
+            result.mediaKind === "video" || result.mediaKind === "image"
+              ? result.mediaKind
+              : undefined,
         },
       ]);
       host.setAnswers([]);
