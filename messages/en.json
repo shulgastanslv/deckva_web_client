@@ -182,10 +182,9 @@
         "image": "Image",
         "video": "Video"
       },
-      "library": {
-        "title": "Help grow the library",
-        "body": "Deckva is just getting started. Generate a carousel and publish it so others can build on your work.",
-        "action": "Create a carousel"
+      "social": {
+        "title": "Follow <brand>Deckva</brand>",
+        "body": "Get post ideas, carousel examples and the latest studio updates."
       },
       "comingSoon": "Coming soon",
       "mcpNote": "MCP is available for every account: connect Deckva from Cursor or Claude, or plug your own MCP servers into the studio.",

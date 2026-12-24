@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { ArrowUpRightIcon } from "@/components/icons/arrow-up-right";
+import { TelegramIcon, ThreadsIcon } from "@/components/landing/brand-icons";
 import { Button } from "@/components/ui/button";
+import { SOCIAL_LINKS } from "@/lib/social";
 import { RunKind } from "@/lib/studio/chat-types";
 
 const mediaTools = [
@@ -85,31 +87,50 @@ export function StudioHomeTools({
         </Link>
       </p>
 
-      <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#f1ebf9] text-foreground dark:bg-muted/20 @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[17cqw] @min-[44rem]:items-center">
-        <div className="relative z-10 px-5 pt-6 text-left @min-[44rem]:w-[52%] @min-[44rem]:max-w-xl @min-[44rem]:px-7 @min-[44rem]:py-6 @min-[64rem]:px-9">
-          <h2 className="text-balance text-[22px] leading-tight font-semibold tracking-tight @min-[56rem]:text-2xl">
-            {t("library.title")}
+      <section className="relative mt-5 overflow-hidden rounded-md bg-[#f6f12d] text-foreground dark:bg-[#1b1b19] @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[22cqw] @min-[44rem]:items-center">
+        <div className="px-4 py-6 text-left @min-[44rem]:w-[54%] @min-[44rem]:px-[3cqw]">
+          <h2 className="text-[clamp(1.375rem,6cqw,2.5rem)] leading-[1.15] font-black tracking-[-0.055em] uppercase @min-[44rem]:text-[3.1cqw]">
+            {t.rich("social.title", {
+              brand: (name) => (
+                <span className="inline-block -rotate-3 bg-foreground px-[0.16em] text-[#f6f12d] dark:bg-[#f6f12d] dark:text-background">
+                  {name}
+                </span>
+              ),
+            })}
           </h2>
-          <p className="mt-2 max-w-md text-pretty text-[15px] leading-relaxed text-foreground/75 @min-[64rem]:text-sm">
-            {t("library.body")}
+          <p className="mt-3 max-w-md text-sm leading-snug font-medium text-pretty @min-[64rem]:text-base">
+            {t("social.body")}
           </p>
-          <Button
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelectFormat(RunKind.Carousel)}
-            className="mt-4 border-none bg-foreground text-background hover:bg-foreground/90"
-          >
-            {t("library.action")}
-            <ArrowUpRightIcon className="size-5 stroke-[1.5]" />
-          </Button>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button
+              asChild
+              className="border-none bg-foreground font-semibold text-background hover:bg-foreground/85 focus-visible:ring-foreground/50"
+            >
+              <Link href={SOCIAL_LINKS.threads} target="_blank" rel="noopener noreferrer">
+                <ThreadsIcon className="size-5" />
+                Threads
+                <ArrowUpRightIcon aria-hidden className="hidden size-3.5 stroke-[1.5] @min-[21rem]:block" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              className="border-none bg-blue-700 font-semibold text-white hover:bg-blue-800 focus-visible:ring-foreground/50 dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <Link href={SOCIAL_LINKS.telegram} target="_blank" rel="noopener noreferrer">
+                <TelegramIcon className="size-5" />
+                Telegram
+                <ArrowUpRightIcon aria-hidden className="hidden size-3.5 stroke-[1.5] @min-[21rem]:block" />
+              </Link>
+            </Button>
+          </div>
         </div>
         <Image
-          src="/studio/home/library.webp"
+          src="/studio/home/social-collage.webp"
           alt=""
           width={1280}
-          height={518}
+          height={720}
           unoptimized
-          className="pointer-events-none w-full mask-t-from-85% select-none @min-[44rem]:absolute @min-[44rem]:inset-y-0 @min-[44rem]:right-0 @min-[44rem]:h-full @min-[44rem]:w-[52%] @min-[44rem]:object-cover @min-[44rem]:mask-t-from-100% @min-[44rem]:mask-l-from-90% @min-[64rem]:w-[55%]"
+          className="pointer-events-none object-cover select-none @max-[44rem]:-ml-[6%] @max-[44rem]:h-[52cqw] @max-[44rem]:w-[106%] @max-[44rem]:max-w-none @min-[44rem]:absolute @min-[44rem]:inset-y-0 @min-[44rem]:right-0 @min-[44rem]:h-full @min-[44rem]:w-[46%]"
         />
       </section>
     </div>
