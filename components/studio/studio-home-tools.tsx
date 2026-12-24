@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { RunKind } from "@/lib/studio/chat-types";
 
+const showSocialBanner = false;
+
 const mediaTools = [
   RunKind.Carousel,
   RunKind.Presentation,
@@ -87,6 +89,7 @@ export function StudioHomeTools({
         </Link>
       </p>
 
+      {showSocialBanner ? (
       <section className="relative mt-5 overflow-hidden rounded-md bg-[#f6f12d] text-foreground dark:bg-[#1b1b19] @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[22cqw] @min-[44rem]:items-center">
         <div className="px-4 py-6 text-left @min-[44rem]:w-[54%] @min-[44rem]:px-[3cqw]">
           <h2 className="text-[clamp(1.375rem,6cqw,2.5rem)] leading-[1.15] font-black tracking-[-0.055em] uppercase @min-[44rem]:text-[3.1cqw]">
@@ -127,6 +130,7 @@ export function StudioHomeTools({
           className="pointer-events-none object-cover select-none @max-[44rem]:-ml-[6%] @max-[44rem]:h-[52cqw] @max-[44rem]:w-[106%] @max-[44rem]:max-w-none @min-[44rem]:absolute @min-[44rem]:inset-y-0 @min-[44rem]:right-0 @min-[44rem]:h-full @min-[44rem]:w-[46%]"
         />
       </section>
+      ) : null}
     </div>
   );
 }
