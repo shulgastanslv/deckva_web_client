@@ -6,7 +6,7 @@ import { asRecord } from "@/lib/ai/json";
 import { readFabricExport } from "@/lib/ai/read-fabric-doc";
 import { readSlideImagesAsDataUrls } from "@/lib/ai/read-slide-images";
 import type { GenerateCarouselResult } from "@/lib/ai/types";
-import { buildGenerationDocument } from "@/lib/infinity/build-generation-document";
+import { buildGenerationDocument, buildTextPostDocument } from "@/lib/infinity/build-generation-document";
 import { infinityDocumentFromFabricExport } from "@/lib/infinity/from-slides";
 import { stampGenerationId } from "@/lib/infinity/merge-generated-frames";
 import type {
@@ -77,6 +77,20 @@ export async function buildDocumentFromGeneration(input: {
         /^https?:\/\//i.test(url) || /^data:image\//i.test(url),
     )
     .slice(0, 8);
+
+  if (!document && input.format === "text") {
+    const content = asRecord(result.content) ?? {};
+    document = buildTextPostDocument({
+      title: typeof content.title === "string" ? content.title : result.title,
+      hook: typeof content.hook === "string" ? content.hook : "",
+      body: typeof content.body === "string" ? content.body : "",
+      cta: typeof content.cta === "string" ? content.cta : "",
+      hashtags: Array.isArray(content.hashtags)
+        ? content.hashtags.filter((tag): tag is string => typeof tag === "string")
+        : result.assist?.hashtags,
+    });
+    if (document.objects.length === 0) document = null;
+  }
 
   if (!document) {
     const framed = input.format ? formatUsesSlideFrames(input.format) : true;

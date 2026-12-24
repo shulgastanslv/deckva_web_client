@@ -102,6 +102,67 @@ export function buildGenerationDocument(input: {
   };
 }
 
+function textHeight(text: string, size: number, width: number): number {
+  const chars = Math.max(3, Math.floor(width / Math.max(8, size * 0.72)));
+  const lines = text.split("\n").reduce((sum, part) => {
+    if (!part) return sum + 1;
+    return sum + Math.max(1, Math.ceil(part.length / chars));
+  }, 0);
+  return lines * size * 1.42 + 16;
+}
+
+/** Place a generated post as free text objects, without a slide frame. */
+export function buildTextPostDocument(input: {
+  title?: string | null;
+  hook?: string | null;
+  body?: string | null;
+  cta?: string | null;
+  hashtags?: string[] | null;
+}): InfinityDocument {
+  const blocks = [
+    { text: (input.hook || input.title || "").trim(), size: 64, weight: "bold", role: "heading" },
+    { text: (input.body || "").trim(), size: 36, weight: "normal", role: "body" },
+    { text: (input.cta || "").trim(), size: 32, weight: "bold", role: "cta" },
+    {
+      text: (input.hashtags ?? []).map((tag) => tag.trim()).filter(Boolean).join(" "),
+      size: 28,
+      weight: "normal",
+      role: "caption",
+    },
+  ];
+  const objects: Record<string, unknown>[] = [];
+  let top = 48;
+  for (const block of blocks) {
+    if (!block.text) continue;
+    const height = textHeight(block.text, block.size, 960);
+    objects.push({
+      type: "textbox",
+      version: "6.0.0",
+      originX: "left",
+      originY: "top",
+      left: 60,
+      top,
+      width: 960,
+      height,
+      text: block.text,
+      fontSize: block.size,
+      fill: "#171717",
+      fontFamily: "Manrope",
+      fontWeight: block.weight,
+      textAlign: "left",
+      lineHeight: 1,
+      selectable: true,
+      name: block.role,
+      infinityLayerRole: block.role,
+    });
+    top += height + 28;
+  }
+  return {
+    ...emptyInfinityDocument(),
+    objects,
+  };
+}
+
 export function draftCanvasTitle(topic: string, fallback: string): string {
   const trimmed = topic.trim().replace(/\s+/g, " ");
   if (!trimmed) return fallback;
