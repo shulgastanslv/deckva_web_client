@@ -82,13 +82,6 @@ export function StudioHomeTools({
         </div>
       </section>
 
-      <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
-        {t("mcpNote")}{" "}
-        <Link href="/studio/mcp" className="text-foreground underline-offset-2 hover:underline">
-          {t("mcpAction")}
-        </Link>
-      </p>
-
       {showSocialBanner ? (
       <section className="relative mt-5 overflow-hidden rounded-md bg-[#f6f12d] text-foreground dark:bg-[#1b1b19] @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[22cqw] @min-[44rem]:items-center">
         <div className="px-4 py-6 text-left @min-[44rem]:w-[54%] @min-[44rem]:px-[3cqw]">

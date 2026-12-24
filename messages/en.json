@@ -187,8 +187,6 @@
         "body": "Get post ideas, carousel examples and the latest studio updates."
       },
       "comingSoon": "Coming soon",
-      "mcpNote": "MCP is available for every account: connect Deckva from Cursor or Claude, or plug your own MCP servers into the studio.",
-      "mcpAction": "Open MCP",
       "publicFeed": "Public work",
       "publicFeedEmpty": "No public work yet. Make an asset, slide, or element public.",
       "feedFilter": {
