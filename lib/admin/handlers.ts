@@ -16,8 +16,6 @@ import {
   handleFeedback,
   handleReports,
   handleSettings,
-  handleSkills,
-  handleStyles,
 } from "@/lib/admin/handlers-rest";
 import { AdminHttpError } from "@/lib/admin/errors";
 import { requireStaff, type StaffActor } from "@/lib/admin/guard";
@@ -171,8 +169,6 @@ export async function handleAdminApi(
   if (resource === "folders") return handleFolders(ctx as never, method);
   if (resource === "connectors") return handleConnectors(ctx as never, method);
   if (resource === "brand-kits") return handleBrandKits(ctx as never, method);
-  if (resource === "skills") return handleSkills(ctx as never, method);
-  if (resource === "styles") return handleStyles(ctx as never, method);
   if (resource === "jobs") return handleJobs(ctx as never, method);
   if (resource === "reports") return handleReports(ctx as never, method);
   if (resource === "feedback") return handleFeedback(ctx as never, method);

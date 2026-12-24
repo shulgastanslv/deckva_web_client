@@ -124,8 +124,6 @@ export const ChatIdPrefix = {
   local: "local-",
   localUser: "local-user-",
   localAnswer: "local-answer-",
-  localSkill: "local-skill-",
-  localAssistantSkill: "local-assistant-skill-",
   finish: "finish-",
   user: "user-",
   chatFallback: "chat-",
@@ -143,18 +141,6 @@ export function chatLocalAnswerId(
   now = Date.now(),
 ): `${typeof ChatIdPrefix.localAnswer}${number}` {
   return `${ChatIdPrefix.localAnswer}${now}`;
-}
-
-export function chatLocalSkillId(
-  styleId: string,
-): `${typeof ChatIdPrefix.localSkill}${string}` {
-  return `${ChatIdPrefix.localSkill}${styleId}`;
-}
-
-export function chatLocalAssistantSkillId(
-  now = Date.now(),
-): `${typeof ChatIdPrefix.localAssistantSkill}${number}` {
-  return `${ChatIdPrefix.localAssistantSkill}${now}`;
 }
 
 export function chatUserMessageId(
@@ -238,7 +224,6 @@ export const CacheTag = {
   publicFeed: "public-feed",
   brandKits: "brand-kits",
   connectors: "connectors",
-  personalStyles: "personal-styles",
   profile: "profile",
 } as const;
 
@@ -258,8 +243,6 @@ export const QueryKeyRoot = {
   publicFeed: "public-feed",
   brandKits: "brand-kits",
   connectors: "connectors",
-  styles: "styles",
-  personalStyles: "personal-styles",
   profile: "profile",
   fonts: "fonts",
 } as const;
@@ -312,11 +295,6 @@ export const queryKeys = {
       [...queryKeys.connectors.all, "analytics", period] as const,
     detail: (provider: string) =>
       [...queryKeys.connectors.all, "detail", provider] as const,
-  },
-  styles: {
-    ai: () => [QueryKeyRoot.studio, QueryKeyRoot.styles] as const,
-    personal: () =>
-      [QueryKeyRoot.studio, QueryKeyRoot.personalStyles] as const,
   },
   mockups: {
     list: () => [QueryKeyRoot.studio, "mockups"] as const,

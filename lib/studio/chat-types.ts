@@ -1,5 +1,7 @@
 /** Shared chat / generation enums (const objects — no magic strings). */
 
+import { GenerationFormat } from "@/lib/ai/formats";
+
 export const ChatMessageRole = {
   User: "user",
   Assistant: "assistant",
@@ -25,53 +27,17 @@ export const MediaKind = {
 } as const;
 export type MediaKind = (typeof MediaKind)[keyof typeof MediaKind];
 
-export const RunKind = {
-  Carousel: "carousel",
-  Image: "image",
-  Video: "video",
-  Presentation: "presentation",
-  Ad: "ad",
-  Reel: "reel",
-  Text: "text",
-} as const;
+export const RunKind = GenerationFormat;
 export type RunKind = (typeof RunKind)[keyof typeof RunKind];
 
-export const ChatCommandKind = {
-  Carousel: "carousel",
-  Image: "image",
-  Video: "video",
-  Presentation: "presentation",
-  Ad: "ad",
-  Reel: "reel",
-  Text: "text",
-  Style: "style",
-  Personal: "personal",
-  SkillCreator: "skill-creator",
-} as const;
-export type ChatCommandKind =
-  (typeof ChatCommandKind)[keyof typeof ChatCommandKind];
-
-export const PersonalStyleKind = {
-  Carousel: "CAROUSEL",
-  Image: "IMAGE",
-  Video: "VIDEO",
-} as const;
-export type PersonalStyleKind =
-  (typeof PersonalStyleKind)[keyof typeof PersonalStyleKind];
+export const ChatCommandKind = RunKind;
+export type ChatCommandKind = RunKind;
 
 export const PanelVariant = {
   Sidebar: "sidebar",
   Fullscreen: "fullscreen",
 } as const;
 export type PanelVariant = (typeof PanelVariant)[keyof typeof PanelVariant];
-
-export const ChatCommandsTab = {
-  Explore: "explore",
-  Favorites: "favorites",
-  Personal: "personal",
-} as const;
-export type ChatCommandsTab =
-  (typeof ChatCommandsTab)[keyof typeof ChatCommandsTab];
 
 /** OpenRouter / deckva_ai video job statuses treated as finished. */
 export const VIDEO_DONE_STATUSES = new Set([

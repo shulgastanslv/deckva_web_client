@@ -164,11 +164,11 @@ export const DOC_PAGES: DocPage[] = [
       ru: [
         h2("home", "Главная студии"),
         p(
-          "После входа откройте /studio. Там поле темы, навыки, недавние проекты и публичная лента. Промпт запускает генерацию карусели. Пустой канвас открывает чистый холст без готовых слайдов.",
+          "После входа откройте /studio. Здесь можно создать новую работу, продолжить недавний проект или найти пример в публичной ленте. Чтобы начать с нуля, откройте пустой холст.",
         ),
         ul([
-          "Тема — обычный текст: ниша, аудитория, тон, число слайдов, если оно важно.",
-          "Навык задаёт структуру промпта и может сохранить стиль генерации.",
+          "Выберите формат: карусель, презентация, рилс, реклама, пост, изображение или видео.",
+          "Опишите тему, аудиторию и тон. Для карусели или презентации можно указать число слайдов.",
           "Шаблон из ленты открывает копию в вашем редакторе.",
         ]),
         h2("projects", "Проекты"),
@@ -187,11 +187,11 @@ export const DOC_PAGES: DocPage[] = [
       en: [
         h2("home", "Studio home"),
         p(
-          "After sign-in, open /studio. You get the topic field, skills, recent projects, and the public feed. A prompt starts carousel generation. An empty canvas opens a clean board with no slides yet.",
+          "After signing in, open /studio to create something new, resume a recent project, or browse the public feed for ideas. To start from scratch, open a blank canvas.",
         ),
         ul([
-          "A topic is plain language: niche, audience, tone, and slide count if it matters.",
-          "A skill shapes the prompt and can keep a generation style.",
+          "Choose a format: carousel, presentation, reel, ad, post, image, or video.",
+          "Describe the topic, audience, and tone. For a carousel or presentation, you can specify the slide count.",
           "A feed template opens a copy in your editor.",
         ]),
         h2("projects", "Projects"),
@@ -210,11 +210,11 @@ export const DOC_PAGES: DocPage[] = [
       be: [
         h2("home", "Галоўная студыі"),
         p(
-          "Пасля ўваходу адкрыйце /studio. Там поле тэмы, навыкі, нядаўнія праекты і публічная стужка. Промпт запускае генерацыю каруселі. Пусты канвас адкрывае чысты холст.",
+          "Пасля ўваходу адкрыйце /studio. Тут можна стварыць новую працу, працягнуць нядаўні праект або знайсці прыклад у публічнай стужцы. Каб пачаць з нуля, адкрыйце пустое палатно.",
         ),
         ul([
-          "Тэма — звычайны тэкст: ніша, аўдыторыя, тон, колькасць слайдаў.",
-          "Навык задае структуру промпта.",
+          "Выберыце фармат: карусель, прэзентацыя, рылс, рэклама, пост, выява або відэа.",
+          "Апішыце тэму, аўдыторыю і тон. Для каруселі або прэзентацыі можна ўказаць колькасць слайдаў.",
           "Шаблон са стужкі адкрывае копію ў вашым рэдактары.",
         ]),
         h2("projects", "Праекты"),
@@ -882,23 +882,23 @@ export const DOC_PAGES: DocPage[] = [
     "work",
     t("Чат и генерация", "Chat and generation", "Чат і генерацыя"),
     t(
-      "Как собрать карусель и править её запросом.",
-      "How to build a carousel and edit it with a request.",
-      "Як сабраць карусель і правіць яе запытам.",
+      "Как выбрать формат, собрать карусель и править её в чате.",
+      "How to choose a format, build a carousel, and edit it in chat.",
+      "Як выбраць фармат, сабраць карусель і правіць яе ў чаце.",
     ),
     {
       ru: [
+        h2("formats", "Выбор формата"),
+        p(
+          "Введите / в поле сообщения и выберите, что создать: карусель, презентацию, рилс, рекламу, пост, изображение или видео. Затем опишите задачу.",
+        ),
         h2("generate", "Собрать карусель"),
         p(
-          "В чате опишите тему. Редактор может уточнить число слайдов, бренд и визуальный стиль, затем собрать фреймы. Готовые слайды появляются на холсте, и их можно править сразу.",
+          "Выберите «Карусель» и опишите тему. Редактор может уточнить число слайдов и бренд. Готовые слайды появятся на холсте, где их можно сразу отредактировать.",
         ),
         h2("edit", "Правка запросом"),
         p(
           "Выделите слайд, фото или текст и напишите, что изменить: заменить фото, переоформить слайд, поменять цвет. Запрос работает вместе с ручной правкой, а не вместо неё.",
-        ),
-        h2("skills", "Навыки и стиль"),
-        p(
-          "Навык сохраняет бриф и параметры генерации. Стиль держит число слайдов и бренд. Перед сборкой можно взять сохранённый стиль или оставить авто.",
         ),
         h2("credits", "Генерации"),
         p(
@@ -909,17 +909,17 @@ export const DOC_PAGES: DocPage[] = [
         ),
       ],
       en: [
+        h2("formats", "Choosing a format"),
+        p(
+          "Type / in the message field and choose what to create: a carousel, presentation, reel, ad, post, image, or video. Then describe what you need.",
+        ),
         h2("generate", "Build a carousel"),
         p(
-          "Describe a topic in chat. The editor may ask for slide count, brand, and visual style, then build the frames. Finished slides appear on the canvas and can be edited at once.",
+          "Choose Carousel and describe your topic. The editor may ask about slide count and branding. You can edit the slides as soon as they appear on the canvas.",
         ),
         h2("edit", "Edit with a request"),
         p(
           "Select a slide, photo, or text and say what to change: replace a photo, restyle a slide, recolor an object. A request works with hand edits, not instead of them.",
-        ),
-        h2("skills", "Skills and style"),
-        p(
-          "A skill stores the brief and generation settings. A style keeps slide count and brand. Before the build you can use a saved style or leave it on auto.",
         ),
         h2("credits", "Generations"),
         p(
@@ -930,17 +930,17 @@ export const DOC_PAGES: DocPage[] = [
         ),
       ],
       be: [
+        h2("formats", "Выбар фармату"),
+        p(
+          "Увядзіце / у полі паведамлення і выберыце, што стварыць: карусель, прэзентацыю, рылс, рэкламу, пост, выяву або відэа. Затым апішыце задачу.",
+        ),
         h2("generate", "Сабраць карусель"),
         p(
-          "У чаце апішыце тэму. Рэдактар можа ўдакладніць колькасць слайдаў, брэнд і стыль, затым сабраць фрэймы.",
+          "Выберыце «Карусель» і апішыце тэму. Рэдактар можа ўдакладніць колькасць слайдаў і брэнд. Гатовыя слайды з’явяцца на палатне, дзе іх можна адразу адрэдагаваць.",
         ),
         h2("edit", "Праўка запытам"),
         p(
           "Вылучыце слайд, фота або тэкст і напішыце, што змяніць. Запыт працуе разам з ручной праўкай.",
-        ),
-        h2("skills", "Навыкі і стыль"),
-        p(
-          "Навык захоўвае брыф і параметры генерацыі. Стыль трымае колькасць слайдаў і брэнд.",
         ),
         h2("credits", "Генерацыі"),
         p(
@@ -1229,7 +1229,6 @@ export const DOC_PAGES: DocPage[] = [
           "deckva_list_canvases — список каруселей",
           "deckva_get_canvas — карусель и ссылка в редактор",
           "deckva_create_canvas — пустой холст",
-          "deckva_list_styles — стили",
           "deckva_list_brand_kits — бренд-киты",
           "deckva_generate_carousel — генерация в рамках лимита аккаунта",
         ]),
@@ -1320,7 +1319,6 @@ Accept: application/json, text/event-stream
           "deckva_list_canvases — list carousels",
           "deckva_get_canvas — carousel and editor link",
           "deckva_create_canvas — empty canvas",
-          "deckva_list_styles — styles",
           "deckva_list_brand_kits — brand kits",
           "deckva_generate_carousel — generate within the account limit",
         ]),
@@ -1411,7 +1409,6 @@ Accept: application/json, text/event-stream
           "deckva_list_canvases — спіс каруселяў",
           "deckva_get_canvas — карусель і спасылка ў рэдактар",
           "deckva_create_canvas — пусты холст",
-          "deckva_list_styles — стылі",
           "deckva_list_brand_kits — брэнд-кіты",
           "deckva_generate_carousel — генерацыя ў межах ліміту акаўнта",
         ]),

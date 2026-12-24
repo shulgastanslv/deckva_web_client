@@ -1,28 +1,4 @@
-import {
-  isBuiltinFormatCommand,
-  type ChatCommand,
-} from "@/lib/studio/chat-commands";
-
 import type { AttachedAsset } from "./types";
-
-export function intentFromCommand(
-  command: ChatCommand | null,
-  selectedStyleName: string | null,
-) {
-  if (!command) {
-    return {
-      styleName: selectedStyleName,
-      personalStyleId: null as string | null,
-      builtinSlash: null as string | null,
-    };
-  }
-  const isBuiltin = isBuiltinFormatCommand(command);
-  return {
-    styleName: command.styleName ?? (isBuiltin ? null : selectedStyleName),
-    personalStyleId: command.personalId ?? null,
-    builtinSlash: isBuiltin ? command.slash : null,
-  };
-}
 
 export function revokeAttachedPreviews(assets: AttachedAsset[]) {
   for (const asset of assets) {

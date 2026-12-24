@@ -6,11 +6,7 @@ import { stashPendingAssetIds, fileToDataUrl } from "@/lib/studio/pending-assets
 import { stashPendingAgentFiles } from "@/lib/studio/pending-agent-files";
 import { clipAgentFiles, isAgentDocumentFile } from "@/lib/ai/files";
 import { defaultSlidesCount } from "@/lib/ai/formats";
-import {
-  clipPipelineSlidesCount,
-  clipPipelineStyleName,
-  clipPipelineTopic,
-} from "@/lib/studio/generation-pipeline";
+import { clipPipelineTopic } from "@/lib/studio/generation-pipeline";
 import { stashStudioIntent } from "@/lib/studio/pending-intent";
 import { useInfinityStore } from "@/store/useInfinityStore";
 import { studioEditorPath } from "@/lib/keys";
@@ -19,12 +15,7 @@ import {
   resolveAgentFormat,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
-import {
-  extractSkillFacts,
-  pipelineTopicWithSkill,
-} from "@/lib/studio/skill-facts";
 
-import { intentFromCommand } from "./helpers";
 import type { AttachedAsset } from "./types";
 
 export async function startPromptGenerate(host: {
@@ -33,8 +24,6 @@ export async function startPromptGenerate(host: {
   topic: string;
   status: string;
   attached: AttachedAsset[];
-  selectedStyleName: string | null;
-  locale: string;
   language: "ru" | "en" | "be";
   activeCommand: ChatCommand | null;
   thinking: boolean;
@@ -50,7 +39,8 @@ export async function startPromptGenerate(host: {
   push: (href: string) => void;
 }) {
   if (host.busy || host.uploadsBusy) return;
-  if (host.topic.length < 2) {
+  const topic = clipPipelineTopic(host.topic);
+  if (topic.length < 2) {
     toast.error(
       host.tPrompt.has("topicRequired")
         ? host.tPrompt("topicRequired")
@@ -67,35 +57,9 @@ export async function startPromptGenerate(host: {
     .filter((row) => row.status === "ready" && row.assetId)
     .map((row) => row.assetId!);
 
-  const facts = extractSkillFacts(host.activeCommand?.promptTemplate);
-  const topicWithSkill = pipelineTopicWithSkill(
-    host.topic,
-    host.activeCommand,
-  );
-  if (topicWithSkill.length < 2) {
-    toast.error(
-      host.tPrompt.has("topicRequired")
-        ? host.tPrompt("topicRequired")
-        : messages.errors.topicRequired,
-    );
-    return;
-  }
-  const title =
-    clipPipelineTopic(host.topic).slice(0, 120) || topicWithSkill.slice(0, 120);
-  const commandIntent = intentFromCommand(
-    host.activeCommand,
-    host.selectedStyleName,
-  );
+  const title = topic.slice(0, 120);
   const format = resolveAgentFormat(host.activeCommand);
-  const slidesCount = clipPipelineSlidesCount(
-    host.activeCommand?.slidesCount ??
-      facts.slidesCount ??
-      defaultSlidesCount(format),
-    defaultSlidesCount(format),
-  );
-  const styleName = clipPipelineStyleName(
-    commandIntent.styleName ?? facts.styleName,
-  );
+  const slidesCount = defaultSlidesCount(format);
   const mediaOnly = format === "image" || format === "video";
 
   host.setBusy(true);
@@ -103,11 +67,11 @@ export async function startPromptGenerate(host: {
     const result = mediaOnly
       ? await createEmptyCanvas({ title, isPublic: false })
       : await startGenerateCanvas({
-          topic: topicWithSkill,
+          topic,
           title,
           language: host.language,
           slidesCount,
-          styleName,
+          styleName: null,
           isPublic: false,
         });
     if (result.success === false) {
@@ -134,27 +98,19 @@ export async function startPromptGenerate(host: {
     }
 
     const brandState = useInfinityStore.getState();
-    const brand =
-      host.activeCommand?.brandHandle?.trim() ||
-      facts.brandHandle ||
-      brandState.brandKitName;
     stashStudioIntent({
       type: "generate",
       canvasId: result.id,
-      topic: topicWithSkill,
+      topic,
       title: result.title,
       slidesCount,
-      styleName,
+      styleName: null,
       language: host.language,
-      brand,
+      brand: brandState.brandKitName,
       brandKitId: brandState.brandKitId,
       flow: "chat",
       thinking: mediaOnly ? false : host.thinking,
       skipQuestions: mediaOnly || !host.thinking,
-      personalStyleId: commandIntent.personalStyleId,
-      builtinSlash:
-        commandIntent.builtinSlash ??
-        (format === "auto" ? null : format),
       format,
     });
     useInfinityStore.getState().setCanvasRevealed(false);

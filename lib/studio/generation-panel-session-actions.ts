@@ -14,15 +14,8 @@ export function useGenerationPanelSessionActions(host: {
   activeSessionId: string | null;
   renameDraft: string;
   pendingBriefTextRef: MutableRefObject<string>;
-  pendingGenerateRef: MutableRefObject<{
-    text: string;
-    answers: string[];
-    sessionId: string;
-    replaceLastGeneration?: boolean;
-  } | null>;
   setChatMessages: Dispatch<SetStateAction<LocalChatMessage[]>>;
   setAnswers: Dispatch<SetStateAction<string[]>>;
-  setAwaitingConsent: (value: boolean) => void;
   setTopic: Dispatch<SetStateAction<string>>;
   setTraceSteps: Dispatch<SetStateAction<ThinkingStep[]>>;
   setTraceStatus: Dispatch<SetStateAction<ThinkingStatus>>;
@@ -32,16 +25,13 @@ export function useGenerationPanelSessionActions(host: {
   setRenamingSessionId: Dispatch<SetStateAction<string | null>>;
 }) {
   const pendingBriefTextRef = host.pendingBriefTextRef;
-  const pendingGenerateRef = host.pendingGenerateRef;
   const resetThread = () => {
     host.setChatMessages([]);
     host.setAnswers([]);
-    host.setAwaitingConsent(false);
     host.setTopic("");
     host.setTraceSteps([]);
     host.setTraceStatus("done");
     pendingBriefTextRef.current = "";
-    pendingGenerateRef.current = null;
   };
 
   const loadSession = async (sessionId: string) => {
@@ -51,7 +41,6 @@ export function useGenerationPanelSessionActions(host: {
       host.setChatMessages,
       host.setAnswers,
       host.setBriefField,
-      host.setAwaitingConsent,
       host.setTraceSteps,
       host.setTraceStatus,
     );

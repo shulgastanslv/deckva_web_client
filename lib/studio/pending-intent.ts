@@ -1,3 +1,4 @@
+import type { AgentFormat } from "@/lib/ai/formats";
 import { SessionStorageKey } from "@/lib/keys";
 import {
   browserSessionStorage,
@@ -8,7 +9,6 @@ import { studioGenerateIntentSchema } from "@/schemas/storage";
 import type { z } from "zod";
 
 export type StudioGenerateFlow = "chat" | "direct";
-export type StudioChatMode = "generate" | "skill-creator";
 
 export type StudioGenerateIntent = {
   type: "generate";
@@ -28,15 +28,9 @@ export type StudioGenerateIntent = {
   thinking?: boolean;
   /** Skip AI questions and generate immediately. */
   skipQuestions?: boolean;
-  /** skill-creator opens chat with Skill Creator chip (no carousel analyze). */
-  mode?: StudioChatMode;
-  /** Prefill personal style as active slash command. */
-  personalStyleId?: string | null;
-  /** Prefill builtin slash command (image | video | carousel). */
-  builtinSlash?: string | null;
   /** Public work used as the style source. Slides are not copied into assets. */
   publicWorkId?: string | null;
-  format?: string | null;
+  format?: AgentFormat | null;
 };
 
 const KEY = SessionStorageKey.studioGenerateIntent;
@@ -44,22 +38,9 @@ const KEY = SessionStorageKey.studioGenerateIntent;
 function normalizeIntent(
   row: z.infer<typeof studioGenerateIntentSchema>,
 ): StudioGenerateIntent | null {
-  const mode = row.mode === "skill-creator" ? "skill-creator" : "generate";
   const topic = row.topic.trim();
-  const styleName = row.styleName?.trim() ? row.styleName.trim() : null;
-  const personalStyleId = row.personalStyleId?.trim()
-    ? row.personalStyleId.trim()
-    : null;
-  const builtinSlash = row.builtinSlash?.trim() ? row.builtinSlash.trim() : null;
-  if (
-    mode === "generate" &&
-    topic.length < 2 &&
-    !styleName &&
-    !personalStyleId &&
-    !builtinSlash
-  ) {
-    return null;
-  }
+  const builtinSlash = row.builtinSlash ?? null;
+  if (topic.length < 2 && !builtinSlash) return null;
 
   return {
     type: "generate",
@@ -70,7 +51,7 @@ function normalizeIntent(
       typeof row.slidesCount === "number" && row.slidesCount >= 1
         ? Math.min(20, row.slidesCount)
         : 6,
-    styleName,
+    styleName: row.publicWorkId ? row.styleName?.trim() || null : null,
     language: row.language?.trim() ? row.language.trim() : "ru",
     brand: row.brand?.trim() ? row.brand.trim() : null,
     brandKitId: row.brandKitId?.trim() ? row.brandKitId.trim() : null,
@@ -81,11 +62,8 @@ function normalizeIntent(
     flow: row.flow === "direct" ? "direct" : "chat",
     thinking: row.thinking !== false,
     skipQuestions: row.skipQuestions === true,
-    mode,
-    personalStyleId,
-    builtinSlash,
     publicWorkId: row.publicWorkId?.trim() ? row.publicWorkId.trim() : null,
-    format: row.format?.trim() ? row.format.trim() : null,
+    format: row.format ?? builtinSlash,
   };
 }
 

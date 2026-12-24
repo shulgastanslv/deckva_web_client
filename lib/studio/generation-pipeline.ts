@@ -1,3 +1,5 @@
+import type { AgentFormat } from "@/lib/ai/formats";
+
 /** Keep generate/analyze payloads inside schema limits. */
 export function clipPipelineTopic(value: string) {
   return value.trim().slice(0, 2000);
@@ -20,7 +22,7 @@ export function clipPipelineSlidesCount(value: unknown, fallback = 6) {
   return Math.min(20, Math.max(1, Math.round(raw)));
 }
 
-/** Coerce skill/analyze payloads before zod so empty style and long topics still parse. */
+/** Coerce generation/analyze payloads before zod so empty style and long topics still parse. */
 export function sanitizePipelineFields(input: object): Record<string, unknown> {
   const next: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {
@@ -60,9 +62,9 @@ export function generateRequestStamp(
   return `${clipPipelineTopic(topic)}:${replaceLastGeneration ? "r" : "n"}:${revise}`;
 }
 
-/** Stable short idempotency key; schema max is 80. */
-export function pipelineRequestId(sessionId: string, stamp: string) {
-  const raw = `${sessionId}|${stamp}`;
+/** Switching the format is a new request, even if the brief didn't change. */
+export function pipelineRequestId(sessionId: string, format: AgentFormat, stamp: string) {
+  const raw = `${sessionId}|${format}|${stamp}`;
   let hash = 2166136261;
   for (let i = 0; i < raw.length; i += 1) {
     hash ^= raw.charCodeAt(i);

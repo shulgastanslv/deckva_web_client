@@ -1,11 +1,8 @@
 import type { ChatSessionDto } from "@/actions/chat";
-import type { AiStyleInfo } from "@/actions/generate-canvas";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
-import { type ChatCommand } from "@/lib/studio/chat-commands";
 import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import type { LocalChatMessage } from "@/lib/studio/chat-message";
 import { topicSeed } from "@/lib/studio/chat-message";
-import { pipelineTopicWithSkill } from "@/lib/studio/skill-facts";
 import {
   ChatMessageKind,
   ChatMessageRole,
@@ -30,28 +27,6 @@ export function filterGenerationSessions(
   );
 }
 
-export function filterGenerationStyles(
-  styles: AiStyleInfo[],
-  stylesQuery: string,
-  localizeStyle: (name: string, label?: string | null) => string,
-  localizeStyleHint: (name: string, fallback: string | null) => string | null,
-) {
-  const q = stylesQuery.trim().toLowerCase();
-  if (!q) return styles;
-  return styles.filter((item) => {
-    const name = item.name.toLowerCase();
-    const label = localizeStyle(item.name).toLowerCase();
-    const hint = (localizeStyleHint(item.name, item.description) ?? "").toLowerCase();
-    const description = (item.description ?? "").toLowerCase();
-    return (
-      name.includes(q) ||
-      label.includes(q) ||
-      hint.includes(q) ||
-      description.includes(q)
-    );
-  });
-}
-
 export function generationAnswers(
   base: string[],
   slidesCount: number,
@@ -65,13 +40,6 @@ export function generationAnswers(
     `brand=${brand?.trim() || "none"}`,
   ];
   return [...cleaned.slice(-(12 - params.length)), ...params];
-}
-
-export function composePanelPrompt(
-  raw: string,
-  activeCommand: ChatCommand | null,
-) {
-  return pipelineTopicWithSkill(raw, activeCommand);
 }
 
 export function endTraceSteps(

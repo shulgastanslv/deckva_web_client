@@ -1,7 +1,7 @@
 import type { PublishDraft } from "@/lib/studio/publish-selection";
 import { clipPublishTitle } from "@/lib/studio/public-work-style";
 
-export type PublishChatStep = "title" | "description" | "details" | "style";
+export type PublishChatStep = "title" | "description" | "details";
 
 export type PublishChatState = {
   draft: PublishDraft;
@@ -9,7 +9,6 @@ export type PublishChatState = {
   title: string;
   description: string;
   details: string;
-  style: string;
   started: boolean;
 };
 
@@ -60,7 +59,6 @@ export function stashPendingPublish(draft: PublishDraft) {
     title: clipPublishTitle(draft.defaultTitle),
     description: draft.existingDescription ?? "",
     details: draft.existingDetails ?? "",
-    style: draft.style?.trim() || "",
     started: false,
   };
   emit();

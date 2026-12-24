@@ -19,13 +19,11 @@ import {
   getConnectorsAnalytics,
   listConnectors,
 } from "@/actions/connectors";
-import { listAiMockups, listAiStyles } from "@/actions/generate-canvas";
+import { listAiMockups } from "@/actions/generate-canvas";
 import {
   MOCKUP_CATALOG,
   mockupsFromUpstream,
 } from "@/lib/infinity/mockup-catalog";
-import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
-import { listPersonalStyles } from "@/actions/personal-styles";
 import { fetchGoogleFontFamilies } from "@/lib/fonts/google-fonts";
 import {
   getPublicFeedItem,
@@ -131,16 +129,6 @@ export function useBrandKitsQuery(enabled: boolean) {
   });
 }
 
-export function useAiStylesQuery(enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.styles.ai(),
-    enabled,
-    staleTime: 5 * 60_000,
-    queryFn: async () =>
-      resolveCatalogStyles(unwrapAction(await listAiStyles()).styles),
-  });
-}
-
 export function useAiMockupsQuery(enabled = true) {
   return useQuery({
     queryKey: queryKeys.mockups.list(),
@@ -153,15 +141,6 @@ export function useAiMockupsQuery(enabled = true) {
         return MOCKUP_CATALOG;
       }
     },
-  });
-}
-
-export function usePersonalStylesQuery(enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.styles.personal(),
-    enabled,
-    staleTime: 60_000,
-    queryFn: async () => unwrapAction(await listPersonalStyles()).styles,
   });
 }
 
@@ -281,10 +260,6 @@ export function useInvalidateStudioQueries() {
       queryClient.invalidateQueries({ queryKey: queryKeys.brandKits.all }),
     connectors: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.connectors.all }),
-    styles: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.styles.ai() }),
-    personalStyles: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.styles.personal() }),
     profile: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.user.profile() }),
   };

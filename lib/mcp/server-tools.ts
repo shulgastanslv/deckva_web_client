@@ -1,15 +1,11 @@
 import {
-  listAiLooksUpstream,
   listAiModelsUpstream,
-  listAiTemplatesUpstream,
   listAiTheoryUpstream,
   pingAiUpstream,
   searchAiPhotosUpstream,
 } from "@/lib/ai/catalog";
 import { getAgentJobStats } from "@/lib/ai/jobs";
 import { listMediaModelsUpstream } from "@/lib/ai/media";
-import { listAiStylesUpstream } from "@/lib/ai/styles";
-import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
 import { buildDocumentFromGeneration } from "@/lib/studio/build-generated-carousel";
 import { draftCanvasTitle } from "@/lib/infinity/build-generation-document";
 import { emptyInfinityDocument } from "@/lib/infinity/types";
@@ -62,11 +58,6 @@ export const DECKVA_MCP_TOOLS: McpToolDef[] = [
     },
   },
   {
-    name: "deckva_list_styles",
-    description: "List carousel styles available for generation.",
-    inputSchema: { type: "object", properties: {} },
-  },
-  {
     name: "deckva_list_brand_kits",
     description: "List the user's brand kits.",
     inputSchema: { type: "object", properties: {} },
@@ -98,7 +89,6 @@ export const DECKVA_MCP_TOOLS: McpToolDef[] = [
       properties: {
         topic: { type: "string" },
         slidesCount: { type: "number", minimum: 1, maximum: 12 },
-        styleName: { type: "string" },
         language: { type: "string", enum: ["ru", "en", "be"] },
         brandKitId: { type: "string" },
       },
@@ -177,39 +167,6 @@ export async function callDeckvaMcpTool(
     return textResult({ ...canvas, url: editorUrl(canvas.id) });
   }
 
-  if (name === "deckva_list_styles") {
-    const [live, looks, templates] = await Promise.all([
-      listAiStylesUpstream().catch(() => []),
-      listAiLooksUpstream().catch(() => ({ presentations: [], creatives: [] })),
-      listAiTemplatesUpstream().catch(() => []),
-    ]);
-    const styles = resolveCatalogStyles([
-      ...live,
-      ...looks.presentations.map((look) => ({
-        name: look.id,
-        label: look.label,
-        description: null,
-      })),
-      ...looks.creatives.map((look) => ({
-        name: look.id,
-        label: look.label,
-        description: null,
-      })),
-      ...templates.map((item) => ({
-        name: item.id,
-        label: item.label,
-        description: null,
-      })),
-    ]);
-    return textResult({
-      styles: styles.map((style) => ({
-        name: style.name,
-        label: style.label,
-        description: style.description,
-      })),
-    });
-  }
-
   if (name === "deckva_search_photos") {
     const topic = asString(input.topic).trim();
     if (topic.length < 2) return textResult({ error: "topic is required" }, true);
@@ -280,7 +237,6 @@ export async function callDeckvaMcpTool(
     const language = ["ru", "en", "be"].includes(asString(input.language))
       ? asString(input.language)
       : "ru";
-    const styleName = asString(input.styleName).trim() || null;
     const brandKitId = asString(input.brandKitId).trim() || null;
     const brand = await resolveBrandForUser(userId, null, brandKitId);
 
@@ -299,7 +255,8 @@ export async function callDeckvaMcpTool(
         topic: topic.slice(0, 2000),
         language,
         slidesCount,
-        styleName,
+        styleName: null,
+        format: "carousel",
         brand,
         brandKitId,
         userId,
@@ -318,7 +275,6 @@ export async function callDeckvaMcpTool(
         status: "SUCCESS",
         topic,
         canvasId: canvas.id,
-        modelId: styleName,
       });
       touchStudioCache(CacheTag.canvases, canvasCacheTag(canvas.id));
       return textResult({

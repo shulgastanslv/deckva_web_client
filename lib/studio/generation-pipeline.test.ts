@@ -1,25 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ChatCommandKind } from "@/lib/studio/chat-commands";
 import {
   clipPipelineSlidesCount,
   clipPipelineStyleName,
   clipPipelineTopic,
+  pipelineRequestId,
   sanitizePipelineFields,
 } from "@/lib/studio/generation-pipeline";
-import { pipelineTopicWithSkill } from "@/lib/studio/skill-facts";
 
 describe("pipeline payload limits", () => {
-  it("clips long skill topics to the analyze schema", () => {
-    const topic = pipelineTopicWithSkill("запуск продукта", {
-      id: "skill-long",
-      kind: ChatCommandKind.Personal,
-      title: "Long skill",
-      slash: "long",
-      promptTemplate: "A".repeat(2100),
-    });
-    assert.equal(topic.length, 2000);
+  it("deduplicates retries without reusing a different format's result", () => {
+    const first = pipelineRequestId("session", "carousel", "launch");
+    assert.equal(pipelineRequestId("session", "carousel", "launch"), first);
+    assert.notEqual(pipelineRequestId("session", "presentation", "launch"), first);
+  });
+
+  it("clips long topics to the analyze schema", () => {
     assert.equal(clipPipelineTopic(`  ${"b".repeat(2004)}  `).length, 2000);
   });
 

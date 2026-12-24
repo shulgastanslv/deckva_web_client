@@ -84,7 +84,6 @@ model User {
   feedbacks        Feedback[]
   connectors       ConnectorAccount[]
   connectorEvents  ConnectorEvent[]
-  personalStyles   PersonalStyle[]
   sessions         UserSession[]
   generationJobs   GenerationJob[]
   reportsFiled     Report[] @relation("ReportReporter")
@@ -92,7 +91,6 @@ model User {
   auditLogs        AdminAuditLog[]
   savedViews       AdminSavedView[]
   brandKitRevisions BrandKitRevision[]
-  personalStyleRevisions PersonalStyleRevision[]
   mcpTokens        McpAccessToken[]
   mcpServers       McpRemoteServer[]
 }
@@ -132,46 +130,6 @@ model McpRemoteServer {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
-}
-
-enum PersonalStyleKind {
-  CAROUSEL
-  IMAGE
-  VIDEO
-}
-
-/// User-authored /skills-style commands for chat (Lovart-like Personal tab).
-model PersonalStyle {
-  id          String            @id @default(cuid())
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  name        String
-  description String?           @db.Text
-  /// Prompt / brief template prepended or used as the skill body.
-  prompt      String            @db.Text
-  kind        PersonalStyleKind @default(CAROUSEL)
-  /// Optional deckva_ai style folder name (e.g. s_base).
-  styleName   String?
-  /// Slide count stored with this generation style.
-  slidesCount Int               @default(6)
-  /// Brand/handle on slides. Null = no brand.
-  brandHandle String?
-  /// Optional slash alias without leading slash.
-  command     String?
-  favorite    Boolean           @default(false)
-  published   Boolean           @default(false)
-  availability String           @default("private")
-  trashedAt   DateTime?
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  revisions PersonalStyleRevision[]
-
-  @@index([userId, updatedAt])
-  @@index([userId, favorite])
-  @@index([userId, kind])
-  @@index([published, updatedAt])
-  @@index([userId, trashedAt])
 }
 
 enum ConnectorProvider {
@@ -582,30 +540,6 @@ model FeatureFlag {
   updatedAt   DateTime @updatedAt
 }
 
-model StyleChipConfig {
-  key       String   @id
-  enabled   Boolean  @default(true)
-  sortOrder Int      @default(0)
-  updatedAt DateTime @updatedAt
-  themes    StyleChipTheme[]
-}
-
-model StyleChipTheme {
-  id        String   @id @default(cuid())
-  chipKey   String
-  themeKey  String
-  title     Json
-  prompt    Json
-  enabled   Boolean  @default(true)
-  sortOrder Int      @default(0)
-  updatedAt DateTime @updatedAt
-
-  chip StyleChipConfig @relation(fields: [chipKey], references: [key], onDelete: Cascade)
-
-  @@unique([chipKey, themeKey])
-  @@index([chipKey, sortOrder])
-}
-
 model BrandKitRevision {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
@@ -617,19 +551,6 @@ model BrandKitRevision {
   actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([brandKitId, createdAt])
-}
-
-model PersonalStyleRevision {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
-  snapshot  Json
-
-  styleId String
-  style   PersonalStyle @relation(fields: [styleId], references: [id], onDelete: Cascade)
-  actorId String?
-  actor   User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
-
-  @@index([styleId, createdAt])
 }
 
 model AdminIdempotency {

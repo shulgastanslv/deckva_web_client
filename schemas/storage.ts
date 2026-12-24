@@ -1,13 +1,11 @@
 import { z } from "zod";
+import { AgentFormat, GenerationFormat } from "@/lib/ai/formats";
 
 export const stringIdListSchema = z.array(z.string().trim().min(1));
 
 export const generationPrefsSchema = z.object({
-  defaultSkillId: z.string().trim().min(1).nullable().optional().default(null),
   slidesCount: z.coerce.number().int().min(1).max(20).optional().default(6),
   brandHandle: z.string().trim().max(80).nullable().optional().default(null),
-  askChangeEachGen: z.boolean().optional().default(true),
-  styleName: z.string().trim().min(1).nullable().optional().default(null),
 });
 
 export type GenerationPrefsParsed = z.infer<typeof generationPrefsSchema>;
@@ -49,9 +47,7 @@ export const studioGenerateIntentSchema = z.object({
   flow: z.enum(["chat", "direct"]).optional(),
   thinking: z.boolean().optional(),
   skipQuestions: z.boolean().optional(),
-  mode: z.enum(["generate", "skill-creator"]).optional(),
-  personalStyleId: z.string().nullable().optional(),
-  builtinSlash: z.string().nullable().optional(),
+  builtinSlash: z.enum(GenerationFormat).nullable().optional(),
   publicWorkId: z.string().trim().min(1).max(80).nullable().optional(),
-  format: z.string().trim().min(1).max(24).nullable().optional(),
+  format: z.enum(AgentFormat).nullable().optional(),
 });

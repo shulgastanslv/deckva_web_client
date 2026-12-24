@@ -68,7 +68,6 @@ export function StudioBrandKitSections({
   setBrands,
   updateColors,
   updateFonts,
-  saveAsSkill,
   removeBrand,
   addFiles,
   removeMedia,
@@ -84,7 +83,6 @@ export function StudioBrandKitSections({
   setBrands: Dispatch<SetStateAction<BrandKitListItem[]>>;
   updateColors: (key: keyof BrandColors, value: string, commit?: boolean) => void;
   updateFonts: (key: keyof BrandFonts, value: string, commit?: boolean) => void;
-  saveAsSkill: () => Promise<void>;
   removeBrand: () => Promise<void>;
   addFiles: (
     files: FileList | null,
@@ -126,23 +124,14 @@ export function StudioBrandKitSections({
           </p>
         </div>
         {section === "overview" ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void saveAsSkill()}
-            >
-              {t("saveAsSkill")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void removeBrand()}
-            >
-              {t("deleteBrand")}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void removeBrand()}
+          >
+            {t("deleteBrand")}
+          </Button>
         ) : null}
       </div>
 

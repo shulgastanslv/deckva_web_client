@@ -18,7 +18,6 @@ import {
 } from "@/lib/infinity/types";
 import { UrlParam } from "@/lib/keys";
 import { messages } from "@/lib/messages";
-import { parseAgentFormat } from "@/lib/ai/formats";
 import {
   clearStudioIntent,
   peekStudioIntent,
@@ -54,6 +53,7 @@ export function InfinityGenerateBootstrap() {
 
     clearStudioIntent();
     useInfinityStore.getState().setTitle(intent.title);
+    const format = intent.format ?? "auto";
 
     // Chat-first: hand topic to the generation panel; canvas stays hidden.
     if (intent.flow !== "direct") {
@@ -75,11 +75,8 @@ export function InfinityGenerateBootstrap() {
         brand: intent.brand,
         thinking: intent.thinking !== false,
         skipQuestions: intent.skipQuestions === true,
-        mode: intent.mode === "skill-creator" ? "skill-creator" : "generate",
-        personalStyleId: intent.personalStyleId ?? null,
-        builtinSlash: intent.builtinSlash ?? null,
         publicWorkId: intent.publicWorkId ?? null,
-        format: intent.format ?? intent.builtinSlash ?? "auto",
+        format,
       });
       useInfinityStore.getState().setGenerating(false);
       return;
@@ -89,7 +86,7 @@ export function InfinityGenerateBootstrap() {
     useInfinityStore.getState().setGenerating(true);
     useInfinityStore.getState().setCanvasBusy({
       mode: "carousel",
-      format: parseAgentFormat(intent.format ?? intent.builtinSlash),
+      format,
       appendCount: intent.slidesCount,
     });
     const fontsWarm = preloadSuggestedCarouselFonts();
@@ -118,7 +115,7 @@ export function InfinityGenerateBootstrap() {
             assetIds,
             publicWorkId: intent.publicWorkId ?? null,
             questions: intent.questions ?? [],
-            format: parseAgentFormat(intent.format ?? intent.builtinSlash),
+            format,
           }),
           fontsWarm,
         ]);

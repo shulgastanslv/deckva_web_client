@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import {
   createBrandKit,
   deleteBrandKit,
-  saveBrandKitAsSkill,
   updateBrandKit,
   type BrandKitListItem,
 } from "@/actions/brand-kit";
@@ -161,22 +160,6 @@ export function StudioBrandKitPage() {
       setSection("overview");
       void invalidate.brandKits();
       toast.success(t("brandAdded"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveAsSkill = async () => {
-    if (!brand) return;
-    setBusy(true);
-    try {
-      const result = await saveBrandKitAsSkill({ id: brand.id });
-      if (result.success === false) {
-        toast.error(result.error || t("saveSkillFailed"));
-        return;
-      }
-      void invalidate.personalStyles();
-      toast.success(t("saveSkillSuccess", { name: result.style.name }));
     } finally {
       setBusy(false);
     }
@@ -355,7 +338,6 @@ export function StudioBrandKitPage() {
             setBrands={commitBrands}
             updateColors={updateColors}
             updateFonts={updateFonts}
-            saveAsSkill={saveAsSkill}
             removeBrand={removeBrand}
             addFiles={addFiles}
             removeMedia={removeMedia}

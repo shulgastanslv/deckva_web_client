@@ -11,17 +11,20 @@ const mediaTools = [
   RunKind.Presentation,
   RunKind.Ad,
   RunKind.Reel,
-  RunKind.Text,
   RunKind.Image,
+  RunKind.Text,
   RunKind.Video,
 ] as const;
 
-const tileClass =
-  "group flex min-w-0 flex-col items-start gap-2.5 rounded-md bg-muted/35 px-3 py-3.5 text-left text-[14px] font-normal text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 @min-[32rem]:items-center @min-[32rem]:px-1 @min-[32rem]:py-2 @min-[32rem]:text-center @min-[32rem]:text-[13px] @min-[64rem]:flex-row @min-[64rem]:px-2 @min-[64rem]:text-left @min-[70rem]:gap-3";
+export const homeToolsGridClass =
+  "grid grid-cols-3 gap-2 @min-[64rem]:grid-cols-9 @min-[70rem]:gap-3";
 
-function ToolArt({ name }: { name: string }) {
+const tileClass =
+  "group flex min-w-0 flex-col items-center gap-2 rounded-md bg-muted/35 px-1 py-2 text-center text-[13px] font-normal wrap-anywhere text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-pressed:bg-primary/10 aria-pressed:text-primary @min-[34rem]:@max-[64rem]:flex-row @min-[34rem]:@max-[64rem]:px-3 @min-[34rem]:@max-[64rem]:text-left";
+
+function ToolArt({ name }: { name: RunKind | "brand" | "assets" }) {
   return (
-    <span className="size-16 shrink-0 overflow-hidden rounded-md @min-[32rem]:size-12 @min-[70rem]:size-14">
+    <span className="size-12 shrink-0 overflow-hidden rounded-md @min-[70rem]:size-14">
       <Image
         src={`/studio/home/${name}.webp`}
         alt=""
@@ -36,38 +39,34 @@ function ToolArt({ name }: { name: string }) {
 
 export function StudioHomeTools({
   disabled,
-  onGenerate,
-  onCreateSkill,
+  activeKind,
+  onSelectFormat,
 }: {
   disabled: boolean;
-  onGenerate: (kind: RunKind) => void;
-  onCreateSkill: () => void;
+  activeKind: RunKind | null;
+  onSelectFormat: (kind: RunKind | null) => void;
 }) {
   const t = useTranslations("studio.home");
   const nav = useTranslations("studio.nav");
-  const commands = useTranslations("infinity.generate.commands");
 
   return (
     <div className="@container mx-auto mt-6 w-full max-w-[88rem] sm:mt-4">
       <section aria-label={t("tools.title")}>
         <h2 className="mb-3 text-left text-lg font-semibold tracking-tight sm:text-base">{t("tools.title")}</h2>
-        <div className="grid grid-cols-2 gap-2.5 @min-[32rem]:grid-cols-3 @min-[32rem]:gap-2 @min-[44rem]:grid-cols-5 @min-[70rem]:gap-3">
+        <div className={homeToolsGridClass}>
           {mediaTools.map((kind) => (
             <button
               key={kind}
               type="button"
               className={tileClass}
               disabled={disabled}
-              onClick={() => onGenerate(kind)}
+              aria-pressed={activeKind === kind}
+              onClick={() => onSelectFormat(activeKind === kind ? null : kind)}
             >
               <ToolArt name={kind} />
               {t(`tools.${kind}`)}
             </button>
           ))}
-          <button type="button" className={tileClass} disabled={disabled} onClick={onCreateSkill}>
-            <ToolArt name="skill" />
-            {commands("skillCreator")}
-          </button>
           <Link href="/studio/brand-kit" className={tileClass}>
             <ToolArt name="brand" />
             {nav("brandKit")}
@@ -97,7 +96,7 @@ export function StudioHomeTools({
           <Button
             type="button"
             disabled={disabled}
-            onClick={() => onGenerate(RunKind.Carousel)}
+            onClick={() => onSelectFormat(RunKind.Carousel)}
             className="mt-4 border-none bg-foreground text-background hover:bg-foreground/90"
           >
             {t("library.action")}

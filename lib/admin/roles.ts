@@ -28,8 +28,6 @@ export type AdminPermission =
   | "connectors.write"
   | "brand.read"
   | "brand.write"
-  | "styles.read"
-  | "styles.write"
   | "jobs.read"
   | "jobs.write"
   | "reports.read"
@@ -57,8 +55,6 @@ const ALL_PERMS: AdminPermission[] = [
   "connectors.write",
   "brand.read",
   "brand.write",
-  "styles.read",
-  "styles.write",
   "jobs.read",
   "jobs.write",
   "reports.read",

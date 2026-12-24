@@ -17,6 +17,10 @@ import {
   lockRequestedFormat,
   parseAgentFormat,
 } from "@/lib/ai/formats";
+import {
+  createGenerationWait,
+  GenerationTimeoutError,
+} from "@/lib/ai/generation-timeout";
 import { SLIDE_GAP } from "@/lib/infinity/from-slides";
 import { playSound } from "@/components/effects/ui-sounds";
 import { emitGenerationCompleted } from "@/store/events";
@@ -146,18 +150,14 @@ export type PanelRunHost = {
   canvasId: string | null;
   manager: InfinityManager | null;
   language: "ru" | "en" | "be";
-  styleName: string | null;
-  styleNameRef: MutableRefObject<string | null>;
-  format: string;
+  publicWorkStyleRef: MutableRefObject<string | null>;
   formatRef: MutableRefObject<string>;
   slidesCountRef: MutableRefObject<number>;
-  sessionBrand: string | null;
   sessionBrandRef: MutableRefObject<string | null>;
   workTokenRef: MutableRefObject<number>;
   pendingBriefTextRef: MutableRefObject<string>;
   boardBeforeGenerateRef: MutableRefObject<InfinityDocument | null>;
-  busy: boolean;
-  isGenerating: boolean;
+  timeoutMessage: string;
   t: (key: string, values?: Record<string, string | number>) => string;
   onStudioGenerateComplete?: () => void;
   setBusy: Dispatch<SetStateAction<boolean>>;
@@ -166,7 +166,6 @@ export type PanelRunHost = {
   setSessions: Dispatch<SetStateAction<ChatSessionDto[]>>;
   setActiveSessionId: Dispatch<SetStateAction<string | null>>;
   setBriefField: Dispatch<SetStateAction<string | null>>;
-  setAwaitingConsent: Dispatch<SetStateAction<boolean>>;
   beginTrace: (steps: ThinkingStep[]) => void;
   setTraceSteps: Dispatch<SetStateAction<ThinkingStep[]>>;
   endTrace: (status: ThinkingStatus) => void;
@@ -176,7 +175,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
   const workTokenRef = host.workTokenRef;
   const slidesCountRef = host.slidesCountRef;
   const sessionBrandRef = host.sessionBrandRef;
-  const styleNameRef = host.styleNameRef;
+  const publicWorkStyleRef = host.publicWorkStyleRef;
   const formatRef = host.formatRef;
   const isStale = (token: number) => token !== workTokenRef.current;
 
@@ -285,9 +284,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         : replaceLastGeneration && host.manager
           ? [...lastGenerationFrameIds(host.manager.snapshot())]
           : [];
-    const generateFormat = parseAgentFormat(
-      formatOverride ?? formatRef.current ?? host.format,
-    );
+    const generateFormat = parseAgentFormat(formatOverride ?? formatRef.current);
     const placesOnCanvas = formatPlacesOnCanvas(generateFormat);
     const usesFrames = formatUsesSlideFrames(generateFormat);
     const appendCount =
@@ -348,7 +345,8 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         "@/lib/studio/pending-agent-files"
       );
       const files = peekPendingAgentFiles(host.canvasId);
-      const result = await generateChatCarousel({
+      const wait = createGenerationWait(host.timeoutMessage);
+      const generation = generateChatCarousel({
         canvasId: host.canvasId,
         sessionId,
         topic: cleanTopic,
@@ -367,8 +365,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           (host.manager && replaceFrameIds.length > 0
             ? styleForFrameIds(host.manager, replaceFrameIds)
             : null) ||
-          styleNameRef.current?.trim() ||
-          null,
+          publicWorkStyleRef.current,
         selection: selection?.trim() || null,
         brand: brandHandle,
         brandKitId: brandState.brandKitId,
@@ -386,6 +383,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         replaceObjectIds,
         requestId: pipelineRequestId(
           sessionId,
+          generateFormat,
           generateRequestStamp(
             cleanTopic,
             replaceLastGeneration || replaceFrameIds.length > 0,
@@ -397,6 +395,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           ),
         ),
       });
+      const result = await wait(generation);
       if (isStale(token)) {
         await restoreBoardBeforeGenerate();
         return;
@@ -409,15 +408,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       }
       let mediaUrls = result.mediaUrls;
       if (result.mediaKind === "video" && result.mediaJobId) {
-        for (let i = 0; i < 60; i += 1) {
+        for (;;) {
+          await wait(new Promise((resolve) => setTimeout(resolve, 2500)));
           if (isStale(token)) return;
-          await new Promise((resolve) => setTimeout(resolve, 2500));
-          const polled = await pollChatMediaVideo({
+          const polled = await wait(pollChatMediaVideo({
             jobId: result.mediaJobId,
             canvasId: host.canvasId,
             sessionId,
             prompt: cleanTopic,
-          });
+          }));
           if (isStale(token)) return;
           if (polled.success === false) break;
           if (polled.urls.length > 0) {
@@ -450,8 +449,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
           sourceUrls:
             result.sourceUrls.length > 0 ? result.sourceUrls : previewUrls,
           createdAt: result.historyItem.createdAt,
-          styleName:
-            result.historyItem.style || styleNameRef.current || undefined,
+          styleName: result.historyItem.style || publicWorkStyleRef.current || undefined,
           topic: result.historyItem.topic,
           frameCount: result.frameCount,
           groupId: result.historyItem.groupId ?? result.historyItem.id,
@@ -462,9 +460,9 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
               : undefined,
         },
       ]);
+      publicWorkStyleRef.current = null;
       host.setAnswers([]);
       host.setBriefField(null);
-      host.setAwaitingConsent(false);
       host.pendingBriefTextRef.current = "";
       const loaded = await listChatSessions({ canvasId: host.canvasId });
       if (!isStale(token) && loaded.success) host.setSessions(loaded.sessions);
@@ -543,6 +541,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       }
       host.endTrace("error");
       toast.error(error instanceof Error ? error.message : host.t("failed"));
+      if (error instanceof GenerationTimeoutError) {
+        stripLiveSkeletonFrames(host.manager);
+        return;
+      }
       await reloadBoard();
     } finally {
       if (!isStale(token)) {
@@ -570,13 +572,10 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     }
     const topic = clipPipelineTopic(text);
     if (topic.length < 2) return false;
-    const analyzeFormat = parseAgentFormat(
-      opts?.format ?? formatRef.current ?? host.format,
-    );
+    const analyzeFormat = parseAgentFormat(opts?.format ?? formatRef.current);
     const sessionId = await ensureSession(activeSession);
     if (!sessionId) return false;
     const token = ++workTokenRef.current;
-    host.setAwaitingConsent(false);
     host.setBusy(true);
     useInfinityStore.getState().setGenerating(true);
     useInfinityStore.getState().setCanvasBusy({
@@ -601,7 +600,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         topic,
         language: host.language,
         answers: normalizeBriefAnswers(nextAnswers),
-        styleName: styleNameRef.current?.trim() || null,
+        styleName: publicWorkStyleRef.current,
         userContent: opts?.userContent,
         clarifyingAnswer: opts?.clarifyingAnswer ?? false,
         skipQuestions: opts?.skipQuestions ?? false,
@@ -610,6 +609,7 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
         files: peekPendingAgentFiles(host.canvasId),
         requestId: pipelineRequestId(
           sessionId,
+          analyzeFormat,
           `${topic}:${normalizeBriefAnswers(nextAnswers).join("|")}:${opts?.clarifyingAnswer ? "a" : "q"}`,
         ),
       });
@@ -689,13 +689,14 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
     }
     host.beginTrace([{ label: host.t("traceMedia"), status: "running" }]);
     try {
-      const result = await generateChatMedia({
+      const wait = createGenerationWait(host.timeoutMessage);
+      const result = await wait(generateChatMedia({
         canvasId: host.canvasId,
         sessionId,
         prompt: text,
         kind,
         n: 1,
-      });
+      }));
       if (isStale(token)) return;
       if (result.success === false) {
         host.endTrace("error");
@@ -704,15 +705,15 @@ export function useGenerationPanelRunners(host: PanelRunHost) {
       }
       let previewUrls = result.previewUrls;
       if (result.kind === MediaKind.Video && result.jobId) {
-        for (let i = 0; i < 60; i += 1) {
+        for (;;) {
+          await wait(new Promise((resolve) => setTimeout(resolve, 2500)));
           if (isStale(token)) return;
-          await new Promise((resolve) => setTimeout(resolve, 2500));
-          const polled = await pollChatMediaVideo({
+          const polled = await wait(pollChatMediaVideo({
             jobId: result.jobId,
             canvasId: host.canvasId,
             sessionId,
             prompt: text,
-          });
+          }));
           if (isStale(token)) return;
           if (polled.success === false) {
             host.endTrace("error");

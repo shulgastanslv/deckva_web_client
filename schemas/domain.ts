@@ -150,28 +150,3 @@ export const connectorSchema = z.object({
   errorMessage: z.string().nullable(),
   accountId: z.string().nullable(),
 });
-
-export const personalStyleSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable(),
-  prompt: z.string(),
-  kind: z.enum(["CAROUSEL", "IMAGE", "VIDEO"]),
-  styleName: z.string().nullable(),
-  slidesCount: z.number(),
-  brandHandle: z.string().nullable(),
-  command: z.string().nullable(),
-  favorite: z.boolean(),
-  updatedAt: z.string(),
-});
-
-export const styleChipSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  slash: z.string().optional(),
-  styleName: z.string().nullable().optional(),
-  personalId: z.string().nullable().optional(),
-});
-
-export const themeIdSchema = z.string().trim().min(1);
-

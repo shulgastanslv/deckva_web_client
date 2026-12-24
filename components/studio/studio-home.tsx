@@ -6,17 +6,13 @@ import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { StudioPromptInput } from "@/components/studio/studio-prompt-input";
 import { StudioHomeSkeleton } from "@/components/studio/studio-home-skeleton";
 import { StudioPublicMasonry } from "@/components/studio/studio-public-masonry";
-import {
-  useAiStylesQuery,
-  usePublicFeedInfiniteQuery,
-} from "@/lib/studio/query-hooks";
+import { usePublicFeedInfiniteQuery } from "@/lib/studio/query-hooks";
 
 const HOME_FEED_PAGE = 24;
 
 export function StudioHome() {
   const feedQuery = usePublicFeedInfiniteQuery(HOME_FEED_PAGE);
-  const stylesQuery = useAiStylesQuery();
-  const showSkeleton = feedQuery.isPending || stylesQuery.isPending;
+  const showSkeleton = feedQuery.isPending;
   const heroRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const [dockHost, setDockHost] = useState<HTMLDivElement | null>(null);

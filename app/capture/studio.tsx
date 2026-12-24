@@ -28,7 +28,7 @@ function createCaptureCache() {
     defaultOptions: { queries: { staleTime: Infinity, retry: false, refetchOnMount: false } },
   });
   for (const key of [
-    queryKeys.styles.ai(), queryKeys.styles.personal(), queryKeys.brandKits.list(),
+    queryKeys.brandKits.list(),
     queryKeys.assets.list({ take: 24 }), queryKeys.canvases.list("active", 8),
   ]) client.setQueryData(key, []);
   const items = landingCarousels.map(({ id, title, cover, slides }): PublicFeedItem => ({

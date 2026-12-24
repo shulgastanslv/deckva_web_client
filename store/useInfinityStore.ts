@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 
+import type { AgentFormat } from "@/lib/ai/formats";
+import type { RunKind } from "@/lib/studio/chat-types";
 import {
   emptyChatSession,
   flattenChatSessions,
@@ -23,8 +25,6 @@ import {
 
 export type InfinitySidePanel = "none" | "layers" | "files";
 
-export type StudioChatMode = "generate" | "skill-creator";
-
 export type StudioChatBootstrap = {
   topic: string;
   title: string;
@@ -36,14 +36,8 @@ export type StudioChatBootstrap = {
   /** false = no clarifying questions. */
   thinking?: boolean;
   skipQuestions?: boolean;
-  /** skill-creator = chat creates a personal style, not a carousel. */
-  mode?: StudioChatMode;
-  /** Prefill personal style command after sessions load. */
-  personalStyleId?: string | null;
-  /** Prefill builtin slash (image / video / carousel). */
-  builtinSlash?: string | null;
   publicWorkId?: string | null;
-  format?: string | null;
+  format: AgentFormat;
 };
 
 const NEW_CHAT_TITLE = "New chat";
@@ -75,8 +69,7 @@ type InfinityStore = {
   publicWorkSourceId: string | null;
   /** Bumped to ask the editor shell to open the chat panel. */
   chatOpenRequest: number;
-  /** Prefill builtin slash (image / video) once chat is open. */
-  pendingBuiltinSlash: string | null;
+  pendingBuiltinSlash: RunKind | null;
   remixOffer: {
     id: string;
     title: string;
@@ -121,8 +114,8 @@ type InfinityStore = {
   setStudioChatBootstrap: (bootstrap: StudioChatBootstrap | null) => void;
   clearStudioChatBootstrap: () => void;
   setPublicWorkSourceId: (publicWorkSourceId: string | null) => void;
-  /** Open chat and optionally preselect image / video skill. */
-  requestChatWithSlash: (slash: "image" | "video" | "carousel") => void;
+  /** Open chat and optionally preselect a generation format. */
+  requestChatWithSlash: (slash: RunKind) => void;
   requestChatOpen: () => void;
   clearPendingBuiltinSlash: () => void;
   setBrandKit: (id: string | null, name?: string | null) => void;

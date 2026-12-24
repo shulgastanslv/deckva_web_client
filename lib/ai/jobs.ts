@@ -46,11 +46,11 @@ export async function enqueueAgentJob(
 }
 
 /** Call deckva_ai `GET /jobs/{id}`. */
-export async function getAgentJob(jobId: string): Promise<AgentJob> {
+export async function getAgentJob(jobId: string, timeoutMs = 30_000): Promise<AgentJob> {
   const id = jobId.trim();
   if (!id) throw new Error("Missing generation job id");
   const payload = await fetchAiGet(`/jobs/${encodeURIComponent(id)}`, {
-    timeoutMs: 30_000,
+    timeoutMs,
     label: "Generation job",
   });
   return parseJob(payload);
@@ -86,9 +86,9 @@ export async function runAgentJob(
   body: Record<string, unknown>,
   timeoutMs: number,
 ): Promise<Record<string, unknown>> {
-  const started = Date.now();
+  const deadline = Date.now() + timeoutMs;
   let job = await enqueueAgentJob(body);
-  while (Date.now() - started < timeoutMs) {
+  while (Date.now() < deadline) {
     if (job.status === "done") {
       if (!job.result) throw new Error("Generation job returned an empty result");
       return job.result;
@@ -96,8 +96,10 @@ export async function runAgentJob(
     if (job.status === "error") {
       throw new Error(job.error || "Generation job failed");
     }
-    await sleep(1500);
-    job = await getAgentJob(job.id);
+    await sleep(Math.min(1500, deadline - Date.now()));
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) break;
+    job = await getAgentJob(job.id, Math.min(30_000, remainingMs));
   }
   throw new Error("Generation timed out");
 }

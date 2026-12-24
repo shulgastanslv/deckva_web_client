@@ -7,13 +7,7 @@ import {
   mergePublicWorkLook,
   resolvePublicWorkLook,
 } from "@/lib/studio/public-work-look";
-import {
-  listAiLooksUpstream,
-  listAiMockupsUpstream,
-  listAiTemplatesUpstream,
-} from "@/lib/ai/catalog";
-import { listAiStylesUpstream, type AiStyleInfo } from "@/lib/ai/styles";
-import { resolveCatalogStyles } from "@/lib/studio/ai-style-ids";
+import { listAiMockupsUpstream } from "@/lib/ai/catalog";
 import { requireUserId } from "@/lib/auth/session";
 import {
   finishGenerateCanvasSchema,
@@ -40,7 +34,7 @@ import { pushUserNotification } from "@/lib/notifications/push";
 import { touchStudioCache } from "@/lib/server/revalidate";
 import { withMcpGenerationContext } from "@/lib/mcp/generation-context";
 
-export type { GenerateFromPromptInput, FinishGenerateCanvasInput, AiStyleInfo };
+export type { GenerateFromPromptInput, FinishGenerateCanvasInput };
 
 function actionErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) {
@@ -65,45 +59,6 @@ export async function listAiMockups(): Promise<
     if (!userId) return { success: false, error: messages.errors.signIn };
     const mockups = await listAiMockupsUpstream();
     return { success: true, mockups };
-  } catch (error) {
-    return {
-      success: false,
-      error: actionErrorMessage(error, messages.errors.aiUnreachable),
-    };
-  }
-}
-
-export async function listAiStyles(): Promise<
-  ActionResult<{ styles: AiStyleInfo[] }>
-> {
-  const messages = await getMessages();
-  try {
-    const userId = await requireUserId();
-    if (!userId) return { success: false, error: messages.errors.signIn };
-    const [live, looks, templates] = await Promise.all([
-      listAiStylesUpstream().catch(() => []),
-      listAiLooksUpstream().catch(() => ({ presentations: [], creatives: [] })),
-      listAiTemplatesUpstream().catch(() => []),
-    ]);
-    const extra: AiStyleInfo[] = [
-      ...looks.presentations.map((look) => ({
-        name: look.id,
-        label: look.label,
-        description: null,
-      })),
-      ...looks.creatives.map((look) => ({
-        name: look.id,
-        label: look.label,
-        description: null,
-      })),
-      ...templates.map((item) => ({
-        name: item.id,
-        label: item.label,
-        description: null,
-      })),
-    ];
-    const styles = resolveCatalogStyles([...live, ...extra]);
-    return { success: true, styles };
   } catch (error) {
     return {
       success: false,

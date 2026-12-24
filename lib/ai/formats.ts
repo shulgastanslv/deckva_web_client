@@ -1,7 +1,6 @@
 /** Design formats supported by deckva_ai `/agent/*` and `/analyze`. */
 
-export const AgentFormat = {
-  Auto: "auto",
+export const GenerationFormat = {
   Carousel: "carousel",
   Text: "text",
   Ad: "ad",
@@ -11,18 +10,11 @@ export const AgentFormat = {
   Video: "video",
 } as const;
 
+export const AgentFormat = { Auto: "auto", ...GenerationFormat } as const;
+
 export type AgentFormat = (typeof AgentFormat)[keyof typeof AgentFormat];
 
-export const AGENT_FORMATS = [
-  AgentFormat.Auto,
-  AgentFormat.Carousel,
-  AgentFormat.Text,
-  AgentFormat.Ad,
-  AgentFormat.Reel,
-  AgentFormat.Presentation,
-  AgentFormat.Image,
-  AgentFormat.Video,
-] as const;
+export const AGENT_FORMATS = [AgentFormat.Auto, ...Object.values(GenerationFormat)] as const;
 
 const FORMAT_SET = new Set<string>(AGENT_FORMATS);
 
@@ -148,25 +140,11 @@ export function formatUsesSlideFrames(format: AgentFormat): boolean {
   );
 }
 
-export function formatUsesCatalogStyles(format: AgentFormat): boolean {
-  return (
-    format === AgentFormat.Carousel ||
-    format === AgentFormat.Presentation ||
-    format === AgentFormat.Ad
-  );
-}
-
 export function formatShowsSlideSkeletons(format: AgentFormat): boolean {
   return formatUsesSlideFrames(format);
 }
 
-export function formatFromBuiltinSlash(
-  slash: string | null | undefined,
-): AgentFormat {
-  return parseAgentFormat(slash, AgentFormat.Auto);
-}
-
-/** Keep an explicit skill format. `auto` may follow the analyzer. */
+/** Keep an explicit format. `auto` may follow the analyzer. */
 export function lockRequestedFormat(
   requested: unknown,
   analyzed?: unknown,

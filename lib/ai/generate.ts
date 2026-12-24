@@ -4,15 +4,14 @@ import {
   formatGeneratesMedia,
   parseAgentFormat,
 } from "@/lib/ai/formats";
+import { GENERATION_TIMEOUT_MS } from "@/lib/ai/generation-timeout";
 import { runAgentJob } from "@/lib/ai/jobs";
 import { parseGenerateResponse } from "@/lib/ai/parse-generate";
 import type {
   GenerateCarouselInput,
   GenerateCarouselResult,
 } from "@/lib/ai/types";
-import { toAiStyleName } from "@/lib/studio/ai-style-label";
-
-const TIMEOUT_MS = 420_000;
+import { toCatalogAiStyleId } from "@/lib/studio/style-keys";
 
 /** Queue deckva_ai `/jobs` (`agent.produce`) and wait for the design. */
 export async function generateCarouselUpstream(
@@ -30,7 +29,7 @@ export async function generateCarouselUpstream(
   );
   const language = input.language?.trim() || "ru";
   const brand = input.brand?.trim() || null;
-  const styleName = toAiStyleName(input.styleName);
+  const styleName = toCatalogAiStyleId(input.styleName);
 
   const answers = (input.answers ?? [])
     .map((a) => a.trim())
@@ -76,7 +75,7 @@ export async function generateCarouselUpstream(
         : {}),
       ...(input.duration != null ? { duration: input.duration } : {}),
     },
-    TIMEOUT_MS,
+    GENERATION_TIMEOUT_MS,
   );
 
   return parseGenerateResponse(payload, topic);

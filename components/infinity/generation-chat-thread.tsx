@@ -13,7 +13,6 @@ import {
   formatChatDate,
 } from "@/components/infinity/chat-message-body";
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
-import { GenerationDataPanel } from "@/components/infinity/generation-data-panel";
 import { PublishCarouselChat } from "@/components/infinity/publish-carousel-chat";
 import { usePublishChat } from "@/hooks/use-publish-chat";
 import { ChatSlideCarousel } from "@/components/infinity/chat-slide-carousel";
@@ -52,21 +51,10 @@ export function GenerationChatThread({
   traceSteps,
   traceStartedAt,
   outputting,
-  awaitingConsent,
   answers,
   emptyCommands,
   activeCommandId,
-  activeStyleName,
-  skillId,
   slidesCount,
-  brandHandle,
-  onSkillChange,
-  onStyleChange,
-  onSlidesChange,
-  onBrandChange,
-  styleFallback,
-  localizeStyle,
-  publishStyles,
   followUps,
   onPickCommand,
   onEditMessage,
@@ -74,11 +62,7 @@ export function GenerationChatThread({
   onFollowUp,
   onOpenGallery,
   onAnswerClarifying,
-  onSkipToConsent,
-  onConfirmGenerate,
-  onDismissConsent,
-  onSaveAsSkill,
-  canConfirmGenerate,
+  onSkipClarifying,
   onOpenCanvas,
   seamless = false,
   labels,
@@ -90,21 +74,10 @@ export function GenerationChatThread({
   traceSteps: ThinkingStep[];
   traceStartedAt: number | undefined;
   outputting: boolean;
-  awaitingConsent: boolean;
   answers: string[];
   emptyCommands: ChatCommand[];
   activeCommandId?: string | null;
-  activeStyleName?: string | null;
-  skillId: string | null;
   slidesCount: number;
-  brandHandle: string | null;
-  onSkillChange: (skillId: string | null) => void;
-  onStyleChange: (styleName: string | null) => void;
-  onSlidesChange: (count: number) => void;
-  onBrandChange: (handle: string | null) => void;
-  styleFallback: string;
-  localizeStyle: (name: string) => string;
-  publishStyles: { name: string }[];
   followUps: string[];
   onPickCommand: (command: ChatCommand) => void;
   onEditMessage: (item: LocalChatMessage) => void;
@@ -112,11 +85,7 @@ export function GenerationChatThread({
   onFollowUp: (text: string) => void;
   onOpenGallery: (urls: string[], index: number, title: string) => void;
   onAnswerClarifying: (answer: QuestionAnswer) => void;
-  onSkipToConsent: () => void;
-  onConfirmGenerate: () => void;
-  onDismissConsent: () => void;
-  onSaveAsSkill?: () => void;
-  canConfirmGenerate: boolean;
+  onSkipClarifying: () => void;
   onOpenCanvas?: (item: LocalChatMessage) => void;
   /** Fullscreen chat: stick messages to the bottom, softer padding. */
   seamless?: boolean;
@@ -134,31 +103,6 @@ export function GenerationChatThread({
     somethingElse: string;
     agentWillDecide: string;
     skipGenerate: string;
-    consentTitle: string;
-    consentBody: string;
-    consentYes: string;
-    consentNo: string;
-    saveAsSkill: string;
-    dataTitle: string;
-    dataSkill: string;
-    dataSkillNone: string;
-    dataSlides: string;
-    dataBrand: string;
-    dataBrandNone: string;
-    dataBrandPlaceholder: string;
-    askUseStyle: string;
-    askStyle: string;
-    askSlides: string;
-    askBrandNeed: string;
-    askBrand: string;
-    brandNeedYes: string;
-    brandNeedNo: string;
-    useStyleYes: string;
-    useStyleAuto: string;
-    useStyleKeep: string;
-    styleAuto: string;
-    tryCommands: string;
-    allStyles: string;
     openCanvas: string;
     resultIntroCarousel: string;
     resultIntroImage: string;
@@ -217,7 +161,7 @@ export function GenerationChatThread({
   );
   /** Only after real slides/media exist — not after clarifying alone. */
   const showOpenCanvas =
-    Boolean(onOpenCanvas) && !locked && !awaitingConsent && hasGeneratedOutput;
+    Boolean(onOpenCanvas) && !locked && hasGeneratedOutput;
 
   const toolbarLabels = {
     edit: labels.editMessage,
@@ -245,7 +189,6 @@ export function GenerationChatThread({
     }
     host.scrollTop = host.scrollHeight;
   }, [
-    awaitingConsent,
     chatMessages.length,
     liveQuestionIndex,
     traceSteps.length,
@@ -315,11 +258,6 @@ export function GenerationChatThread({
                     item={item}
                     locale={locale}
                     showDate={showDate}
-                    styleLabel={
-                      item.styleName
-                        ? localizeStyle(item.styleName)
-                        : styleFallback
-                    }
                     followUps={followUps}
                     working={locked}
                     onOpenGallery={onOpenGallery}
@@ -423,7 +361,6 @@ export function GenerationChatThread({
               !folded &&
               !closed &&
               !locked &&
-              !awaitingConsent &&
               index === liveQuestionIndex;
 
             const focusPrompt =
@@ -455,7 +392,7 @@ export function GenerationChatThread({
                     onAnswer={
                       isLiveQuestion ? onAnswerClarifying : () => undefined
                     }
-                    onSkip={isLiveQuestion ? onSkipToConsent : undefined}
+                    onSkip={isLiveQuestion ? onSkipClarifying : undefined}
                   />
                 ) : (
                   <ChatMessageBody content={item.content} />
@@ -506,56 +443,9 @@ export function GenerationChatThread({
           ) : null}
 
           <PublishCarouselChat
-            styles={publishStyles}
-            localizeStyle={localizeStyle}
             copyLabel={labels.copyMessage}
             toolbarLabels={toolbarLabels}
           />
-
-          {awaitingConsent && !locked ? (
-            <li data-chat-focus="true" tabIndex={-1} className="outline-none">
-              <GenerationDataPanel
-                skillId={skillId}
-                styleName={activeStyleName ?? null}
-                slidesCount={slidesCount}
-                brandHandle={brandHandle}
-                canConfirm={canConfirmGenerate}
-                localizeStyle={localizeStyle}
-                onSkillChange={onSkillChange}
-                onStyleChange={onStyleChange}
-                onSlidesChange={onSlidesChange}
-                onBrandChange={onBrandChange}
-                onConfirm={onConfirmGenerate}
-                onDismiss={onDismissConsent}
-                onSaveAsSkill={onSaveAsSkill}
-                labels={{
-                  title: labels.dataTitle,
-                  skill: labels.dataSkill,
-                  skillNone: labels.dataSkillNone,
-                  slides: labels.dataSlides,
-                  brand: labels.dataBrand,
-                  brandNone: labels.dataBrandNone,
-                  brandPlaceholder: labels.dataBrandPlaceholder,
-                  confirm: labels.consentYes,
-                  dismiss: labels.consentNo,
-                  saveAsSkill: labels.saveAsSkill,
-                  askUseStyle: labels.askUseStyle,
-                  askStyle: labels.askStyle,
-                  askSlides: labels.askSlides,
-                  askBrandNeed: labels.askBrandNeed,
-                  askBrand: labels.askBrand,
-                  brandNeedYes: labels.brandNeedYes,
-                  brandNeedNo: labels.brandNeedNo,
-                  useStyleYes: labels.useStyleYes,
-                  useStyleAuto: labels.useStyleAuto,
-                  useStyleKeep: labels.useStyleKeep,
-                  styleAuto: labels.styleAuto,
-                  somethingElse: labels.somethingElse,
-                  agentWillDecide: labels.agentWillDecide,
-                }}
-              />
-            </li>
-          ) : null}
         </ul>
       )}
     </div>

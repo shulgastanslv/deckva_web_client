@@ -13,13 +13,7 @@ const KEY = LocalStorageKey.generationPrefs;
 
 export type GenerationPrefs = GenerationPrefsParsed;
 
-const DEFAULTS: GenerationPrefs = {
-  defaultSkillId: null,
-  slidesCount: 6,
-  brandHandle: null,
-  askChangeEachGen: true,
-  styleName: null,
-};
+const DEFAULTS = generationPrefsSchema.parse({});
 
 function clampSlides(n: number) {
   if (!Number.isFinite(n)) return 6;
@@ -32,11 +26,8 @@ function normalizePrefs(raw: GenerationPrefs): GenerationPrefs {
       ? raw.brandHandle.trim().slice(0, 80)
       : null;
   return {
-    defaultSkillId: raw.defaultSkillId?.trim() ? raw.defaultSkillId.trim() : null,
     slidesCount: clampSlides(raw.slidesCount),
     brandHandle: brand,
-    askChangeEachGen: raw.askChangeEachGen,
-    styleName: raw.styleName?.trim() ? raw.styleName.trim() : null,
   };
 }
 

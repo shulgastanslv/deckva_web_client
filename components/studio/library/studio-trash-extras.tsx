@@ -77,14 +77,8 @@ export function StudioTrashExtras({
   query: string;
   busyId: string | null;
   formatDate: (value: string) => string;
-  onRestore: (
-    kind: "chat" | "asset" | "folder" | "object" | "brand" | "skill",
-    id: string,
-  ) => void;
-  onDelete: (
-    kind: "chat" | "asset" | "folder" | "object" | "brand" | "skill",
-    id: string,
-  ) => void;
+  onRestore: (kind: keyof UserTrashContents, id: string) => void;
+  onDelete: (kind: keyof UserTrashContents, id: string) => void;
 }) {
   const t = useTranslations("studio.browse");
   const tMenu = useTranslations("studio.canvasMenu");
@@ -126,14 +120,6 @@ export function StudioTrashExtras({
       title: row.name,
       meta: formatDate(row.trashedAt),
     }));
-  const skills = trash.skills
-    .filter((row) => match(row.name))
-    .map((row) => ({
-      id: row.id,
-      title: row.name,
-      meta: formatDate(row.trashedAt),
-    }));
-
   return (
     <div className="mt-6 flex flex-col gap-6">
       <TrashSection
@@ -142,8 +128,8 @@ export function StudioTrashExtras({
         busyId={busyId}
         restoreLabel={tMenu("restore")}
         deleteLabel={tMenu("deleteForever")}
-        onRestore={(id) => onRestore("chat", id)}
-        onDelete={(id) => onDelete("chat", id)}
+        onRestore={(id) => onRestore("chats", id)}
+        onDelete={(id) => onDelete("chats", id)}
       />
       <TrashSection
         title={t("trashObjects")}
@@ -151,8 +137,8 @@ export function StudioTrashExtras({
         busyId={busyId}
         restoreLabel={tMenu("restore")}
         deleteLabel={tMenu("deleteForever")}
-        onRestore={(id) => onRestore("object", id)}
-        onDelete={(id) => onDelete("object", id)}
+        onRestore={(id) => onRestore("objects", id)}
+        onDelete={(id) => onDelete("objects", id)}
       />
       <TrashSection
         title={t("trashAssets")}
@@ -160,8 +146,8 @@ export function StudioTrashExtras({
         busyId={busyId}
         restoreLabel={tMenu("restore")}
         deleteLabel={tMenu("deleteForever")}
-        onRestore={(id) => onRestore("asset", id)}
-        onDelete={(id) => onDelete("asset", id)}
+        onRestore={(id) => onRestore("assets", id)}
+        onDelete={(id) => onDelete("assets", id)}
       />
       <TrashSection
         title={t("trashFolders")}
@@ -169,8 +155,8 @@ export function StudioTrashExtras({
         busyId={busyId}
         restoreLabel={tMenu("restore")}
         deleteLabel={tMenu("deleteForever")}
-        onRestore={(id) => onRestore("folder", id)}
-        onDelete={(id) => onDelete("folder", id)}
+        onRestore={(id) => onRestore("folders", id)}
+        onDelete={(id) => onDelete("folders", id)}
       />
       <TrashSection
         title={t("trashBrandKits")}
@@ -178,17 +164,8 @@ export function StudioTrashExtras({
         busyId={busyId}
         restoreLabel={tMenu("restore")}
         deleteLabel={tMenu("deleteForever")}
-        onRestore={(id) => onRestore("brand", id)}
-        onDelete={(id) => onDelete("brand", id)}
-      />
-      <TrashSection
-        title={t("trashSkills")}
-        rows={skills}
-        busyId={busyId}
-        restoreLabel={tMenu("restore")}
-        deleteLabel={tMenu("deleteForever")}
-        onRestore={(id) => onRestore("skill", id)}
-        onDelete={(id) => onDelete("skill", id)}
+        onRestore={(id) => onRestore("brandKits", id)}
+        onDelete={(id) => onDelete("brandKits", id)}
       />
     </div>
   );
@@ -201,7 +178,6 @@ export function trashExtrasCount(trash: UserTrashContents | null): number {
     trash.assets.length +
     trash.folders.length +
     trash.objects.length +
-    trash.brandKits.length +
-    trash.skills.length
+    trash.brandKits.length
   );
 }

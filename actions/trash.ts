@@ -59,7 +59,6 @@ export type UserTrashContents = {
   folders: TrashFolderItem[];
   objects: TrashObjectItem[];
   brandKits: TrashNamedItem[];
-  skills: TrashNamedItem[];
 };
 
 export async function listUserTrash(): Promise<
@@ -70,7 +69,7 @@ export async function listUserTrash(): Promise<
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const [chats, assets, folders, objects, brandKits, skills] =
+    const [chats, assets, folders, objects, brandKits] =
       await Promise.all([
         prisma.canvasChatSession.findMany({
           where: {
@@ -106,12 +105,6 @@ export async function listUserTrash(): Promise<
           take: 50,
           select: { id: true, name: true, trashedAt: true },
         }),
-        prisma.personalStyle.findMany({
-          where: { userId, trashedAt: { not: null } },
-          orderBy: { trashedAt: "desc" },
-          take: 50,
-          select: { id: true, name: true, trashedAt: true },
-        }),
       ]);
 
     return {
@@ -136,11 +129,6 @@ export async function listUserTrash(): Promise<
       })),
       objects,
       brandKits: brandKits.map((row) => ({
-        id: row.id,
-        name: row.name,
-        trashedAt: row.trashedAt!.toISOString(),
-      })),
-      skills: skills.map((row) => ({
         id: row.id,
         name: row.name,
         trashedAt: row.trashedAt!.toISOString(),
@@ -415,56 +403,13 @@ export async function deleteTrashedBrandKit(
   }
 }
 
-export async function restoreTrashedSkill(
-  input: z.infer<typeof idSchema>,
-): Promise<ActionResult> {
-  const messages = await getMessages();
-  try {
-    const owned = await ownedId(input);
-    if (!owned) return { success: false, error: messages.errors.signIn };
-    const updated = await prisma.personalStyle.updateMany({
-      where: { id: owned.id, userId: owned.userId, trashedAt: { not: null } },
-      data: { trashedAt: null },
-    });
-    if (updated.count === 0) {
-      return { success: false, error: messages.errors.generic };
-    }
-    touchStudioCache(CacheTag.personalStyles);
-    return { success: true };
-  } catch (err) {
-    console.error("restoreTrashedSkill error:", err);
-    return { success: false, error: messages.errors.generic };
-  }
-}
-
-export async function deleteTrashedSkill(
-  input: z.infer<typeof idSchema>,
-): Promise<ActionResult> {
-  const messages = await getMessages();
-  try {
-    const owned = await ownedId(input);
-    if (!owned) return { success: false, error: messages.errors.signIn };
-    const deleted = await prisma.personalStyle.deleteMany({
-      where: { id: owned.id, userId: owned.userId, trashedAt: { not: null } },
-    });
-    if (deleted.count === 0) {
-      return { success: false, error: messages.errors.generic };
-    }
-    touchStudioCache(CacheTag.personalStyles);
-    return { success: true };
-  } catch (err) {
-    console.error("deleteTrashedSkill error:", err);
-    return { success: false, error: messages.errors.generic };
-  }
-}
-
 export async function emptyUserTrash(): Promise<ActionResult<{ count: number }>> {
   const messages = await getMessages();
   try {
     const userId = await requireUserId();
     if (!userId) return { success: false, error: messages.errors.signIn };
 
-    const [canvases, chats, assets, folders, objects, brands, skills] =
+    const [canvases, chats, assets, folders, objects, brands] =
       await prisma.$transaction([
         prisma.canvas.deleteMany({
           where: { userId, trashedAt: { not: null } },
@@ -482,9 +427,6 @@ export async function emptyUserTrash(): Promise<ActionResult<{ count: number }>>
         prisma.brandKit.deleteMany({
           where: { userId, trashedAt: { not: null } },
         }),
-        prisma.personalStyle.deleteMany({
-          where: { userId, trashedAt: { not: null } },
-        }),
       ]);
 
     touchStudioCache(
@@ -493,7 +435,6 @@ export async function emptyUserTrash(): Promise<ActionResult<{ count: number }>>
       CacheTag.assets,
       CacheTag.folders,
       CacheTag.brandKits,
-      CacheTag.personalStyles,
     );
     return {
       success: true,
@@ -503,8 +444,7 @@ export async function emptyUserTrash(): Promise<ActionResult<{ count: number }>>
         assets.count +
         folders.count +
         objects.count +
-        brands.count +
-        skills.count,
+        brands.count,
     };
   } catch (err) {
     console.error("emptyUserTrash error:", err);

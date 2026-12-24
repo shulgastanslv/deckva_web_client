@@ -7,7 +7,6 @@ import {
   formatFrameSize,
   formatPlacesOnCanvas,
   formatTraceLabelKey,
-  formatUsesCatalogStyles,
   formatUsesSlideFrames,
   lockRequestedFormat,
 } from "@/lib/ai/formats";
@@ -44,7 +43,7 @@ describe("format placeholders", () => {
     assert.equal(formatTraceLabelKey("auto"), "traceGenerateAuto");
   });
 
-  it("keeps an explicit skill format even if analyze returns carousel", () => {
+  it("keeps an explicit format even if analyze returns carousel", () => {
     assert.equal(lockRequestedFormat("reel", "carousel"), "reel");
     assert.equal(lockRequestedFormat("auto", "carousel"), "carousel");
     assert.equal(lockRequestedFormat("auto", "nope"), "auto");
@@ -63,11 +62,6 @@ describe("format placeholders", () => {
     assert.equal(formatUsesSlideFrames("ad"), false);
     assert.equal(formatUsesSlideFrames("carousel"), true);
     assert.equal(formatUsesSlideFrames("presentation"), true);
-    assert.equal(formatUsesCatalogStyles("carousel"), true);
-    assert.equal(formatUsesCatalogStyles("presentation"), true);
-    assert.equal(formatUsesCatalogStyles("ad"), true);
-    assert.equal(formatUsesCatalogStyles("reel"), false);
-    assert.equal(formatUsesCatalogStyles("text"), false);
   });
 
   it("assembles a chat post from generator copy", () => {

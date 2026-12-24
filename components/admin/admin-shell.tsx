@@ -29,8 +29,6 @@ import { ImagesIcon } from "@/components/icons/images";
 import { FolderIcon } from "@/components/icons/folder";
 import { PlugIcon } from "@/components/icons/plug";
 import { PaletteIcon } from "@/components/icons/palette";
-import { SparklesIcon } from "@/components/icons/sparkles";
-import { WandIcon } from "@/components/icons/wand";
 import { ListTodoIcon } from "@/components/icons/list-todo";
 import { FlagIcon } from "@/components/icons/flag";
 import { ChartBarIncreasingIcon } from "@/components/icons/chart-bar-increasing";
@@ -50,8 +48,6 @@ const NAV = [
   { href: "/admin/assets", label: "Assets", icon: FolderIcon, perm: "assets.read" },
   { href: "/admin/connectors", label: "Connectors", icon: PlugIcon, perm: "connectors.read" },
   { href: "/admin/brand-kits", label: "Brand kits", icon: PaletteIcon, perm: "brand.read" },
-  { href: "/admin/skills", label: "Skills", icon: SparklesIcon, perm: "brand.read" },
-  { href: "/admin/styles", label: "Style chips", icon: WandIcon, perm: "styles.read" },
   { href: "/admin/jobs", label: "Jobs", icon: ListTodoIcon, perm: "jobs.read" },
   { href: "/admin/reports", label: "Reports", icon: FlagIcon, perm: "reports.read" },
   { href: "/admin/feedback", label: "Feedback", icon: MessageCircleIcon, perm: "reports.read" },

@@ -2,14 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
+import { ActiveCommandChip } from "@/components/studio/prompt-input/active-command-chip";
 import { ChatCommandsMenu } from "@/components/infinity/chat-commands-menu";
 import { GenerationBusyStatus } from "@/components/infinity/generation-busy-status";
 import { GenerationSelectionBar } from "@/components/infinity/generation-selection-bar";
-import { GenerationStylePopover } from "@/components/infinity/generation-style-popover";
 import { ArrowUpIcon as ArrowUp } from "@/components/icons/arrow-up";
 import { LightbulbIcon as Lightbulb } from "@/components/icons/lightbulb";
-import { SparklesIcon as Sparkles } from "@/components/icons/sparkles";
-import { XIcon as X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { controlSize } from "@/components/ui/control";
 import {
@@ -25,12 +23,8 @@ import { cn } from "@/lib/utils";
 export function GenerationChatComposer({
   slashMenuOpen,
   slashFilter,
-  exploreCommands,
-  favoriteCommands,
-  personalCommands,
+  commands,
   onPickCommand,
-  onCreateStyle,
-  onFavorite,
   activeCommand,
   onClearCommand,
   topic,
@@ -39,19 +33,10 @@ export function GenerationChatComposer({
   placeholderWithSlash,
   onSubmit,
   onCancel,
-  onConfirm,
-  confirmOnEnter = false,
   working,
   locked = false,
   thinking,
   onThinkingToggle,
-  stylesOpen,
-  onStylesOpenChange,
-  stylesQuery,
-  onStylesQueryChange,
-  styleName,
-  selectedStyleLabel,
-  onPickAuto,
   compact = false,
   submitMinLength = 2,
   submitOnEnter = false,
@@ -68,12 +53,8 @@ export function GenerationChatComposer({
 }: {
   slashMenuOpen: boolean;
   slashFilter: string;
-  exploreCommands: ChatCommand[];
-  favoriteCommands: ChatCommand[];
-  personalCommands: ChatCommand[];
+  commands: ChatCommand[];
   onPickCommand: (command: ChatCommand) => void;
-  onCreateStyle: () => void;
-  onFavorite?: (personalId: string) => void;
   activeCommand: ChatCommand | null;
   onClearCommand: () => void;
   topic: string;
@@ -82,19 +63,10 @@ export function GenerationChatComposer({
   placeholderWithSlash: string;
   onSubmit: () => void;
   onCancel: () => void;
-  onConfirm?: () => void;
-  confirmOnEnter?: boolean;
   working: boolean;
   locked?: boolean;
   thinking: boolean;
   onThinkingToggle: () => void;
-  stylesOpen: boolean;
-  onStylesOpenChange: (open: boolean) => void;
-  stylesQuery: string;
-  onStylesQueryChange: (value: string) => void;
-  styleName: string | null;
-  selectedStyleLabel: string | null;
-  onPickAuto: () => void;
   compact?: boolean;
   submitMinLength?: number;
   submitOnEnter?: boolean;
@@ -109,7 +81,6 @@ export function GenerationChatComposer({
   onSelectionAction?: (id: SelectedObjectActionId) => void;
   labels: {
     clearCommand: string;
-    styles: string;
     thinking: string;
     thinkingHint: string;
     thinkingOn: string;
@@ -151,18 +122,6 @@ export function GenerationChatComposer({
           : "pb-2.5",
       )}
     >
-      <ChatCommandsMenu
-        open={slashMenuOpen && !working && !locked}
-        query={slashFilter}
-        explore={exploreCommands}
-        favorites={favoriteCommands}
-        personal={personalCommands}
-        activeCommandId={activeCommand?.id ?? null}
-        activeStyleName={styleName}
-        onSelect={onPickCommand}
-        onCreate={onCreateStyle}
-        onFavorite={onFavorite}
-      />
       <GenerationBusyStatus working={working} />
       <div
         className={cn(
@@ -208,23 +167,13 @@ export function GenerationChatComposer({
             }}
           />
         ) : null}
-        {activeCommand ? (
-          <div className="mb-1.5 flex items-center gap-1 px-0.5">
-            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-background/80 px-2.5 py-1.5 text-[12px] font-normal text-foreground">
-              <Sparkles className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
-              <span className="truncate">{activeCommand.title}</span>
-            </span>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="size-7 rounded-md text-muted-foreground"
-              aria-label={labels.clearCommand}
-              onClick={onClearCommand}
-            >
-              <X className="size-3.5 stroke-[1.5]" />
-            </Button>
-          </div>
+        {activeCommand && !publishHint ? (
+          <ActiveCommandChip
+            command={activeCommand}
+            busy={working || locked}
+            clearLabel={labels.clearCommand}
+            onClear={onClearCommand}
+          />
         ) : null}
         <textarea
           ref={inputRef}
@@ -243,12 +192,6 @@ export function GenerationChatComposer({
               return;
             }
             if (e.key !== "Enter" || e.shiftKey) return;
-            if (confirmOnEnter && !e.metaKey && !e.ctrlKey) {
-              e.preventDefault();
-              if (working || locked) return;
-              onConfirm?.();
-              return;
-            }
             if (submitOnEnter || e.metaKey || e.ctrlKey) {
               e.preventDefault();
               if (working || locked) return;
@@ -257,27 +200,19 @@ export function GenerationChatComposer({
           }}
         />
         <div className="mt-1 flex items-center gap-0.5">
-          <GenerationStylePopover
-            open={stylesOpen && !locked}
-            onOpenChange={(open) => {
-              if (locked) return;
-              onStylesOpenChange(open);
-            }}
-            stylesQuery={stylesQuery}
-            onStylesQueryChange={onStylesQueryChange}
-            exploreCommands={exploreCommands}
-            favoriteCommands={favoriteCommands}
-            personalCommands={personalCommands}
-            activeCommandId={activeCommand?.id ?? null}
-            styleName={styleName}
-            selectedStyleLabel={selectedStyleLabel}
-            onPickCommand={onPickCommand}
-            onPickAuto={onPickAuto}
-            onCreateStyle={onCreateStyle}
-            onFavorite={onFavorite}
-            labels={{ styles: labels.styles }}
-          />
-
+          {!publishHint && (
+            <ChatCommandsMenu
+              open={slashMenuOpen}
+              disabled={working || locked}
+              query={slashFilter}
+              commands={commands}
+              activeCommandId={activeCommand?.id}
+              onSelect={(command) => {
+                onPickCommand(command);
+                inputRef.current?.focus();
+              }}
+            />
+          )}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -295,7 +230,7 @@ export function GenerationChatComposer({
                 disabled={locked}
                 onClick={onThinkingToggle}
               >
-                <Lightbulb className="size-4 stroke-[1.5]" />
+                <Lightbulb className="size-5 stroke-[1.5]" />
               </Button>
             </TooltipTrigger>
             <TooltipContent
@@ -319,7 +254,7 @@ export function GenerationChatComposer({
               variant="ghost"
               className={cn(
                 controlSize,
-                "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+                "shrink-0 rounded-md bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
               )}
               aria-label={labels.cancelGenerate}
               onClick={onCancel}
@@ -333,7 +268,7 @@ export function GenerationChatComposer({
               variant="ghost"
               className={cn(
                 controlSize,
-                "shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
+                "shrink-0 rounded-md bg-foreground text-background hover:bg-foreground/90 hover:text-background disabled:opacity-40",
               )}
               disabled={
                 locked ||

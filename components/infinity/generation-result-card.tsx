@@ -7,7 +7,6 @@ import {
 import { ChatMessageToolbar } from "@/components/infinity/chat-message-toolbar";
 import { ChatSlideCarousel } from "@/components/infinity/chat-slide-carousel";
 import { CornerDownRightIcon as CornerDownRight } from "@/components/icons/corner-down-right";
-import { EyeIcon as Eye } from "@/components/icons/eye";
 import { formatAspectClass, parseAgentFormat } from "@/lib/ai/formats";
 import { canvasVideoFetchUrl } from "@/lib/infinity/prepare-canvas-video";
 import { MediaKind } from "@/lib/studio/chat-types";
@@ -26,7 +25,6 @@ export function GenerationResultCard({
   item,
   locale,
   showDate = true,
-  styleLabel,
   followUps,
   working,
   onOpenGallery,
@@ -37,7 +35,6 @@ export function GenerationResultCard({
   item: LocalChatMessage;
   locale: string;
   showDate?: boolean;
-  styleLabel: string;
   followUps: string[];
   working: boolean;
   onOpenGallery: (urls: string[], index: number, title: string) => void;
@@ -223,10 +220,6 @@ export function GenerationResultCard({
         <p className="text-[12px] leading-none text-muted-foreground">{date}</p>
       ) : null}
       <p className="text-[16px] leading-[1.55] text-foreground">{intro}</p>
-      <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-        <Eye className="size-4 stroke-[1.5]" />
-        <span>{styleLabel}</span>
-      </div>
       <h3 className="text-[16px] font-semibold leading-snug text-foreground">
         {item.content}
       </h3>

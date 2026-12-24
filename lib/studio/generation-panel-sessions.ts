@@ -40,7 +40,6 @@ export async function loadPanelSession(
   setChatMessages: Dispatch<SetStateAction<LocalChatMessage[]>>,
   setAnswers: Dispatch<SetStateAction<string[]>>,
   setBriefField: Dispatch<SetStateAction<string | null>>,
-  setAwaitingConsent: Dispatch<SetStateAction<boolean>>,
   setTraceSteps: Dispatch<SetStateAction<ThinkingStep[]>>,
   setTraceStatus: Dispatch<SetStateAction<ThinkingStatus>>,
 ) {
@@ -53,7 +52,6 @@ export async function loadPanelSession(
   setChatMessages(withoutReadyBriefMessages(msgs.messages.map(dtoToLocal)));
   setAnswers([]);
   setBriefField(null);
-  setAwaitingConsent(false);
   setTraceSteps([]);
   setTraceStatus("done");
 }

@@ -1,33 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { type ChatSessionDto } from "@/actions/chat";
-import type { AiStyleInfo } from "@/actions/generate-canvas";
-import { type PersonalStyleDto } from "@/actions/personal-styles";
-import { useGenerationPanelChrome } from "@/hooks/generation-panel/use-generation-chrome";
-import { useGenerationPanelDerived } from "@/hooks/generation-panel/use-generation-derived";
 import { useGenerationPanelEffects } from "@/hooks/use-generation-panel-effects";
 import type { ThinkingStatus, ThinkingStep } from "@/components/thinking-trace";
 import { useInfinityManager } from "@/context/infinity-canvas";
 import { discardSkeletonPlaceholders } from "@/lib/infinity/discard-skeleton-placeholders";
+import { stripSelectedObjectHint } from "@/lib/infinity/selected-object";
 import {
+  applyCommandToPrompt,
   isSlashMenuOpen,
+  localizeBuiltinCommands,
+  resolveAgentFormat,
   slashQuery,
   type ChatCommand,
 } from "@/lib/studio/chat-commands";
 import { type LocalChatMessage } from "@/lib/studio/chat-message";
-import { useGenerationPanelCommands } from "@/lib/studio/generation-panel-commands";
-import { endTraceSteps, isOutputtingTrace } from "@/lib/studio/generation-panel-helpers";
+import {
+  endTraceSteps,
+  filterGenerationSessions,
+  isOutputtingTrace,
+} from "@/lib/studio/generation-panel-helpers";
 import { useGenerationPanelRunners } from "@/lib/studio/generation-panel-runs";
 import { useGenerationPanelSessionActions } from "@/lib/studio/generation-panel-session-actions";
 import { useGenerationPanelSubmit } from "@/lib/studio/generation-panel-submit";
-import { fallbackAiStyles } from "@/lib/studio/ai-style-ids";
-import { formatTraceLabelKey, parseAgentFormat } from "@/lib/ai/formats";
-import { resolveAgentFormat } from "@/lib/studio/chat-commands";
-import { readGenerationPrefs } from "@/lib/studio/generation-prefs";
+import { defaultSlidesCount, formatTraceLabelKey, parseAgentFormat } from "@/lib/ai/formats";
+import { readGenerationPrefs, writeGenerationPrefs } from "@/lib/studio/generation-prefs";
 import { useGenerationStore } from "@/store/generation";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
@@ -36,6 +37,7 @@ export function useGenerationPanel(props: {
 }) {
   const t = useTranslations("infinity.generate");
   const tCommands = useTranslations("infinity.generate.commands");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
   const language = locale === "en" || locale === "be" ? locale : "ru";
   const canvasId = useInfinityStore((s) => s.canvasId);
@@ -58,34 +60,23 @@ export function useGenerationPanel(props: {
   const [answers, setAnswers] = useState<string[]>([]);
   const [briefField, setBriefField] = useState<string | null>(null);
   const {
-    awaitingConsent,
     galleryOpen,
     historyOpen,
     historyQuery,
-    stylesOpen,
-    stylesQuery,
-    saveSkillOpen,
     busy,
-    setAwaitingConsent,
     setGalleryOpen,
     setHistoryOpen,
     setHistoryQuery,
-    setStylesOpen,
-    setStylesQuery,
-    setSaveSkillOpen,
     setBusy,
-  } = useGenerationPanelChrome();
-  const resetChrome = useGenerationStore((s) => s.resetChrome);
+    resetChrome,
+  } = useGenerationStore((state) => state);
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [galleryTitle, setGalleryTitle] = useState("");
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [thinking, setThinking] = useState(true);
-  const [styles, setStyles] = useState<AiStyleInfo[]>(() => fallbackAiStyles());
-  const [personalStyles, setPersonalStyles] = useState<PersonalStyleDto[]>([]);
-  const [stylesLoading, setStylesLoading] = useState(false);
-  const [styleName, setStyleName] = useState<string | null>(null);
+  const commands = useMemo(() => localizeBuiltinCommands(tCommands), [tCommands]);
   const [activeCommand, setActiveCommand] = useState<ChatCommand | null>(null);
   const selectedFormat = resolveAgentFormat(activeCommand);
   const formatRef = useRef(selectedFormat);
@@ -101,9 +92,8 @@ export function useGenerationPanel(props: {
   const prefsBootRef = useRef(false);
   const slidesCountRef = useRef(6);
   const [slidesCount, setSlidesCount] = useState(6);
-  const [sessionBrand, setSessionBrand] = useState<string | null>(null);
   const sessionBrandRef = useRef<string | null>(null);
-  const styleNameRef = useRef<string | null>(null);
+  const publicWorkStyleRef = useRef<string | null>(null);
   const pendingBriefTextRef = useRef("");
   const pendingEditRef = useRef<{
     kind: "topic" | "answer" | "skip";
@@ -111,49 +101,16 @@ export function useGenerationPanel(props: {
     questionId?: string;
   } | null>(null);
   const skipQuestionsOnceRef = useRef(false);
-  const pendingGenerateRef = useRef<{
-    text: string;
-    answers: string[];
-    sessionId: string;
-    replaceLastGeneration?: boolean;
-  } | null>(null);
-  useEffect(() => {
-    styleNameRef.current = styleName;
-    sessionBrandRef.current = sessionBrand;
-  }, [styleName, sessionBrand]);
-
-  useEffect(() => {
-    formatRef.current = selectedFormat;
-  }, [selectedFormat]);
-
   useEffect(() => {
     resetChrome();
   }, [canvasId, resetChrome]);
 
-  const {
-    activeSession,
-    chatTitle,
-    localizeStyle,
-    localizeStyleHint,
-    filteredSessions,
-    filteredStyles,
-    selectedStyle,
-    personalCommands,
-    emptyCommands,
-    exploreCommands,
-    favoriteCommands,
-  } = useGenerationPanelDerived({
-    sessions,
-    activeSessionId,
-    historyQuery,
-    styles,
-    stylesQuery,
-    styleName,
-    personalStyles,
-    format: resolveAgentFormat(activeCommand),
-    t,
-    tCommands,
-  });
+  const activeSession = sessions.find((s) => s.id === activeSessionId) ?? sessions[0];
+  const chatTitle = stripSelectedObjectHint(activeSession?.title ?? "") || t("title");
+  const filteredSessions = useMemo(
+    () => filterGenerationSessions(sessions, historyQuery, t("title")),
+    [sessions, historyQuery, t],
+  );
 
   const slashMenuOpen = isSlashMenuOpen(topic);
   const slashFilter = slashQuery(topic);
@@ -162,18 +119,14 @@ export function useGenerationPanel(props: {
   const outputting = isOutputtingTrace(
     traceStatus,
     traceSteps,
-    t(
-      formatTraceLabelKey(
-        parseAgentFormat(busyFormat, resolveAgentFormat(activeCommand)),
-      ),
-    ),
+    t(formatTraceLabelKey(parseAgentFormat(busyFormat, selectedFormat))),
   );
 
-  const beginTrace = useCallback((steps: ThinkingStep[]) => {
+  const beginTrace = (steps: ThinkingStep[]) => {
     setTraceSteps(steps);
     setTraceStatus("running");
     setTraceStartedAt(Date.now());
-  }, []);
+  };
 
   const endTrace = (status: ThinkingStatus) => {
     setTraceStatus(status);
@@ -191,24 +144,20 @@ export function useGenerationPanel(props: {
     });
   };
 
-  const { ensureSession, runGenerate, runAnalyze, runMedia, restoreBoardBeforeGenerate } =
+  const { ensureSession, runGenerate, runAnalyze, restoreBoardBeforeGenerate } =
     useGenerationPanelRunners({
       canvasId,
       manager,
       language,
-      styleName,
-      styleNameRef,
+      publicWorkStyleRef,
       slidesCountRef,
-      format: selectedFormat,
       formatRef,
-      sessionBrand,
       sessionBrandRef,
       workTokenRef,
       pendingBriefTextRef,
       boardBeforeGenerateRef,
-      busy,
-      isGenerating,
       t,
+      timeoutMessage: tErrors("aiTimedOut"),
       onStudioGenerateComplete: props.onStudioGenerateComplete,
       setBusy,
       setChatMessages,
@@ -216,50 +165,41 @@ export function useGenerationPanel(props: {
       setSessions,
       setActiveSessionId,
       setBriefField,
-      setAwaitingConsent,
       beginTrace,
       setTraceSteps,
       endTrace,
     });
 
-  const {
-    pickCommand,
-    applyPanelSkill,
-    toggleFavorite,
-    startSkillCreator,
-    setDefaultSkillId,
-    pickStyle,
-    updateSlidesPref,
-    updateBrandPref,
-  } = useGenerationPanelCommands({
-    topic,
-    personalStyles,
-    personalCommands,
-    styleNameRef,
-    formatRef,
-    slidesCountRef,
-    sessionBrandRef,
-    tCommands,
-    setActiveCommand,
-    setStyleName,
-    setTopic,
-    setStylesOpen,
-    setStylesQuery,
-    setSlidesCount,
-    setSessionBrand,
-    setPersonalStyles,
-  });
+  const updateSlidesPref = (count: number) => {
+    slidesCountRef.current = count;
+    setSlidesCount(count);
+    writeGenerationPrefs({ slidesCount: count });
+  };
+
+  const updateBrandPref = (handle: string | null) => {
+    const next = handle?.trim().slice(0, 80) || null;
+    sessionBrandRef.current = next;
+    writeGenerationPrefs({ brandHandle: next });
+  };
+
+  const pickCommand = (command: ChatCommand | null) => {
+    const format = resolveAgentFormat(command);
+    formatRef.current = format;
+    setActiveCommand(command);
+    if (command?.id !== activeCommand?.id) {
+      updateSlidesPref(defaultSlidesCount(format));
+    }
+    setTopic(applyCommandToPrompt);
+  };
 
   const {
     submit,
-    confirmGenerate,
     skipClarifying,
     answerClarifying,
     removeMessage,
     editMessage,
     regenerateMessage,
     sendFollowUp,
-    saveBriefAsSkill,
   } = useGenerationPanelSubmit({
     topic,
     busy,
@@ -268,41 +208,27 @@ export function useGenerationPanel(props: {
     slashMenuOpen,
     answers,
     briefField,
-    styleName,
-    sessionBrand,
     chatMessages,
     activeSession,
     activeCommand,
     manager,
-    language,
     t,
-    tHas: (key) => t.has(key),
-    tCommands,
     workTokenRef,
     slidesCountRef,
     sessionBrandRef,
-    styleNameRef,
+    formatRef,
     pendingBriefTextRef,
     pendingEditRef,
     skipQuestionsOnceRef,
-    pendingGenerateRef,
-    setBusy,
     setChatMessages,
     setAnswers,
     setBriefField,
-    setAwaitingConsent,
     setTopic,
-    setSlidesCount,
-    setSessionBrand,
-    setPersonalStyles,
-    setSaveSkillOpen,
-    beginTrace,
-    endTrace,
+    updateSlidesPref,
+    updateBrandPref,
     ensureSession,
     runGenerate,
     runAnalyze,
-    runMedia,
-    pickCommand,
   });
 
   const { loadSession, createNewChat, finishRename, deleteSession } =
@@ -311,10 +237,8 @@ export function useGenerationPanel(props: {
       activeSessionId,
       renameDraft,
       pendingBriefTextRef,
-      pendingGenerateRef,
       setChatMessages,
       setAnswers,
-      setAwaitingConsent,
       setTopic,
       setTraceSteps,
       setTraceStatus,
@@ -378,7 +302,6 @@ export function useGenerationPanel(props: {
     slidesCountRef.current = prefs.slidesCount;
     setSlidesCount(prefs.slidesCount);
     sessionBrandRef.current = prefs.brandHandle;
-    setSessionBrand(prefs.brandHandle);
   }, []);
 
   useEffect(() => {
@@ -390,7 +313,6 @@ export function useGenerationPanel(props: {
     const brand = studioChatBootstrap?.brand?.trim();
     if (brand) {
       sessionBrandRef.current = brand;
-      setSessionBrand(brand);
     }
   }, [studioChatBootstrap]);
 
@@ -402,25 +324,16 @@ export function useGenerationPanel(props: {
     busy,
     isGenerating,
     bootstrapStartedRef,
-    slidesCountRef,
-    styleNameRef,
+    publicWorkStyleRef,
     formatRef,
-    skillCreatorTitle: tCommands("skillCreator"),
-    skillCreatorHint: tCommands("skillCreatorHint"),
-    skillCreatorWelcome: t("skillCreatorWelcome"),
-    localizeBuiltin: (key) => tCommands(key),
+    commands,
     setSessions,
     setActiveSessionId,
     setChatMessages,
     setAnswers,
-    setAwaitingConsent,
     setSessionsReady,
-    setStyleName,
     setThinking,
     setActiveCommand,
-    setStyles,
-    setPersonalStyles,
-    setStylesLoading,
     runAnalyze: (text, opts) => {
       pendingBriefTextRef.current = text;
       return runAnalyze(text, activeSession, [], opts);
@@ -449,42 +362,21 @@ export function useGenerationPanel(props: {
     traceSteps,
     traceStartedAt,
     outputting,
-    awaitingConsent,
     answers,
-    stylesLoading,
-    styles,
-    styleName,
-    setStyleName,
-    localizeStyle,
-    localizeStyleHint,
-    filteredStyles,
-    selectedStyle,
-    emptyCommands,
-    exploreCommands,
-    favoriteCommands,
-    personalCommands,
+    commands,
     slashMenuOpen,
     slashFilter,
     topic,
     setTopic,
     activeCommand,
-    setActiveCommand,
     pickCommand,
     thinking,
     setThinking,
-    stylesOpen,
-    setStylesOpen,
-    stylesQuery,
-    setStylesQuery,
-    pickStyle,
-    personalStyles,
-    toggleFavorite,
     submit: (override?: string) => {
       if (override) skipQuestionsOnceRef.current = true;
       return submit(override);
     },
     cancelWork,
-    confirmGenerate,
     skipClarifying,
     answerClarifying,
     editMessage,
@@ -492,25 +384,12 @@ export function useGenerationPanel(props: {
     sendFollowUp,
     removeMessage,
     openGallery,
-    startSkillCreator,
     galleryOpen,
     setGalleryOpen,
     galleryUrls,
     galleryIndex,
     galleryTitle,
-    sessionBrand,
     slidesCount,
-    saveSkillOpen,
-    setSaveSkillOpen,
-    saveBriefAsSkill,
-    setDefaultSkillId,
-    updateSlidesPref,
-    updateBrandPref,
-    applyPanelSkill,
-    dismissConsent: () => {
-      pendingGenerateRef.current = null;
-      setAwaitingConsent(false);
-    },
     t,
   };
 }

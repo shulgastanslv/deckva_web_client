@@ -37,7 +37,7 @@ type CustomFeatureMeta = {
   href: string;
   place: string;
   reverse?: boolean;
-  kind: "mobile" | "skills";
+  kind: "mobile" | "tools";
   grid: string;
   visual: string;
 };
@@ -58,7 +58,7 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
   photos: {
     href: "/studio",
     place: "feature_photos",
-    kind: "skills",
+    kind: "tools",
     grid: "grid-cols-1",
     visual: "w-full max-w-none",
   },
@@ -107,12 +107,12 @@ const FEATURE_META: Record<FeatureId, FeatureMeta> = {
 const studioButton =
   "h-12 rounded-full bg-white px-6 text-[15px] font-medium text-[#050038] hover:bg-white/90 dark:bg-white dark:text-[#050038]";
 
-const SKILL_SNAP_CLASS = "landing-skill-snap";
+const TOOL_SNAP_CLASS = "landing-tool-snap";
 
-type SkillItem = { src: string; poster: string; label: string; step: number };
+type PhotoToolItem = { src: string; poster: string; label: string; step: number };
 
 /** One full-viewport stop per clip. Only the visible clip mounts. */
-function SkillReel({ items }: { items: SkillItem[] }) {
+function PhotoToolReel({ items }: { items: PhotoToolItem[] }) {
   const listRef = useRef<HTMLOListElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
@@ -133,7 +133,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
       const vh = window.innerHeight;
       const snap = window.matchMedia("(min-width: 1024px)").matches;
       if (listRect.bottom < -vh * 0.2 || listRect.top > vh * 1.2) {
-        root.classList.remove(SKILL_SNAP_CLASS);
+        root.classList.remove(TOOL_SNAP_CLASS);
         if (activeRef.current !== -1) {
           activeRef.current = -1;
           setActive(-1);
@@ -155,8 +155,8 @@ function SkillReel({ items }: { items: SkillItem[] }) {
         }
       });
 
-      if (!reduce && snap && best !== -1) root.classList.add(SKILL_SNAP_CLASS);
-      else root.classList.remove(SKILL_SNAP_CLASS);
+      if (!reduce && snap && best !== -1) root.classList.add(TOOL_SNAP_CLASS);
+      else root.classList.remove(TOOL_SNAP_CLASS);
 
       if (best !== activeRef.current) {
         activeRef.current = best;
@@ -175,7 +175,7 @@ function SkillReel({ items }: { items: SkillItem[] }) {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      root.classList.remove(SKILL_SNAP_CLASS);
+      root.classList.remove(TOOL_SNAP_CLASS);
     };
   }, []);
 
@@ -303,12 +303,12 @@ export function FeatureBlocks() {
           <article
             key={id}
             className={cn(
-              meta.kind === "skills" ? "relative mb-2 sm:mb-3" : "sticky mb-2 sm:mb-3",
+              meta.kind === "tools" ? "relative mb-2 sm:mb-3" : "sticky mb-2 sm:mb-3",
               landIsland,
               "px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14",
             )}
             style={
-              meta.kind === "skills"
+              meta.kind === "tools"
                 ? { zIndex: index + 1 }
                 : { top, zIndex: index + 1 }
             }
@@ -343,7 +343,7 @@ export function FeatureBlocks() {
                     </li>
                   ))}
                 </ul>
-                {meta.kind === "skills" ? (
+                {meta.kind === "tools" ? (
                   <Button asChild className={cn(studioButton, "mt-9")}>
                     <a href="/studio">{t("photos.cta")}</a>
                   </Button>
@@ -362,12 +362,12 @@ export function FeatureBlocks() {
                 )}
               </div>
 
-              {meta.kind === "skills" ? (
-                <SkillReel
-                  items={PHOTO_TOOLS.map((skill, step) => ({
-                    src: `/landing/studio/${skill}.mp4`,
-                    poster: `/landing/studio/${skill}.webp`,
-                    label: t(`photos.skills.${skill}`),
+              {meta.kind === "tools" ? (
+                <PhotoToolReel
+                  items={PHOTO_TOOLS.map((tool, step) => ({
+                    src: `/landing/studio/${tool}.mp4`,
+                    poster: `/landing/studio/${tool}.webp`,
+                    label: t(`photos.tools.${tool}`),
                     step: step + 1,
                   }))}
                 />

@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -14,12 +16,18 @@ import {
   removeMcpServer,
   revokeMcpToken,
   setMcpServerEnabled,
-  type McpServerListItem,
-  type McpTokenListItem,
 } from "@/actions/mcp";
-import { McpClientLogo } from "@/components/mcp/mcp-client-logo";
+import { BookOpenIcon } from "@/components/icons/book-open";
+import { CheckIcon } from "@/components/icons/check";
+import { CopyIcon } from "@/components/icons/copy";
+import { PlugIcon } from "@/components/icons/plug";
+import { ServerIcon } from "@/components/icons/server";
+import {
+  MCP_CLIENT_IDS,
+  McpClientLogo,
+  type McpClientId,
+} from "@/components/mcp/mcp-client-logo";
 import { Button } from "@/components/ui/button";
-import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -30,14 +38,19 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  GammaPageShell,
   gammaMainPad,
+  gammaMobileControls,
   gammaMobileTitle,
+  gammaSideNav,
+  gammaSideNavItem,
+  gammaSideTitle,
 } from "@/components/studio/ui/gamma-page-shell";
+import { unwrapAction, type ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 
-const CLIENTS = ["claude", "chatgpt", "cursor", "codex", "v0", "other"] as const;
-type McpClientId = (typeof CLIENTS)[number];
-
+const panel = "min-w-0 rounded-2xl bg-muted/25 p-4 dark:bg-muted/20 sm:p-5";
+const icon = "size-5 shrink-0 stroke-[1.5]";
 const TOKEN_PLACEHOLDER = "YOUR_DECKVA_TOKEN";
 
 function clientConfig(client: McpClientId, endpoint: string, token: string) {
@@ -98,36 +111,24 @@ Accept: application/json, text/event-stream`;
 }`;
 }
 
-function ClientMark({ id }: { id: McpClientId }) {
-  return <McpClientLogo id={id} className="size-6" />;
-}
-
 function SetupStep({
   index,
   title,
   body,
-  last,
   children,
 }: {
   index: number;
   title: string;
   body?: string;
-  last?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <li className="relative flex gap-3.5 pb-8 last:pb-0">
-      {last ? null : (
-        <span
-          aria-hidden
-          className="absolute top-8 bottom-0 left-[13px] w-px bg-border/70"
-        />
-      )}
-      <span className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[12px] font-normal text-foreground">
+    <li className="flex min-w-0 gap-3">
+      <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs tabular-nums">
         {index}
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
-        <h2 className="text-[15px] font-normal text-foreground">{title}</h2>
+        <h2 className="text-sm font-medium text-foreground">{title}</h2>
         {body ? (
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             {body}
@@ -140,11 +141,32 @@ function SetupStep({
 }
 
 export function StudioMcpPage() {
+  const { data: session, status } = useSession();
+  const userId = session?.user?.id;
+  return <McpWorkspace key={userId} userId={userId} status={status} />;
+}
+
+function McpWorkspace({
+  userId,
+  status,
+}: {
+  userId?: string;
+  status: "authenticated" | "unauthenticated" | "loading";
+}) {
   const t = useTranslations("studio.mcp");
-  const [endpoint, setEndpoint] = useState("");
-  const [tokens, setTokens] = useState<McpTokenListItem[]>([]);
-  const [servers, setServers] = useState<McpServerListItem[]>([]);
-  const [freshToken, setFreshToken] = useState<string | null>(null);
+  const tc = useTranslations("common");
+  const tMcp = useTranslations("landing.mcp");
+  const [section, setSection] = useState<"setup" | "servers">("setup");
+  const overview = useQuery({
+    queryKey: ["studio", "mcp", userId],
+    queryFn: async () => unwrapAction(await getMcpOverview()),
+    enabled: status === "authenticated",
+    gcTime: 0,
+    retry: false,
+  });
+  const tokens = overview.data?.tokens ?? [];
+  const servers = overview.data?.servers ?? [];
+  const [freshToken, setFreshToken] = useState<{ id: string; value: string } | null>(null);
   const [tokenName, setTokenName] = useState("Cursor");
   const [client, setClient] = useState<McpClientId>("cursor");
   const [copied, setCopied] = useState(false);
@@ -157,30 +179,33 @@ export function StudioMcpPage() {
   const [callArgs, setCallArgs] = useState('{\n  "query": ""\n}');
   const [callResult, setCallResult] = useState("");
 
-  const reload = async () => {
-    const result = await getMcpOverview();
-    if (result.success === false) {
-      toast.error(result.error);
-      return;
+  const reload = overview.refetch;
+  async function update<T extends object>(
+    action: () => Promise<ActionResult<T>>,
+    onSuccess?: (data: T) => void,
+  ) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await action();
+      if (result.success === false) toast.error(result.error);
+      else onSuccess?.(result);
+      await reload({ throwOnError: true });
+    } catch {
+      toast.error(tc("error"));
+    } finally {
+      setBusy(false);
     }
-    setEndpoint(result.endpoint);
-    setTokens(result.tokens);
-    setServers(result.servers);
-    if (!callServerId && result.servers[0]) {
-      setCallServerId(result.servers[0].id);
-      setCallTool(result.servers[0].catalog?.tools[0]?.name ?? "");
-    }
-  };
+  }
 
-  useEffect(() => {
-    void reload();
-    // Load once on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const selected = servers.find((row) => row.id === callServerId) ?? null;
-  const tokenValue = freshToken ?? TOKEN_PLACEHOLDER;
-  const config = clientConfig(client, endpoint, tokenValue);
+  const selected = servers.find((row) => row.id === callServerId) ?? servers[0];
+  const tools = selected?.catalog?.tools ?? [];
+  const toolName = tools.find((tool) => tool.name === callTool)?.name ?? tools[0]?.name;
+  const config = clientConfig(
+    client,
+    overview.data?.endpoint ?? "",
+    freshToken?.value ?? TOKEN_PLACEHOLDER,
+  );
 
   const copyConfig = async () => {
     try {
@@ -193,26 +218,16 @@ export function StudioMcpPage() {
     }
   };
 
-  return (
-    <OverlayScroll className="h-full min-h-0">
-    <div className={cn(gammaMainPad, "mx-auto w-full max-w-3xl")}>
-      <div>
-        <h1 className={cn(gammaMobileTitle, "md:text-[28px]")}>{t("title")}</h1>
-        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-          {t("lead")}
-        </p>
-        <Link
-          href="/help/mcp"
-          className="mt-3 inline-flex text-[13px] text-foreground underline-offset-2 hover:underline"
-        >
-          {t("docs")}
-        </Link>
-      </div>
-
-      <ol className="mt-2">
+  const setup = (
+    <div className="grid min-w-0 items-start gap-3 @min-[48rem]:grid-cols-2">
+      <p className="col-span-full mb-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        {t("lead")}
+      </p>
+      <ol className={cn(panel, "space-y-6")}>
         <SetupStep index={1} title={t("step1Title")} body={t("step1Body")}>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-wrap gap-2">
             <Input
+              className="min-w-0 flex-[1_1_8rem] bg-background"
               value={tokenName}
               onChange={(event) => setTokenName(event.target.value)}
               placeholder={t("tokenName")}
@@ -221,51 +236,49 @@ export function StudioMcpPage() {
             <Button
               type="button"
               disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void createMcpToken({ name: tokenName.trim() || "MCP" })
-                  .then((result) => {
-                    if (result.success === false) {
-                      toast.error(result.error);
-                      return;
-                    }
-                    setFreshToken(result.token);
-                    return reload();
-                  })
-                  .finally(() => setBusy(false));
-              }}
+              onClick={() => void update(
+                () => createMcpToken({ name: tokenName.trim() || "MCP" }),
+                ({ item, token }) => {
+                  setFreshToken({ id: item.id, value: token });
+                  setCopied(false);
+                },
+              )}
             >
               {t("createToken")}
             </Button>
           </div>
           {freshToken ? (
-            <p className="mt-3 break-all rounded-md bg-muted/40 px-3 py-2 text-[13px]">
-              {freshToken}
-            </p>
+            <code className="mt-3 block select-all break-all rounded-md bg-background px-3 py-2 text-xs">
+              {freshToken.value}
+            </code>
           ) : null}
           {freshToken ? (
             <p className="mt-2 text-[12px] text-muted-foreground">{t("tokenOnce")}</p>
           ) : tokens.length === 0 ? (
             <p className="mt-2 text-[12px] text-muted-foreground">{t("needToken")}</p>
           ) : null}
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-1 empty:hidden">
             {tokens.map((token) => (
               <li
                 key={token.id}
                 className="flex items-center justify-between gap-3 text-[13px]"
               >
                 <span className="min-w-0 truncate text-foreground">
-                  {token.name} · {token.prefix}…
+                  {token.name} <span className="ml-1 font-mono text-xs text-muted-foreground">{token.prefix}…</span>
                 </span>
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => {
-                    void revokeMcpToken(token.id).then((result) => {
-                      if (result.success === false) toast.error(result.error);
-                      else void reload();
-                    });
-                  }}
+                  disabled={busy}
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => void update(
+                    () => revokeMcpToken(token.id),
+                    () => {
+                      if (freshToken?.id !== token.id) return;
+                      setFreshToken(null);
+                      setCopied(false);
+                    },
+                  )}
                 >
                   {t("revoke")}
                 </Button>
@@ -275,43 +288,50 @@ export function StudioMcpPage() {
         </SetupStep>
 
         <SetupStep index={2} title={t("step2Title")} body={t("step2Body")}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {CLIENTS.map((id) => {
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
+            {MCP_CLIENT_IDS.map((id) => {
               const active = client === id;
               return (
-                <button
+                <Button
                   key={id}
                   type="button"
+                  variant="ghost"
                   aria-pressed={active}
-                  onClick={() => setClient(id)}
+                  onClick={() => {
+                    setClient(id);
+                    setCopied(false);
+                  }}
                   className={cn(
-                    "flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-md px-3 py-3 text-[13px] font-normal transition-colors",
+                    "justify-start gap-2 px-2.5 font-normal",
                     active
-                      ? "bg-muted/70 text-foreground"
-                      : "bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                      ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                      : "bg-background hover:bg-muted/60",
                   )}
                 >
-                  <ClientMark id={id} />
+                  <McpClientLogo id={id} />
                   {t(`clients.${id}`)}
-                </button>
+                  {active && <CheckIcon className="ml-auto size-3.5" />}
+                </Button>
               );
             })}
           </div>
         </SetupStep>
-
+      </ol>
+      <ol start={3} className={cn(panel, "space-y-6")}>
         <SetupStep index={3} title={t("step3Title")} body={t(`open.${client}`)} />
 
         <SetupStep index={4} title={t("step4Title")} body={t(`add.${client}`)}>
-          <div className="relative rounded-md bg-muted/40 p-3.5 sm:p-4">
-            <pre className="overflow-x-auto pb-12 text-[12px] leading-relaxed text-foreground sm:text-[13px]">
+          <div className="rounded-md bg-background p-3">
+            <pre className="overflow-x-auto text-xs leading-relaxed text-foreground">
               <code>{config}</code>
             </pre>
             <Button
               type="button"
               variant="secondary"
-              className="absolute right-3 bottom-3"
+              className="mt-3 ml-auto flex"
               onClick={() => void copyConfig()}
             >
+              {copied ? <CheckIcon className={icon} /> : <CopyIcon className={icon} />}
               {copied ? t("copied") : t("copy")}
             </Button>
           </div>
@@ -327,29 +347,59 @@ export function StudioMcpPage() {
           index={6}
           title={t("step6Title")}
           body={t(`ready.${client}`)}
-          last
         />
       </ol>
+    </div>
+  );
 
-      <section className="mt-4 rounded-2xl bg-muted/30 p-4 sm:p-5">
-        <h2 className="text-[15px] font-normal text-foreground">{t("clientTitle")}</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-          {t("clientBody")}
-        </p>
-        <div className="mt-4 grid gap-2">
+  const callSelectedTool = async () => {
+    if (!selected?.enabled || !toolName || busy) return;
+    setBusy(true);
+    setCallResult("");
+    try {
+      const result = await callMcpServerTool({
+        serverId: selected.id,
+        name: toolName,
+        argsJson: callArgs,
+      });
+      if (result.success === false) {
+        toast.error(result.error);
+        return;
+      }
+      setCallResult(result.text);
+    } catch {
+      toast.error(tc("error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const externalServers = (
+    <div className="flex min-w-0 flex-col gap-4">
+      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{t("clientBody")}</p>
+      <section className={panel}>
+        <div className="grid gap-2 @min-[36rem]:grid-cols-[1fr_2fr]">
           <Input
+            className="bg-background"
             value={serverName}
             onChange={(event) => setServerName(event.target.value)}
             placeholder={t("serverName")}
             aria-label={t("serverName")}
           />
           <Input
+            className="bg-background"
+            type="url"
             value={serverUrl}
             onChange={(event) => setServerUrl(event.target.value)}
             placeholder="https://"
             aria-label={t("serverUrl")}
           />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
           <Input
+            type="password"
+            autoComplete="off"
+            className="min-w-0 flex-[1_1_14rem] bg-background"
             value={serverAuth}
             onChange={(event) => setServerAuth(event.target.value)}
             placeholder={t("serverAuth")}
@@ -358,78 +408,81 @@ export function StudioMcpPage() {
           <Button
             type="button"
             className="w-fit"
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void addMcpServer({
+            disabled={busy || !serverUrl.trim()}
+            onClick={() => void update(
+              () => addMcpServer({
                 name: serverName.trim() || "MCP",
                 url: serverUrl.trim(),
                 auth: serverAuth.trim() || null,
-              })
-                .then((result) => {
-                  if (result.success === false) {
-                    toast.error(result.error);
-                    return;
-                  }
-                  setServerName("");
-                  setServerUrl("");
-                  setServerAuth("");
-                  return reload();
-                })
-                .finally(() => setBusy(false));
-            }}
+              }),
+              ({ server }) => {
+                setServerName("");
+                setServerUrl("");
+                setServerAuth("");
+                setCallServerId(server.id);
+                setCallTool("");
+                setCallResult("");
+              },
+            )}
           >
             {t("connect")}
           </Button>
         </div>
-
-        <ul className="mt-4 space-y-3">
+      </section>
+      {servers.length > 0 && (
+        <ul className="grid gap-3 @min-[50rem]:grid-cols-2">
           {servers.map((server) => (
-            <li key={server.id} className="rounded-md bg-background px-3 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <li key={server.id} className={panel}>
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-background">
+                  <ServerIcon className={cn(icon, !server.enabled && "text-muted-foreground")} />
+                </span>
                 <div className="min-w-0">
                   <p className="truncate text-[14px] text-foreground">{server.name}</p>
                   <p className="truncate text-[12px] text-muted-foreground">
                     {server.url}
                   </p>
                 </div>
-                <div className="flex items-center gap-1">
+              </div>
+              <div className="mt-3">
+                <div className="flex flex-wrap items-center gap-1">
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => {
-                      void refreshMcpServer(server.id).then((result) => {
-                        if (result.success === false) toast.error(result.error);
-                        void reload();
-                      });
-                    }}
+                    disabled={busy}
+                    onClick={() => void update(() => refreshMcpServer(server.id))}
                   >
                     {t("refresh")}
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => {
-                      void setMcpServerEnabled(server.id, !server.enabled).then(
-                        () => reload(),
-                      );
-                    }}
+                    disabled={busy}
+                    onClick={() => void update(() => setMcpServerEnabled(server.id, !server.enabled))}
                   >
                     {server.enabled ? t("disable") : t("enable")}
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => {
-                      void removeMcpServer(server.id).then(() => reload());
-                    }}
+                    className="text-muted-foreground hover:text-destructive"
+                    disabled={busy}
+                    onClick={() => void update(
+                      () => removeMcpServer(server.id),
+                      () => {
+                        if (selected?.id !== server.id) return;
+                        setCallServerId("");
+                        setCallTool("");
+                        setCallResult("");
+                      },
+                    )}
                   >
                     {t("remove")}
                   </Button>
                 </div>
               </div>
               {server.lastError ? (
-                <p className="mt-2 text-[12px] text-muted-foreground">
+                <p className="mt-2 break-words text-xs text-destructive">
                   {server.lastError}
                 </p>
               ) : null}
@@ -445,18 +498,22 @@ export function StudioMcpPage() {
             </li>
           ))}
         </ul>
+      )}
 
-        {servers.length > 0 ? (
-          <div className="mt-4 grid gap-2">
+      {selected ? (
+        <section className={cn(panel, "grid gap-3")}>
+          <h2 className="text-sm font-medium">{t("tool")}</h2>
+          <div className="grid gap-2 @min-[36rem]:grid-cols-2">
             <Select
-              value={callServerId}
+              value={selected.id}
+              disabled={busy}
               onValueChange={(id) => {
                 setCallServerId(id);
-                const next = servers.find((row) => row.id === id);
-                setCallTool(next?.catalog?.tools[0]?.name ?? "");
+                setCallTool("");
+                setCallResult("");
               }}
             >
-              <SelectTrigger aria-label={t("serverName")}>
+              <SelectTrigger className="w-full min-w-0 bg-background" aria-label={t("serverName")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -467,13 +524,20 @@ export function StudioMcpPage() {
                 ))}
               </SelectContent>
             </Select>
-            {callTool ? (
-              <Select value={callTool} onValueChange={setCallTool}>
-                <SelectTrigger aria-label={t("tool")}>
+            {toolName ? (
+              <Select
+                value={toolName}
+                disabled={busy}
+                onValueChange={(name) => {
+                  setCallTool(name);
+                  setCallResult("");
+                }}
+              >
+                <SelectTrigger className="w-full min-w-0 bg-background" aria-label={t("tool")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(selected?.catalog?.tools ?? []).map((tool) => (
+                  {tools.map((tool) => (
                     <SelectItem key={tool.name} value={tool.name}>
                       {tool.name}
                     </SelectItem>
@@ -481,44 +545,99 @@ export function StudioMcpPage() {
                 </SelectContent>
               </Select>
             ) : null}
-            <Textarea
-              value={callArgs}
-              onChange={(event) => setCallArgs(event.target.value)}
-              className="min-h-24 rounded-md border-none bg-muted/40 text-[13px] shadow-none"
-              aria-label={t("args")}
-            />
-            <Button
-              type="button"
-              className="w-fit"
-              disabled={busy || !callServerId || !callTool}
-              onClick={() => {
-                setBusy(true);
-                void callMcpServerTool({
-                  serverId: callServerId,
-                  name: callTool,
-                  argsJson: callArgs,
-                })
-                  .then((result) => {
-                    if (result.success === false) {
-                      toast.error(result.error);
-                      return;
-                    }
-                    setCallResult(result.text);
-                  })
-                  .finally(() => setBusy(false));
-              }}
-            >
-              {t("call")}
-            </Button>
-            {callResult ? (
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-background px-3 py-2 text-[12px] text-foreground">
-                {callResult}
-              </pre>
-            ) : null}
           </div>
-        ) : null}
-      </section>
+          {toolName && selected.enabled ? (
+            <>
+              <Textarea
+                value={callArgs}
+                onChange={(event) => setCallArgs(event.target.value)}
+                className="min-h-24 rounded-md border-none bg-background font-mono text-[13px] shadow-none"
+                aria-label={t("args")}
+              />
+              <Button
+                type="button"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => void callSelectedTool()}
+              >
+                {t("call")}
+              </Button>
+              {callResult ? (
+                <pre className="max-h-64 overflow-auto rounded-md bg-background px-3 py-2 text-xs whitespace-pre-wrap break-all">
+                  {callResult}
+                </pre>
+              ) : null}
+            </>
+          ) : null}
+        </section>
+      ) : null}
     </div>
-    </OverlayScroll>
+  );
+
+  const sections = [
+    { id: "setup", label: tMcp("server.title"), Icon: PlugIcon },
+    { id: "servers", label: t("clientTitle"), Icon: ServerIcon },
+  ] as const;
+
+  return (
+    <GammaPageShell
+      mobileNavLabel={t("title")}
+      mobileBar={
+        <div>
+          <h1 className={gammaMobileTitle}>{t("title")}</h1>
+          <div className={gammaMobileControls}>
+            <Select value={section} onValueChange={(id) => setSection(id === "servers" ? id : "setup")}>
+              <SelectTrigger className="min-w-0 flex-1" aria-label={t("title")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sections.map(({ id, label }) => (
+                  <SelectItem key={id} value={id}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="secondary" size="icon" asChild>
+              <Link href="/help/mcp" aria-label={t("docs")}><BookOpenIcon className={icon} /></Link>
+            </Button>
+          </div>
+        </div>
+      }
+      sidebar={
+        <>
+          <h1 className={gammaSideTitle}>{t("title")}</h1>
+          <nav className={gammaSideNav} aria-label={t("title")}>
+            {sections.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={gammaSideNavItem(section === id)}
+                aria-pressed={section === id}
+                onClick={() => setSection(id)}
+              >
+                <Icon className={icon} />
+                <span className="truncate">{label}</span>
+              </button>
+            ))}
+            <Link href="/help/mcp" className={gammaSideNavItem(false)}>
+              <BookOpenIcon className={icon} />
+              <span className="truncate">{t("docs")}</span>
+            </Link>
+          </nav>
+        </>
+      }
+    >
+      <div className={cn(gammaMainPad, "@container")}>
+        {status === "unauthenticated" ? (
+          <p className="text-sm text-muted-foreground">{tc("signIn")}</p>
+        ) : overview.isError && !overview.data ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm text-destructive">{overview.error.message}</p>
+            <Button variant="secondary" onClick={() => void reload()}>{tc("tryAgain")}</Button>
+          </div>
+        ) : !overview.data ? (
+          <p role="status" className="text-sm text-muted-foreground">{tc("loading")}</p>
+        ) : section === "setup" ? setup : externalServers}
+      </div>
+    </GammaPageShell>
   );
 }

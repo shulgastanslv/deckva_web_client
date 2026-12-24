@@ -1,12 +1,12 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import type { MediaAssetListItem } from "@/actions/assets";
 import { type BrandKitListItem } from "@/actions/brand-kit";
 import { BrandIcon } from "@/components/studio/brand-icon";
-import { StudioPromptStylesDropdown } from "@/components/studio/studio-prompt-styles-dropdown";
-import { BookOpenIcon as BookOpen } from "@/components/icons/book-open";
 import { CheckIcon as Check } from "@/components/icons/check";
 import { LoaderIcon as Loader2 } from "@/components/icons/loader";
 import { PaperclipIcon as Paperclip } from "@/components/icons/paperclip";
@@ -26,7 +26,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { ChatCommand } from "@/lib/studio/chat-commands";
 import { useInfinityStore } from "@/store/useInfinityStore";
 
 import type { AttachedAsset } from "./types";
@@ -50,10 +49,6 @@ export function PromptPlusMenu({
   brandKitId,
   brandKitName,
   loadBrandKits,
-  activeCommandId,
-  selectedStyleName,
-  pickStyleCommand,
-  openSkillCreator,
 }: {
   plusOpen: boolean;
   onPlusOpenChange: (open: boolean) => void;
@@ -73,10 +68,6 @@ export function PromptPlusMenu({
   brandKitId: string | null;
   brandKitName: string | null;
   loadBrandKits: () => void;
-  activeCommandId: string | null;
-  selectedStyleName: string | null;
-  pickStyleCommand: (command: ChatCommand) => void;
-  openSkillCreator: () => void;
 }) {
   const router = useRouter();
 
@@ -87,7 +78,7 @@ export function PromptPlusMenu({
           type="button"
           size="icon"
           variant="ghost"
-          className="shrink-0 rounded-full text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          className="shrink-0 rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           aria-label={tPrompt("add")}
           disabled={busy}
         >
@@ -147,10 +138,12 @@ export function PromptPlusMenu({
                         attachLibraryAsset(asset);
                       }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={asset.dataUrl}
                         alt=""
+                        width={36}
+                        height={36}
+                        unoptimized
                         className="size-9 shrink-0 rounded-md object-cover bg-muted/40"
                         draggable={false}
                       />
@@ -254,55 +247,24 @@ export function PromptPlusMenu({
         </DropdownMenuSub>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
-            <BookOpen className="size-5 stroke-[1.5] text-muted-foreground" />
-            {tPrompt("skills")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent
-            sideOffset={6}
-            className="w-auto overflow-hidden rounded-2xl p-0"
-            onPointerDownCapture={(e) => e.stopPropagation()}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <StudioPromptStylesDropdown
-              activeCommandId={activeCommandId}
-              activeStyleName={selectedStyleName}
-              onPick={pickStyleCommand}
-              onCreate={() => {
-                void openSkillCreator();
-              }}
-            />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5 data-[state=open]:bg-muted/50">
             <Plug className="size-5 stroke-[1.5] text-muted-foreground" />
             {tPrompt("connectors")}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="min-w-52 rounded-2xl p-1.5">
-            <DropdownMenuItem
-              className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-              onSelect={() => {
-                window.location.href =
-                  "/api/connectors/google-drive/connect";
-              }}
-            >
-              <BrandIcon brand="googledrive" className="size-5" />
-              <span className="flex-1 truncate">
-                {tConnectors("items.google-drive.label")}
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
-              onSelect={() => {
-                window.location.href =
-                  "/api/connectors/pinterest/connect";
-              }}
-            >
-              <BrandIcon brand="pinterest" className="size-5" />
-              <span className="flex-1 truncate">
-                {tConnectors("items.pinterest.label")}
-              </span>
-            </DropdownMenuItem>
+            {(["google-drive", "pinterest"] as const).map((provider) => (
+              <DropdownMenuItem
+                key={provider}
+                asChild
+                className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
+              >
+                <Link href={`/api/connectors/${provider}/connect`} prefetch={false} target="_top">
+                  <BrandIcon brand={provider === "google-drive" ? "googledrive" : provider} className="size-5" />
+                  <span className="flex-1 truncate">
+                    {tConnectors(`items.${provider}.label`)}
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+            ))}
             <DropdownMenuItem
               className="cursor-pointer gap-2.5 rounded-md px-2.5 py-2.5"
               onSelect={() => {

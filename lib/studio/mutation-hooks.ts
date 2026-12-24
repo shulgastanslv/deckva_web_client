@@ -8,7 +8,6 @@ import {
   trashCanvas,
   type CanvasListItem,
 } from "@/actions/canvas";
-import { togglePersonalStyleFavorite } from "@/actions/personal-styles";
 import { unwrapAction } from "@/lib/action-result";
 import { queryKeys } from "@/lib/keys";
 
@@ -91,17 +90,5 @@ export function useTrashCanvasMutation() {
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.canvases.all }),
-  });
-}
-
-export function useTogglePersonalStyleFavoriteMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) =>
-      unwrapAction(await togglePersonalStyleFavorite({ id })),
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.styles.personal(),
-      }),
   });
 }

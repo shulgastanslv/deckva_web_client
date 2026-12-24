@@ -283,25 +283,10 @@ export function InfinityGenerationPanel({
           traceSteps={panel.traceSteps}
           traceStartedAt={panel.traceStartedAt}
           outputting={panel.outputting}
-          awaitingConsent={panel.awaitingConsent}
           answers={panel.answers}
-          emptyCommands={panel.emptyCommands}
+          emptyCommands={panel.commands}
           activeCommandId={panel.activeCommand?.id ?? null}
-          activeStyleName={panel.styleName}
-          skillId={panel.activeCommand?.personalId ?? null}
           slidesCount={panel.slidesCount}
-          brandHandle={panel.sessionBrand}
-          onSkillChange={panel.applyPanelSkill}
-          onStyleChange={panel.pickStyle}
-          onSlidesChange={panel.updateSlidesPref}
-          onBrandChange={panel.updateBrandPref}
-          styleFallback={
-            panel.styleName
-              ? panel.localizeStyle(panel.styleName)
-              : t("styleAuto")
-          }
-          localizeStyle={panel.localizeStyle}
-          publishStyles={panel.styles}
           followUps={[
             t("followUpEmotion"),
             t("followUpMinimal"),
@@ -324,11 +309,7 @@ export function InfinityGenerationPanel({
           }}
           onOpenGallery={panel.openGallery}
           onAnswerClarifying={panel.answerClarifying}
-          onSkipToConsent={panel.skipClarifying}
-          onConfirmGenerate={panel.confirmGenerate}
-          onDismissConsent={panel.dismissConsent}
-          onSaveAsSkill={() => void panel.saveBriefAsSkill()}
-          canConfirmGenerate={Boolean(panel.activeSessionId)}
+          onSkipClarifying={panel.skipClarifying}
           onOpenCanvas={(item) => {
             onOpenCanvas?.();
             if (!manager) return;
@@ -363,33 +344,6 @@ export function InfinityGenerationPanel({
             somethingElse: t("somethingElse"),
             agentWillDecide: t("agentWillDecide"),
             skipGenerate: t("skipGenerate"),
-            consentTitle: t("consentTitle"),
-            consentBody: t("consentBody"),
-            consentYes: t("consentYes"),
-            consentNo: t("consentNo"),
-            saveAsSkill: t("saveAsSkill"),
-            dataTitle: t("defaultsTitle"),
-            dataSkill: t("defaultsSkill"),
-            dataSkillNone: t("defaultsSkillNone"),
-            dataSlides: t("defaultsSlides"),
-            dataBrand: t("defaultsBrand"),
-            dataBrandNone: t("defaultsBrandNone"),
-            dataBrandPlaceholder: t.has("styleDialogBrandPlaceholder")
-              ? t("styleDialogBrandPlaceholder")
-              : t("defaultsBrand"),
-            askUseStyle: t("askUseStyle"),
-            askStyle: t("askStyle"),
-            askSlides: t("askSlides"),
-            askBrandNeed: t("askBrandNeed"),
-            askBrand: t("askBrand"),
-            brandNeedYes: t("brandNeedYes"),
-            brandNeedNo: t("brandNeedNo"),
-            useStyleYes: t("useStyleYes"),
-            useStyleAuto: t("useStyleAuto"),
-            useStyleKeep: String(t.raw("useStyleKeep")),
-            styleAuto: t("styleAuto"),
-            tryCommands: t.has("tryStyles") ? t("tryStyles") : t("styles"),
-            allStyles: t.has("allStyles") ? t("allStyles") : t("styles"),
             openCanvas: t.has("openCanvas") ? t("openCanvas") : t("generate"),
             resultIntroCarousel: t("resultIntroCarousel"),
             resultIntroImage: t("resultIntroImage"),
@@ -412,16 +366,12 @@ export function InfinityGenerationPanel({
         />
 
         <GenerationChatComposer
-          slashMenuOpen={panel.slashMenuOpen}
+          slashMenuOpen={!publishChat && panel.slashMenuOpen}
           slashFilter={panel.slashFilter}
-          exploreCommands={panel.exploreCommands}
-          favoriteCommands={panel.favoriteCommands}
-          personalCommands={panel.personalCommands}
+          commands={panel.commands}
           onPickCommand={panel.pickCommand}
-          onCreateStyle={panel.startSkillCreator}
-          onFavorite={(id) => void panel.toggleFavorite(id)}
           activeCommand={panel.activeCommand}
-          onClearCommand={() => panel.setActiveCommand(null)}
+          onClearCommand={() => panel.pickCommand(null)}
           topic={panel.topic}
           onTopicChange={panel.setTopic}
           placeholder={
@@ -449,10 +399,8 @@ export function InfinityGenerationPanel({
                 })
               : null
           }
-          focusNonce={`${panel.chatMessages.length}:${panel.awaitingConsent ? "c" : ""}:${publishChat?.step ?? ""}:${publishBusy ? "b" : ""}:${editFocus}`}
+          focusNonce={`${panel.chatMessages.length}:${publishChat?.step ?? ""}:${publishBusy ? "b" : ""}:${editFocus}`}
           submitOnEnter={Boolean(publishChat)}
-          confirmOnEnter={panel.awaitingConsent}
-          onConfirm={panel.confirmGenerate}
           onSubmit={() => {
             if (publishBusy) return;
             if (publishChat) {
@@ -484,21 +432,6 @@ export function InfinityGenerationPanel({
           locked={publishBusy}
           thinking={panel.thinking}
           onThinkingToggle={() => panel.setThinking((prev) => !prev)}
-          stylesOpen={panel.stylesOpen}
-          onStylesOpenChange={(open) => {
-            panel.setStylesOpen(open);
-            if (!open) panel.setStylesQuery("");
-          }}
-          stylesQuery={panel.stylesQuery}
-          onStylesQueryChange={panel.setStylesQuery}
-          styleName={panel.styleName}
-          selectedStyleLabel={
-            panel.activeCommand?.title ??
-            (panel.selectedStyle
-              ? panel.localizeStyle(panel.selectedStyle.name)
-              : null)
-          }
-          onPickAuto={() => panel.pickStyle(null)}
           compact={pageMode}
           selectedLabel={selectedLabel}
           selectedPreview={selected?.text ?? null}
@@ -512,7 +445,6 @@ export function InfinityGenerationPanel({
           onSelectionAction={runSelectionAction}
           labels={{
             clearCommand: t("clearCommand"),
-            styles: t("styles"),
             thinking: t("thinking"),
             thinkingHint: t("thinkingHint"),
             thinkingOn: t("thinkingOn"),

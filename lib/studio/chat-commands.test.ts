@@ -1,127 +1,58 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { AGENT_FORMATS } from "@/lib/ai/formats";
 import {
-  ChatCommandKind,
-  isBuiltinFormatCommand,
+  applyCommandToPrompt,
+  commandMatchesQuery,
+  isSlashMenuOpen,
   localizeBuiltinCommands,
   resolveAgentFormat,
-  type ChatCommand,
+  slashQuery,
 } from "@/lib/studio/chat-commands";
-import { styleCommandsForFormat } from "@/lib/studio/ai-style-command";
+import { generationPrefsSchema, studioGenerateIntentSchema } from "@/schemas/storage";
 
-const copy = {
-  cmdImage: "Image",
-  cmdImageHint: "h",
-  cmdVideo: "Video",
-  cmdVideoHint: "h",
-  cmdCarousel: "Carousel",
-  cmdCarouselHint: "h",
-  cmdPresentation: "Presentation",
-  cmdPresentationHint: "h",
-  cmdAd: "Ad",
-  cmdAdHint: "h",
-  cmdReel: "Reel",
-  cmdReelHint: "h",
-  cmdText: "Post",
-  cmdTextHint: "h",
-};
+describe("generation formats", () => {
+  const commands = localizeBuiltinCommands((key) => key);
 
-describe("format skills", () => {
-  it("lists every generation format as a builtin skill", () => {
-    const commands = localizeBuiltinCommands((key) => copy[key]);
-    assert.deepEqual(
-      commands.map((cmd) => cmd.kind),
-      [
-        ChatCommandKind.Image,
-        ChatCommandKind.Video,
-        ChatCommandKind.Carousel,
-        ChatCommandKind.Presentation,
-        ChatCommandKind.Ad,
-        ChatCommandKind.Reel,
-        ChatCommandKind.Text,
-      ],
-    );
-    assert.equal(
-      commands.every((cmd) => isBuiltinFormatCommand(cmd)),
-      true,
-    );
-  });
-
-  it("does not treat catalog styles as format skills", () => {
-    const style: ChatCommand = {
-      id: "style-s_faq",
-      kind: ChatCommandKind.Style,
-      title: "FAQ",
-      slash: "faq",
-      styleName: "s_faq",
-    };
-    assert.equal(isBuiltinFormatCommand(style), false);
-  });
-
-  it("keeps chip commands as generation formats only", () => {
-    const chips = localizeBuiltinCommands((key) => copy[key]);
-    assert.equal(
-      chips.every((cmd) => isBuiltinFormatCommand(cmd)),
-      true,
-    );
-    assert.equal(
-      chips.some((cmd) => Boolean(cmd.styleName)),
-      false,
-    );
-  });
-
-  it("filters catalog styles by the selected generation format", () => {
-    const styles: ChatCommand[] = [
-      {
-        id: "style-s_faq",
-        kind: ChatCommandKind.Style,
-        title: "FAQ",
-        slash: "faq",
-        styleName: "s_faq",
-      },
-      {
-        id: "style-p_pitch",
-        kind: ChatCommandKind.Style,
-        title: "Pitch",
-        slash: "pitch",
-        styleName: "p_pitch",
-      },
-      {
-        id: "style-c_offer",
-        kind: ChatCommandKind.Style,
-        title: "Offer",
-        slash: "offer",
-        styleName: "c_offer",
-      },
-    ];
-    assert.deepEqual(
-      styleCommandsForFormat(styles, "carousel").map((cmd) => cmd.styleName),
-      ["s_faq"],
-    );
-    assert.deepEqual(
-      styleCommandsForFormat(styles, "presentation").map((cmd) => cmd.styleName),
-      ["p_pitch"],
-    );
-    assert.deepEqual(
-      styleCommandsForFormat(styles, "ad").map((cmd) => cmd.styleName),
-      ["c_offer"],
-    );
-  });
-
-  it("reads the generation format from the selected skill", () => {
-    const commands = localizeBuiltinCommands((key) => copy[key]);
-    const reel = commands.find((cmd) => cmd.kind === ChatCommandKind.Reel) ?? null;
-    const presentationStyle: ChatCommand = {
-      id: "style-p_pitch",
-      kind: ChatCommandKind.Style,
-      title: "Pitch",
-      slash: "pitch",
-      styleName: "p_pitch",
-      runKind: "presentation",
-    };
+  it("provides one slash command per explicit format and keeps auto implicit", () => {
+    const formats = AGENT_FORMATS.filter((format) => format !== "auto");
+    assert.equal(commands.length, 7);
+    assert.deepEqual(commands.map((command) => command.slash).sort(), formats.sort());
+    for (const command of commands) {
+      assert.equal(resolveAgentFormat(command), command.slash);
+      assert.equal(command.id, `cmd-${command.kind}`);
+    }
     assert.equal(resolveAgentFormat(null), "auto");
-    assert.equal(resolveAgentFormat(reel), "reel");
-    assert.equal(resolveAgentFormat(presentationStyle), "presentation");
+  });
+
+  it("filters slash commands without replacing a typed brief", () => {
+    const query = slashQuery("/PRES");
+    assert.deepEqual(
+      commands.filter((cmd) => commandMatchesQuery(cmd, query)).map((cmd) => cmd.kind),
+      ["presentation"],
+    );
+    assert.equal(isSlashMenuOpen("/re"), true);
+    assert.equal(isSlashMenuOpen("/reel topic"), false);
+    assert.equal(applyCommandToPrompt("/reel"), "");
+    assert.equal(applyCommandToPrompt("My launch"), "My launch");
+  });
+
+  it("discards obsolete preferences and rejects non-format slash commands", () => {
+    const prefs = generationPrefsSchema.parse({
+      defaultSkillId: "old",
+      styleName: "s_faq",
+      brandHandle: "deckva",
+    });
+    assert.equal("defaultSkillId" in prefs, false);
+    assert.equal("styleName" in prefs, false);
+    assert.equal(prefs.brandHandle, "deckva");
+    const base = { type: "generate", canvasId: "draft", topic: "Launch" };
+    for (const builtinSlash of ["skill-creator", "s_faq", "personal", "auto"]) {
+      assert.equal(studioGenerateIntentSchema.safeParse({ ...base, builtinSlash }).success, false);
+    }
+    for (const { slash } of commands) {
+      assert.equal(studioGenerateIntentSchema.safeParse({ ...base, builtinSlash: slash }).success, true);
+    }
   });
 });
