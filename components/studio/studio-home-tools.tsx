@@ -90,13 +90,7 @@ export function StudioHomeTools({
       <section className="relative mt-5 overflow-hidden rounded-md bg-[#f6f12d] text-foreground dark:bg-[#1b1b19] @min-[44rem]:mt-6 @min-[44rem]:flex @min-[44rem]:min-h-[22cqw] @min-[44rem]:items-center">
         <div className="px-4 py-6 text-left @min-[44rem]:w-[54%] @min-[44rem]:px-[3cqw]">
           <h2 className="text-[clamp(1.375rem,6cqw,2.5rem)] leading-[1.15] font-black tracking-[-0.055em] uppercase @min-[44rem]:text-[3.1cqw]">
-            {t.rich("social.title", {
-              brand: (name) => (
-                <span className="inline-block -rotate-3 bg-foreground px-[0.16em] text-[#f6f12d] dark:bg-[#f6f12d] dark:text-background">
-                  {name}
-                </span>
-              ),
-            })}
+            {t("social.title")}
           </h2>
           <p className="mt-3 max-w-md text-sm leading-snug font-medium text-pretty @min-[64rem]:text-base">
             {t("social.body")}
@@ -114,7 +108,7 @@ export function StudioHomeTools({
             </Button>
             <Button
               asChild
-              className="border-none bg-blue-700 font-semibold text-white hover:bg-blue-800 focus-visible:ring-foreground/50 dark:bg-blue-600 dark:hover:bg-blue-700"
+              className="border-none bg-sky-400 font-semibold text-sky-950 hover:bg-sky-300 focus-visible:ring-foreground/50 dark:bg-sky-400 dark:text-sky-950 dark:hover:bg-sky-300"
             >
               <Link href={SOCIAL_LINKS.telegram} target="_blank" rel="noopener noreferrer">
                 <TelegramIcon className="size-5" />

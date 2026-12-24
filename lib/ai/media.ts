@@ -1,4 +1,5 @@
 import { aiBaseUrl, fetchAiGet, fetchAiJson } from "@/lib/ai/client";
+import { GENERATION_TIMEOUT_MS } from "@/lib/ai/generation-timeout";
 import { asRecord, asStringList } from "@/lib/ai/json";
 import { MediaKind, type MediaKind as MediaKindT } from "@/lib/studio/chat-types";
 
@@ -98,7 +99,7 @@ export async function generateMediaUpstream(
       ...(kind === "image" && input.n != null ? { n: input.n } : {}),
     },
     {
-      timeoutMs: kind === "image" ? 180_000 : 90_000,
+      timeoutMs: kind === "image" ? GENERATION_TIMEOUT_MS : 90_000,
       label: kind === "image" ? "Image generation" : "Video generation",
     },
   );
